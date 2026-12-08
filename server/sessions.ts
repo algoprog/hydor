@@ -1100,7 +1100,7 @@ export class SessionManager extends EventEmitter {
         this.queueSummary(s.key);
       }
       // Its "Finished" notice (a turn of 10 s or more), or one held from an earlier turn, unless it is still at work.
-      if ((st === 'idle' || st === 'error') && busy(prev.status)) this.finishedNotice(s, st, now - prev.turnStart >= 10_000, now);
+      if ((st === 'idle' || st === 'error') && busy(prev.status)) this.finishedNotice(s, st, now - prev.turnStart >= 10_000 || s.extra?.quick === true, now);
     }
   }
 

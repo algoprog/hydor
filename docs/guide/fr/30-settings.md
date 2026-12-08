@@ -28,6 +28,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Limiter chaque session**](/settings?s=general&find=Limit%20each%20session) : La mémoire et le nombre de processeurs maximum que peuvent utiliser les programmes d’une session.
 - [**Démarrer au démarrage de cet ordinateur**](/settings?s=general&find=Start%20when%20this%20computer%20starts) : Lance l’app au démarrage de l’ordinateur.
 - [**Garder l’ordinateur éveillé**](/settings?s=general&find=Keep%20the%20computer%20awake) : Dans les apps de bureau, l’ordinateur ne se met pas en veille tout seul pendant que les agents travaillent et avant les tâches planifiées.
+- [**Raccourci de la demande rapide**](/settings?s=general&find=Quick%20ask%20shortcut) : Dans les apps de bureau, un raccourci qui ouvre une petite fenêtre pour interroger un agent depuis n’importe quelle app, avec le presse-papiers, une capture d’écran ou le fichier sélectionné.
 - [**Mettre à jour automatiquement**](/settings?s=general&find=Update%20automatically) : Installe les nouvelles versions tout seul : les apps de bureau dès leur sortie, après une minute de préavis ; une copie depuis git quand vous ne l’avez pas utilisée depuis un moment.
 - [**Lean (vérificateur de preuves)**](/settings?s=general&find=Lean%20%28proof%20checker%29) : Permet aux agents de vérifier des preuves mathématiques : une preuve acceptée par Lean est correcte.
 - [**Ajouter Mathlib**](/settings?s=general&find=Add%20Mathlib) : Ajouter à Lean la bibliothèque dont la plupart des mathématiques ont besoin.

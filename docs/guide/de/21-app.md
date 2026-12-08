@@ -1,6 +1,6 @@
 # Darstellung, Sprache und Updates
 
-Hier stellst du ein, wie Hydor aussieht und sich verhält: Hell- oder Dunkelmodus, eingebaute und eigene Designs, Sprache, wie viel sich in der App bewegt, Nachrichten während der Agentenarbeit, Autostart, Ruhezustand, Updates und Versionshinweise. Außerdem erfährst du, wie du das Passwort für Browser und Handys änderst, dich abmeldest und wo die App Daten speichert.
+Hier stellst du ein, wie Hydor aussieht und sich verhält: Hell- oder Dunkelmodus, eingebaute und eigene Designs, Sprache, wie viel sich in der App bewegt, Nachrichten während der Agentenarbeit, Autostart, Ruhezustand, schnelle Fragen an einen Agenten aus jeder App, Updates und Versionshinweise. Außerdem erfährst du, wie du das Passwort für Browser und Handys änderst, dich abmeldest und wo die App Daten speichert.
 
 ![Einstellungen → Allgemein: die Designs](images/app.webp)
 
@@ -168,6 +168,28 @@ Eine Sitzung, die auf deine Antwort wartet, zählt nicht als Arbeit. Beobachter,
 Nur der Computer wird am Laufen gehalten: Der Bildschirm darf sich weiterhin wie gewohnt ausschalten. Auch das Zuklappen eines Laptops versetzt ihn weiterhin in den Ruhezustand, und ebenso, wenn du selbst „Ruhezustand“ wählst: Das entscheidet das Betriebssystem, nicht die App. Ein Computer, der schon schläft, wird für eine Aufgabe nicht geweckt; der Lauf beginnt, sobald er wieder wach ist. Für Arbeit, die zu jeder Stunde laufen muss, nutze einen Computer, der immer an bleibt, etwa einen Desktop-Computer oder einen Server, und greife von deinem Laptop oder Smartphone darauf zu (siehe [Mehrere Computer in einer App nutzen](/guide/devices#use-other-machines-from-one-app) und [Von einem anderen Gerät auf die App zugreifen](/guide/devices#reach-the-app-from-another-device)).
 
 Diese Einstellung gibt es nur in Desktop-Apps. Dienst- und Docker-Installationen ändern den Ruhezustand nicht.
+
+## Aus jeder App fragen mit der schnellen Frage
+
+In den Desktop-Apps (Mac, Windows und Linux) öffnet ein Shortcut, der in jeder App funktioniert, ein kleines Fenster über dem, was gerade vorne ist, sodass du einen Agenten fragen kannst, ohne Hydor zu öffnen. Das klappt auch bei geschlossenem Hauptfenster, solange die App in der Menüleiste läuft (unter Windows im Infobereich der Taskleiste, unter Linux in der Systemablage). Der Shortcut ist auf dem Mac **⇧⌘Leertaste** und sonst **Strg+Umschalt+Leertaste**; [Einstellungen → App → Allgemein → Schnelle Frage](/settings?s=general&find=Quick%20ask%20shortcut) ändert ihn. Auch das Menü des Hydor-Symbols hat **Quick Ask**.
+
+Das Fenster hat ein Nachrichtenfeld, den Agenten und das Projekt, die verwendet werden (die zuletzt genutzten; im Fenster änderbar), und Chips für alles, was mitkommen kann. Nichts kommt mit, solange du seinen Chip nicht einschaltest:
+
+- **Zwischenablage**: der Text oder das Bild, das du kopiert hast; nur sichtbar, wenn die Zwischenablage etwas enthält. Ein langer Text geht als Datei mit.
+- **Screenshot**: eine Liste kleiner Bilder deiner Bildschirme und Fenster zur Auswahl. Das Hydor-Fenster geht für das Bild aus dem Weg. Auf dem Mac fragt macOS einmal, ob Hydor den Bildschirm aufnehmen darf.
+- **Ausgewählte Datei**: die im Finder oder im Datei-Explorer ausgewählten Dateien (auf dem Mac fragt macOS einmal, ob Hydor den Finder steuern darf). Linux-Dateimanager können nicht sagen, was ausgewählt ist; dort werden die Dateien genommen, die du mit Strg+C kopiert hast. Ist nichts ausgewählt, öffnet der Chip einen Dialog zur Dateiauswahl.
+
+Was die Tasten tun:
+
+- **Enter** startet eine Sitzung im Hintergrund, und das Fenster schließt sich. Eine Benachrichtigung sagt dir, wann sie fertig ist, auch bei einem kurzen Lauf, und ein Klick darauf öffnet die Sitzung. Lässt sich die Sitzung nicht starten (etwa weil der Agent abgemeldet ist), kommt das Fenster mit deinem Text zurück und nennt den Grund.
+- **Alt+Enter** (⌥Enter auf dem Mac) oder **Fragen** gibt im Fenster eine schnelle Antwort vom [Hilfsmodell](/settings?s=models&find=Helper%20model): ein einzelner Aufruf eines kleinen Modells, ohne Sitzung, ohne Werkzeuge und ohne eigene Dateien, sodass es weder deine Dateien lesen noch etwas ausführen kann. Der Text der Zwischenablage, Textdateien und Bilder können mitkommen (ein Bild nur, wenn das Hilfsmodell Bilder sieht). **Als Sitzung öffnen** startet dann eine Sitzung mit deiner Frage und der bisherigen Antwort und öffnet sie.
+- **Umschalt+Enter** ist ein Zeilenumbruch. **Esc** schließt das Fenster, ebenso erneutes Drücken des Shortcuts oder ein Klick in eine andere App.
+
+### Den Shortcut wählen
+
+In der Gruppe **Schnelle Frage** unter [Einstellungen → App → Allgemein](/settings?s=general&find=Quick%20ask%20shortcut) wartet **Tastenkürzel ändern** auf die Tasten, die du drückst (Esc bricht ab), **Deaktivieren** nimmt den Shortcut weg, **⇧⌘Leertaste verwenden** (oder **Strg+Umschalt+Leertaste verwenden**) kehrt zum ersten zurück, und **Jetzt ausprobieren** öffnet das Fenster. Ein Shortcut braucht neben der Umschalttaste eine weitere Taste wie Strg oder Alt, damit er deinen anderen Apps nie eine einzelne Taste wegnimmt. Jeder Computer behält seinen eigenen Shortcut.
+
+Wird der Shortcut schon von einer anderen App benutzt, sagt die Zeile, dass er von einer anderen App verwendet wird, und bietet einen freien an („Strg+Alt+Leertaste verwenden“). Kann die App ihren Shortcut beim Start nicht belegen, sagt dir das einmal eine Benachrichtigung. Unter Linux mit X11 funktioniert der Shortcut in jeder App. Unter Wayland kann der Desktop systemweite Shortcuts ablehnen (oder sie nur gelten lassen, solange ein Hydor-Fenster die Tasten hat): Die Zeile sagt es dann, und die schnelle Frage ist weiterhin mit einem Klick im Menü des Hydor-Symbols in der Systemablage erreichbar.
 
 ## Die App aktuell halten
 
@@ -343,6 +365,7 @@ Einige Einstellungen gelten pro Browser und können sich je Gerät unterscheiden
 - wie viel sich bewegt (**Bewegung**);
 - wie groß der Text ist (**Textgröße**);
 - Enter-Verhalten während der Agentenarbeit;
+- der Shortcut der Desktop-App für die schnelle Frage;
 - Terminalvorschläge, [Wortvorschläge](/guide/documents-voice#word-suggestions-as-you-type), der Benachrichtigungston und ob dieses Gerät Benachrichtigungen bekommt;
 - aktueller Ordner, offene und zuletzt verwendete Dateien sowie Listen- oder Kachelansicht und Sortierung. Angeheftete Ordner liegen serverseitig und sind überall gleich;
 - bei Branch-Reviews als **Gesehen** markierte Dateien;
@@ -359,6 +382,8 @@ Der Rest wird von der App gespeichert und ist auf jedem Gerät gleich: Designs, 
 - „Deaktiviere automatische Updates.“
 - „Sorge dafür, dass Hydor mit diesem Computer startet.“
 - „Halte den Computer nur während der Agentenarbeit wach, nicht vor geplanten Aufgaben.“
+- „Ändere den Shortcut für die schnelle Frage auf Alt+Leertaste.“ oder „Deaktiviere den Shortcut für die schnelle Frage.“
+- „Warum öffnet sich die schnelle Frage nicht, wenn ich ihren Shortcut drücke?“
 - „Aktiviere die automatische Fortsetzung nach Nutzungslimits.“
 - „Schalte die Tipps wieder ein und zeige mir alle noch einmal von Anfang an.“
 - „Ich habe das Passwort vergessen, mit dem ich mich auf dem Handy anmelde. Wie lege ich ein neues fest?“

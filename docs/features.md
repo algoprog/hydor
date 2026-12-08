@@ -2956,6 +2956,19 @@ programs shows each program's version and what is out, with Check now, Update no
   closes and opens again on the new version, on the same logo. A Mac app and an AppImage go back to the version before if the
   new one does not start; on Windows the new version's installer runs without its window; the .deb installs once you
   give your password.
+- Quick ask in the desktop apps (Settings → General → Quick ask): a shortcut that works in any app (⇧⌘Space on a Mac,
+  Ctrl+Shift+Space elsewhere, changeable by pressing the keys you want, with the Hydor icon's menu as another way in)
+  opens a small floating window over whatever is in front, even with the main window closed to the menu bar or tray.
+  It has a message box, the agent and project as last used, and chips for what can come along, each off until you turn
+  it on: the Clipboard's text or picture, a Screenshot of a screen or window picked from small pictures, and the
+  Selected file (what the Finder or File Explorer has selected; on Linux, the files copied in the file manager; or one
+  chosen in a dialog). Enter starts a session in the background and closes the window, and a notification says when it
+  is done (even a short run) and opens the session when clicked; a session that cannot start brings the window back
+  with what was written and says why. Alt+Enter, or Ask, gives a quick answer from the helper model in the window (no
+  session, no tools: the clipboard's text, text files and pictures can come along), and Open as a session carries the
+  question and the answer on in a session. Esc, the shortcut again or a click in another app closes it. A shortcut
+  another app already uses is said so, with a free one to offer; on Wayland, where the desktop may refuse system-wide
+  shortcuts, the setting says so too. Each computer keeps its own shortcut, which agents can read and set (`PUT /device`).
 - In the desktop apps, a file or folder on this computer can be shown selected in the system's own file manager, from
   the menu of each place that has one (Show in Finder on a Mac, Show in File Explorer on Windows, Show in folder on
   Linux; it never opens or runs anything): a file's or folder's menu and More in Files, the file viewer and editors,

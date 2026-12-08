@@ -111,6 +111,32 @@ if (own) {
       ipcRenderer.send('hydor:links-ready');
       return off;
     },
+    /**
+     * Quick ask (desktop/quick.cjs, quick-window.cjs). For Settings → General → Quick ask: `state` (the shortcut's state: { setting,
+     * accelerator, on, why ('taken', 'wayland', 'error'), suggest, shown, suggestShown, defaultShown, platform, wayland }), `set` (an
+     * accelerator, 'off', or '' for the default: the state after) and `open` (to try it). For the quick window's own page (/quick),
+     * and nowhere else: `ready` (what it was opened with), `onShow`, the clipboard as it was when it opened, the files selected in the
+     * file manager (`files`, or one chosen: `chooseFile`), the screens and windows to take a picture of (`screens`, `capture`), its
+     * height (`resize`), `hide`, `again` (it comes back with what was written, as when a session did not start), `failed` (the same,
+     * with a notification saying why) and `openSession` (the app's window at that session, `/s/<key>`).
+     */
+    quick: {
+      state: () => ipcRenderer.invoke('hydor:quick-state'),
+      set: (value) => ipcRenderer.invoke('hydor:quick-set', String(value)),
+      open: () => ipcRenderer.invoke('hydor:quick-open'),
+      ready: () => ipcRenderer.invoke('hydor:quick-ready'),
+      onShow: (fn) => listen('hydor:quick-show', fn),
+      clipboard: () => ipcRenderer.invoke('hydor:quick-clipboard'),
+      files: () => ipcRenderer.invoke('hydor:quick-files'),
+      chooseFile: () => ipcRenderer.invoke('hydor:quick-choose-file'),
+      screens: () => ipcRenderer.invoke('hydor:quick-screens'),
+      capture: (id) => ipcRenderer.invoke('hydor:quick-capture', String(id)),
+      resize: (height) => ipcRenderer.invoke('hydor:quick-resize', Number(height) || 0),
+      hide: () => ipcRenderer.invoke('hydor:quick-hide'),
+      again: () => ipcRenderer.invoke('hydor:quick-again'),
+      failed: (why) => ipcRenderer.invoke('hydor:quick-failed', String(why || '')),
+      openSession: (at) => ipcRenderer.invoke('hydor:quick-open-session', String(at)),
+    },
     defaultBrowser: {
       /** Whether Hydor is the default browser: { state: 'yes' | 'no' | 'unknown', can: whether Make default can do anything here, how: what it does ('dialog': the system asks you, 'settings': the system's page opens, 'now') }; null away from this computer's pages. */
       state: () => ipcRenderer.invoke('hydor:default-browser'),

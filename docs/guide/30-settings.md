@@ -28,6 +28,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Limit each session**](/settings?s=general&find=Limit%20each%20session): The most memory and processors one session’s programs may use.
 - [**Start when this computer starts**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Starts the app when the computer starts.
 - [**Keep the computer awake**](/settings?s=general&find=Keep%20the%20computer%20awake): In the desktop apps, the computer does not go to sleep by itself while agents work and before scheduled tasks.
+- [**Quick ask shortcut**](/settings?s=general&find=Quick%20ask%20shortcut): In the desktop apps, a shortcut that opens a small window to ask an agent from any app, with the clipboard, a screenshot or the selected file.
 - [**Update automatically**](/settings?s=general&find=Update%20automatically): Installs new versions by itself: the desktop apps as soon as they are out, after a minute’s notice; a copy from git when you have not used it for a while.
 - [**Lean (proof checker)**](/settings?s=general&find=Lean%20%28proof%20checker%29): Lets agents check mathematical proofs: a proof Lean accepts is correct.
 - [**Add Mathlib**](/settings?s=general&find=Add%20Mathlib): Add the library most mathematics needs to Lean.

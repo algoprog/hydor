@@ -1,6 +1,6 @@
 # Aparência, idioma e atualizações
 
-Como o app se apresenta e se comporta para você, e como ele se mantém atualizado: modo escuro ou claro, os temas incluídos e os seus próprios, o idioma, quanto do app se move, o que o Enter faz enquanto um agente trabalha, iniciar junto com o computador, mantê-lo ativo enquanto os agentes trabalham, atualizações e notas de versão. Também trata da senha para navegadores e celulares, de como sair e de onde o app guarda os seus dados.
+Como o app se apresenta e se comporta para você, e como ele se mantém atualizado: modo escuro ou claro, os temas incluídos e os seus próprios, o idioma, quanto do app se move, o que o Enter faz enquanto um agente trabalha, iniciar junto com o computador, mantê-lo ativo enquanto os agentes trabalham, perguntar a um agente de qualquer app com a Pergunta rápida, atualizações e notas de versão. Também trata da senha para navegadores e celulares, de como sair e de onde o app guarda os seus dados.
 
 ![Configurações → Geral: os temas](images/app.webp)
 
@@ -168,6 +168,28 @@ Uma sessão que espera pela sua resposta não conta como trabalhando. Os monitor
 Só o computador é mantido em funcionamento: a tela ainda pode apagar normalmente. Fechar a tampa de um notebook ainda o coloca em suspensão, assim como escolher Suspender por conta própria: quem decide isso é o sistema operacional, não o app. Um computador que já está em suspensão não acorda para executar uma tarefa; a execução começa assim que ele estiver ativo de novo. Para trabalhos que precisam ser executados a qualquer hora, use um computador que fique sempre ligado, como um desktop ou um servidor, e acesse-o pelo seu notebook ou celular (veja [Usar outras máquinas a partir de um só app](/guide/devices#use-other-machines-from-one-app) e [Acessar o app de outro dispositivo](/guide/devices#reach-the-app-from-another-device)).
 
 A opção aparece só nos apps de computador. O app instalado como serviço (ou no Docker) não interfere na suspensão do computador.
+
+## Perguntar de qualquer app com a Pergunta rápida
+
+Nos apps de computador (Mac, Windows e Linux), um atalho que funciona em qualquer app abre uma janela pequena sobre o que estiver na frente, para você perguntar a um agente sem abrir o Hydor. Funciona com a janela principal fechada, desde que o app continue rodando na barra de menus (no Windows, a área de notificação da barra de tarefas; no Linux, a bandeja do sistema). O atalho é **⇧⌘Espaço** no Mac e **Ctrl+Shift+Espaço** nos demais; [Configurações → App → Geral → Pergunta rápida](/settings?s=general&find=Quick%20ask%20shortcut) o altera. O menu do ícone do Hydor também tem **Quick Ask**.
+
+A janela tem uma caixa de mensagem, o agente e o projeto a usar (os últimos que você usou; mude-os na janela) e chips para o que pode acompanhar a pergunta. Nada acompanha a pergunta se você não ligar o chip correspondente:
+
+- **Área de transferência**: o texto ou a imagem que você copiou, mostrado só quando a área de transferência tem algo. Um texto longo vai como arquivo.
+- **Captura de tela**: uma lista de imagens pequenas das suas telas e janelas para escolher. A janela do Hydor sai da frente para a captura. No Mac, o macOS pergunta uma vez se o Hydor pode gravar a tela.
+- **Arquivo selecionado**: os arquivos selecionados no Finder ou no Explorador de Arquivos (no Mac, o macOS pergunta uma vez se o Hydor pode controlar o Finder). Os gerenciadores de arquivos do Linux não informam o que está selecionado; por isso, lá são usados os arquivos que você copiou com Ctrl+C. Sem nada selecionado, o chip abre uma caixa de diálogo para escolher um arquivo.
+
+O que as teclas fazem:
+
+- **Enter** inicia uma sessão em segundo plano, e a janela se fecha. Uma notificação avisa quando ela terminar, mesmo que a execução tenha sido curta, e clicar nela abre a sessão. Se a sessão não puder iniciar (por exemplo, o agente está desconectado), a janela volta com o que você escreveu e diz o motivo.
+- **Alt+Enter** (⌥Enter no Mac), ou **Perguntar**, dá uma resposta rápida na janela, do [modelo auxiliar](/settings?s=models&find=Helper%20model): uma única chamada de um modelo pequeno, sem sessão, sem ferramentas e sem arquivos próprios, portanto ele não lê seus arquivos nem executa nada. O texto da área de transferência, arquivos de texto e imagens podem acompanhar a pergunta (uma imagem só se o modelo auxiliar enxergar imagens). **Abrir como sessão** inicia então uma sessão com a sua pergunta e a resposta até ali, e a abre.
+- **Shift+Enter** insere uma nova linha. **Esc** fecha a janela, assim como pressionar o atalho de novo ou clicar em outro app.
+
+### Escolher o atalho
+
+No grupo **Pergunta rápida** de [Configurações → App → Geral](/settings?s=general&find=Quick%20ask%20shortcut), **Alterar atalho** espera as teclas que você pressionar (Esc cancela), **Desativar** tira o atalho, **Usar ⇧⌘Espaço** (ou **Usar Ctrl+Shift+Espaço**) volta ao primeiro e **Experimentar agora** abre a janela. Um atalho precisa de uma tecla além de Shift, como Ctrl ou Alt, para nunca tomar uma tecla simples dos seus outros apps. Cada computador guarda o seu próprio atalho.
+
+Se outro app já usa o atalho, a linha diz que ele é usado por outro app e oferece um livre (“Usar Ctrl+Alt+Espaço”). Quando o app não consegue ficar com o atalho ao iniciar, uma notificação avisa uma vez. No Linux com X11, o atalho funciona em qualquer app. No Wayland, o desktop pode recusar atalhos do sistema inteiro (ou só deixá-los funcionar enquanto uma janela do Hydor está com o teclado): a linha então avisa, e a Pergunta rápida continua a um clique no menu do ícone do Hydor na bandeja do sistema.
 
 ## Manter o app atualizado
 
@@ -343,6 +365,7 @@ Algumas escolhas pertencem ao navegador em que você as faz, então cada disposi
 - quanto as coisas se movem (**Movimento**);
 - o tamanho do texto (**Tamanho do texto**);
 - o que a tecla Enter faz enquanto um agente trabalha;
+- o atalho da Pergunta rápida do app de computador;
 - as sugestões do terminal, as [sugestões de palavras](/guide/documents-voice#word-suggestions-as-you-type), o som de notificação e se este dispositivo recebe notificações;
 - a pasta da página Arquivos, os arquivos abertos, os arquivos recentes e como as pastas aparecem (lista ou blocos, e a ordem delas); as pastas fixadas ficam guardadas no servidor, iguais em todos os dispositivos;
 - os arquivos marcados como **Visto** ao revisar um branch;
@@ -359,6 +382,8 @@ O restante é guardado pelo app e é igual em todos os dispositivos: os temas qu
 - "Desative as atualizações automáticas."
 - "Garanta que o app inicie quando este computador ligar."
 - "Mantenha meu computador ativo somente enquanto os agentes trabalham, não antes das tarefas agendadas."
+- "Mude o atalho da Pergunta rápida para Alt+Espaço." ou "Desative o atalho da Pergunta rápida."
+- "Por que a Pergunta rápida não abre quando pressiono o atalho?"
 - "Ative a retomada de sessões após limites de uso."
 - "Reative as dicas e mostre todas de novo desde o início."
 - "Esqueci a senha que uso no celular. Como defino uma nova?"

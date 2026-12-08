@@ -22,6 +22,7 @@ import type {
   UpdateState,
 } from '@shared/types';
 import type { ProgramStatus } from '@shared/programs';
+import { DEFAULT_QUICK_SHORTCUT } from '@shared/quick';
 import type { AuthStateUser } from '@shared/users';
 import { api, enc, post } from './api';
 import { stopRegistry, type Stop, type StopScope } from './stopping';
@@ -541,6 +542,8 @@ interface UIState {
   wordSuggestions: boolean;
   /** Web apps show files, commands and logs beside the plain words (Settings → General → Apps). */
   technicalDetails: boolean;
+  /** The desktop app's Quick ask shortcut on this device: an accelerator, or "off" (shared/quick.ts; Settings → General → Quick ask). */
+  quickShortcut: string;
   /** The Files page's left pane: the tree or search in files. */
   side: SideView;
   /** Desktop sidebar shown. */
@@ -611,6 +614,7 @@ export const useUI = create<UIState>((set, get) => ({
   termSuggest: true,
   wordSuggestions: true,
   technicalDetails: false,
+  quickShortcut: DEFAULT_QUICK_SHORTCUT,
   side: 'files',
   sideOpen: true,
   drawerOpen: false,

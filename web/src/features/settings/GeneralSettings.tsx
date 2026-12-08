@@ -26,7 +26,9 @@ import { ThemeMode, ThemePicker } from './Themes';
 import { CPU_CHOICES, MEMORY_CHOICES, type SessionLimits, type SessionResources } from '../system/sessionUse';
 import { openReleaseNotes } from './Releases';
 import { LeanSetting } from '../lean/LeanSetting';
+import { canQuickAsk } from '../quick/bridge';
 import { Group, Row, Select, Stack } from './kit';
+import { QuickAskSetting } from './QuickAskSetting';
 
 export function GeneralSettings() {
   const termSuggest = useUI((s) => s.termSuggest);
@@ -82,6 +84,11 @@ export function GeneralSettings() {
           control={<Switch on={technical} label="Technical details" onChange={(v) => useUI.getState().set({ technicalDetails: v })} />}
         />
       </Group>
+      {canQuickAsk() && (
+        <Group title="Quick ask">
+          <QuickAskSetting />
+        </Group>
+      )}
       <Group title="Startup and updates">
         <StartupSetting />
         <KeepAwakeSetting />

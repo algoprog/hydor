@@ -162,6 +162,7 @@ const DEVICE_SET: Record<string, string> = {
   suggestions: 'PUT /device { terminalSuggestions: true|false }',
   'word-suggestions': 'PUT /device { wordSuggestions: true|false }',
   'technical-details': 'PUT /device { technicalDetails: true|false }',
+  'quick-ask-shortcut': 'PUT /device { quickShortcut: "CommandOrControl+Shift+Space" (an accelerator: modifiers and a key), or "off" } (the desktop app’s; a shortcut another app holds is reported by the app in Settings)',
   dictation: 'PUT /device { dictation: "browser"|"server" }',
   'speech-language': 'PUT /device { voiceLanguage: a tag such as "de-DE", or "" for the browser’s }',
   'read-aloud': 'PUT /device { readingVoice: one of its voices, or "" for the browser’s pick; readingSpeed: 0.5 to 2 }',
@@ -195,6 +196,8 @@ function deviceValue(r: Row, d?: DeviceReport): unknown {
       return s.wordSuggestions;
     case 'technical-details':
       return s.technicalDetails;
+    case 'quick-ask-shortcut':
+      return s.quickShortcut;
     case 'push':
       return d.notifications;
     case 'dictation':
@@ -227,6 +230,8 @@ export function deviceBody(r: Row, v: unknown): Record<string, unknown> | null {
       return { wordSuggestions: yes(v) };
     case 'technical-details':
       return { technicalDetails: yes(v) };
+    case 'quick-ask-shortcut':
+      return { quickShortcut: v };
     case 'language':
     case 'motion':
     case 'textSize':

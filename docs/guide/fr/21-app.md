@@ -1,6 +1,6 @@
 # Apparence, langue et mises à jour
 
-Comment l’app s’affiche et se comporte pour vous, et comment elle se tient à jour : mode sombre ou clair, thèmes intégrés et vos propres thèmes, langue, part de mouvement dans l’app, rôle de la touche Entrée pendant qu’un agent travaille, démarrage avec l’ordinateur, maintien en éveil pendant que les agents travaillent, mises à jour et notes de version. Cette page couvre aussi le mot de passe pour les navigateurs et les téléphones, la déconnexion et l’endroit où l’app conserve ses données.
+Comment l’app s’affiche et se comporte pour vous, et comment elle se tient à jour : mode sombre ou clair, thèmes intégrés et vos propres thèmes, langue, part de mouvement dans l’app, rôle de la touche Entrée pendant qu’un agent travaille, démarrage avec l’ordinateur, maintien en éveil pendant que les agents travaillent, demande rapide à un agent depuis n’importe quelle app, mises à jour et notes de version. Cette page couvre aussi le mot de passe pour les navigateurs et les téléphones, la déconnexion et l’endroit où l’app conserve ses données.
 
 ![Paramètres → Général : les thèmes](images/app.webp)
 
@@ -168,6 +168,28 @@ Une session qui attend votre réponse ne compte pas comme du travail. Les veille
 Seul l’ordinateur reste en marche : l’écran peut toujours s’éteindre comme d’habitude. Fermer le capot d’un portable le met toujours en veille, tout comme choisir vous-même la mise en veille : c’est le système d’exploitation qui décide, pas l’app. Un ordinateur déjà en veille ne se réveille pas pour une tâche ; l’exécution démarre dès qu’il est de nouveau éveillé. Pour un travail qui doit s’exécuter à toute heure, utilisez un ordinateur qui reste allumé, comme un ordinateur de bureau ou un serveur, et accédez-y depuis votre portable ou votre téléphone (voir [Utiliser d’autres machines depuis une seule app](/guide/devices#use-other-machines-from-one-app) et [Accéder à l’app depuis un autre appareil](/guide/devices#reach-the-app-from-another-device)).
 
 L’option n’apparaît que dans les apps de bureau. L’app installée comme service (ou dans Docker) ne touche pas à la mise en veille de l’ordinateur.
+
+## Demander depuis n’importe quelle app avec la demande rapide
+
+Dans les apps de bureau (Mac, Windows et Linux), un raccourci qui fonctionne dans toutes les apps ouvre une petite fenêtre par-dessus ce qui est au premier plan, pour que vous puissiez interroger un agent sans ouvrir Hydor. Cela marche avec la fenêtre principale fermée, tant que l’app reste active dans la barre des menus (sous Windows, la zone de notification de la barre des tâches ; sous Linux, la zone de notification du système). Le raccourci est **⇧⌘Espace** sur un Mac et **Ctrl+Maj+Espace** ailleurs ; [Paramètres → App → Général → Demande rapide](/settings?s=general&find=Quick%20ask%20shortcut) le modifie. Le menu de l’icône Hydor propose aussi **Quick Ask**.
+
+La fenêtre contient une zone de message, l’agent et le projet à utiliser (les derniers utilisés ; modifiez-les dans la fenêtre) et des pastilles pour ce qui peut accompagner la demande. Rien n’est joint tant que vous n’activez pas sa pastille :
+
+- **Presse-papiers** : le texte ou l’image que vous avez copiés, visible seulement quand le presse-papiers contient quelque chose. Un long texte est joint sous forme de fichier.
+- **Capture d’écran** : une liste de petites images de vos écrans et de vos fenêtres à choisir. La fenêtre d’Hydor s’écarte pour la capture. Sur un Mac, macOS demande une fois si Hydor peut enregistrer l’écran.
+- **Fichier sélectionné** : les fichiers sélectionnés dans le Finder ou dans l’Explorateur de fichiers (sur un Mac, macOS demande une fois si Hydor peut piloter le Finder). Les gestionnaires de fichiers de Linux ne peuvent pas dire ce qui est sélectionné ; on y prend donc les fichiers que vous avez copiés avec Ctrl+C. Si rien n’est sélectionné, la pastille ouvre une boîte de dialogue pour choisir un fichier.
+
+Ce que font les touches :
+
+- **Entrée** démarre une session en arrière-plan, et la fenêtre se ferme. Une notification vous dit quand c’est terminé, même si l’exécution a été courte, et un clic dessus ouvre la session. Si la session ne peut pas démarrer (l’agent est déconnecté, par exemple), la fenêtre revient avec ce que vous avez écrit et en donne la raison.
+- **Alt+Entrée** (⌥Entrée sur un Mac), ou **Demander**, donne une réponse rapide dans la fenêtre avec le [modèle d’appoint](/settings?s=models&find=Helper%20model) : un seul appel à un petit modèle, sans session, sans outils et sans fichiers à lui, donc il ne peut ni lire vos fichiers ni rien exécuter. Le texte du presse-papiers, les fichiers texte et les images peuvent être joints (une image seulement si le modèle d’appoint voit les images). **Ouvrir comme session** démarre alors une session avec votre question et la réponse jusque-là, et l’ouvre.
+- **Maj+Entrée** fait un retour à la ligne. **Échap** ferme la fenêtre, tout comme un nouvel appui sur le raccourci ou un clic dans une autre app.
+
+### Choisir le raccourci
+
+Dans le groupe **Demande rapide** de [Paramètres → App → Général](/settings?s=general&find=Quick%20ask%20shortcut), **Modifier le raccourci** attend les touches que vous appuyez (Échap annule), **Désactiver** retire le raccourci, **Utiliser ⇧⌘Espace** (ou **Utiliser Ctrl+Maj+Espace**) revient au premier, et **Essayer maintenant** ouvre la fenêtre. Un raccourci exige une touche en plus de Maj, comme Ctrl ou Alt, afin de ne jamais prendre une touche seule à vos autres apps. Chaque ordinateur garde son propre raccourci.
+
+Si une autre app utilise déjà le raccourci, la ligne indique qu’il est utilisé par une autre app et en propose un de libre (« Utiliser Ctrl+Alt+Espace »). Quand l’app ne peut pas avoir son raccourci au démarrage, une notification vous le dit une seule fois. Sous Linux avec X11, le raccourci fonctionne dans toutes les apps. Sous Wayland, le bureau peut refuser les raccourcis à l’échelle du système (ou ne les laisser fonctionner que lorsqu’une fenêtre d’Hydor a le clavier) : la ligne l’indique alors, et la demande rapide reste à un clic dans le menu de l’icône Hydor, dans la zone de notification du système.
 
 ## Garder l’app à jour
 
@@ -343,6 +365,7 @@ Certains choix appartiennent au navigateur dans lequel vous les faites, si bien 
 - l’importance des mouvements (**Animations**) ;
 - la taille du texte (**Taille du texte**) ;
 - l’action de la touche Entrée pendant qu’un agent travaille ;
+- le raccourci de la demande rapide de l’app de bureau ;
 - les suggestions du terminal, les [suggestions de mots](/guide/documents-voice#word-suggestions-as-you-type), le son des notifications, et si cet appareil reçoit des notifications ;
 - le dossier de la page Fichiers, les fichiers ouverts, les fichiers récents et l’affichage des dossiers (liste ou vignettes, et leur ordre) ; les dossiers épinglés sont conservés sur le serveur, les mêmes sur tous les appareils ;
 - les fichiers marqués **Vu** lors de la relecture d’une branche ;
@@ -359,6 +382,8 @@ Le reste est conservé par l’app et est identique sur tous les appareils : les
 - « Désactive les mises à jour automatiques. »
 - « Assure-toi que l’app démarre au démarrage de cet ordinateur. »
 - « Garde mon ordinateur éveillé uniquement pendant que les agents travaillent, pas avant les tâches planifiées. »
+- « Change le raccourci de la demande rapide en Alt+Espace. » ou « Désactive le raccourci de la demande rapide. »
+- « Pourquoi la demande rapide ne s’ouvre-t-elle pas quand j’appuie sur son raccourci ? »
 - « Active la reprise des sessions après les limites d’utilisation. »
 - « Réactive les astuces et affiche-les toutes à nouveau depuis le début. »
 - « J’ai oublié le mot de passe que j’utilise sur mon téléphone. Comment en définir un nouveau ? »
