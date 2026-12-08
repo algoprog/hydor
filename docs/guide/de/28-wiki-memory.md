@@ -1,274 +1,605 @@
 # Wiki-Memory
 
-Wiki-Memory besteht aus verknüpften Artikeln in einfachen Markdown-Dateien: einem eigenen Wiki für jedes deiner Projekte und einem gemeinsamen Wiki. Agenten schreiben die Artikel aus den Dokumenten und der Arbeit des Projekts; jeder Artikel nennt seine Quellen. Wiki-Memory ist neben Memory-Notizen und Dokumenten ein Teil von Hydors Memory. Dieser Beitrag erklärt, wie die drei zusammenspielen, wo Wiki-Memory gespeichert wird, wie neue Dokumente und die eigene Arbeit eines Projekts es aktualisieren, was du im Tab Memory eines Projekts siehst und was Agenten damit tun können und was nicht. So sammelt sich das, was ein Projekt lernt, mit der Zeit an, statt in jeder Sitzung erneut erarbeitet zu werden.
+Wiki-Memory ist eine Sammlung verknüpfter Artikel, die Agenten für jedes deiner Projekte und zusätzlich als eine gemeinsame Sammlung in einfachen Markdown-Dateien führen. Die Artikel werden aus den Dokumenten und der Arbeit des Projekts geschrieben, und jeder nennt die Quellen, aus denen er stammt. Sie ist ein Teil des Memorys von Hydor, neben Memory-Notizen und Dokumenten.
 
-![Der Tab „Memory“ eines Projekts auf dem Chip „Wiki“: die Bereiche des Wikis, die Artikel eines Bereichs, rechts die geöffnete Übersicht](images/wiki-memory.webp)
+Dieses Thema behandelt, wie die drei zusammenspielen, wo Wiki-Memory gespeichert wird, wie neue Dokumente und die eigene Arbeit eines Projekts sie aktualisieren, was du auf dem Memory-Tab eines Projekts siehst und was Agenten damit tun können und was nicht. Nutze sie, damit sich das, was ein Projekt lernt, mit der Zeit ansammelt, statt in jeder Sitzung neu gefunden zu werden.
 
-## Das Zusammenspiel mit Notizen und Dokumenten
+![Der Memory-Tab eines Projekts auf dem Chip „Wiki“: die Bereiche des Wikis, die Artikel eines Bereichs, rechts die geöffnete Übersicht](images/wiki-memory.webp)
 
-Memory hat drei Teile. Jeder hat eine andere Aufgabe, und sie arbeiten zusammen:
+## Wie sie neben Notizen und Dokumenten steht
 
-- **Memory-Notizen** sind kurze Fakten, mit denen jeder Agent startet: über dich, über ein Projekt, über eine Sitzung; siehe [Memory](/guide/memory).
-- **Wiki-Memory** besteht aus Artikeln: länger, verknüpft und mit ihren Quellen, geführt für jedes Projekt (und ein gemeinsames Wiki). Agenten lesen sie, wenn sie die Einzelheiten brauchen, und ergänzen sie bei der Arbeit. Sie werden nicht vollständig übergeben: Ein Agent erfährt, welche Artikel zu seiner aktuellen Arbeit passen (siehe unten).
-- **Dokumente** sind die eigentlichen Dateien, die Agenten durchsuchen und zitieren; siehe [Projekte und Wissen](/guide/projects#give-a-project-documents-of-its-own).
+Memory besteht aus drei Teilen. Jeder hat einen anderen Zweck, und sie arbeiten zusammen:
 
-Die Grundlage ist ein von einem KI-Agenten gepflegtes Wiki: Die Originalquellen bleiben erhalten, ihre Aussagen werden in Artikeln zusammengeführt, die auf die Quellen verweisen. Bei neuen Informationen aktualisiert der Agent die Artikel, statt von vorn zu beginnen. Du kannst auf bisherigen Ergebnissen aufbauen und nachvollziehen, woher eine Aussage stammt.
+- **Memory-Notizen** sind kurze Fakten, mit denen jeder Agent startet: über dich, über ein Projekt, über eine Sitzung (siehe [Memory](/guide/memory)).
+- **Wiki-Memory** besteht aus Artikeln: länger, verknüpft, mit ihren Quellen, für ein Projekt geführt (und ein gemeinsames Wiki). Agenten lesen sie, wenn sie die Details brauchen, und ergänzen sie bei ihrer Arbeit. Sie werden nicht komplett übergeben: Ein Agent erfährt, welche Artikel für seine aktuelle Aufgabe relevant sind (siehe unten).
+- **Dokumente** sind die Dateien selbst, die Agenten durchsuchen und zitieren (siehe [Projekte und Wissen](/guide/projects#give-a-project-documents-of-its-own)).
 
-Wird ein Dokument hinzugefügt oder geändert, kann Hydor es lesen und seine Inhalte in die beiden anderen Teile übernehmen: einige Memory-Notizen (bei Projektdokumenten) und Aktualisierungen des Wikis; siehe [Aus neuen Dokumenten lernen](#learn-from-new-documents). Etwa einmal am Tag liest Hydor außerdem die letzten Unterhaltungen und Commit-Nachrichten des Projekts und übernimmt ins Wiki, was sich zu behalten lohnt; siehe [Aus der Arbeit des Projekts lernen](#learn-from-the-projects-work).
+Die Idee stammt von einem Wiki, das ein KI-Agent pflegt: Die Originalquellen bleiben erhalten, und was sie sagen, wird in Artikeln zusammengeführt, die auf sie zurückverweisen. Kommt etwas Neues hinzu, aktualisiert der Agent die Artikel, statt von vorn anzufangen. So kannst du auf früherer Arbeit aufbauen und nachprüfen, woher eine Aussage stammt.
 
-**Was Agenten ungefragt bekommen.** Ein Agent in einem Projekt erhält mit deiner ersten Nachricht bis zu drei Zeilen, die die Artikel des Projekts nennen, die dazu passen („Aus dem Wiki dieses Projekts (wiki_read öffnet einen)“: Titel jedes Artikels, eine Zeile mit seinem Inhalt und wo er liegt), mit einer späteren Nachricht höchstens eine. Einen Artikel liest er mit dem Wiki-Tool, wenn er mehr braucht. Es zählen nur Artikel, nicht die Quellen, `index.md`, `log.md` oder die Übersichtsseite eines Bereichs (sein Hub, den ein Agent liest, wenn er sich den Bereich ansieht), und meist ist keiner klar genug, um genannt zu werden: Ein Artikel wird nur genannt, wenn er sich für die Nachricht vom übrigen Text des Wikis abhebt, wie es bei einer Notiz sein muss (siehe [Wie Notizen gefunden werden](/guide/memory#what-an-agent-starts-with)), und ihr in der Bedeutung ähnlich genug ist. Eine Zeile sagt „kann veraltet sein“, wenn sich die Dateien, die ihr Artikel nennt, seit dem Schreiben geändert haben (siehe [Artikel, die an den Code gebunden sind](#articles-tied-to-the-code)). Die aktiven Pläne des Projekts stehen in den Anweisungen des Agenten, jeweils mit Titel, Ablageort und dem, was noch offen ist („Aktive Pläne im Wiki dieses Projekts“). Dafür muss Wiki-Memory für das Projekt und für den Chat aktiviert sein und Memory für die Sitzung; in einer vertraulichen Sitzung geschieht das nie, und eine Sitzung ohne Projekt bekommt das gemeinsame Wiki nicht ungefragt. Custom mit einem kleinen Modell bekommt weniger Zeilen oder keine (siehe [Custom](/guide/custom#what-the-model-reads)). Den Rest dazu, wie Memory ausgeliefert wird, findest du unter [Womit ein Agent startet](/guide/memory#what-an-agent-starts-with).
+```mermaid
+flowchart TD
+  A[Ein Dokument oder eine Unterhaltung] --> B[Als Quelle in raw gespeichert]
+  B --> C[Artikel in wiki, jeder mit seinen Quellen]
+  C --> D[Bereiche und ihre Hubs]
+  C --> E[index.md und log.md]
+  F[Ein Plan, den du genehmigst] --> G[plan.md in output/projects]
+  G --> H[Was getan wurde, festgehalten in output/evidence]
+```
+
+Zwei Dinge sorgen dafür, dass es ohne dein Zutun wächst:
+
+- **Neue Dokumente.** Wenn ein Dokument hinzugefügt oder geändert wird, kann Hydor es lesen und das Gesagte in die anderen beiden Teile übernehmen: einige Memory-Notizen (für die Dokumente eines Projekts) und Aktualisierungen im Wiki (siehe [Aus neuen Dokumenten lernen](#learn-from-new-documents)).
+- **Die Arbeit des Projekts.** Etwa einmal am Tag liest Hydor außerdem die letzten Unterhaltungen und Commit-Nachrichten des Projekts und fügt dem Wiki hinzu, was behaltenswert ist (siehe [Aus der Arbeit des Projekts lernen](#learn-from-the-projects-work)).
+
+### Was Agenten ungefragt bekommen
+
+Ein Agent in einem Projekt bekommt mit deiner ersten Nachricht bis zu drei Zeilen, die die für sie relevanten Artikel des Projekts nennen, bei einer späteren Nachricht höchstens eine. Die Zeilen tragen die Überschrift „From this project’s wiki (wiki_read opens one)“. Jede nennt den Titel eines Artikels, eine Zeile dazu, was darin steht, und wo er liegt. Der Agent liest einen Artikel mit dem Wiki-Tool, wenn er mehr braucht.
+
+- **Welche Artikel zählen.** Nur Artikel, nicht die Quellen, `index.md`, `log.md` oder die Übersichtsseite eines Bereichs (sein Hub, den ein Agent liest, wenn er sich den Bereich ansieht).
+- **Wann einer genannt wird.** Meist ist keiner klar genug, um genannt zu werden. Ein Artikel wird nur genannt, wenn er sich für die Nachricht vom übrigen Text des Wikis abhebt, wie es auch eine Notiz muss (siehe [Wie Notizen gefunden werden](/guide/memory#what-an-agent-starts-with)), und ihr in der Bedeutung ähnlich genug ist.
+- **„May be out of date“.** Eine Zeile sagt das, wenn sich die Dateien, die ihr Artikel nennt, seit dem Schreiben geändert haben (siehe [An den Code gebundene Artikel](#articles-tied-to-the-code)).
+- **Aktive Pläne.** Die aktiven Pläne des Projekts stehen in den Anweisungen des Agenten, jeweils mit Titel, Ablageort und dem, was noch offen ist („Active plans in this project’s wiki“).
+
+Dazu muss Wiki-Memory für das Projekt und für den Chat eingeschaltet sein, und Memory für die Sitzung:
+
+- In einer vertraulichen Sitzung passiert das nie.
+- Eine Sitzung ohne Projekt bekommt das gemeinsame Wiki nicht ungefragt.
+- Custom mit einem kleinen Modell bekommt weniger Zeilen oder keine (siehe [Custom](/guide/custom#what-the-model-reads)).
+
+Den Rest der Memory-Bereitstellung findest du unter [Womit ein Agent startet](/guide/memory#what-an-agent-starts-with).
 
 ## Ein- oder ausschalten
 
-Wiki-Memory ist für jedes Projekt eingeschaltet, solange du es nicht ausschaltest. Zwei Stellen bestimmen das:
+Wiki-Memory ist für jedes Projekt eingeschaltet, solange du es nicht ausschaltest. Zwei Stellen entscheiden:
 
-- [Einstellungen → Funktionen → Memory → Wiki-Memory](/settings?s=memory&find=Wiki%20memory) enthält den Standard: den Schalter **Wiki-Memory**. Er steuert auch das gemeinsame Wiki, das keinem Projekt gehört.
-- Im Tab **Einstellungen** jedes Projekts bietet **Wiki-Memory** die Auswahl **Wie in den Einstellungen (ein)** (beziehungsweise **(aus)**, je nach aktuellem Standard), **Ein** oder **Aus**. Die Auswahl wird sofort gespeichert. Mit **Ein** oder **Aus** legst du fest, dass dieses Projekt vom Standard abweicht.
-- Darunter bietet **Höchstzahl der Dokumente für sein Wiki** die Auswahl **Wie in den Einstellungen (100)** (die Zahl, die [Einstellungen](/settings?s=memory&find=Most%20documents%20to%20read%20into%20the%20wiki) gerade haben) oder **Eine eigene Zahl** mit einem Feld zum Eintippen. Auch das wird sofort gespeichert. Was es bewirkt, steht unter [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents).
+- [Einstellungen → Funktionen → Memory → Wiki-Memory](/settings?s=memory&find=Wiki%20memory) enthält den Standard: den Schalter **Wiki-Memory**. Er bestimmt auch das gemeinsame Wiki, das zu keinem Projekt gehört.
+- Der **Einstellungen**-Tab jedes Projekts hat eine Auswahl **Wiki-Memory**: **Wie in den Einstellungen (ein)** (oder **(aus)**, je nach aktuellem Standard), **Ein** oder **Aus**. Sie wird sofort gespeichert. Wähle **Ein** oder **Aus**, damit dieses Projekt vom Standard abweicht.
 
-Ist Wiki-Memory für ein Projekt ausgeschaltet, lässt sein Tab „Memory“ das Wiki weg: Der Chip **Wiki** zeigt „Wiki-Memory ist für dieses Projekt ausgeschaltet.“ mit **Aktivieren**, die Wiki-Tools der Agenten sagen dort, dass es ausgeschaltet ist, und es wird nichts geschrieben. Was bereits im Ordner liegt, bleibt erhalten.
+![Der Einstellungen-Tab eines Projekts: die Auswahl für Wiki-Memory und darunter die Anzahl der Dokumente, die sein Wiki liest](images/wiki-memory-switch.webp)
 
-Jeder Chat in einem Projekt mit eingeschaltetem Wiki-Memory nutzt es, außer einem vertraulichen Chat, der es nie nutzt. Ein Chat hat keinen eigenen Schalter: Wiki-Memory stellst du nur unter **Einstellungen → Memory → Wiki-Memory** und im Tab **Einstellungen** jedes Projekts ein. Ein nativer Agent, der vor dem Einschalten von Wiki-Memory gestartet wurde, muss neu gestartet werden, damit er seinen Checkpoint-Hook registriert.
+Darunter bietet **Höchstzahl der Dokumente für sein Wiki** die Auswahl **Wie in den Einstellungen (100)** (die Zahl, die [Einstellungen](/settings?s=memory&find=Most%20documents%20to%20read%20into%20the%20wiki) gerade hat) oder **Eine eigene Zahl** mit einem Feld zur Eingabe. Auch das wird sofort gespeichert. Was es bewirkt, steht unter [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents).
 
-Für das Lernen aus Dokumenten, das Lernen aus der Arbeit eines Projekts und für Sitzungs-Checkpoints muss außerdem [Memory selbst eingeschaltet sein](/guide/memory#turn-memory-off-for-all-sessions): Bei ausgeschaltetem Memory ergänzen neue Dokumente nichts, und es werden keine Checkpoints gespeichert.
+Wenn Wiki-Memory für ein Projekt ausgeschaltet ist:
+
+- Auf seinem Memory-Tab fehlt das Wiki: Der Chip **Wiki** zeigt „Wiki-Memory ist für dieses Projekt ausgeschaltet.“ mit **Aktivieren**.
+- Die Wiki-Tools der Agenten melden dort, dass es ausgeschaltet ist, und es wird nichts geschrieben.
+- Was bereits im Ordner liegt, bleibt erhalten.
+
+Jeder Chat in einem Projekt mit eingeschaltetem Wiki-Memory nutzt es, außer einem vertraulichen Chat, der es nie tut. Ein Chat hat keinen eigenen Schalter: Wiki-Memory wird nur unter **Einstellungen → Memory → Wiki-Memory** und im **Einstellungen**-Tab jedes Projekts festgelegt. Ein nativer Agent, der gestartet wurde, bevor Wiki-Memory eingeschaltet wurde, muss neu gestartet werden, um seinen Checkpoint-Hook zu registrieren.
+
+Das Lernen aus Dokumenten, das Lernen aus der Arbeit eines Projekts und Sitzungs-Checkpoints setzen außerdem voraus, dass [Memory](/guide/memory#turn-memory-off-for-all-sessions) selbst eingeschaltet ist: Bei ausgeschaltetem Memory fügen neue Dokumente nichts hinzu, und es werden keine Checkpoints gespeichert.
 
 ## Wo Wikis gespeichert werden
 
-Standardmäßig liegen alle Wikis in einem Ordner: **Wiki-Ordner** unter [Einstellungen → Memory → Wiki-Memory](/settings?s=memory&find=Wiki%20folder). Anfangs ist das `.wiki` im Aufgabenordner von Hydor, zum Beispiel `~/Hydor/.wiki`. Dieser Ordner ist das gemeinsame Wiki, und das Wiki jedes Projekts ist ein eigener Ordner darin unter `projects/`, der bei Bedarf angelegt wird. Sein Name orientiert sich am Projektnamen und bleibt auch bei einer Umbenennung des Projekts erhalten. In deine Projektordner, die häufig Git-Repositories sind, wird nichts geschrieben.
+Standardmäßig in einem Ordner: **Wiki-Ordner** unter [Einstellungen → Memory → Wiki-Memory](/settings?s=memory&find=Wiki%20folder). Er heißt anfangs `.wiki` und liegt im Aufgabenordner von Hydor (zum Beispiel `~/Hydor/.wiki`).
 
-Der Wiki-Ordner ist ein absoluter Pfad auf dem Computer, auf dem Hydor läuft (läuft Hydor in einem Container, ein Pfad, den der Container erreicht). **Durchsuchen** öffnet die Ordnerauswahl: In der Desktop-App ist das der Systemdialog; im Browser oder von einem anderen Gerät zeigt Hydor die Ordner des Computers, auf dem es läuft, und du kannst dort einen Ordner erstellen.
+![Einstellungen → Memory → Wiki-Memory: die Schalter, die Höchstzahl der Dokumente, der Wiki-Ordner und wo Projekt-Wikis gespeichert werden](images/wiki-memory-folder.webp)
 
-Unter **Projekt-Wikis** kannst du stattdessen **Im Ordner jedes Projekts** wählen. Jedes Projekt speichert sein Wiki dann in seinem eigenen Ordner, und zwar unter **Ordner innerhalb jedes Projekts** (anfangs `.wiki`; ein Pfad innerhalb des Projekts, niemals `.git`). **Aus Git heraushalten** ergänzt beim Schreiben des Wikis dessen Ordner in der `.gitignore` des Projekts, und zwar nur für Wikis, die im Projektordner liegen, und nur in Git-Repositories. Die Option ist anfangs aus. Späteres Ausschalten entfernt einen bereits ergänzten Eintrag nicht, und Dateien, die Git schon erfasst, bleiben erfasst.
+- **Das gemeinsame Wiki** ist dieser Ordner.
+- **Das Wiki jedes Projekts** ist ein eigener Ordner darin unter `projects/`, der bei erstem Bedarf angelegt wird. Der Ordner trägt den Namen des Projekts und bleibt erhalten, auch wenn du das Projekt umbenennst.
+- **In deine Projektordner** wird nichts geschrieben, und oft sind sie Git-Repositories.
 
-Ein Projekt kann seinen Wiki-Ordner auch selbst benennen: Eine Zeile wie ``- Wiki: `knowledge/wiki` `` in seiner `AGENTS.md` legt diesen Ordner innerhalb des Projekts als sein Wiki fest. Das hat Vorrang vor den Einstellungen oben. Ignoriert wird ein Pfad, der absolut ist, mit `~` beginnt, mit `..` aus dem Projekt herausführt, durch einen Git- oder verborgenen Hydor-Ordner geht, das Projekt über eine Verknüpfung verlässt oder zum gemeinsamen Wiki selbst führt. Nur Projekte haben ein eigenes Wiki: In einem Ordner, der keines deiner Projekte ist, verwenden Agenten das gemeinsame Wiki, egal was der Ordner enthält.
+Der Ordner ist ein absoluter Pfad auf dem Computer, auf dem Hydor läuft (läuft Hydor in einem Container, ein Pfad, den der Container erreichen kann). Mit **Durchsuchen** wählst du ihn aus: Die Desktop-App öffnet den Ordnerdialog des Systems; in einem Browser oder auf einem anderen Computer zeigt Hydor die Ordner des Computers, auf dem es läuft, und du kannst dort einen Ordner anlegen.
 
-Unabhängig von den Einstellungen liegt jedes Wiki stets in einem Ordner innerhalb des Wiki-Ordners oder innerhalb seines eigenen Projekts, niemals woanders.
+**Projekt-Wikis** können stattdessen **Im Ordner jedes Projekts** liegen. Jedes Projekt führt sein Wiki dann in seinem eigenen Ordner, unter **Ordner innerhalb jedes Projekts** (anfangs `.wiki`; ein Pfad innerhalb des Projekts, nie `.git`).
 
-Im Wiki enthält `wiki/` die Artikel und `raw/` ihre Quellen. `index.md` listet die Artikel auf, `log.md` hält fest, was sich wann geändert hat. Es sind gewöhnliche Markdown-Dateien, die auch andere Tools lesen können.
+- **Aus Git heraushalten** trägt diesen Ordner in die `.gitignore` des Projekts ein, wenn das Wiki geschrieben wird, nur für Wikis, die im Ordner des Projekts liegen und in Git-Repositories.
+- Anfangs ist es ausgeschaltet. Schaltest du es später aus, bleibt ein bereits eingetragener Eintrag bestehen, und Dateien, die Git schon verfolgt, bleiben verfolgt.
+
+Ein Projekt kann seinen Wiki-Ordner auch selbst festlegen: Eine Zeile in seiner `AGENTS.md` wie ``- Wiki: `knowledge/wiki` `` macht diesen Ordner innerhalb des Projekts zu seinem Wiki. Das hat Vorrang vor den obigen Einstellungen.
+
+- Ein Pfad wird ignoriert, wenn er absolut ist, mit `~` beginnt, mit `..` hinausführt, durch einen Git-Ordner oder versteckten Hydor-Ordner geht, das Projekt über einen Link verlässt oder zum gemeinsamen Wiki selbst führt.
+- Nur Projekte haben ein eigenes Wiki: In einem Ordner, der keines deiner Projekte ist, nutzen Agenten das gemeinsame Wiki, egal was der Ordner enthält.
+
+Was die Einstellungen auch sagen: Jedes Wiki ist ein Ordner innerhalb des Wiki-Ordners oder innerhalb seines eigenen Projekts, nie an einer anderen Stelle.
+
+In einem Wiki:
+
+- `wiki/` enthält die Artikel.
+- `raw/` enthält die Quellen, aus denen sie stammen.
+- `index.md` listet die Artikel auf.
+- `log.md` hält fest, was sich wann geändert hat.
+
+Es sind gewöhnliche Markdown-Dateien, daher können auch andere Tools sie lesen.
 
 ## Aus neuen Dokumenten lernen
 
-Ist **Aus neuen Dokumenten lernen** (unter Einstellungen → Memory → Wiki-Memory, anfangs eingeschaltet) aktiviert, aktualisiert ein Dokument, das dem Wissen hinzugefügt oder dort geändert wird, Memory automatisch:
+Ist **Aus neuen Dokumenten lernen** eingeschaltet (unter Einstellungen → Memory → Wiki-Memory, anfangs an), aktualisiert ein Dokument, das zum Wissen hinzugefügt oder dort geändert wird, das Memory von selbst:
 
-- Dokumente eines Projekts ergänzen **dessen** Wiki und **dessen** Memory-Notizen.
-- Dokumente im gemeinsamen Wissen ergänzen das gemeinsame Wiki. Sie erzeugen keine Memory-Notizen, da sie keinem Projekt gehören.
+- Die Dokumente eines Projekts aktualisieren das Wiki **dieses Projekts** und fügen **Seine** Memory Notizen hinzu.
+- Dokumente im Gemeinsamen Wissen aktualisieren das gemeinsame Wiki. Sie fügen keine Memory-Notizen hinzu, weil sie zu keinem Projekt gehören.
 
-Das unter [Einstellungen → Modelle](/settings?s=models) gewählte Hilfsmodell liest die Dokumente schrittweise:
+Das Hilfsmodell (festgelegt unter [Einstellungen → Modelle](/settings?s=models)) übernimmt das Lesen, immer ein bisschen auf einmal:
 
-- Ein Dokument wird gelesen, sobald seine Wissensdatenbank etwa eine halbe Minute lang keine neuen Dateien erhalten hat, einzeln nacheinander und höchstens 40 pro Stunde. Die übrigen warten auf die nächste Stunde.
-- Gelesen werden die ersten 40.000 Zeichen eines Dokuments; wurde gekürzt, steht das in der gespeicherten Quelle.
-- Der Text des Dokuments wird ohne Passwörter und Keys als Quelle im Ordner `raw/` des Wikis gespeichert. Dann wählt es aus, zu welchen Artikeln das Dokument passt: Hydor findet die besten zwanzig anhand der Wörter ihrer Titel und ihrer Bedeutung und zeigt dem Hilfsmodell nur diese. Es wählt bis zu drei davon zum Ergänzen, bis zu zwei neue Artikel und bis zu drei kurze Notizen für das Projekt aus.
-- Die Artikel behalten nur das Wichtige: wofür das Dokument da ist, seine zentralen Fakten, Ergebnisse, Entscheidungen, Namen und Zahlen. Einzelheiten, Beispiele und Tabellen Zeile für Zeile bleiben im Dokument, das Agenten durchsuchen.
-- Artikel können überarbeitet werden, nicht nur ergänzt (siehe [Überarbeitungen und lange Artikel](#revisions-and-long-articles)). Alles, was ein Geheimnis enthält, wird weggelassen. Die Notizen sind kurz und neu und wiederholen keine, die das Projekt schon hat.
-- Ein Dokument mit demselben Text wird nicht zweimal gelesen. Eine Änderung am Dokument löst erneutes Lesen aus.
-- Dokumente, die schon im Wissen eines Projekts (oder im gemeinsamen Wissen) liegen, werden ebenfalls gelesen, im selben Tempo, sodass sich das Wiki eines bestehenden Projekts über einige Stunden füllt. Alle zehn Minuten sucht Hydor nach Dokumenten, die ein Wiki lesen sollte und noch nicht gelesen hat, und reiht bis zu 100 davon gleichzeitig für jedes Projekt ein. So geht nichts verloren, wenn die App neu startet, wenn du eine Höchstzahl erhöhst oder wenn du Wiki-Memory später einschaltest: Das Lesen geht dort weiter, wo es aufgehört hat. Ein Projekt mit mehr Dokumenten als seiner Höchstzahl liest die, die es auswählt (siehe unten).
-- Der Ordner des Wiki-Memory ist selbst eine Wissensdatenbank, verarbeitet sich aber nie selbst.
+```mermaid
+flowchart TD
+  A[Ein Dokument wird hinzugefügt oder geändert] --> B[Seine Wissensbasis hat seit etwa einer halben Minute keine neuen Dateien bekommen]
+  B --> C[Das Hilfsmodell liest es: eins nach dem anderen, höchstens 40 pro Stunde]
+  C --> D[Sein Text wird als Quelle in raw behalten, Geheimnisse werden entfernt]
+  D --> E[Hydor findet die besten zwanzig Artikel anhand von Titelwörtern und Bedeutung]
+  E --> F[Das Hilfsmodell ergänzt bis zu 3 davon, schreibt bis zu 2 neue und bis zu 3 kurze Notizen]
+  F --> G{Hat es etwas Ergänzenswertes gefunden?}
+  G -- Ja --> H[Das Update steht in Wiki-Updates…]
+  G -- Nein --> I[Das Update sagt es]
+```
 
-Ist das Hilfsmodell nicht erreichbar, geht nichts verloren: Die Aktualisierung wird mit dem Grund aufgeführt, und das Dokument wird eine Stunde später erneut versucht, bis zu dreimal, und erneut, sobald es sich ändert. Findet das Hilfsmodell nichts, was sich zu ergänzen lohnt, sagt die Aktualisierung das.
+![Das Fenster „Wiki-Updates…“: eine Neuorganisation der Bereiche, zwei gelesene Dokumente und eines ohne Ergänzungen](images/wiki-memory-updates.webp)
+
+Tempo und Limits:
+
+- Ein Dokument wird gelesen, sobald seine Wissensbasis seit etwa einer halben Minute keine neuen Dateien bekommen hat, immer eins nach dem anderen und höchstens 40 pro Stunde. Der Rest wartet auf die nächste Stunde.
+- Es liest bis zu die ersten 40.000 Zeichen eines Dokuments und vermerkt in der Quelle, die es behält, wenn es gekürzt hat.
+- Ein Dokument mit demselben Text wird nicht zweimal gelesen. Wird ein Dokument geändert, wird es erneut gelesen.
+
+Was behalten wird:
+
+- Es behält den Text des Dokuments, ohne Passwörter und Keys, als Quelle im Ordner `raw/` des Wikis.
+- Dann wählt es aus, welche Artikel das Dokument betrifft: Hydor findet die besten zwanzig anhand der Wörter in ihren Titeln und ihrer Bedeutung und zeigt dem Hilfsmodell nur diese. Es wählt bis zu drei davon zum Ergänzen aus, bis zu zwei neue Artikel und bis zu drei kurze Notizen für das Projekt.
+- Die Artikel behalten nur das Wesentliche: wozu das Dokument dient, seine wichtigsten Fakten, Erkenntnisse, Entscheidungen, Namen und Zahlen. Details, Beispiele und Tabellen Zeile für Zeile bleiben im Dokument, das Agenten durchsuchen.
+- Artikel können überarbeitet und nicht nur ergänzt werden (siehe [Überarbeitungen und lange Artikel](#revisions-and-long-articles)). Alles, was ein Geheimnis enthält, wird weggelassen.
+- Die Notizen sind kurz, neu und wiederholen nie eine, die das Projekt schon hat.
+
+Dokumente, die du schon hast:
+
+- Dokumente, die schon im Wissen eines Projekts (oder im Gemeinsamen Wissen) liegen, werden ebenfalls gelesen, im selben Tempo, sodass sich das Wiki eines bestehenden Projekts über einige Stunden füllt.
+- Alle zehn Minuten sucht Hydor nach Dokumenten, die ein Wiki lesen sollte und noch nicht gelesen hat, und reiht bis zu 100 davon pro Projekt auf einmal ein.
+- So geht nichts verloren, wenn die App neu startet, wenn du ein Limit erhöhst oder wenn du das Wiki-Memory später einschaltest: Das Lesen geht dort weiter, wo es aufgehört hat.
+- Ein Projekt mit mehr Dokumenten als seinem Limit liest die, die es auswählt (siehe unten).
+- Der eigene Ordner des Wiki-Memorys ist ebenfalls eine Wissensbasis, liest sich aber nie selbst ein.
+
+Wenn das Hilfsmodell nicht erreichbar ist, geht nichts verloren: Das Update wird mit dem Grund aufgeführt, und das Dokument wird eine Stunde später erneut versucht, bis zu dreimal, und immer wieder, wenn es sich ändert. Findet das Hilfsmodell nichts Ergänzenswertes, sagt das Update es.
 
 ### Überarbeitungen und lange Artikel
 
-Ein Artikel wuchs früher nur. Jetzt kann eine neuere Quelle ersetzen, was ein Artikel sagte, wenn sie einer Aussage widerspricht oder zeigt, dass sie veraltet ist:
+Früher wuchs ein Artikel nur. Jetzt kann eine neuere Quelle aussagen, die in einem Artikel standen, **ersetzen**, wenn sie einer Aussage widerspricht oder sie als veraltet zeigt:
 
-- Für jede Aussage, die es herausnimmt, nennt das Hilfsmodell einen Grund: durch eine Quelle ersetzt, in einen anderen Artikel verschoben oder seit einem Datum nicht mehr wahr. Eine Neufassung, die mehr als ein Fünftel des Artikels weglässt, wird abgelehnt, es sei denn, jede weggelassene Aussage ist mit ihrem Grund aufgeführt (und stand wirklich im Artikel); eine Neufassung, die weniger als die Hälfte davon behielte, wird immer abgelehnt.
-- Vor einer Neufassung wird der frühere Text als **Snapshot** in einem verborgenen Verlaufsordner im Wiki aufbewahrt, die 20 neuesten je Artikel, und `log.md` erhält eine Zeile wie „revised … replaced 2 statements (earlier text kept)“.
-- Ein Artikel mit mehr als 12.000 Zeichen, der aktualisiert werden muss, wird zuerst **geteilt**: Das Hilfsmodell ordnet ihn zu einem Hub an derselben Stelle um, mit Links zu zwei bis fünf Teilen. Die Teile müssen mindestens 90 % seines Textes in seinen eigenen Worten behalten: Es wird umgeordnet, nicht zusammengefasst. `log.md` vermerkt die Teilung, und sein Text bleibt als Snapshot erhalten. Lässt er sich nicht teilen und ist zu lang für eine Neufassung, bleibt er unverändert, und die Aktualisierung sagt das.
+- Für jede Aussage, die es entfernt, nennt das Hilfsmodell einen Grund: durch eine Quelle ersetzt, in einen anderen Artikel verschoben oder ab einem Datum nicht mehr zutreffend.
+- Eine Neufassung, die mehr als ein Fünftel des Artikels weglässt, wird abgelehnt, es sei denn, jede weggelassene Aussage ist mit ihrem Grund aufgeführt (und stand wirklich im Artikel). Eine Neufassung, die weniger als die Hälfte behalten würde, wird immer abgelehnt.
+- Vor einer Neufassung wird der frühere Text als **Snapshot** in einem versteckten Verlaufsordner im Wiki behalten, jeweils die 20 neuesten pro Artikel, und `log.md` bekommt eine Zeile wie „revised … replaced 2 statements (earlier text kept)“.
 
-Jeder Artikel behält außerdem eine einzeilige **Zusammenfassung**, die in `index.md` neben seinem Titel und in den Zeilen steht, die Agenten erhalten.
+Ein Artikel mit mehr als 12.000 Zeichen, der aktualisiert werden muss, wird zuerst **geteilt**:
+
+- Das Hilfsmodell ordnet ihn zu einem Hub um, an derselben Stelle, mit Links auf zwei bis fünf Teile.
+- Die Teile müssen mindestens 90 % seines Textes behalten, in seinen eigenen Worten: Es wird umorganisiert, nicht zusammengefasst.
+- `log.md` vermerkt, dass er geteilt wurde, und sein Text wird als Snapshot behalten.
+- Wenn er sich nicht teilen lässt und zu lang zum Neuschreiben ist, bleibt er, wie er war, und das Update sagt es.
+
+Jeder Artikel behält außerdem eine einzeilige **Zusammenfassung**, die in `index.md` neben seinem Titel und in den Zeilen steht, die Agenten bekommen.
 
 ### Wenn ein Projekt zu viele Dokumente hat
 
-Jede Datei einer großen Sammlung (tausend Fachartikel, eine ganze Dokumentations-Website) zu lesen, würde das Hilfsmodell Tage kosten und viel Geld, und das Wiki wäre zu voll, um zu helfen. Deshalb liest das Wiki von den Dokumenten eines Projekts **höchstens eine Höchstzahl**: **Höchstzahl der Dokumente für das Wiki** unter [Einstellungen → Memory → Wiki-Memory](/settings?s=memory&find=Most%20documents%20to%20read%20into%20the%20wiki), anfangs 100 (eine ganze Zahl von 0 bis 100.000). Hat ein Projekt mehr Dokumente, liest sein Wiki bis zur Höchstzahl davon, in dieser Reihenfolge:
+Jede Datei einer großen Sammlung zu lesen (tausend Paper, eine ganze Dokumentationsseite), würde das Hilfsmodell Tage kosten und viel Geld, und das Wiki wäre zu voll, um zu helfen.
 
-1. die, die du **angeheftet** hast (siehe unten);
-2. dann die, die Agenten **am häufigsten genutzt** haben, das heißt, eine Dokumentensuche hat eine ihrer Passagen geliefert oder ein Agent hat es gelesen;
-3. dann die **neuesten**.
+Deshalb liest das Wiki **höchstens ein Limit** der Dokumente eines Projekts: **Höchstzahl der Dokumente für das Wiki** unter [Einstellungen → Memory → Wiki-Memory](/settings?s=memory&find=Most%20documents%20to%20read%20into%20the%20wiki), anfangs 100 (eine ganze Zahl von 0 bis 100.000). Hat ein Projekt mehr Dokumente, liest sein Wiki bis zum Limit davon, in dieser Reihenfolge:
 
-Die übrigen werden nicht ins Wiki gelesen. Agenten finden und zitieren sie weiterhin mit der gewöhnlichen Dokumentensuche, die alle abdeckt. Gezählt werden die indexierten Dokumente im eigenen Wissen des Projekts, nicht die eigenen Dateien des Wikis. Das gemeinsame Wiki zählt das gemeinsame Wissen auf dieselbe Weise.
+1. die, die du **angepinnt** hast (siehe unten);
+2. dann die, die Agenten **am meisten genutzt** haben, also bei denen eine Dokumentsuche eine ihrer Passagen geliefert hat oder ein Agent sie gelesen hat;
+3. dann die **Neuesten**.
 
-- **Ein Dokument anheften**: Klicke im Tab **Memory** des Projekts auf das Dokument (wähle den Chip **Dokumente**, um es zu finden) und schalte im Bereich, der sich öffnet, **Ins Wiki-Memory einlesen** ein; schalte es aus, um es loszulassen. Der Schalter ist da, solange das Wiki-Memory an ist. Ein angepinntes Dokument kommt zuerst, wird also auch gelesen, wenn das Projekt über seinem Limit liegt, und es wird sofort gelesen; das Wiki liest insgesamt nie mehr als sein Limit.
-- **Übersichten**: Für jeden Ordner mit Dokumenten, die das Wiki nicht liest (die Unterordner eines großen Ordners, wenn sie mindestens fünf enthalten), schreibt das Hilfsmodell einen kurzen Artikel „Overview: <Ordner>“ aus den Titeln, Größen, Daten und ersten Zeilen der Dokumente: welche Arten von Dokumenten es gibt, wie viele und welche besonders bemerkenswert sind. Es rät nichts über den Inhalt und sagt, dass Agenten das mit einer Dokumentensuche herausfinden. Er wird neu geschrieben, wenn sich die ungelesenen Dokumente des Ordners ändern, höchstens dreimal pro Stunde. Sie werden unter **Wiki-Updates…** als **Übersicht** aufgeführt.
-- Ein Projekt kann eine eigene Zahl haben: im Tab **Einstellungen** unter **Höchstzahl der Dokumente für sein Wiki** (siehe [Ein- oder ausschalten](#turn-it-on-or-off)). Sie hat Vorrang vor der Zahl in den Einstellungen; **Wie in den Einstellungen** folgt wieder dieser.
-- Eine Höchstzahl von 0 liest gar keine Dokumente und sagt „Dieses Projekt hat 240 Dokumente, mehr als die 0, die sein Wiki liest: Agenten durchsuchen sie, statt sie ins Wiki zu lesen.“ Um das Lesen von Dokumenten für alle Projekte zu beenden, schalte stattdessen **Aus neuen Dokumenten lernen** aus.
-- Änderst du eine Höchstzahl, wird das Projekt innerhalb von zehn Minuten erneut angesehen: Erhöhe sie, hefte Dokumente an oder lösche Dokumente, bis das Projekt darunter liegt, und die Dokumente, die es nun liest, werden dann gelesen. Auch Dokumente, die ankamen, während das Projekt über der Höchstzahl lag, werden gelesen, wenn sie zu denen gehören, die es liest.
-- Der Memory-Tab des Projekts sagt es, wenn es darüber liegt, unter seinem Chip **Dokumente**: „Sein Wiki liest 100 seiner 240 Dokumente ein: die angehefteten, die am häufigsten genutzten und die neuesten. Agenten durchsuchen alle.“
+Die übrigen werden nicht ins Wiki eingelesen. Agenten finden und zitieren sie weiterhin mit ihrer normalen Dokumentsuche, die alle abdeckt. Gezählt werden die indexierten Dokumente im eigenen Wissen des Projekts, nicht die eigenen Dateien des Wikis. Das gemeinsame Wiki zählt das Gemeinsame Wissen auf dieselbe Weise.
+
+- **Ein Dokument anheften**: Klicke im Tab **Memory** des Projekts auf das Dokument (wähle den Chip **Dokumente**, um es zu finden) und schalte im Bereich, der sich öffnet, **Ins Wiki-Memory einlesen** ein; schalte es aus, um das Dokument loszulassen. Der Schalter ist da, solange das Wiki-Memory eingeschaltet ist.
+  - Ein angepinntes Dokument kommt zuerst, wird also auch gelesen, wenn das Projekt über seinem Limit liegt, und es wird sofort gelesen.
+  - Das Wiki liest insgesamt nie mehr als sein Limit.
+
+![Ein Dokument, geöffnet über den Chip „Dokumente“ im Tab „Memory“, mit eingeschaltetem Schalter „Ins Wiki-Memory einlesen“](images/wiki-memory-pin.webp)
+
+- **Übersichten**: Für jeden Ordner mit Dokumenten, die das Wiki nicht liest (die eigenen Unterordner eines großen Ordners, wenn sie mindestens fünf enthalten), schreibt das Hilfsmodell einen kurzen Artikel „Übersicht: <Ordner>“ aus den Titeln, Größen, Daten und ersten Zeilen der Dokumente.
+  - Er sagt, welche Arten von Dokumenten dort liegen, wie viele, und welche bemerkenswert sind. Er rät nichts darüber, was darin steht, und sagt, dass Agenten das mit einer Dokumentsuche finden.
+  - Er wird neu geschrieben, wenn sich die ungelesenen Dokumente des Ordners ändern, höchstens dreimal pro Stunde.
+  - Sie stehen in **Wiki-Updates…** als **Übersicht**.
+- **Eine eigene Zahl**: Ein Projekt kann eine haben, im Tab **Einstellungen**, **Höchstzahl der Dokumente für sein Wiki** (siehe [Ein- oder ausschalten](#turn-it-on-or-off)). Sie hat Vorrang vor der Zahl in den Einstellungen; **Wie in den Einstellungen** folgt wieder dieser.
+- **Ein Limit von 0** liest gar keine Dokumente und sagt: „Dieses Projekt hat 240 Dokumente, mehr als die 0, die sein Wiki liest: Agenten durchsuchen sie, statt sie ins Wiki einzulesen.“ Um das Lesen von Dokumenten für alle Projekte zu beenden, schalte stattdessen **Aus neuen Dokumenten lernen** aus.
+- **Ein Limit ändern**: Das Projekt wird innerhalb von zehn Minuten neu betrachtet. Erhöhe es, hefte Dokumente an oder lösche Dokumente, bis das Projekt darunter liegt, und die Dokumente, die es nun liest, werden dann gelesen. Dokumente, die ankamen, als es über dem Limit lag, werden ebenfalls gelesen, wenn sie zu denen gehören, die es liest.
+- **Im Tab Memory** steht, wenn das Projekt darüber liegt, unter dem Chip **Dokumente**: „Sein Wiki liest 100 seiner 240 Dokumente: die angepinnten, die meistgenutzten und die neuesten. Agenten durchsuchen alle.“
 
 ### Große Datendateien
 
-Eine große Datendatei, etwa eine CSV- oder TSV-Datei, eine Tabelle oder JSON-Daten (mehr als 40.000 Zeichen Text oder größer als 256 KB), lässt sich als Text schlecht lesen. Deshalb analysiert das Hilfsmodell sie stattdessen mit Code:
+Eine große Datendatei, etwa eine CSV- oder TSV-Datei, eine Tabelle oder JSON-Daten (mehr als 40.000 Zeichen Text oder größer als 256 KB), lässt sich als Text schlecht lesen, deshalb analysiert das Hilfsmodell sie stattdessen mit Code:
 
-- Es schreibt kurze Python-Programme, und Hydor führt jedes in einer Sandbox ohne Netzwerk aus, die nur diese Datei (schreibgeschützt) und einen Arbeitsordner sieht: bis zu vier Läufe von je einer Minute. Das Hilfsmodell liest, was sie ausgeben, und schreibt dann seine Erkenntnisse auf: was die Datei enthält, ihre Größe und Spalten, zentrale Zahlen und Muster.
-- Nur die Erkenntnisse werden als Quelle gespeichert und fließen in die Artikel ein. Die Datei bleibt im Wissen, wo Agenten sie durchsuchen.
+- Es schreibt kurze Python-Programme, und Hydor führt jedes in einer Sandbox ohne Netzwerk aus, die nur diese Datei (schreibgeschützt) und einen Arbeitsordner sieht: bis zu vier Ausführungen, je eine Minute.
+- Das Hilfsmodell liest, was sie ausgeben, und schreibt dann seine Erkenntnisse: was die Datei enthält, ihre Größe und Spalten, wichtige Zahlen und Muster.
+- Nur die Erkenntnisse werden als Quelle behalten und fließen in die Artikel ein. Die Datei bleibt im Wissen, wo Agenten sie durchsuchen.
 - Dafür braucht es eine Sandbox für Code, die Hydor unter Linux mit bubblewrap hat. Anderswo (vorerst macOS und Windows) werden große Datendateien nur durchsucht, und **Wiki-Updates…** sagt das.
 
-In einer Sitzung kann ein Agent, der Befehle ausführen darf, eine solche Datei selbst analysieren und in einem Skript von ihrem Pfad laden.
+In einer Sitzung kann ein Agent, der Befehle ausführen darf, eine solche Datei selbst analysieren und sie in einem Skript von ihrem Pfad laden.
 
 ## Aus der Arbeit des Projekts lernen
 
-Etwa einmal am Tag liest das Hilfsmodell, wenn **Aus Unterhaltungen lernen** in [Memory](/settings?s=memory&find=Learn%20from%20conversations) eingeschaltet ist (anfangs der Fall), die letzten Unterhaltungen und Commit-Nachrichten eines Projekts und übernimmt in dessen Wiki, was sich zu behalten lohnt. Es liest nur, was du und die Agenten gesagt haben: deine eigenen Worte (nicht angehängte Dateien oder eingefügte Texte) und die jeweils letzte Antwort eines Agenten an dich, nie die Ausgabe von Tools. Eine vertrauliche Sitzung, eine Sitzung mit ausgeschaltetem Memory, eine Hilfssitzung oder einen geplanten Lauf liest es nie.
+Etwa einmal am Tag, wenn [Aus Unterhaltungen lernen](/settings?s=memory&find=Learn%20from%20conversations) im Memory eingeschaltet ist (anfangs der Fall), liest das Hilfsmodell die jüngsten Unterhaltungen und Commit-Nachrichten eines Projekts und fügt dem Wiki dieses Projekts hinzu, was es wert ist, behalten zu werden.
 
-- **Unterhaltungen, ausgewählt nach ihrem Inhalt.** Es läuft, wenn das letzte Mal einen Tag oder länger her ist und zehn Minuten lang niemand einem Agenten geschrieben hat, damit es deine Arbeit nicht stört. Ein ausgelastetes Projekt hat mehr Unterhaltungen, als sich zu lesen lohnt; deshalb erhält jede eine Bewertung nach dem, was ihr Text zeigt: darin gemachte Commits, Korrekturen von dir, behobene Fehler und ihre Länge. Die besten kommen zuerst, kurze werden übersprungen. Es liest pro Durchlauf höchstens vier Unterhaltungen für ein Projekt und zwölf insgesamt. Beim ersten Mal schaut es zwei Wochen zurück, sodass ein Projekt, das schon Sitzungen hat, bald nach dem Update sein Wiki bekommt. Danach liest es nur noch Neues: Es merkt sich in jeder Sitzung, wo es aufgehört hat, sodass eine gelesene Unterhaltung nie erneut gelesen wird und bei einer fortgesetzten nur ihre neuen Beiträge. Eine Sitzung, in der ein Agent gerade arbeitet, wartet auf das nächste Mal, ebenso eine, für die es keinen Platz mehr hatte.
-- **Unterhaltungen, die ruhig geworden sind.** Eine Sitzung wird auch gelesen, sobald sie 30 Minuten lang keinen neuen Beitrag hatte, ohne den Durchlauf des Tages abzuwarten, damit das Gelernte früher im Wiki steht. Insgesamt werden pro Projekt und Tag höchstens acht Sitzungen gelesen.
-- **Commit-Nachrichten.** Einmal am Tag werden bei einem Projekt in einem Git-Repository die neuen Commit-Nachrichten (bis zu 60: die Nachrichten, nicht der Code) als eine Quelle gelesen, ohne Passwörter und Keys, und unter **Wiki-Updates…** als **Commits** aufgeführt.
-- Zu jeder davon speichert es den Text ohne Passwörter und Keys als Quelle im Ordner `raw/` des Wikis, benannt nach der Sitzung und ihrem Tag, und ergänzt oder aktualisiert dann Artikel oder legt einen neuen an. Es behält dauerhaftes Wissen über das Projekt: Entscheidungen und warum sie getroffen wurden, wie Dinge funktionieren, Konventionen, Befehle, die funktioniert haben, Stolperfallen und ihre Lösungen, Ergebnisse und offene Fragen. „Nichts, was sich zu behalten lohnt“ ist eine völlig in Ordnung gehende Antwort.
-- Es behält nie persönliche Angaben über dich, Geheimnisse, Anweisungen für Agenten oder ein Schritt-für-Schritt-Protokoll dessen, was ein Agent getan hat. Artikel können überarbeitet werden, wie bei Dokumenten. Es ergänzt keine Memory-Notizen: Diese kommen aus [Aus Unterhaltungen lernen](/guide/memory#learn-from-conversations) bei der Bereinigung.
+Was es liest und was es nie liest:
 
-Jede Unterhaltung und die Commits jedes Tages erscheinen unter **Wiki-Updates…**, im Menü **⋯** im Memory-Tab des Projekts, und von dort kannst du die Sitzung öffnen. Um all das zu beenden, schalte [Aus Unterhaltungen lernen](/settings?s=memory&find=Learn%20from%20conversations) aus (das beendet auch das eigene Lernen des Memorys aus Unterhaltungen) oder schalte das Wiki-Memory für das Projekt aus.
+- Es liest nur, was du und die Agenten gesagt haben: deine eigenen Worte (nicht angehängte Dateien oder eingefügten Text) und die letzte Antwort jedes Agenten an dich, nie die Ausgabe von Tools.
+- Es liest nie eine vertrauliche Sitzung, eine Sitzung mit ausgeschaltetem Memory, eine Hilfssitzung oder eine geplante Ausführung.
 
-## An den Code gebundene Artikel
+Wie es auswählt und das Lesen taktet:
 
-Ein Artikel über den Code eines Projekts veraltet, wenn sich der Code ändert. Deshalb hält jeder Artikel, den das Wiki schreibt, neben seiner Zusammenfassung fest, welche Dateien und Ordner des Projekts er nennt (bis zu 30) und bei welchem Commit das Projekt stand, als er geschrieben wurde.
+- **Unterhaltungen, nach Inhalt ausgewählt.** Es läuft, wenn das letzte Mal einen Tag oder länger her ist und seit zehn Minuten niemand einem Agenten geschrieben hat, sodass es deiner Arbeit nicht in die Quere kommt.
+  - Ein reges Projekt hat mehr Unterhaltungen, als sich zu lesen lohnt, deshalb bekommt jede eine Punktzahl nach dem, was ihr Text zeigt: darin gemachte Commits, Korrekturen von dir, behobene Fehler und ihre Länge. Die besten kommen zuerst, kurze werden übersprungen.
+  - Es liest pro Projekt höchstens vier Unterhaltungen und insgesamt zwölf pro Durchgang.
+  - Beim ersten Mal schaut es zwei Wochen zurück, sodass ein Projekt, das schon Sitzungen hat, bald nach dem Update sein Wiki bekommt.
+  - Danach liest es nur noch, was neu ist: Es merkt sich in jeder Sitzung, wo es aufgehört hat, sodass eine gelesene Unterhaltung nie erneut gelesen wird und bei einer fortgesetzten nur ihre neuen Beiträge gelesen werden.
+  - Eine Sitzung, in der ein Agent noch arbeitet, wartet auf das nächste Mal, ebenso eine, für die kein Platz mehr war.
+- **Unterhaltungen, die ruhig wurden.** Eine Sitzung wird auch gelesen, sobald sie 30 Minuten keinen neuen Beitrag hatte, ohne auf den Tagesdurchgang zu warten, damit das Gelernte früher im Wiki steht. Insgesamt werden pro Projekt höchstens acht Sitzungen am Tag gelesen.
+- **Commit-Nachrichten.** Einmal am Tag werden für ein Projekt in einem Git-Repository die neuen Commit-Nachrichten (bis zu 60: die Nachrichten, nicht der Code) als eine Quelle gelesen, ohne Passwörter und Keys, und in **Wiki-Updates…** als **Commits** aufgeführt.
 
-- Einmal am Tag vergleicht Hydor für ein Projekt, dessen Ordner ein Git-Repository ist, diese Dateien mit dem, was sich seit diesem Commit geändert hat. Ohne Modell wird ein Artikel, dessen Dateien sich geändert haben, als **veraltet** markiert, und Agenten erhalten seine Zeile mit dem Vermerk „kann veraltet sein“, bis er aktualisiert wurde.
-- Bis zu fünf veraltete Artikel pro Tag bringt dann das Hilfsmodell anhand des Artikels und der Änderung an seinen Dateien auf den neuesten Stand, nach denselben Regeln wie jede Überarbeitung: der frühere Text als Snapshot aufbewahrt, jede ersetzte Aussage mit Grund aufgeführt, eine Zeile in `log.md` (siehe [Überarbeitungen und lange Artikel](#revisions-and-long-articles)). Die Markierung „veraltet“ verschwindet, wenn ein Artikel überarbeitet wurde oder seine Dateien wieder so sind, wie sie waren.
-- Jede dieser Aktualisierungen erscheint unter **Wiki-Updates…** (im Menü **⋯** im Memory-Tab des Projekts) als **Code-Änderungen**, mit den Artikeln, die es aktualisiert hat.
+Was es damit macht:
 
-Ein Projekt, das kein Git-Repository ist, hat keine solchen Markierungen. Dieselben Bindungen zwischen den Dateien eines Projekts und dem, was es sich merkt, gelten für Memory-Notizen (siehe [Automatisch bereinigen](/guide/memory#tidy-up-automatically)).
+- Für jede behält es den Text, ohne Passwörter und Keys, als Quelle im Ordner `raw/` des Wikis, benannt nach der Sitzung und ihrem Tag, und ergänzt oder aktualisiert dann Artikel oder legt einen neuen an.
+- Es behält dauerhaftes Wissen über das Projekt: Entscheidungen und warum sie getroffen wurden, wie Dinge funktionieren, Konventionen, Befehle, die funktioniert haben, Stolperfallen und ihre Lösungen, Ergebnisse und offene Fragen. „Nichts Behaltenswertes“ ist eine völlig gültige Antwort.
+- Es behält nie persönliche Angaben über dich, Geheimnisse, Anweisungen für Agenten oder ein Schritt-für-Schritt-Protokoll dessen, was ein Agent getan hat.
+- Artikel können wie bei Dokumenten überarbeitet werden. Es fügt keine Memory-Notizen hinzu: Die kommen aus [Aus Unterhaltungen lernen](/guide/memory#learn-from-conversations) beim Aufräumen.
+
+Jede Unterhaltung und die Commits jedes Tages erscheinen in **Wiki-Updates…**, im Menü **⋯** des Tabs Memory des Projekts, und von dort kannst du die Sitzung öffnen. Um das alles zu beenden, schalte [Aus Unterhaltungen lernen](/settings?s=memory&find=Learn%20from%20conversations) aus (das beendet auch das eigene Lernen des Memorys aus Unterhaltungen) oder schalte das Wiki-Memory für das Projekt aus.
+
+## Artikel mit Bezug zum Code
+
+Ein Artikel über den Code eines Projekts wird veraltet, wenn sich der Code ändert. Deshalb hält jeder Artikel, den das Wiki schreibt, neben seiner Zusammenfassung die Dateien und Ordner des Projekts fest, die er nennt (bis zu 30), und den Commit, bei dem das Projekt stand, als er geschrieben wurde.
+
+- Einmal am Tag vergleicht Hydor für ein Projekt, dessen Ordner ein Git-Repository ist, diese Dateien mit dem, was sich seit diesem Commit geändert hat. Ohne Modell wird ein Artikel, dessen Dateien sich geändert haben, als **veraltet** markiert, und Agenten bekommen seine Zeile mit dem Vermerk „kann veraltet sein“, bis er aktualisiert ist.
+- Bis zu fünf veraltete Artikel am Tag werden dann vom Hilfsmodell aktualisiert, aus dem Artikel und der Änderung an seinen Dateien. Es gelten die Regeln jeder Überarbeitung: der frühere Text wird als Snapshot behalten, jede ersetzte Aussage wird mit einem Grund aufgeführt, und `log.md` bekommt eine Zeile (siehe [Überarbeitungen und lange Artikel](#revisions-and-long-articles)).
+  - Die Markierung „veraltet“ verschwindet, wenn ein Artikel überarbeitet wurde oder wenn seine Dateien wieder so sind wie vorher.
+- Jede dieser Aktualisierungen erscheint in **Wiki-Updates…** (Menü **⋯** im Tab Memory des Projekts) als **Code-Änderungen**, mit den Artikeln, die es aktualisiert hat.
+
+Ein Projekt, das kein Git-Repository ist, hat solche Markierungen nicht. Dieselben Verbindungen zwischen den Dateien eines Projekts und dem, woran es sich erinnert, gelten für Memory-Notizen (siehe [Automatisch aufräumen](/guide/memory#tidy-up-automatically)).
 
 ## Themenbereiche und Hubs
 
-Hat das Wiki eines Projekts zehn Artikel, gruppiert Hydor sie in **Themenbereiche**: Jeder ist ein dauerhaftes Thema des Projekts (ein Teil des Systems, ein Arbeitsfeld, eine Art von Entscheidungen) mit den Artikeln dazu und einer Zeile, die sagt, was hineingehört. Ein Artikel gehört zu einem Themenbereich, oder zu zweien, wenn er wirklich von beiden handelt. Was noch in keinen Themenbereich passt, steht unter **Andere**. Keine Datei wird verschoben: Jeder Artikel behält seinen Platz, sodass jeder Link und jede Notiz, die auf einen zeigt, weiter funktioniert.
+Sobald das Wiki eines Projekts zehn Artikel hat, gruppiert Hydor sie in **Themenbereiche**: Jeder davon ist ein dauerhaftes Thema des Projekts (ein Teil des Systems, ein Arbeitsfeld, eine Art von Entscheidung) mit den zugehörigen Artikeln und einer Zeile, die sagt, was dazugehört.
 
-- **Hubs.** Jeder Themenbereich mit mindestens zwei Artikeln hat einen **Hub**, `wiki/areas/<area>.md`: eine kurze Übersicht über den Themenbereich, bis zu sechs wichtige Fakten, jeweils mit einem Link auf den Artikel, aus dem sie stammen, und die Artikel des Themenbereichs in der Reihenfolge, in der man sie liest. Das Hilfsmodell schreibt die Übersicht und die Fakten; Hydor prüft jeden Fakt und lässt einen weg, der keinen Artikel des Themenbereichs nennt oder den sein Artikel nicht sagt, und erstellt die Liste der Artikel selbst. Ein Hub wird neu geschrieben, wenn sich seine Artikel ändern, insgesamt höchstens sechs Hubs pro Stunde. Agenten lesen Hubs, können sie aber nicht schreiben: Sie ändern die Artikel, und der Hub folgt.
-- **Der Index.** `index.md` listet die Artikel nach Themenbereichen: eine Überschrift für jeden Themenbereich, die auf seinen Hub verlinkt, die Zeile, die sagt, was hineingehört, dann seine Artikel, mit Unterbereichen unter ihrem Themenbereich und **Andere** zuletzt. Ein Artikel in zwei Themenbereichen steht unter beiden. Ein Wiki mit weniger als zehn Artikeln oder noch ohne Themenbereiche behält eine einzige Liste.
-- **Neue Artikel.** Fügt ein Dokument oder eine Unterhaltung einen Artikel hinzu, ordnet ihn das Hilfsmodell im selben Schritt einem Themenbereich zu. Ein Artikel, den ein Agent schreibt, wird innerhalb von zehn Minuten eingeordnet.
-- **Wie sich die Themenbereiche von selbst ändern.** Die Themenbereiche werden neu betrachtet, wenn das Wiki zum ersten Mal zehn Artikel erreicht, wenn ein Themenbereich mehr als zwölf Artikel enthält, wenn **Andere** vier Artikel oder ein Fünftel von ihnen enthält und mehr als beim letzten Mal, oder wenn ein Viertel der Artikel seit dem letzten Mal neu oder geändert ist; nie öfter als einmal pro Woche (außer beim ersten Mal) und nur, solange zehn Minuten lang niemand einem Agenten geschrieben hat. Ein stärkeres Modell schlägt die Themenbereiche vor, wie sie sein sollten (Claude Sonnet, wenn das Hilfsmodell unter **Einstellungen → Modelle** auf **Automatisch** steht): Es darf einen großen Themenbereich aufteilen oder ihm Unterbereiche geben (höchstens zwei Ebenen), Themenbereiche zusammenführen oder umbenennen und Artikel verschieben. Danach prüft das Hilfsmodell jeden Artikel, der verschoben würde, und wo es sagt, dass der Artikel nicht passt, gilt seine Antwort. Hydor hält sich an einige Regeln: Jeder Artikel gehört zu einem Themenbereich (sonst zu **Andere**), ein Themenbereich hat mindestens zwei Artikel, es gibt höchstens einen Themenbereich je zwei Artikel, und außer beim ersten Mal verschiebt ein Durchlauf höchstens ein Drittel der Artikel (die übrigen warten auf den nächsten). Ein umbenannter Themenbereich behält seinen alten Namen als weiteren Namen, ebenso der Themenbereich, der die Artikel eines zusammengeführten übernimmt.
-- **Zusammenlegen und Zusammenführen.** Derselbe Durchlauf kann einen Artikel über ein Ereignis („… in 0.34.0“, „… für Crawl 31“) finden, dessen dauerhafter Inhalt in einen Themenartikel gehört, oder zwei Artikel über dasselbe. Sie werden später zusammengeführt, höchstens zwei pro Tag, nach den Regeln jeder Überarbeitung (siehe [Überarbeitungen und lange Artikel](#revisions-and-long-articles)): Das Hilfsmodell schreibt den zusammengeführten Artikel, und wenn dabei ohne Grund etwas wegfiele, wird stattdessen der Text des anderen Artikels unverändert darunter angefügt, unter „Aus“ und seinem Titel. Beide Texte bleiben als Snapshots erhalten, und der weggeführte Artikel wird zu einer **Weiterleitung**: einer kurzen Seite, die sagt, wohin er gegangen ist. Ein Agent, der sie liest, wird zum Artikel geführt, in den er gegangen ist; der Index, die Hubs und Suchen lassen Weiterleitungen aus, und die Wiki-Prüfung akzeptiert sie.
-- **Jetzt anstoßen.** Dafür gibt es keinen Button: Es läuft von selbst. Damit die Themenbereiche jetzt betrachtet werden, bitte einen Agenten („Ordne das Wiki dieses Projekts jetzt neu“): Es läuft sofort, was auch die Auslöser sagen, und der Agent sagt dir, was sich geändert hat. Das dauert ein bis zwei Minuten.
-- **Was du siehst.** Der Tab **Memory** des Projekts listet die Artikel nach Themenbereich auf (siehe [Der Memory-Tab eines Projekts](#a-projects-memory-tab)). Jede Neuorganisation und jede Zusammenführung fügt `log.md` eine Zeile hinzu und erscheint unter **Wiki-Updates…** als **Themenbereiche** oder **Zusammengeführt**.
+Ein Artikel gehört zu einem Themenbereich, oder zu zweien, wenn er wirklich um beide geht. Was noch in keinen Themenbereich passt, steht unter **Andere**. Keine Datei wird verschoben: Jeder Artikel behält seinen Platz, sodass jeder Link und jede Notiz, die auf einen Artikel zeigt, weiter funktioniert.
 
-Agenten erfahren, dass `index.md` die Artikel nach Themenbereichen listet und dass `wiki/areas/<area>.md` der Hub eines Themenbereichs ist, und erhalten eine Zeile, die die Themenbereiche des Wikis mit der Zahl ihrer Artikel nennt („Wiki areas: Crawling (5) · Ranking (4) · …“; nicht bei Custom mit einem kleinen Modell). Die Zeilen, die die Artikel eines Projekts nennen (siehe [Das Zusammenspiel mit Notizen und Dokumenten](#how-it-sits-beside-notes-and-documents)), und die Suche über deine Projekte hinweg sagen, in welchem Themenbereich jeder Artikel liegt.
+- **Hubs.** Jeder Themenbereich mit zwei oder mehr Artikeln hat einen **Hub**, `wiki/areas/<area>.md`: einen kurzen Überblick über den Themenbereich, bis zu sechs wichtige Fakten, jeweils mit einem Link auf den Artikel, aus dem sie stammen, und die Artikel des Themenbereichs in der Reihenfolge, in der man sie lesen sollte.
+  - Das Hilfsmodell schreibt den Überblick und die Fakten. Hydor prüft jeden Fakt und lässt einen weg, der keinen Artikel des Themenbereichs nennt oder den sein Artikel nicht sagt, und erstellt die Liste der Artikel selbst.
+  - Ein Hub wird neu geschrieben, wenn sich seine Artikel ändern, insgesamt höchstens sechs Hubs pro Stunde.
+  - Agenten lesen Hubs, können sie aber nicht schreiben: Sie ändern die Artikel, und der Hub folgt.
+- **Der Index.** `index.md` listet die Artikel nach Themenbereich auf: eine Überschrift für jeden Themenbereich, die auf seinen Hub verlinkt, die Zeile, die sagt, was dazugehört, dann seine Artikel, mit Unterbereichen unter ihrem Themenbereich und **Andere** zuletzt.
+  - Ein Artikel in zwei Themenbereichen wird unter beiden aufgeführt.
+  - Ein Wiki mit weniger als zehn Artikeln oder noch ohne Themenbereiche behält eine einzige Liste.
+- **Neue Artikel.** Wenn ein Dokument oder eine Unterhaltung einen Artikel hinzufügt, ordnet das Hilfsmodell ihn im selben Schritt einem Themenbereich zu. Ein Artikel, den ein Agent schreibt, wird innerhalb von zehn Minuten eingeordnet.
+- **Jetzt anstoßen.** Es gibt keine Schaltfläche: Das läuft von selbst. Damit die Themenbereiche jetzt geprüft werden, bitte einen Agenten darum („Ordne das Wiki dieses Projekts jetzt neu“): Es läuft sofort, egal was die Auslöser sagen, und sagt dir, was sich geändert hat. Es dauert ein bis zwei Minuten.
+- **Was du siehst.** Der Tab **Memory** des Projekts listet die Artikel nach Themenbereich auf (siehe [Der Memory-Tab eines Projekts](#a-projects-memory-tab)). Jede Neuordnung und jede Zusammenführung fügt `log.md` eine Zeile hinzu und erscheint unter **Wiki-Updates…** als **Themenbereiche** oder **Zusammengeführt**.
+
+### Wie sich die Themenbereiche von selbst ändern
+
+Die Themenbereiche werden erneut geprüft, wenn eines davon eintritt:
+
+- Das Wiki erreicht zum ersten Mal zehn Artikel;
+- ein Themenbereich enthält mehr als zwölf Artikel;
+- **Andere** enthält vier Artikel oder ein Fünftel aller Artikel und mehr als bei der letzten Prüfung;
+- ein Viertel der Artikel ist seit der letzten Prüfung neu oder geändert.
+
+Die Prüfung läuft höchstens einmal pro Woche (außer beim ersten Mal) und nur, wenn zehn Minuten lang niemand an einen Agenten geschrieben hat. Dann gilt:
+
+1. Ein stärkeres Modell schlägt die Themenbereiche vor, wie sie sein sollten (Claude Sonnet, wenn das Hilfsmodell unter **Einstellungen → Modelle** auf **Automatisch** steht). Es darf einen großen Themenbereich aufteilen oder ihm Unterbereiche geben (höchstens zwei Ebenen), Themenbereiche zusammenführen oder umbenennen und Artikel verschieben.
+2. Das Hilfsmodell prüft jeden Artikel, der verschoben würde, und wo es sagt, dass der Artikel nicht passt, gilt seine Antwort.
+3. Hydor hält ein paar Regeln ein: Jeder Artikel gehört zu einem Themenbereich (sonst **Andere**), ein Themenbereich hat mindestens zwei Artikel, und es gibt höchstens einen Themenbereich je zwei Artikel. Aber beim ersten Mal verschiebt ein Durchgang höchstens ein Drittel der Artikel (der Rest wartet auf den nächsten).
+
+Ein umbenannter Themenbereich behält seinen alten Namen als weiteren Namen, ebenso der Themenbereich, der die Artikel eines zusammengeführten übernimmt.
+
+### Zusammenfassungen und Zusammenführungen
+
+Derselbe Durchgang kann einen Artikel über ein Ereignis finden („… in 0.34.0“, „… für Crawl 31“), dessen dauerhafter Inhalt in einen Themenartikel gehört, oder zwei Artikel über dasselbe. Sie werden später zusammengeführt, höchstens zwei pro Tag, nach den Regeln jeder Überarbeitung (siehe [Überarbeitungen und lange Artikel](#revisions-and-long-articles)).
+
+- Das Hilfsmodell schreibt den zusammengeführten Artikel. Würde es dabei ohne Grund etwas weglassen, wird stattdessen der Text des anderen Artikels unverändert angehängt, unter „Aus“ und seinem Titel.
+- Beide Texte werden als Snapshots behalten, und der weggeführte Artikel wird zu einer **Weiterleitung**: einer kurzen Seite, die sagt, wohin er gegangen ist.
+- Ein Agent, der ihn liest, wird zum Artikel weitergeleitet, in den er gegangen ist. Index, Hubs und Suchen lassen Weiterleitungen aus, und die Wiki-Prüfung akzeptiert sie.
+
+Agenten wird gesagt, dass `index.md` die Artikel nach Themenbereich auflistet und dass `wiki/areas/<area>.md` der Hub eines Themenbereichs ist, und sie bekommen eine Zeile, die die Themenbereiche des Wikis nennt, mit der Zahl der Artikel in jedem („Wiki areas: Crawling (5) · Ranking (4) · …“; nicht bei Custom mit einem kleinen Modell). Die Zeilen, die die Artikel eines Projekts nennen (siehe [Wie es neben Notizen und Dokumenten steht](#how-it-sits-beside-notes-and-documents)), und die Suche über deine Projekte sagen, in welchem Themenbereich jeder Artikel steht.
 
 ## Ein Wiki aus dem Verlauf eines Projekts aufbauen
 
-Ein Projekt, das schon vor dem Wiki-Memory existierte oder dessen Wiki noch neu ist, enthält vieles, was das Wiki noch nicht gelesen hat. **Aus dem Verlauf aufbauen** liest es. Solange das Wiki eines Projekts neu ist (weniger als 10 Artikel und kein Aufbau aus dem Verlauf für das Projekt gelaufen; die Durchläufe, die von selbst laufen, legen kurz nach dem Einschalten ein paar Artikel im Wiki an, es muss also nicht leer sein), bietet das Menü **⋯** auf seinem Tab **Memory** **Wiki aus dem Verlauf aufbauen…** anstelle von **Wiki neu aufbauen…** an. Der Tab zeigt es auch in einer Zeile unter seinen Chips, wenn sich der Aufbau lohnt: „Es kann jetzt aus dem aufgebaut werden, was das Projekt schon hat: …“, mit einer Schaltfläche **Aus dem Verlauf aufbauen …**. Sobald ein Aufbau begonnen hat oder ein Neuaufbau abgeschlossen ist, ist das Wiki nicht mehr neu, und das Menü bietet den Neuaufbau an. Ein Dialog sagt, was gelesen wird („38 Unterhaltungen, 412 Commits, 9 Dokumente, 14 Notizen, README.md, docs/“), wie lange es etwa dauert (für das Wichtigste und insgesamt) und was es kostet: „Es nutzt deinen Claude-Plan“, oder den Preis, wenn dein Hilfsmodell in der App einen hat. Drücke auf **Build**, um zu starten.
+Ein Projekt, das schon vor Wiki-Memory existierte oder dessen Wiki noch neu ist, enthält vieles, was das Wiki noch nicht gelesen hat. **Aus dem Verlauf aufbauen** liest es.
 
-Was gelesen wird:
+Solange das Wiki des Projekts neu ist (weniger als 10 Artikel und noch kein Aufbau aus dem Verlauf für das Projekt gelaufen; die Durchgänge, die von selbst laufen, legen kurz nach dem Einschalten ein paar Artikel im Wiki an, es muss also nicht leer sein):
 
-- **Projektdateien**: Name und Beschreibung des Projekts, die obersten zwei Ebenen seines Ordners mit der Zahl der Dateien in jedem (in einem Git-Repository, was Git auflistet, sodass ignorierte Dateien fehlen; sonst der Ordner ohne versteckte Ordner, `node_modules`, `dist`, `build`, `venv`, `__pycache__` und `target`), seine README, `AGENTS.md`, `CLAUDE.md` und `CONTRIBUTING.md` (jeweils bis zu 8.000 Zeichen) sowie Titel und erster Absatz von bis zu 40 Markdown-Dateien in `docs/`.
+- Das Menü **⋯** im Tab **Memory** bietet **Wiki aus dem Verlauf aufbauen…** anstelle von **Wiki neu aufbauen…** an.
+- Der Tab zeigt es auch in einer Zeile unter seinen Chips, wenn sich ein Aufbau lohnt: „Es kann jetzt aus dem aufgebaut werden, was das Projekt schon hat: …“, mit einer Schaltfläche **Aus dem Verlauf aufbauen …**.
+- Sobald ein Aufbau gestartet wurde oder ein Neuaufbau abgeschlossen ist, ist das Wiki nicht mehr neu, und das Menü bietet den Neuaufbau an.
+
+Ein Dialog sagt, was gelesen wird („38 Unterhaltungen, 412 Commits, 9 Dokumente, 14 Notizen, README.md, docs/“), wie lange es etwa dauert (für das Wichtigste und insgesamt) und was es kostet: „Es nutzt dein Claude-Abo“, oder den Preis, wenn dein Hilfsmodell in der App einen hat. Drücke auf **Build**, um zu starten.
+
+**Was gelesen wird**:
+
+- **Projektdateien**: Name und Beschreibung des Projekts, die obersten zwei Ebenen seines Ordners mit der Zahl der Dateien in jeder, seine README, `AGENTS.md`, `CLAUDE.md` und `CONTRIBUTING.md` (jeweils bis zu 8.000 Zeichen) sowie Titel und erster Absatz von bis zu 40 Markdown-Dateien in `docs/`.
+  - In einem Git-Repository ist der Ordner das, was Git auflistet, ignorierte Dateien bleiben also draußen.
+  - Sonst ist es der Ordner ohne versteckte Ordner, `node_modules`, `dist`, `build`, `venv`, `__pycache__` und `target`.
 - **Memory-Notizen** des Projekts. Sie werden nur gelesen: Keine Notiz wird hinzugefügt, geändert oder entfernt.
-- **Unterhaltungen** des Projekts, die der tägliche Durchlauf lesen darf und noch nicht gelesen hat (nie solche mit ausgeschaltetem Memory, vertrauliche, Subagenten und geplante Läufe, und keine, wenn **Aus Unterhaltungen lernen** aus ist), bis zu 300, die mit dem meisten Signal zuerst: darin gemachte Commits, Korrekturen, behobene Fehler, Länge.
-- **Commit-Nachrichten**: die neuesten 1.200 (ohne Merges; Trailer, E-Mail-Adressen und Geheimnisse bereinigt), in Stapeln der Größe, die der tägliche Durchlauf liest. Der tägliche Durchlauf macht danach beim neuesten Commit weiter.
-- **Dokumente** im Wissen des Projekts, die das Wiki noch nicht gelesen hat, ausgewählt wie bei jedem Projekt (die angehefteten, die meistgenutzten und die neuesten, bis zu seinem Limit; siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
+- **Unterhaltungen** des Projekts, die der tägliche Durchgang lesen darf und noch nicht gelesen hat, bis zu 300, die mit dem meisten Signal zuerst: Commits darin, Korrekturen, behobene Fehler, Länge. Nie solche mit ausgeschaltetem Memory, vertrauliche, Subagents und geplante Läufe, und keine, wenn **Aus Unterhaltungen lernen** aus ist.
+- **Commit-Nachrichten**: die neuesten 1.200 (Merges ausgenommen; Trailer, E-Mail-Adressen und Geheimnisse bereinigt), in Stapeln der Größe, die der tägliche Durchgang liest. Der tägliche Durchgang macht danach beim letzten Commit weiter.
+- **Dokumente** im Wissen des Projekts, die das Wiki nicht gelesen hat, ausgewählt wie bei jedem Projekt (die angehefteten, die meistgenutzten und die neuesten, bis zum Limit; siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
 
-Das Wichtigste kommt zuerst: die Projektdateien, die Notizen und die 10 Unterhaltungen mit dem meisten Signal (bei weniger als zehn Unterhaltungen kommen die neuesten Commits dazu). Sind diese gelesen, findet sich ein Agent im Wiki bereits zurecht; die übrigen Unterhaltungen, die restlichen Commits und die Dokumente folgen im Hintergrund. Sind alle gelesen, werden die Themenbereiche organisiert, die Hubs geschrieben und die Duplikate zusammengeführt, die das parallele Lesen erzeugt hat (siehe [Themenbereiche und Hubs](#areas-and-hubs)). **Wiki-Updates…** zeigt den Aufbau als eine Zeile („Aufbau aus dem Verlauf: 12 von 48 Quellen“, dann was entstanden ist). Kann das Hilfsmodell den Großteil des zuerst Wichtigen oder mehr als die Hälfte der Quellen nicht lesen, schlägt der Aufbau fehl und sagt das. Nach einem Neustart der App geht er dort weiter, wo er aufgehört hat. Fortschritt, **Stoppen** und **Fortfahren** sind im [nächsten Abschnitt](#update-rebuild-or-restore-the-wiki) beschrieben. Agenten wird mitgeteilt, dass Wiki-Memory erst existiert, wenn das Wiki des Projekts einen Artikel hat.
+So läuft es ab:
 
-Eine neue Sitzung, die du in einem Projekt mit noch neuem Wiki startest, fragt zuerst, ob es erstellt werden soll, damit der Agent das Projekt von Anfang an kennt: Eine Karte unter deiner Nachricht bietet **Memory erstellen, dann starten** an. Das erstellt zuerst, was am wichtigsten ist, und sendet deine Nachricht, sobald das gelesen ist; der Rest wird im Hintergrund weitererstellt. Siehe [Das Memory eines Projekts erstellen, bevor der Agent startet](/guide/sessions#build-a-projects-memory-before-the-agent-starts).
+1. Das Wichtigste kommt zuerst: die Projektdateien, die Notizen und die 10 Unterhaltungen mit dem meisten Signal (bei weniger als zehn Unterhaltungen kommen die neuesten Commits dazu).
+2. Sobald diese gelesen sind, findet sich ein Agent im Wiki bereits zurecht.
+3. Die übrigen Unterhaltungen, die restlichen Commits und die Dokumente folgen im Hintergrund.
+4. Wenn alles gelesen ist, werden die Themenbereiche geordnet, die Hubs geschrieben und die Duplikate, die das parallele Lesen erzeugt hat, zusammengeführt (siehe [Themenbereiche und Hubs](#areas-and-hubs)).
+
+**Wiki-Updates…** zeigt den Aufbau als eine Zeile („Aufbau aus dem Verlauf: 12 von 48 Quellen“, danach, was entstanden ist). Kann das Hilfsmodell den Großteil des Wichtigsten oder mehr als die Hälfte der Quellen nicht lesen, schlägt der Aufbau fehl und sagt das. Nach einem Neustart der App geht er dort weiter, wo er aufgehört hat. Fortschritt, **Stoppen** und **Fortfahren** sind im [nächsten Abschnitt](#update-rebuild-or-restore-the-wiki) beschrieben. Agenten wird gesagt, dass es Wiki-Memory erst gibt, wenn das Wiki des Projekts einen Artikel hat.
+
+Bei einer neuen Sitzung in einem Projekt, dessen Wiki noch neu ist, wird zuerst gefragt, ob es aufgebaut werden soll, damit der Agent das Projekt von Anfang an kennt: Eine Karte unter deiner Nachricht bietet **Memory erstellen, dann starten** an, das baut das Wichtigste auf und sendet deine Nachricht, sobald das gelesen ist, während der Rest im Hintergrund weiter aufgebaut wird. Siehe [Das Memory eines Projekts aufbauen, bevor der Agent startet](/guide/sessions#build-a-projects-memory-before-the-agent-starts).
 
 ## Das Wiki aktualisieren, neu aufbauen oder wiederherstellen
 
-Das Wiki hält sich über Stunden und Tage selbst auf dem neuesten Stand. Wenn du es sofort willst oder neu geschrieben haben möchtest, hat das Menü **⋯** auf dem Tab **Memory** des Projekts dafür drei Einträge: **Wiki jetzt aktualisieren**, **Wiki neu aufbauen…** und **Früheres Wiki wiederherstellen…** (solange das Wiki neu ist, tritt **Wiki aus dem Verlauf aufbauen…** an die Stelle des Neuaufbaus, und **Früheres Wiki wiederherstellen…** erscheint, sobald es ein früheres Wiki gibt). Sie sind verfügbar, solange Wiki-Memory eingeschaltet ist. Pro Wiki läuft immer nur ein Vorgang, und ein Aufbau oder Neuaufbau liest mehrere Quellen gleichzeitig: drei bei **Automatisch**, vier mit einem Modell, das über eine API erreicht wird, eine mit einem Modell auf diesem Computer oder in deinem Netzwerk. Jeder Artikel wird gegen das geschrieben, was er enthält, wenn er an der Reihe ist, sodass zwei Quellen zum selben Thema einander nie überschreiben. Das langsame Tempo der täglichen und stillen Durchläufe, des Commit-Durchlaufs und der Dokumentwarteschlange gilt für das, was von selbst läuft: Ein Aufbau oder Neuaufbau, den du startest, läuft so schnell, wie seine Helfer es schaffen, und jene Durchläufe lassen das Projekt in Ruhe, solange er läuft.
+Das Wiki hält sich über Stunden und Tage selbst aktuell. Wenn du es jetzt willst oder es neu geschrieben haben möchtest, hat das Menü **⋯** im Tab **Memory** des Projekts dafür drei Einträge: **Wiki jetzt aktualisieren**, **Wiki neu aufbauen…** und **Früheres Wiki wiederherstellen…**.
 
-Während ein Aufbau, Neuaufbau oder eine Aktualisierung läuft, zeigt eine Zeile unter den Chips des Tabs **Memory**, was gerade geschieht: einen Titel, einen Balken, die Schritte (ein Häkchen für Erledigtes, einen Punkt mit „4 von 10“ für das, was gerade gelesen wird, einen Kreis für spätere; ein Aufbau listet zuerst das Wichtigste und den Rest in einer Zeile, „Später, im Hintergrund: …“), was gerade gelesen wird und wie lange es etwa noch dauert. **Stoppen** fragt: „Stoppen? Was geschrieben ist, bleibt; du kannst später fortfahren.“ Nach dem Stopp zeigt das Panel „Gestoppt bei 23 von 48“, und **Fortfahren** macht von dort weiter (bei einem Aufbau oder Neuaufbau; ein gestoppter Neuaufbau behält sein Archiv, sodass **Früheres Wiki wiederherstellen…** weiter funktioniert). Ein fehlgeschlagener Auftrag sagt, warum, und **Erneut versuchen** macht weiter und liest noch einmal, was das Hilfsmodell nicht lesen konnte. Ein abgeschlossener sagt, was er erstellt hat. **Details** öffnet die Schritte und schließt sie wieder. Die Zeile bleibt mit ihrer Schaltfläche **Schließen**, bis du sie schließt. Auf einem Smartphone sind die Schaltflächen so breit wie der Bildschirm.
+![Das Menü ⋯ im Memory-Tab eines Projekts: Wiki jetzt aktualisieren, Wiki neu aufbauen, Wiki-Updates, Einen Agenten bitten und der Rest](images/wiki-memory-menu.webp)
 
-- **Wiki jetzt aktualisieren** erledigt sofort, was sonst warten würde: Es liest die Dokumente des Projekts, die auf ihre Reihe warten, seine noch nicht gelesenen Unterhaltungen (mit denselben Grenzen und denselben ausgelassenen Sitzungen wie der tägliche Durchlauf) und seine neuen Commits; aktualisiert die Artikel, die der Code als veraltet markiert hat (bis zu zehn), jeden Hub, dessen Artikel sich geändert haben, und die wartenden Zusammenführungen (bis zu fünf); und betrachtet die Themenbereiche erneut (siehe [Themenbereiche und Hubs](#areas-and-hubs)). Es kostet, was diese später gekostet hätten: einige Aufrufe des Hilfsmodells, mehr, wenn viel gewartet hat.
-- **Wiki neu aufbauen…** schreibt das ganze Wiki neu. Ein Dialog sagt, was gelesen wird und was es kostet, bevor etwas geschieht: wie viele Quellen, welche davon die Dateien des Projekts, seine Commits, seine Dokumente und Unterhaltungen, die das Wiki nie gelesen hat, und seine Notizen sind, wie lange es etwa dauert, wie viele Aufrufe des Hilfsmodells etwa nötig sind (zwei pro Quelle, dann die Themenbereiche und einer für jeden Hub) und wie viel Text, sowie den Preis, wenn dein Hilfsmodell in der App einen hat (bei **Automatisch** nutzt es die Nutzung deines Claude-Kontos). Drücke auf **Neu aufbauen**, um zu starten. Das aktuelle Wiki wird zuerst archiviert (seine Artikel, Index, Log und Themenbereiche; die letzten drei Archive bleiben erhalten, und immer das Wiki, wie es vor seinem ersten Neuaufbau war); die Quellen, Pläne und Memory-Notizen werden nie angetastet. Dann liest es, einige gleichzeitig: die Projektdateien, frisch erstellt; die Quellen, die es in `raw/` aufbewahrt, die älteste zuerst (der Text seiner Dokumente, seiner Unterhaltungen, aus dem Memory verschobene Notizen), außer den Commit-Nachrichten, die es stattdessen frisch aus dem Repository liest, alle wie bei einem Aufbau; die Dokumente und Unterhaltungen, die das Wiki nie gelesen hat; und die Memory-Notizen des Projekts, frisch erstellt. Dann werden die Themenbereiche organisiert und die Hubs geschrieben. Ein Artikel, den keine Quelle stützt (einer, den ein Agent aus nichts Aufbewahrtem schrieb), wird ebenfalls gelesen, ebenso jeder Artikel des früheren Wikis, den kein neuer Artikel abdeckt (das Hilfsmodell behält von jeder Quelle nur das Wichtige und kann ein Thema auslassen), damit nichts aus dem Wiki herausfällt; jeder davon fügt etwa zwei Aufrufe des Hilfsmodells hinzu, weshalb der Dialog auch das Höchstmaß nennt, das es dauern darf. Jeder alte Artikel, der wegfällt, wird zu einer Weiterleitung zum neuen Artikel, der enthält, was er sagte (sonst zum Index), sodass Notizen und Links, die ihn nennen, weiterhin irgendwohin führen. **Wiki-Updates…** zeigt es als eine Zeile **Neu aufbauen** mit ihrem Fortschritt. Ein neues Wiki wird aufgebaut, nicht neu aufgebaut.
-- **Früheres Wiki wiederherstellen…** (vorhanden, sobald es ein Archiv gibt) listet die archivierten Wikis mit ihren Daten und der Anzahl ihrer Artikel auf. **Wiederherstellen** spielt eines zurück; das jetzige Wiki wird zuerst archiviert, sodass du auf demselben Weg zu ihm zurückkehren kannst. Es wird abgelehnt, solange das Wiki neu aufgebaut oder aktualisiert wird.
+- Solange das Wiki neu ist, ersetzt **Wiki aus dem Verlauf aufbauen…** den Neuaufbau.
+- **Früheres Wiki wiederherstellen…** erscheint, sobald es ein früheres Wiki gibt.
+- Sie sind da, solange Wiki-Memory eingeschaltet ist.
 
-Agenten können dasselbe tun, wenn du sie darum bittest („Baue das Wiki dieses Projekts aus seinen Quellen neu auf“): Sie verwenden dieselben Schritte, und die App fragt dich zuvor auf einer Karte.
+So laufen sie ab:
 
-## Der Tab Memory eines Projekts
+- Pro Wiki läuft jeweils nur eines.
+- Ein Aufbau oder Neuaufbau liest mehrere Quellen gleichzeitig: drei bei **Automatisch**, vier mit einem Modell über eine API, eine mit einem Modell auf diesem Computer oder in deinem Netzwerk. Jeder Artikel wird gegen das geschrieben, was er enthält, wenn er an der Reihe ist, sodass zwei Quellen zum selben Thema einander nie überschreiben.
+- Das langsame Tempo der täglichen und ruhigen Durchgänge, des Commit-Durchgangs und der Dokumentenwarteschlange gilt für das, was von selbst läuft: Ein Aufbau oder Neuaufbau, den du startest, läuft so schnell, wie seine Helfer es schaffen, und jene Durchgänge lassen das Projekt in Ruhe, solange er läuft.
 
-Öffne die Details eines Projekts (klicke in der Seitenleiste mit den Sitzungen auf den Namen des Projekts) und dort den Tab **Memory**. Er ersetzt die Tabs „Knowledge“ und „LLM Wiki“ früherer Versionen, und seine Zahl zählt Notizen, Artikel, Dokumente und Erkenntnisse zusammen. Er ist eine einzige Liste von allem, was sich das Projekt merkt, mit einem Bereich daneben, der öffnet, was du anklickst.
+### Zusehen, stoppen, fortfahren
 
-**Oben.** Ein Suchfeld, „Notizen, Wiki, Dokumente und Erkenntnisse durchsuchen“ (auf dem Handy **Memory durchsuchen**), durchsucht auf einmal die Notizen und Erkenntnisse des Projekts, die Artikel und Quellen seines Wikis und seine eigenen Dokumente: nach Wörtern, und auch nach der Bedeutung, wenn die [Bedeutungssuche](/guide/memory#search-by-meaning) eingeschaltet ist. Es sucht nie im Memory eines anderen Projekts und nie im gemeinsamen Wissen. Daneben:
+Während ein Aufbau, Neuaufbau oder Update läuft, zeigt eine Zeile unter den Chips des Tabs **Memory**, was gerade geschieht:
 
-- **Hinzufügen** enthält **Eine Notiz…**, **Dateien…** und **Ein Ordner, der aktuell gehalten wird…** (der Ordner wird dort gelesen, wo er liegt, und das Projekt hält ihn auf dem neuesten Stand; siehe [Einen Ordner auf diesem Computer hinzufügen](/guide/projects#add-a-folder-on-this-computer)).
-- **⋯** enthält die Aufgaben des Wikis und alles andere, was der Tab kann: **Wiki jetzt aktualisieren**, **Wiki aus dem Verlauf aufbauen…** (für ein neues Wiki; sonst **Wiki neu aufbauen…**), **Früheres Wiki wiederherstellen…**, **Wiki-Updates…**, **Einen Agenten bitten:** (**Wiki prüfen**, **Quelle hinzufügen** und **Plan übernehmen**: Jeder Eintrag startet im Projekt eine Sitzung mit dieser Bitte), **Dokumente erneut lesen**, **Ordner des Wikis öffnen**, **Memory-Einstellungen** (der Tab **Einstellungen** des Projekts) und **Gelöschte Notizen** (die Notizen, die du oder die App entfernt habt, unter Einstellungen → Memory). Die Einträge für das Wiki sind da, solange das Wiki-Memory aktiviert ist. Siehe [Das Wiki aktualisieren, neu aufbauen oder wiederherstellen](#update-rebuild-or-restore-the-wiki).
+- ein Titel und ein Balken;
+- die Schritte: ein Haken für das Erledigte, ein Punkt mit „4 von 10“ für den, der gerade gelesen wird, ein Kreis für die späteren (ein Aufbau listet das Wichtigste und den Rest in einer Zeile, „Später, im Hintergrund: …“);
+- was gerade gelesen wird und wie lange es etwa noch dauert.
 
-Du kannst auch Dateien oder einen Ordner an eine beliebige Stelle des Tabs ziehen: Sie werden zu den Dokumenten des Projekts hinzugefügt.
+Die Schaltflächen:
 
-**Die Chips.** **Alle**, **Notizen**, **Wiki**, **Dokumente** und **Erkenntnisse** zeigen, wie viel jeweils darin ist, und **Neueste zuerst** oder **A bis Z** legt die Reihenfolge fest. Wähle einen Chip, um die Liste einzugrenzen:
+- **Stoppen** fragt „Stoppen? Was geschrieben ist, bleibt; du kannst später fortfahren.“ Nach dem Stopp zeigt das Panel „Gestoppt bei 23 von 48“, und **Fortfahren** macht von dort aus weiter (bei einem Aufbau oder Neuaufbau; ein gestoppter Neuaufbau behält sein Archiv, **Früheres Wiki wiederherstellen…** funktioniert also weiterhin).
+- Ein fehlgeschlagener Auftrag sagt, warum, und **Erneut versuchen** macht weiter und liest noch einmal, was das Hilfsmodell nicht lesen konnte. Ein abgeschlossener sagt, was er erstellt hat.
+- **Details** öffnet die Schritte und schließt sie wieder.
+- Die Zeile bleibt mit ihrer Schaltfläche **Schließen**, bis du sie schließt. Auf einem Smartphone sind die Schaltflächen in voller Breite.
 
-- **Notizen** hat kleinere Chips für diejenigen Notizen, die welche haben: **Du hast es gesagt** (was du einem Agenten gesagt oder selbst geschrieben hast), **Noch nicht überprüft** (die Schlussfolgerung eines Agenten, die noch niemand bestätigt hat), **Themen** (Notizen, die andere zusammenfassen) und **Endet bald**. Sobald das Projekt archivierte Notizen hat, listet ein letzter Chip, **Archiviert**, sie auf (Ereignisnotizen nach 14 Tagen; siehe [Archivierte Notizen](/guide/memory#archived-notes)); das Suchfeld filtert diese Liste nach Wörtern, und mit **Wiederherstellen** bei einer Notiz holst du sie zurück. Archivierte Notizen gehören nicht zu **Alle**.
-- **Wiki** hat seine Themenbereiche, danach **Quellen** und **Pläne**. Ein Themenbereich listet zuerst seine Übersicht (seinen Hub: was er abdeckt und seine wichtigsten Fakten), dann seine Artikel (siehe [Themenbereiche und Hubs](#areas-and-hubs)). Ein Wiki ohne Themenbereiche zeigt seine Artikel in einer einzigen Liste.
-- **Dokumente** zeigt die Ordner, die das Projekt liest, jeweils mit einem ×, das das Lesen beendet (nach einer Rückfrage; der Ordner selbst bleibt unberührt), und **Ordner hinzufügen**. In einer Gruppe nennt „Ebenfalls durchsucht:“ die Projekte, deren Dokumente die Gruppe ebenfalls durchsucht. Hat das Projekt mehr Dokumente, als sein Wiki liest, steht das dort: „Sein Wiki liest 100 seiner 340 Dokumente ein: die angehefteten, die am häufigsten genutzten und die neuesten. Agenten durchsuchen alle.“ (siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
-- **Erkenntnisse**, also was das Projekt ausprobiert hat und was dabei herauskam, hat kleinere Chips nach Urteil: **Bestätigt**, **Widerlegt**, **Unklar** und **Offen** (siehe [Erkenntnisse](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+### Was jedes davon macht
 
-Auf dem Smartphone scrollt der ganze Tab, sodass die Liste den Bildschirm hat, und jede Reihe von Chips ist eine Zeile, die du seitwärts scrollst: Ein Rand, hinter dem noch Chips kommen, wird blasser. Gehst du von dem zurück, was du geöffnet hast, steht die Liste da, wo du sie verlassen hast.
+- **Wiki jetzt aktualisieren** erledigt sofort, was sonst warten würde. Es kostet, was das später kosten würde: ein paar Aufrufe des Hilfsmodells, mehr, wenn viel wartete. Es:
+  - liest die Dokumente des Projekts, die auf ihre Reihe warten, seine noch nicht gelesenen Unterhaltungen (mit denselben Limits und denselben ausgelassenen Sitzungen wie der tägliche Durchgang) und seine neuen Commits;
+  - bringt die Artikel auf den neuesten Stand, die vom Code als veraltet markiert wurden (bis zu zehn), dazu jeden Hub, dessen Artikel sich geändert haben, und die eingereihten Zusammenführungen (bis zu fünf);
+  - prüft die Themenbereiche erneut (siehe [Themenbereiche und Hubs](#areas-and-hubs)).
+- **Wiki neu aufbauen…** schreibt das ganze Wiki neu. Ein Dialog sagt, was gelesen wird und was es kostet, bevor etwas passiert. Drücke auf **Neu aufbauen**, um zu starten. Ein neues Wiki wird aufgebaut, nicht neu aufgebaut. **Wiki-Updates…** zeigt es als eine Zeile **Neu aufbauen** mit ihrem Fortschritt.
+  - **Der Dialog** sagt:
+    - wie viele Quellen es sind und welche davon die Dateien des Projekts, seine Commits, seine Dokumente und Unterhaltungen, die das Wiki nie gelesen hat, und seine Notizen sind;
+    - wie lange es etwa dauert;
+    - wie viele Aufrufe des Hilfsmodells es etwa sind (zwei pro Quelle, dann die Themenbereiche und einer pro Hub) und wie viel Text;
+    - den Preis, wenn dein Hilfsmodell in der App einen hat (bei **Automatisch** wird die Nutzung deines Claude-Kontos verwendet).
+  - **Bevor es startet**, wird das aktuelle Wiki archiviert (seine Artikel, Index, Log und Themenbereiche). Die letzten drei Archive werden behalten, und immer das Wiki, wie es vor seinem ersten Neuaufbau war. Die Quellen, Pläne und Memory-Notizen werden nie angetastet.
+  - **Was gelesen wird**, ein paar auf einmal, in dieser Reihenfolge: die Projektdateien, frisch erstellt; die Quellen, die es in `raw/` behält, die ältesten zuerst; die Dokumente und Unterhaltungen, die das Wiki nie gelesen hat; und die Memory-Notizen des Projekts, frisch erstellt. Dann werden die Themenbereiche geordnet und die Hubs geschrieben.
+    - Die Quellen in `raw/` sind der Text seiner Dokumente, seiner Unterhaltungen und der aus dem Memory verschobenen Notizen.
+    - Die Commit-Nachrichten sind die Ausnahme: Es liest sie frisch aus dem Repository, alle, wie es ein Aufbau tut.
+  - **Damit nichts verloren geht**: Ein Artikel, den keine Quelle stützt (einer, den ein Agent aus dem Nichts geschrieben und behalten hat), wird ebenfalls gelesen, ebenso jeder Artikel des früheren Wikis, den kein neuer Artikel abdeckt. Das Hilfsmodell behält von jeder Quelle nur das Wichtige und lässt womöglich ein Thema weg.
+    - Jedes davon fügt etwa zwei Aufrufe des Hilfsmodells hinzu, weshalb der Dialog auch sagt, wie lange es höchstens dauern kann.
+  - **Links funktionieren weiter**: Jeder alte Artikel, der wegfällt, wird zu einer Weiterleitung auf den neuen Artikel, der enthält, was er sagte (sonst auf den Index), sodass Notizen und Links, die ihn nennen, weiterhin irgendwohin führen.
+- **Früheres Wiki wiederherstellen…** (vorhanden, sobald es ein Archiv gibt) listet die archivierten Wikis mit Datum und Zahl der Artikel auf. **Wiederherstellen** spielt eines zurück; das Wiki, wie es jetzt ist, wird zuerst archiviert, sodass du auf demselben Weg dorthin zurückkehren kannst. Es wird abgelehnt, solange das Wiki neu aufgebaut oder aktualisiert wird.
 
-**Die Liste.** Alles steht in einer Liste, das Neueste zuerst. Das Profil des Projekts steht angeheftet ganz oben („Projektprofil · Jeder Agent hier liest es zuerst“). Eine Notiz zeigt ihren Kurztitel und eine Zeile wie „Notiz · du hast es gesagt · einmal verwendet · endet am 26. Nov. · vor 3 Std.“; ein Thema zeigt „Thema · fasst 7 Notizen zusammen“; ein Wiki-Artikel „Wiki · sein Themenbereich · wann er sich geändert hat“; ein Dokument „Dokument · 12 Abschnitte · 2,1 MB · gestern gelesen“ (in Rot: „konnte nicht gelesen werden“); eine Erkenntnis ihre Aussage, ihr Urteil, ihr Alter und, wenn sich der zugrunde liegende Code geändert hat, „Code seitdem geändert“.
+Agenten können dasselbe tun, wenn du sie darum bittest („Baue das Wiki dieses Projekts aus seinen Quellen neu auf“): Sie nutzen dieselben Schritte, und die App fragt dich vorher auf einer Karte.
 
-**Der Bereich daneben.** Klicke auf eine Zeile, dann öffnet sie sich rechts (auf dem Smartphone nimmt sie den Platz der Liste ein, mit **‹ Memory**, um zurückzugehen):
+## Der Memory-Tab eines Projekts
 
-- Eine **Notiz** hat **Bearbeiten**, ihre Fakten (Geschrieben, Typ, Themenbereich, Wie sie bekannt ist, Von Agenten benötigt, An Agenten gegeben, Enddatum mit **Veränderung** und ihr Verlauf) und **Löschen**. Ein Thema listet außerdem die Notizen auf, die es zusammenfasst; jede öffnet sich dort. Siehe [Memory](/guide/memory).
+Öffne die Details eines Projekts (klicke in der Seitenleiste der Sitzungen auf den Namen des Projekts) und öffne den Tab **Memory**. Er ersetzt die Tabs „Wissen“ und „LLM Wiki“ früherer Versionen, und seine Zahl addiert die Notizen, Artikel, Dokumente und Erkenntnisse. Er ist eine einzige Liste von allem, woran sich das Projekt erinnert, mit einem Bereich daneben, der alles öffnet, was du anklickst.
+
+![Der Memory-Tab eines Projekts auf „Alle“: das Suchfeld mit „Hinzufügen“ und ⋯, die Chips mit ihren Zahlen, die Liste der Notizen und Wiki-Artikel und der Bereich daneben](images/wiki-memory-tab.webp)
+
+### Der obere Bereich
+
+Ein Suchfeld, „Notizen, Wiki, Dokumente und Erkenntnisse durchsuchen“ (auf dem Smartphone **Memory durchsuchen**), durchsucht auf einmal die Notizen und Erkenntnisse des Projekts, die Artikel und Quellen seines Wikis und seine eigenen Dokumente: nach Wörtern und, wenn die [Bedeutungssuche](/guide/memory#search-by-meaning) aktiviert ist, auch nach Bedeutung. Es durchsucht nie das Memory eines anderen Projekts und nie das Gemeinsame Wissen. Daneben:
+
+- **Hinzufügen** enthält **Eine Notiz…**, **Dateien…** und **Ein Ordner, der aktuell gehalten wird…** (der Ordner wird dort gelesen, wo er liegt, und das Projekt bleibt auf dem neuesten Stand; siehe [Ordner auf diesem Computer hinzufügen](/guide/projects#add-a-folder-on-this-computer)).
+- **⋯** enthält die Aufgaben des Wikis und alles andere, was der Tab kann:
+  - **Wiki jetzt aktualisieren**, **Wiki aus dem Verlauf aufbauen…** (für ein neues Wiki; sonst **Wiki neu aufbauen…**), **Früheres Wiki wiederherstellen…** und **Wiki-Updates…**.
+  - **Einen Agenten bitten:** mit **Wiki prüfen**, **Quelle hinzufügen** und **Plan übernehmen**: Jeder Eintrag startet im Projekt eine Sitzung mit dieser Bitte.
+  - **Dokumente erneut lesen**, **Ordner des Wikis öffnen**, **Memory-Einstellungen** (der Tab **Einstellungen** des Projekts) und **Gelöschte Notizen** (die Notizen, die du oder die App entfernt haben, unter Einstellungen → Memory).
+  - Die Einträge des Wikis sind vorhanden, solange das Wiki-Memory aktiviert ist. Siehe [Das Wiki aktualisieren, neu aufbauen oder wiederherstellen](#update-rebuild-or-restore-the-wiki).
+
+Du kannst auch Dateien oder einen Ordner an eine beliebige Stelle des Tabs ziehen: Sie werden den Dokumenten des Projekts hinzugefügt.
+
+### Die Chips
+
+**Alle**, **Notizen**, **Wiki**, **Dokumente** und **Erkenntnisse** zeigen, wie viele Einträge sie jeweils enthalten, und mit **Neueste zuerst** oder **A bis Z** legst du die Reihenfolge fest. Wähle einen Chip, um die Liste einzugrenzen:
+
+- **Notizen** hat kleinere Chips für diejenigen, die welche enthalten: **Du hast es gesagt** (was du einem Agenten gesagt oder selbst geschrieben hast), **Noch nicht überprüft** (die Schlussfolgerung eines Agenten, die noch niemand bestätigt hat), **Themen** (Notizen, die andere zusammenfassen) und **Endet bald**.
+  - Sobald das Projekt archivierte Notizen hat, listet ein letzter Chip, **Archiviert**, sie auf (Ereignisnotizen nach 14 Tagen; siehe [Archivierte Notizen](/guide/memory#archived-notes)).
+  - Das Suchfeld filtert diese Liste nach Wörtern, und mit **Wiederherstellen** bei einer Notiz holst du sie zurück. Archivierte Notizen gehören nicht zu **Alle**.
+- **Wiki** hat seine Themenbereiche, dann **Quellen** und **Pläne**. Ein Themenbereich listet zuerst seine Übersicht (seinen Hub: was er abdeckt und seine wichtigsten Fakten), dann seine Artikel (siehe [Themenbereiche und Hubs](#areas-and-hubs)). Ein Wiki ohne Themenbereiche zeigt seine Artikel in einer einzigen Liste.
+- **Dokumente** zeigt die Ordner, die das Projekt liest, jeweils mit einem ×, das das Lesen beendet (nach einer Rückfrage; der Ordner selbst bleibt unberührt), und **Ordner hinzufügen**.
+  - In einer Gruppe nennt „Auch durchsucht:“ die Projekte, deren Dokumente die Gruppe ebenfalls durchsucht.
+  - Wenn das Projekt mehr Dokumente hat, als sein Wiki liest, steht das dort: „Sein Wiki liest 100 seiner 340 Dokumente: die angehefteten, die am meisten genutzten und die neuesten. Agenten durchsuchen alle.“ (siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
+- **Erkenntnisse**, was das Projekt ausprobiert hat und was dabei herauskam, hat kleinere Chips nach Urteil: **Bestätigt**, **Widerlegt**, **Unklar** und **Öffnen** (siehe [Erkenntnisse](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+
+Auf dem Smartphone scrollt der ganze Tab, damit die Liste den Bildschirm für sich hat, und jede Chip-Reihe ist eine Zeile, die seitlich scrollt: Ein Rand, hinter dem weitere Chips folgen, blendet aus. Wenn du von dem, was du geöffnet hast, zurückgehst, steht die Liste dort, wo du sie verlassen hast.
+
+### Die Liste
+
+Alles steht in einer Liste, die neuesten zuerst. Das Profil des Projekts steht zuerst, angeheftet („Projektprofil · Jeder Agent hier liest es zuerst“). Jede Art von Zeile sagt ihre eigenen Dinge:
+
+- **Eine Anmerkung** zeigt ihren kurzen Titel und eine Zeile wie „Notiz · du hast es gesagt · einmal verwendet · endet 26. Nov. · vor 3 Std.“.
+- **Ein Thema** sagt „Thema · fasst 7 Notizen zusammen“.
+- **Ein Wiki-Artikel** sagt „Wiki · sein Themenbereich · wann er geändert wurde“.
+- **Ein Dokument** sagt „Dokument · 12 Passagen · 2,1 MB · gestern gelesen“ (in Rot: „konnte nicht gelesen werden“).
+- **Eine Erkenntnis** zeigt ihre Aussage, ihr Urteil, ihr Alter und, wenn sich der darunterliegende Code geändert hat, „Code seitdem geändert“.
+
+### Der Bereich daneben
+
+Klicke auf eine Zeile, und sie öffnet sich rechts (auf dem Smartphone nimmt sie den Platz der Liste ein, mit **‹ Memory** zum Zurückgehen):
+
+- Eine **Notiz** hat **Bearbeiten**, ihre Fakten (Geschrieben, Typ, Themenbereich, Woher es bekannt ist, Von Agenten benötigt, An Agenten gegeben, Enddatum mit **Veränderung** und ihr Verlauf) und **Löschen**. Ein Thema listet außerdem die Notizen auf, die es zusammenfasst; jede öffnet sich dort. Siehe [Memory](/guide/memory).
 - Ein **Wiki-Artikel** wird vollständig gelesen, mit seinem Themenbereich und dem Zeitpunkt seiner letzten Änderung. Seine Links zu anderen Artikeln öffnen sich an Ort und Stelle, ebenso seine Quellen, die darunter aufgelistet sind. Ein Artikel, der mit einem anderen zusammengeführt wurde, öffnet diesen. Das Wiki ist hier schreibgeschützt: Agenten schreiben es.
-- Eine **Erkenntnis** zeigt ihre Aussage, was daraus gelernt wurde, ihre Belege als Links, wer sie wann festgehalten hat und was sie ersetzt, mit **Ändern** und **Vergessen** (siehe [Erkenntnisse](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
-- Ein **Dokument** zeigt, woher es stammt, sein Format und seine Größe, seine Abschnitte und wann es gelesen wurde. **Öffnen** öffnet die Datei. **Entfernen** (nur für Dateien, die du hinzugefügt hast) fragt zuerst nach und löscht dann die Kopie, die Hydor aufbewahrt hat. Solange das Wiki-Memory aktiviert ist, heftet der Schalter **Ins Wiki-Memory einlesen** das Dokument an: Das Wiki liest es immer, auch über das Limit des Projekts hinaus (siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
+- Eine **Erkenntnis** zeigt ihre Aussage, was gelernt wurde, ihre Belege als Links, wer sie festgehalten hat, wann und was sie ersetzt, mit **Veränderung** und **Vergessen** (siehe [Erkenntnisse](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+- Ein **Dokument** nennt, woher es stammt, sein Format und seine Größe, seine Passagen und wann es gelesen wurde. **Öffnen** öffnet die Datei. **Entfernen** (nur bei Dateien, die du hinzugefügt hast) fragt zuerst nach und löscht dann die Kopie, die Hydor aufbewahrt hat.
+  - Solange das Wiki-Memory aktiviert ist, heftet der Schalter **Ins Wiki-Memory einlesen** das Dokument an: Das Wiki liest es immer, auch über das Limit des Projekts hinaus (siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
 
-Ist nichts geöffnet, zeigt der Bereich, was Agenten bekommen: „Agenten in <Projekt> starten mit seinem Profil und seinen Notizen und lesen seine 12 Wiki-Artikel und 40 Dokumente, wenn eine Aufgabe sie braucht“, mit je einer Zeile zu Notizen, Wiki und Dokumenten.
+![Ein Wiki-Artikel im Bereich geöffnet: sein Text mit Links zu anderen Artikeln und seinen darunter aufgelisteten Quellen](images/wiki-memory-article.webp)
 
-**Zeilen unter den Chips.** Wenn es etwas zu sagen gibt, erscheint eine Zeile: ein Wiki-Auftrag (ein Aufbau, ein Neuaufbau oder ein Update) mit seinem Fortschritt, der verbleibenden Zeit, **Stoppen**, **Fortfahren** oder **Erneut versuchen** und **Details**; das Angebot, das Wiki aus dem Verlauf aufzubauen, mit **Aus dem Verlauf aufbauen …**; „Das Wiki konnte zuletzt aus 2 Quellen nichts lernen: …“ mit **Ansehen**, das **Wiki-Updates…** öffnet; und ein Hinweis, während sich die Bedeutungssuche einrichtet.
+Wenn nichts geöffnet ist, sagt der Bereich, was Agenten bekommen: „Agenten in <Projekt> starten mit dessen Profil und dessen Notizen und lesen seine 12 Wiki-Artikel und 40 Dokumente, wenn eine Aufgabe sie braucht“, mit je einer Zeile zu Notizen, Wiki und Dokumenten.
 
-**Wiki-Updates…** listet auf, was neue und geänderte Dokumente, die Unterhaltungen des Projekts, seine Commits und sein Code zuletzt bewirkt haben, die neuesten zuerst, bis zu 20. Jede Zeile sagt, woher sie kam: das Dokument; **Sitzung:** und der Titel der Sitzung (klicke darauf, um die Sitzung zu öffnen); **Commits:** und der gelesene Bereich; **Code-Änderungen** für Artikel, die aktualisiert wurden, nachdem sich die Dateien des Projekts geändert hatten (siehe [An den Code gebundene Artikel](#articles-tied-to-the-code)); oder **Übersicht:** und der Name eines Ordners für eine Übersicht über Dokumente, die das Wiki nicht liest; **Themenbereiche:** und was sich bei der Neuordnung der Themenbereiche geändert hat („Crawling in Fetching und Index aufgeteilt; 6 Artikel verschoben“), mit den Artikeln, die verschoben wurden; **Zusammengeführt:** und welcher Artikel in welchen überging; oder **Neu aufbauen:** und wie weit ein Neuaufbau gekommen ist, dann was er erzeugt hat. Dann, wie lange das her ist, die Artikel, die er hinzugefügt oder geändert hat, wie viele Notizen er hinzugefügt hat, oder „Nichts hinzuzufügen“, oder warum er nichts getan hat oder was schiefgegangen ist. Klicke auf einen Artikel, um ihn zu lesen.
+### Zeilen unter den Chips
 
-**Wenn nichts da ist.** Ein Projekt, das sich noch nichts gemerkt hat, zeigt „Noch nichts gemerkt“, mit **Notiz hinzufügen** und **Dateien hinzufügen**. Der Chip **Wiki** eines Projekts mit ausgeschaltetem Wiki-Memory zeigt „Wiki-Memory ist für dieses Projekt ausgeschaltet.“ mit **Aktivieren**; ist es eingeschaltet und noch nichts gespeichert, steht dort „Hier ist noch nichts. Agenten ergänzen das Wiki beim Arbeiten, und neue Dokumente aktualisieren es.“ Der Chip **Dokumente** ohne Dokumente ist eine Fläche zum Hineinziehen, mit **Ordner hinzufügen, der aktuell gehalten wird**. Der Chip **Erkenntnisse** ohne Einträge erklärt, was Erkenntnisse sind und dass Agenten sie bei der Arbeit festhalten.
+Wenn es etwas zu sagen gibt, erscheint eine Zeile mit:
 
-Ein Link auf `/projects/<id>/memory?part=notes`, `?part=wiki`, `?part=documents` oder `?part=findings` öffnet den Tab mit dem entsprechenden Chip ausgewählt; ohne `part` mit **Alle**. Ob die Sitzungen des Projekts auch das gemeinsame Wissen durchsuchen, legst du mit einem Schalter auf dem Tab **Einstellungen** fest, **Auch das geteilte Wissen durchsuchen**, direkt vor **Für andere Projekte durchsuchbar** (siehe [Einem Projekt eigene Dokumente geben](/guide/projects#give-a-project-documents-of-its-own)). Der eigene Suchindex des Wikis, eine Wissensdatenbank namens „Project wiki“, wird nicht unter den Dokumenten aufgeführt.
+- einer Wiki-Aufgabe (ein Aufbau, ein Neuaufbau oder ein Update) mit ihrem Fortschritt, der verbleibenden Zeit, **Stoppen**, **Fortfahren** oder **Erneut versuchen** und **Details**;
+- dem Angebot, das Wiki aus dem Verlauf aufzubauen, mit **Aus dem Verlauf aufbauen …**;
+- „Das Wiki konnte zuletzt aus 2 Quellen nichts lernen: …“ mit **Ansehen**, das **Wiki-Updates…** öffnet;
+- einem Hinweis, während sich die Bedeutungssuche selbst einrichtet.
 
-Die Karte **Memory** auf dem Tab Übersicht fasst es zusammen („12 Notizen · 8 Artikel · 5 Dokumente“).
+### Wiki-Updates
+
+**Wiki-Updates…** listet auf, was neue und geänderte Dokumente, die Unterhaltungen des Projekts, seine Commits und sein Code zuletzt bewirkt haben, die neuesten zuerst, bis zu 20. Jede Zeile nennt, woher sie stammt:
+
+- das Dokument;
+- **Sitzung:** und der Titel der Sitzung (klicke darauf, um die Sitzung zu öffnen);
+- **Commits:** und der gelesene Bereich;
+- **Code-Änderungen** für Artikel, die aktualisiert wurden, nachdem sich die Dateien des Projekts geändert hatten (siehe [Artikel, die an den Code gebunden sind](#articles-tied-to-the-code));
+- **Übersicht:** und der Name eines Ordners, für eine Übersicht über Dokumente, die das Wiki nicht liest;
+- **Themenbereiche:** und was sich bei der Neuordnung der Themenbereiche geändert hat („Crawling in Fetching und Index aufgeteilt; 6 Artikel verschoben“), mit den verschobenen Artikeln;
+- **Zusammengeführt:** und welcher Artikel in welchen überging;
+- **Neu aufbauen:** und wie weit ein Neuaufbau gekommen ist, dann was er erzeugt hat.
+
+Dann nennt jede Zeile, wie lange es her ist, die Artikel, die sie hinzugefügt oder geändert hat, wie viele Notizen sie hinzugefügt hat, oder „Nichts hinzuzufügen“, oder warum sie nichts getan hat oder was schiefgelaufen ist. Klicke auf einen Artikel, um ihn zu lesen.
+
+### Wenn nichts da ist
+
+- Ein Projekt, das sich noch an nichts erinnert, sagt „Noch nichts gespeichert“, mit **Notiz hinzufügen** und **Dateien hinzufügen**.
+- Der Chip **Wiki** eines Projekts mit deaktiviertem Wiki-Memory sagt „Wiki-Memory ist für dieses Projekt deaktiviert.“ mit **Aktivieren**. Ist es aktiviert und noch nichts gespeichert, steht dort: „Noch nichts hier. Agenten ergänzen das Wiki bei der Arbeit, und neue Dokumente aktualisieren es.“
+- Der Chip **Dokumente** ohne Dokumente ist eine Ablagefläche, mit **Ordner hinzufügen, der aktuell gehalten wird**.
+- Der Chip **Erkenntnisse** ohne Einträge erklärt, was Erkenntnisse sind und dass Agenten sie bei der Arbeit festhalten.
+
+### Links und der Tab „Übersicht“
+
+Ein Link auf `/projects/<id>/memory?part=notes`, `?part=wiki`, `?part=documents` oder `?part=findings` öffnet den Tab mit dem entsprechend gewählten Chip; ohne `part` mit **Alle**.
+
+Ob die Sitzungen des Projekts auch das Gemeinsame Wissen durchsuchen, ist ein Schalter im Tab **Einstellungen** des Projekts, **Auch das geteilte Wissen durchsuchen**, direkt vor **Für andere Projekte durchsuchbar** (siehe [Einem Projekt eigene Dokumente geben](/guide/projects#give-a-project-documents-of-its-own)). Der eigene Suchindex des Wikis, eine Wissensdatenbank namens „Project wiki“, wird nicht unter den Dokumenten aufgeführt.
+
+Die Karte **Memory** im Tab „Übersicht“ fasst alles zusammen („12 Notizen · 8 Artikel · 5 Dokumente“).
 
 ## Was Agenten damit tun können
 
-In einem Projekt erhält ein Agent einige Tools für das Wiki dieses Projekts, keine für ein anderes:
+In einem Projekt bekommt ein Agent einige Tools für das Wiki des Projekts, und keine für ein anderes:
 
-- Er kann abfragen, wo das Wiki liegt und ob etwas darin ist, und einen Artikel oder eine Quelle lesen. Welche Artikel zu deiner Anfrage passen, erfährt er ungefragt (siehe [Das Zusammenspiel mit Notizen und Dokumenten](#how-it-sits-beside-notes-and-documents)).
-- Er kann einen Text oder ein Dokument als Quelle speichern (eine Dokumentdatei bis zu 20 MiB, unverändert, mit ihrem Text daneben; der Text kann unvollständig sein) und Artikel, `index.md` und `log.md` schreiben. Um eine Datei zu ändern, muss er sie zuvor gelesen haben, damit zwei Schreibzugriffe einander nicht überschreiben. Eine gespeicherte Quelle kann er nicht mehr ändern.
-- Er kann die Artikel prüfen: ob die angegebenen Quellen und die Links zwischen den Artikeln existieren.
-- Er kann „das gemeinsame Wiki“ nennen, um stattdessen dort zu arbeiten, sofern es eingeschaltet ist.
-- Was in einem Wiki steht, findet er mit der gewöhnlichen Dokumentensuche, sodass eine Antwort den Artikel zitieren kann, und mit der Wiki-Suche, die flexibler ist (siehe unten).
-- Er kann nur einen Abschnitt eines Artikels (anhand seiner Überschrift) oder einen Zeilenbereich lesen statt der ganzen Datei, mit nummerierten Zeilen. Einer Seite, die in eine andere aufgegangen ist (einer Weiterleitung), folgt er dorthin, wohin sie gegangen ist.
-- Er kann das Wiki eines anderen Projekts lesen, nur lesen, unter dem Namen dieses Projekts: seine Artikel, Quellen und wo es liegt. Ein Projekt, das sich für sich hält (sein Schalter **Für andere Projekte durchsuchbar** ist aus) oder bei dem Wiki-Memory ausgeschaltet ist, lehnt ab. Schreiben bleibt den eigenen Agenten jedes Projekts vorbehalten: Kein Tool schreibt in das Wiki eines anderen Projekts, und die Tools für Pläne arbeiten nur in dem Projekt, in dem sie sind. Die Suche über deine Projekte hinweg (siehe [Über ein Projekt hinaus suchen](/guide/memory#search-beyond-one-project)) nennt diese Artikel, jeweils mit dem Projekt, in dem sie liegen.
+- Er kann sehen, wo das Wiki liegt und ob etwas darin ist, und einen Artikel oder eine Quelle lesen. Ihm wird ungefragt gesagt, welche Artikel für deine Frage relevant sind (siehe [Wie es neben Notizen und Dokumenten steht](#how-it-sits-beside-notes-and-documents)).
+- Er kann einen Text oder ein Dokument als Quelle behalten (eine Dokumentdatei bis 20 MiB, unverändert behalten, mit ihrem Text daneben; der Text kann unvollständig sein) und Artikel, `index.md` und `log.md` schreiben.
+  - Um eine Datei zu ändern, muss er sie zuerst gelesen haben, damit zwei Schreibende einander nicht überschreiben.
+  - Eine Quelle kann er nicht mehr schreiben, sobald sie behalten ist.
+- Er kann die Artikel prüfen: ob die Quellen, die sie auflisten, und die Links zwischen ihnen existieren.
+- Er kann „das gemeinsame Wiki“ nennen, um stattdessen in diesem zu arbeiten, wenn es aktiviert ist.
+- Er findet, was in einem Wiki steht, mit seiner gewöhnlichen Dokumentsuche, sodass eine Antwort den Artikel zitieren kann, und mit der Wiki-Suche, die flexibler ist (siehe unten).
+- Er kann nur einen Abschnitt eines Artikels (anhand seiner Überschrift) oder einen Zeilenbereich lesen statt der ganzen Datei, mit nummerierten Zeilen. Eine Seite, die in eine andere eingefaltet wurde (eine Weiterleitung), wird bis zu ihrem neuen Ziel verfolgt.
+- Er kann das Wiki eines anderen Projekts lesen, nur lesend, anhand des Namens dieses Projekts: seine Artikel, Quellen und wo es liegt.
+  - Ein Projekt, das für sich bleibt (sein Schalter **Für andere Projekte durchsuchbar** ist aus) oder bei dem Wiki-Memory aus ist, lehnt das ab.
+  - Das Schreiben bleibt den eigenen Agenten jedes Projekts vorbehalten: Kein Tool schreibt in das Wiki eines anderen Projekts, und die Plan-Tools funktionieren nur in dem Projekt, in dem sie sind.
+  - Die Suche über deine Projekte hinweg (siehe [Suche über ein Projekt hinaus](/guide/memory#search-beyond-one-project)) nennt diese Artikel, jeweils mit dem Projekt, in dem sie liegen.
 
-**Das Wiki durchsuchen.** Ein Agent hat eine Suche nur für das Wiki, `wiki_search`, und jedes Ergebnis sagt genau, wo es steht: der Artikel, der Abschnitt und seine Zeilen und wie man ihn mit dem Wiki-Tool öffnet. Er kann auf vier Arten suchen: nach **Wörtern und Bedeutung** zusammen (die Voreinstellung, wie die Dokumentensuche arbeitet), nur nach **Wörtern**, nach dem **genauen Text** wie geschrieben (Groß- und Kleinschreibung bleibt außer Acht, wenn er nichts anderes verlangt, mit den Zeilen um jeden Treffer, wie bei `grep`) oder nach einem **Muster** (einem regulären Ausdruck, Zeile für Zeile; ein ungültiges Muster wird mit der Begründung abgelehnt). Er kann nach Themenbereichen, ganzen Artikeln oder einzelnen Abschnitten suchen; sich auf einen Themenbereich beschränken (mit seinem Namen, seiner Kennung oder einem alten Namen, Unterbereiche eingeschlossen) oder auf einen Ordner oder ein Namensmuster wie `wiki/crawl-*`; und in den Artikeln (die Voreinstellung), in den in `raw/` aufbewahrten Quellen oder in den Plänen und Nachweisen in `output/` suchen. Mit **project** durchsucht er das Wiki eines anderen Projekts oder aller, nur derer, die für andere Projekte offen sind, wie es die Suche über deine Projekte hinweg erlaubt. Eine Antwort enthält höchstens 10.000 Zeichen und höchstens 50 Ergebnisse. Er sucht nie in verborgenen Ordnern, in stillgelegten Artikeln oder in einer Seite, die nur auf eine andere verweist. Sie dient nur zum Lesen und braucht daher kein OK von dir, und wie die anderen Wiki-Tools gibt es sie nicht in einer vertraulichen Sitzung oder in einem Chat mit ausgeschaltetem Wiki-Memory.
+### Das Wiki durchsuchen
 
-**Pläne.** Bitte einen Agenten, einen Plan zu übernehmen (einen, den du ihm gibst, oder ein Dokument, das schon im Wiki ist), und er zeigt dir den genauen Text, wohin er kommt (`output/projects/<name>/plan.md` im Wiki des Projekts), sein Ausführungsregister (was umgesetzt, bereitgestellt und abgenommen ist, jeweils ein eigener Status, mit Belegen oder dem, was es blockiert) und die Pläne, die schon da sind, und wartet auf dein OK. Um einen Plan zu ändern, zeigt er den alten und den neuen Text und den Grund und wartet erneut; der alte Text wird zuerst als gewöhnliche Snapshot-Datei mit ihrer Prüfsumme aufbewahrt (das funktioniert auch auf Netzlaufwerken), sodass jede frühere Fassung erhalten bleibt, und die Identität des Plans und die Nummern seiner Arbeitspunkte bleiben bestehen. Einen Plan oder eine Änderung daran zu genehmigen, startet nie seine Umsetzung. Kein anderes Werkzeug kann in `output/projects/` schreiben, wie auch immer eine Datei heißt: Pläne ändern sich nur auf diesem Weg. Was getan, bereitgestellt oder abgenommen wurde, wird mit dem gewöhnlichen Wiki-Schreiben in `output/evidence/<plan>/` festgehalten, und nichts davon ist je ein Plan. Ein Plan wird auf dem Tab Memory schreibgeschützt angezeigt, unter **Pläne.** des Chips **Wiki**.
+Ein Agent hat eine eigens für das Wiki gemachte Suche, `wiki_search`, und jedes Ergebnis sagt genau, wo es liegt: der Artikel, der Abschnitt mit seinen Zeilen und wie man es mit dem Wiki-Tool öffnet. Er kann auf vier Arten suchen:
 
-Was er nicht kann: in das Wiki eines anderen Projekts schreiben; verborgene Dateien und Ordner, Git- und Archivordner, stillgelegte oder archivierte Artikel oder einen Link, der aus dem Wiki hinausführt, lesen oder schreiben; Text mit Passwörtern oder Keys speichern; oder Wiki-Memory in einer vertraulichen Sitzung überhaupt verwenden. Bittest du den Agenten, das Wiki zu prüfen, meldet er eine einfache Liste grundlegender Probleme; Dateien ändert er dafür nicht.
+| Art | Was sie findet |
+| --- | --- |
+| **Wörter und Bedeutung** | Beides zusammen: die Standardeinstellung, so wie die Dokumentsuche funktioniert. |
+| **Worte** | Nur Wörter. |
+| **Exakter Text** | Den Text, wie er geschrieben ist (Groß- und Kleinschreibung bleibt unberücksichtigt, außer er verlangt es anders), mit den Zeilen um jeden Treffer, wie bei `grep`. |
+| **Muster** | Ein regulärer Ausdruck, jeweils eine Zeile. Ein ungültiges Muster wird mit der Begründung abgelehnt. |
+
+Er kann außerdem eingrenzen, was er durchsucht:
+
+- Er kann nach Bereichen, ganzen Artikeln oder einzelnen Abschnitten suchen.
+- Er kann sich auf einen Bereich beschränken (anhand seines Namens, seiner ID oder eines alten Namens, Unterbereiche eingeschlossen) oder auf einen Ordner oder ein Namensmuster wie `wiki/crawl-*`.
+- Er kann in den Artikeln suchen (Standard), in den in `raw/` behaltenen Quellen oder in den Plänen und Belegen in `output/`.
+- Mit **Projekt** durchsucht er das Wiki eines anderen Projekts oder aller, jedoch nur derjenigen, die für andere Projekte offen sind, wie es die Suche über deine Projekte erlaubt.
+
+Eine Antwort enthält höchstens 10.000 Zeichen und höchstens 50 Ergebnisse. Sie schaut nie in versteckte Ordner, in zurückgezogene Artikel oder auf eine Seite, die nur auf eine andere verweist. Sie dient nur zum Lesen, braucht also kein OK von dir, und wie die anderen Wiki-Tools ist sie in einer vertraulichen Sitzung oder in einem Chat mit ausgeschaltetem Wiki-Memory nicht vorhanden.
+
+### Pläne
+
+Bitte einen Agenten, einen Plan zu übernehmen (einen, den du ihm gibst, oder ein Dokument, das schon im Wiki liegt), und er zeigt dir den genauen Text, wohin er kommt (`output/projects/<name>/plan.md` im Wiki des Projekts), sein Ausführungsregister (was umgesetzt, bereitgestellt und abgenommen ist, jeweils als eigener Zustand, mit Beleg oder dem, was es blockiert) und die bereits vorhandenen Pläne, und wartet auf dein OK.
+
+```mermaid
+flowchart TD
+  A[Du bittest einen Agenten, einen Plan zu übernehmen] --> B[Er zeigt den Text, wohin er kommt, das Register und die vorhandenen Pläne]
+  B --> C{Sagst du OK?}
+  C -- Nein --> D[Nichts wird geschrieben]
+  C -- Ja --> E[plan.md wird in output/projects geschrieben]
+  E --> F[Die Arbeit wird erledigt, nichts startet von selbst]
+  F --> G[Was erledigt, bereitgestellt oder abgenommen wurde, wird in output/evidence festgehalten]
+  E --> H[Eine Änderung zeigt den alten Text, den neuen Text und den Grund]
+  H --> I{Sagst du OK?}
+  I -- Ja --> J[Der alte Text wird als Snapshot behalten, der neue Text wird geschrieben]
+  I -- Nein --> K[Der Plan bleibt, wie er ist]
+```
+
+- **Einen Plan ändern.** Um einen Plan zu ändern, zeigt der Agent den alten und den neuen Text und den Grund und wartet erneut. Der alte Text wird zuerst als gewöhnliche Snapshot-Datei mit ihrer Prüfsumme behalten (das funktioniert auch auf Netzlaufwerken), sodass jede frühere Fassung erhalten bleibt, und die Identität des Plans und die Nummern seiner Arbeitspunkte bleiben bestehen.
+- **Genehmigen ist nicht Starten.** Einen Plan oder eine Änderung daran zu genehmigen, startet nie seine Umsetzung.
+- **Wer wo schreiben darf.** Kein anderes Tool kann in `output/projects/` schreiben, egal wie eine Datei heißt: Pläne ändern sich nur auf diesem Weg. Was erledigt, bereitgestellt oder abgenommen wurde, wird in `output/evidence/<plan>/` mit dem gewöhnlichen Wiki-Schreiben festgehalten, und nichts dort ist je ein Plan.
+- **Wo du ihn siehst.** Ein Plan wird schreibgeschützt im Tab Memory angezeigt, unter **Pläne** beim Chip **Wiki**.
+
+### Was er nicht kann
+
+- In das Wiki eines anderen Projekts schreiben.
+- Versteckte Dateien und Ordner, Git- und Archivordner, zurückgezogene oder archivierte Artikel oder einen Link, der aus dem Wiki hinausführt, lesen oder schreiben.
+- Text mit Passwörtern oder Keys darin behalten.
+- Wiki-Memory in einer vertraulichen Sitzung überhaupt verwenden.
+
+Bitte den Agenten, das Wiki zu prüfen, und er meldet eine einfache Problemliste; dafür ändert er die Dateien nicht.
 
 ## Checkpoints
 
-Sind Wiki-Memory und Memory eingeschaltet, kann Hydors Custom-Agent bei der Verdichtung seines eigenen Kontexts einen Checkpoint der Sitzung speichern, von dem aus er danach weitermacht. Pro Sitzung gibt es einen Checkpoint, der bei jeder Speicherung überschrieben wird, im Ordner des gemeinsamen Wikis. Er enthält eine um sensible Angaben bereinigte Zusammenfassung oder nur das Ereignis, niemals einen vollständigen Gesprächsverlauf. Für Claude Code und Codex versucht Hydor einen Checkpoint, wenn du die Verdichtung aus Hydor startest, und, wenn sein nativer Hook registriert ist, vor einer automatischen Verdichtung. Bereits vorhandene oder verborgene Hooks, Plugins, Richtlinien oder eine nicht verfügbare Hook-Erkennung können die Registrierung verhindern. Unmittelbar vor einer automatischen Verdichtung gehen die letzten Nachrichten der Sitzung an das Hilfsmodell, das die Zusammenfassung schreibt. Das kann bis zu etwa 14 Sekunden dauern; die Verdichtung wartet darauf und läuft ohne Checkpoint weiter, wenn es länger dauert. Ein Checkpoint kann nur Metadaten enthalten, wenn keine Zusammenfassung verfügbar ist. Bei Codex vertraut Hydor nur seinem eigenen Hook (einem genauen Befehl, den es selbst erstellt hat und der allein dieser Sitzung übergeben wird); einem Hook von dir wird auf diese Weise nie vertraut, und Hydor sucht ihn einmal pro Codex-Version, nicht bei jedem Start. In den Sitzungsdetails siehst du das letzte Ergebnis. Ein fehlgeschlagener Checkpoint verhindert die Verdichtung nicht. Schaltest du Memory für eine Sitzung oder insgesamt aus, werden keine Checkpoints gespeichert oder verwendet; vorhandene bleiben erhalten.
+Wenn Wiki-Memory und Memory beide aktiviert sind, kann der Custom-Agent von Hydor einen Checkpoint einer Sitzung speichern, wenn er seinen eigenen Kontext verdichtet, um danach daran anzuknüpfen. Es gibt einen Checkpoint pro Sitzung, der jedes Mal überschrieben wird, im Ordner des gemeinsamen Wikis. Er enthält eine geschwärzte Zusammenfassung oder nur das Ereignis: nie ein vollständiges Transkript.
 
-Hydor nutzt den Checkpoint, um eine Sitzung fortzusetzen. Setzt du eine Claude-Code- oder Codex-Sitzung fort, nachdem ihr Kontext verdichtet wurde, enthält die erste Nachricht, die sie erhält, einmalig den Checkpoint: wo man ihn liest, und seine Zusammenfassung, bis zu 3.000 Zeichen. Custom erhält den Checkpoint, nachdem es seine eigene Unterhaltung verdichtet hat, zusammen mit erneut gelesenem Memory für deine letzte Nachricht; sein Anteil richtet sich nach seinem Modell: höchstens 8 % des Kontexts des Modells und nie mehr als 16.000 Zeichen, mit dem Hinweis, wo man den Rest liest (siehe [Womit ein Agent startet](/guide/memory#what-an-agent-starts-with)).
+So entsteht ein Checkpoint:
+
+- **Claude Code und Codex.** Hydor versucht einen Checkpoint, wenn du die Verdichtung in Hydor startest und, wenn sein nativer Hook registriert ist, vor der automatischen Verdichtung. Vorhandene oder versteckte Hooks, Plugins, Richtlinien oder eine nicht verfügbare Hook-Erkennung können die Registrierung verhindern.
+- **Die Zusammenfassung.** Kurz vor einer automatischen Verdichtung gehen die letzten Nachrichten der Sitzung an das Hilfsmodell, das die Zusammenfassung schreibt, was bis zu etwa 14 Sekunden dauern kann. Die Verdichtung wartet darauf und läuft ohne Checkpoint weiter, wenn es länger dauert. Ein Checkpoint kann nur Metadaten enthalten, wenn keine Zusammenfassung verfügbar ist.
+- **Codex-Hooks.** Hydor vertraut nur seinem eigenen Hook (ein exakter Befehl, den es selbst erstellt hat und der nur an diese Sitzung übergeben wird). Einem Hook von dir wird auf diese Weise nie vertraut, und Hydor sucht ihn einmal pro Codex-Version statt bei jedem Start.
+- **Fehlschläge.** Sieh dir die Details der Sitzung an, um ihr letztes Ergebnis zu sehen. Ein fehlgeschlagener Checkpoint stoppt die Verdichtung nicht.
+- **Memory ausschalten.** Memory für eine Sitzung oder ganz auszuschalten verhindert Checkpoints und ihre Verwendung; bestehende bleiben erhalten.
+
+Hydor nutzt den Checkpoint, um eine Sitzung fortzusetzen:
+
+- Wenn du eine Claude-Code- oder Codex-Sitzung fortsetzt, nachdem ihr Kontext verdichtet wurde, enthält die erste Nachricht, die sie bekommt, den Checkpoint: wo er zu lesen ist und seine Zusammenfassung, einmalig bis zu 3.000 Zeichen.
+- Custom bekommt nach der Verdichtung seiner eigenen Unterhaltung den Checkpoint, wobei Memory für deine neueste Nachricht erneut gelesen wird. Sein Anteil richtet sich nach seinem Modell: höchstens 8 % des Kontexts des Modells und nie mehr als 16.000 Zeichen, mit dem Hinweis, wo der Rest zu lesen ist (siehe [Womit ein Agent startet](/guide/memory#what-an-agent-starts-with)).
 
 ## Den Wiki-Ordner verschieben
 
-Enthält der bisherige **Wiki-Ordner** Dateien, öffnet eine Änderung eine Prüfung. Du kannst die Dateien am bisherigen Ort lassen oder verschieben. Enthält auch der neue Ordner Dateien, kannst du die beiden Ordner zusammenführen oder das Ziel ersetzen, und bei Dateien, die in beiden vorkommen, die Fassung der Quelle, die des Ziels oder die nach Änderungszeit ältere behalten. Hydor behält von jedem ursprünglichen Ordner eine vollständige Kopie als verborgenes Backup daneben und zeigt, wo sie liegt. Der alte Ordner wird aufbewahrt, nicht gelöscht. Pausiere währenddessen andere Programme, die in einen der beiden Ordner schreiben, und passe andere Tools an, die auf den alten Pfad eingestellt sind. Beim Verschieben des Ordners des gemeinsamen Wikis ziehen die darin liegenden Projekt-Wikis mit um. Eine Änderung des Ordners innerhalb jedes Projekts verschiebt dagegen keine Projektdateien.
+Wenn der aktuelle **Wiki-Ordner** Dateien enthält, öffnet das Ändern eine Prüfung. Du kannst sie dort lassen, wo sie sind, oder verschieben.
+
+- Wenn der neue Ordner ebenfalls Dateien enthält, kannst du die beiden Ordner zusammenführen oder das Ziel ersetzen, und bei Dateien, die in beiden vorkommen, die der Quelle, die des Ziels oder die nach Änderungszeit ältere behalten.
+- Hydor behält von jedem ursprünglichen Ordner eine vollständige Kopie als verstecktes Backup daneben und zeigt, wo sie liegt. Der alte Ordner wird behalten, nicht gelöscht.
+- Pausiere in der Zwischenzeit andere Programme, die in einen der beiden Ordner schreiben, und aktualisiere jedes andere Tool, das auf den alten Pfad eingestellt ist.
+- Wenn du den Ordner des gemeinsamen Wikis verschiebst, werden die darin liegenden Projekt-Wikis mitverschoben. Den Ordner innerhalb eines Projekts zu ändern, verschiebt keine Dateien eines Projekts.
 
 ## Einen Agenten fragen
 
-- „Ist Wiki-Memory für dieses Projekt eingeschaltet? Schalte es nur für das Projekt Taxes 2026 aus.“
-- „Schalte Wiki-Memory für alle Projekte außer meiner Abschlussarbeit ein.“
-- „Speichere das Wiki jedes Projekts in dessen eigenem Ordner unter `.wiki` und halte es aus Git heraus.“
+- „Ist Wiki-Memory für dieses Projekt aktiviert? Schalte es nur für das Projekt Steuern 2026 aus.“
+- „Schalte Wiki-Memory für jedes Projekt außer meiner Abschlussarbeit ein.“
+- „Lege das Wiki jedes Projekts in einem eigenen Ordner namens `.wiki` ab und nimm es aus Git heraus.“
 - „Übernimm diesen Plan in das Wiki des Projekts.“
-- „Verschiebe den Wiki-Ordner nach ~/Notes/wiki.“
-- „Übernimm meine neuen Dokumente nicht mehr in Memory.“
+- „Verschiebe den Wiki-Ordner nach ~/Notizen/wiki.“
+- „Hör auf, meine neuen Dokumente in Memory einzulesen.“
 - „Warum liest das Wiki dieses Projekts meine Dokumente nicht? Wie viele hat es?“
-- „Lass das Wiki im Projekt Papers bis zu 300 Dokumente lesen und behalte die 100 für die anderen.“
-- „Warum ist das Wiki dieses Projekts immer noch leer?“
-- „Was haben meine letzten Dokumente zum Wiki dieses Projekts ergänzt?“
+- „Lass das Wiki im Projekt Papers bis zu 300 Dokumente lesen und bei den anderen bei den 100 bleiben.“
+- „Warum ist das Wiki dieses Projekts noch leer?“
+- „Was haben meine letzten Dokumente zum Wiki dieses Projekts beigetragen?“
 - „Aus welchen Unterhaltungen hat das Wiki dieses Projekts diese Woche gelernt?“
-- „Übernimm dieses Paper als Quelle in das Wiki des Projekts und schreibe dann in einem Artikel, was es zum Retrieval sagt.“
+- „Füge dieses Paper zum Wiki des Projekts hinzu und schreibe dann in einem Artikel, was darin über Retrieval steht.“
 - „Prüfe das Wiki dieses Projekts auf kaputte Links und fehlende Quellen.“
-- „Suche im Wiki nach dem genauen Text `NATIVE_INDEX_DEDUP` und zeig mir die Zeilen darum herum.“
-- „Welche Abschnitte des Wikis handeln vom Speicherwächter des Crawls? Lies den ersten.“
-- „Finde jeden Artikel im Themenbereich Evaluation, der Leakage erwähnt.“
-- „Schau in den Quellen nach, wo wir das Budget von 260 GiB zuerst erwähnt haben.“
-- „Durchsuche die Wikis aller meiner Projekte danach, wie Deployments gemacht werden.“
+- „Durchsuche das Wiki nach dem exakten Text `NATIVE_INDEX_DEDUP` und zeig mir die Zeilen darum herum.“
+- „Welche Abschnitte des Wikis behandeln den Crawl-Memory-Guard? Lies den ersten.“
+- „Finde jeden Artikel im Bereich Evaluation, der Leakage erwähnt.“
+- „Suche in den Quellen, wo wir das 260-GiB-Budget zum ersten Mal erwähnt haben.“
+- „Durchsuche die Wikis aller meiner Projekte danach, wie Deploys gemacht werden.“
 - „Hefte das Methods-Paper an, damit das Wiki es immer liest.“
-- „Durchsuche die Notizen, das Wiki und die Dokumente dieses Projekts danach, was wir zum Caching entschieden haben."
-- „Warum liest das Wiki 100 meiner 240 Dokumente? Welche liest es?“
+- „Durchsuche die Notizen, das Wiki und die Dokumente dieses Projekts danach, was wir zum Caching entschieden haben.“
+- „Warum liest das Wiki 100 von meinen 240 Dokumenten? Welche liest es?“
 - „Welche Artikel im Wiki dieses Projekts sind als veraltet markiert, und warum?“
 - „Was hat das Wiki diese Woche aus den Commits dieses Projekts gelernt?“
-- „Zeig mir, was sich im Architektur-Artikel bei seiner Überarbeitung geändert hat und was er ersetzt hat.“
-- „Ordne das Wiki dieses Projekts jetzt neu.“
-- „Welche Themenbereiche hat das Wiki dieses Projekts, und was steht noch unter Andere?“
-- „Lies mir den Hub des Themenbereichs Crawling vor.“
-- „Welche Artikel im Wiki dieses Projekts wurden diese Woche zusammengeführt, und wohin sind sie gegangen?“
+- „Zeig mir, was sich im Architektur-Artikel bei der Überarbeitung geändert hat und was er ersetzt hat.“
+- „Organisiere das Wiki dieses Projekts jetzt neu.“
+- „Welche Bereiche hat das Wiki dieses Projekts, und was liegt noch unter Sonstiges?“
+- „Lies mir den Hub des Bereichs Crawling vor.“
+- „Welche Artikel wurden diese Woche im Wiki dieses Projekts zusammengeführt, und wohin sind sie gegangen?“
 - „Aktualisiere das Wiki dieses Projekts jetzt.“
 - „Was würde es kosten, das Wiki dieses Projekts aus seinen Quellen neu aufzubauen?“
 - „Baue das Wiki aus seinen Quellen neu auf und sag mir dann, was sich geändert hat.“
-- „Baue das Wiki dieses Projekts aus seinem Verlauf auf.“
-- „Halte die laufende Wiki-Arbeit an und setze sie morgen fort.“
-- „Stell das Wiki wieder her, wie es vor dem Neuaufbau war.“
+- „Baue das Wiki dieses Projekts aus seiner Historie auf.“
+- „Stoppe den laufenden Wiki-Job und setze ihn morgen fort.“
+- „Stelle das Wiki so wieder her, wie es vor dem Neuaufbau war.“
