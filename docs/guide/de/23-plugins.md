@@ -1,170 +1,235 @@
 # Plugins
 
-Ein Plugin bündelt alles, was Agenten für eine bestimmte Aufgabe brauchen: Skills, Tools, ergänzende Anweisungen, eigene Dateien und benötigte Zusatzprogramme. Alle Agenten, die die App startet, erhalten die aktivierten Plugins: Claude Code, Codex, Custom und die anderen. Dieser Beitrag erklärt die mitgelieferten Plugins, das Hinzufügen per Link, Datei oder Ordner, das Erstellen und Teilen eigener Plugins sowie die eigenen Plugins von Claude Code und Codex.
+Ein Plugin bringt Agenten alles auf einmal mit, was sie für eine bestimmte Art von Arbeit brauchen: Skills, Werkzeuge, ein paar Zeilen Anweisungen, eigene Dateien und alles, was dafür installiert sein muss. Jeder Agent, den die App startet, bekommt die Plugins, die du aktivierst: Claude Code, Codex, Custom und alle anderen gleichermaßen.
 
-![Einstellungen → Plugins: deine Plugins und die mitgelieferten Plugins](images/plugins.webp)
+Dieses Thema behandelt die Plugins, die mit der App geliefert werden, das Hinzufügen weiterer Plugins über einen Link, eine Datei oder einen Ordner, das Erstellen und Teilen eigener Plugins sowie die eigenen Plugins von Claude Code und Codex.
+
+![Einstellungen → Plugins: deine Plugins und die, die mit der App geliefert werden](images/plugins.webp)
 
 ## Was ein Plugin ist
 
 Ein Plugin ist ein Ordner, der Folgendes enthalten kann:
 
-- **Skills**: beschriebene Arbeitsweisen, die Agenten bei passenden Aufgaben laden. Solange das Plugin aktiviert ist, erscheinen sie in der [Skill-Bibliothek](/guide/skills).
-- **Werkzeuge**: Tool-Server (MCP-Server), die Agenten zusätzliche Möglichkeiten geben, etwa Text aus Bildern zu lesen oder Datenbanken abzufragen. Ein Server läuft auf diesem Computer oder ist als Dienst unter einer Adresse erreichbar.
-- **Anweisungen**: zusätzliche Anweisungen für jeden Agenten, solange das Plugin aktiviert ist.
-- **Eigene Dateien**: Daten, Vorlagen, Bilder oder Skripte für die Skills und Tools des Plugins.
-- **Voraussetzungen**: andere Plugins, Python- oder Node-Pakete, Programme auf diesem Computer, herunterzuladende Dateien und Keys aus deinem Tresor.
+- **Skills**: schriftlich festgehaltene Methoden, die Agenten laden, wenn eine Aufgabe eine braucht. Sie gehören zur [Skill-Bibliothek](/guide/skills), solange das Plugin aktiviert ist.
+- **Werkzeuge**: Toolserver (MCP-Server), die Agenten neue Fähigkeiten geben, etwa Text in Bildern zu lesen oder eine Datenbank abzufragen. Ein Server läuft auf diesem Computer oder ist ein Dienst unter einer Adresse.
+- **Anweisungen**: ein paar Zeilen, die den eigenen Anweisungen jedes Agenten hinzugefügt werden, solange das Plugin aktiviert ist.
+- **Eigene Dateien**: Daten, Vorlagen, Bilder oder Skripte, die seine Skills und Werkzeuge verwenden.
+- **Benötigte Komponenten**: andere Plugins, Python- oder Node-Pakete, Programme auf diesem Computer, herunterzuladende Dateien und Keys aus deinem Tresor.
 
-Plugins verwenden das offene Format Agent Plugins, das auch andere Tools lesen können, etwa VS Code, Cursor, Codex und OpenHands. Auch Plugins für Claude Code lassen sich hier hinzufügen: Ihre Skills und Tools stehen dann allen Agenten zur Verfügung.
+Plugins liegen im offenen Agent-Plugins-Format, das auch andere Tools (VS Code, Cursor, Codex, OpenHands …) lesen. Für Claude Code gemachte Plugins lassen sich hier ebenfalls hinzufügen: Ihre Skills und Werkzeuge stehen jedem Agenten zur Verfügung.
 
-## Die Plugin-Seite öffnen
+## Die Seite „Plugins“ öffnen
 
-Gehe zu **Einstellungen → Agenten → Plugins** ([öffnen](/settings?s=plugins)). Öffne auf dem Smartphone die Einstellungen und tippe unter Agenten auf **Plugins**.
+Gehe zu **Einstellungen → Agenten → Plugins** ([öffnen](/settings?s=plugins)). Öffne auf dem Smartphone die Einstellungen und tippe unter „Agenten“ auf **Plugins**.
 
-Oben findest du drei Tabs: **Alle Agenten** für die Plugins dieser App, die allen Agenten zur Verfügung stehen, sowie **Claude Code** und **Codex** für deren eigene Plugins. Siehe [Eigene Plugins von Claude Code und Codex](#claude-codes-and-codexs-own-plugins).
+![Das Menü „Hinzufügen“ auf der Seite „Plugins“: Plugin erstellen, Mit einem Agenten erstellen, Von einem Link, Aus einer ZIP-Datei und Aus einem Ordner](images/plugins-add.webp)
 
-Unter **Alle Agenten** findest du:
+Oben findest du drei Tabs:
 
-- ein Suchfeld und neben der Abschnittsüberschrift die Schaltfläche **Hinzufügen** mit den Optionen **Plugin erstellen**, **Mit einem Agenten erstellen**, **Von einem Link**, **Aus einer ZIP-Datei** und **Aus einem Ordner**;
-- während ein Plugin hinzugefügt oder eingerichtet wird, eine laufend aktualisierte Anzeige der einzelnen Schritte;
-- **Deine Plugins**: hinzugefügte Plugins, jeweils mit Schalter und einem **⋯**-Menü mit **Details** sowie **Bearbeiten** für selbst erstellte oder aus einem Ordner eingebundene Plugins. Das (i) neben der Überschrift erklärt, dass diese Plugins mit allen Agenten funktionieren. Selbst erstellte Plugins sind mit **Von dir erstellt** gekennzeichnet, Plugins aus einem Link, einer Datei oder einem fremden Ordner mit **Von dir hinzugefügt**;
-- **Mitgelieferte Plugins**: noch nicht hinzugefügte integrierte Plugins, jeweils mit **Hinzufügen**.
+- **Alle Agenten**: die Plugins dieser App, für jeden Agenten.
+- **Claude Code** und **Codex**: die eigenen Plugins des jeweiligen Agenten (siehe [Die eigenen Plugins von Claude Code und Codex](#claude-codes-and-codexs-own-plugins)).
 
-Jedes Plugin zeigt Namen und Version, seinen Zweck, seinen Inhalt („1 Skill · 1 Tool-Server“) und mögliche Einschränkungen: eine fehlgeschlagene Einrichtung, ein fehlendes Programm oder einen noch nicht gespeicherten Key. Klicke auf den Namen eines Plugins oder auf **⋯ → Details**, um es zu öffnen.
+Unter **Alle Agenten**:
 
-Auch über die Suche (Strg+K, auf dem Mac ⌘K) findest du Plugins im Bereich **Plugins**.
+- Ein Suchfeld und die Schaltfläche **Hinzufügen** neben dem Titel des Abschnitts, mit **Plugin erstellen**, **Mit einem Agenten erstellen**, **Von einem Link**, **Aus einer ZIP-Datei** und **Aus einem Ordner**.
+- Während ein Plugin hinzugefügt oder eingerichtet wird, siehst du seine Schritte, während sie ablaufen.
+- **Deine Plugins**: die, die du hinzugefügt hast, jeweils mit Schalter und einem **⋯**-Menü (**Details**, und **Ändern** für ein Plugin, das du erstellt hast oder aus einem Ordner verwendest).
+  - Das (i) neben dem Titel sagt, dass diese mit jedem Agenten funktionieren.
+  - Ein selbst erstelltes Plugin zeigt **Eigene**; eines, das du über einen Link, eine Datei oder den Ordner von jemand anderem hinzugefügt hast, zeigt **Von dir hinzugefügt**.
+- **Mitgelieferte Plugins**: die eingebauten Plugins, die noch nicht hinzugefügt sind, jeweils mit **Hinzufügen**.
+
+Jedes Plugin zeigt seinen Namen und seine Version, wofür es gedacht ist, was es mitbringt („1 Skill · 1 Toolserver“) und alles, was verhindert, dass es voll funktioniert: Die Einrichtung ist fehlgeschlagen, ein benötigtes Programm fehlt, ein Key ist nicht gespeichert. Klicke auf den Namen eines Plugins (oder auf **⋯ → Details**), um es zu öffnen.
+
+Plugins findest du auch über das Suchfeld (Ctrl+K, ⌘K auf dem Mac): Sie erscheinen unter **Plugins**.
 
 ## Ein mitgeliefertes Plugin hinzufügen
 
 1. Klicke unter **Mitgelieferte Plugins** in der Zeile des Plugins auf **Hinzufügen**, oder öffne es und klicke dort auf **Hinzufügen**.
-2. Oben auf der Seite siehst du die einzelnen Schritte: Zuerst wird das Plugin hinzugefügt, dann werden seine Pakete und Downloads eingerichtet. Sobald es bereit ist, wird es aktiviert.
+2. Seine Schritte erscheinen oben auf der Seite: erst das Hinzufügen, dann die Einrichtung (seine Pakete und Downloads). Es ist aktiviert, sobald es bereit ist.
 
-Benötigt ein Plugin andere Plugins, werden diese zuerst hinzugefügt. Welche das sind, steht vor dem Hinzufügen auf seiner Detailseite.
+Ein Plugin, das andere Plugins braucht, bringt sie mit: Sie werden zuerst hinzugefügt, und die Seite des Plugins nennt sie, bevor du es hinzufügst.
 
 ## Die mitgelieferten Plugins
 
-- **Audio und Video**: Audio und Video konvertieren, kürzen, zusammenfügen, komprimieren und untersuchen; Tonspuren extrahieren, die Lautstärke eines Podcasts angleichen, lange Pausen kürzen, Aufnahmen anhand einer Liste gewünschter Abschnitte schneiden, Hochformat-Clips, GIFs und Vorschaubilder erstellen, Untertitel hinzufügen und Medien herunterladen, für die du die nötigen Rechte hast. Benötigt ffmpeg auf diesem Computer; die Detailseite erklärt die Installation. yt-dlp wird in einer eigenen Umgebung installiert.
-- **E-Books**: Metadaten, Inhalt und Text einer EPUB-Datei lesen; aus einem Manuskript in Markdown oder HTML ein gültiges EPUB mit Cover und Inhaltsverzeichnis erstellen; E-Books vor der Veröffentlichung für Kindle, Apple Books oder Kobo prüfen und reparieren. Die nötigen Python-Pakete werden in einer eigenen Umgebung installiert. Ist EPUBCheck vorhanden, kann das Plugin dieselbe Prüfung wie die Shops durchführen; mit pandoc verarbeitet es auch Word-Dateien.
-- **Bibliotheksdokumentation**: aktuelle Dokumentation und Codebeispiele für Programmbibliotheken und Frameworks über Context7, damit Agenten Code für die von dir verwendete Version schreiben. Es wird nichts installiert; die Anfragen gehen an Context7.
-- **Besprechungsaufnahmen**: Aus Aufnahmen von Besprechungen, Telefonaten und Interviews entstehen Zusammenfassungen, Entscheidungen, Aufgaben mit Verantwortlichen und Terminen, offene Fragen und eine E-Mail zur Nachbereitung, jeweils mit Zeitangaben zur Aufnahme. Fügt **Sprache zu Text** als Voraussetzung hinzu.
-- **Python für Daten**: eine eigene Python-Umgebung mit pandas, NumPy, SciPy, Matplotlib, openpyxl und PyArrow, um Tabellen auszuwerten und Diagramme zu erstellen, ohne deine vorhandene Python-Umgebung zu verändern.
-- **Sprache zu Text**: Aufnahmen, Sprachnotizen und Videos mit Whisper auf diesem Computer in Text und Untertitel umwandeln, in etwa 100 Sprachen. Mit einer NVIDIA-Grafikkarte läuft die Verarbeitung auf der GPU; dafür installiert die Einrichtung NVIDIA-CUDA-Bibliotheken mit etwa 1,3 GB. Andernfalls wird die CPU verwendet. Schlägt die GPU-Verarbeitung fehl, wechselt das Plugin mit einer Begründung zur CPU. Auf dem Mac verwendet es die CPU, da diese Whisper-Variante keine Apple-GPU unterstützt. Fügt **Audio und Video** hinzu; Modelle werden bei ihrer ersten Verwendung einmalig heruntergeladen.
-- **SQLite-Datenbanken**: SQLite-Datenbanken untersuchen, sicher abfragen, Änderungen in einer Transaktion durchführen und Daten aus CSV-Dateien importieren oder als CSV exportieren. Benötigt nur Python 3.
-- **Text aus Bildern**: Text aus Bildern, Dokumentfotos, Screenshots, Belegen und gescannten PDFs auf diesem Computer auslesen. Wenn möglich, wird die Grafikkarte verwendet: Für NVIDIA installiert die Einrichtung die GPU-Version von ONNX Runtime und NVIDIA-CUDA-Bibliotheken mit etwa 2 GB; auf dem Mac wird Core ML verwendet. Andernfalls läuft die Verarbeitung auf der CPU. Schlägt die GPU-Verarbeitung fehl, wechselt das Plugin mit einer Begründung zur CPU.
+| Plugin | Was es macht | Was es braucht oder einrichtet |
+| --- | --- | --- |
+| **Audio und Video** | Konvertiert, schneidet, verbindet, komprimiert und untersucht Audio und Video, extrahiert den Ton, gleicht die Lautstärke eines Podcasts an, kürzt lange Pausen, schneidet eine Aufnahme anhand einer Liste der zu behaltenden Teile, erstellt Hochformat-Clips, GIFs und Vorschaubilder, fügt Untertitel hinzu und lädt Medien herunter, für die du die Rechte hast. | ffmpeg auf diesem Computer (die Seite des Plugins sagt, wie du es bekommst). Es installiert yt-dlp in einer eigenen Umgebung. |
+| **E-Books** | Liest Details, Inhaltsverzeichnis und Text eines EPUB, erstellt aus einem Manuskript in Markdown oder HTML ein gültiges EPUB mit Cover und Inhaltsverzeichnis und prüft oder repariert eines, bevor es zu Kindle, Apple Books oder Kobo geht. | Es installiert die benötigten Python-Pakete in einer eigenen Umgebung. Mit EPUBCheck auf diesem Computer führt es auch die Prüfung aus, die die Stores verwenden, und mit pandoc verarbeitet es auch Word-Dateien. |
+| **Bibliotheksdokumentation** | Aktuelle Dokumentation und Codebeispiele für Programmierbibliotheken und Frameworks aus dem Dienst von Context7, damit Agenten Code für die Version schreiben, die du verwendest. | Es wird nichts installiert; die Anfragen gehen an Context7. |
+| **Besprechungsaufnahmen** | Verwandelt die Aufnahme einer Besprechung, eines Anrufs oder eines Interviews in Notizen: eine Zusammenfassung, Entscheidungen, Aufgaben mit Verantwortlichen und Terminen, offene Fragen und eine Follow-up-E-Mail, jeweils mit dem Zeitpunkt, zu dem es gesagt wurde. | Es bringt **Sprache zu Text** mit. |
+| **Python für Daten** | Ein eigenes Python mit pandas, NumPy, SciPy, Matplotlib, openpyxl und PyArrow, um Tabellen zu analysieren und Diagramme zu erstellen, ohne etwas in dein eigenes Python zu installieren. | Eine eigene Python-Umgebung. |
+| **Sprache zu Text** | Wandelt Aufnahmen, Sprachnotizen und Videos mit Whisper auf diesem Computer in Text und Untertitel um, in etwa 100 Sprachen. | Es bringt **Audio und Video** mit; seine Modelle werden einmalig beim ersten Gebrauch heruntergeladen. Zur Grafikkarte siehe unten. |
+| **SQLite-Datenbanken** | Werkzeuge, um in SQLite-Datenbanken hineinzusehen, sie sicher abzufragen, in einem Zug zu ändern und Daten aus und in CSV-Dateien zu übertragen. | Nur Python 3. |
+| **Text aus Bildern** | Liest den Text in Bildern, Fotos von Dokumenten, Screenshots, Belegen und gescannten PDFs auf diesem Computer. | Zur Grafikkarte siehe unten. |
+
+**Sprache zu Text** und **Text aus Bildern** nutzen die Grafikkarte, wenn es eine gibt, sonst die CPU:
+
+- **Sprache zu Text**: Bei einer NVIDIA-Grafikkarte fügt die Einrichtung die CUDA-Bibliotheken von NVIDIA hinzu (etwa 1,3 GB). Ein Mac transkribiert auf der CPU: Dieses Whisper unterstützt die Apple-GPU nicht.
+- **Text aus Bildern**: Bei einer NVIDIA-Karte fügt die Einrichtung die GPU-Version von ONNX Runtime mit den CUDA-Bibliotheken von NVIDIA hinzu (etwa 2 GB), oder es nutzt die Karte eines Macs über Core ML.
+- Beide laufen auch auf der CPU, wenn die Karte ausfällt, und nennen den Grund.
 
 ## Ein Plugin öffnen
 
 Klicke auf ein Plugin. Sein Fenster zeigt:
 
-- die Herkunft (**Mit der App geliefert**, Link, Datei, **Hier erstellt** oder Ordner), Autor, Lizenz und Website;
-- nach dem Hinzufügen seinen Schalter: **Für jeden Agenten aktiviert** oder **Aus**;
-- seinen Zweck;
-- **Für Agenten bereitgestellte Inhalte**: Skills mit Einsatzbeschreibung, Tool-Server mit Programm oder Adresse, Anweisungen und die Agenten, denen das Plugin zur Verfügung steht;
-- **Voraussetzungen**, jeweils mit Haken oder Kreuz: andere Plugins, Python- und Node-Pakete, Downloads, Programme auf diesem Computer samt Installationshinweisen und Keys, bei fehlenden Keys mit **Hinzufügen**;
-- eigene Dateien, mögliche Probleme im Plugin-Ordner und unter **Über dieses Plugin** seine eigene Beschreibung;
-- bei hinzugefügten Plugins den Plugin-Ordner und den Datenordner.
+![Das Fenster eines Plugins: woher es kommt, wofür es gedacht ist, was es Agenten bereitstellt und was es braucht](images/plugins-window.webp)
 
-Ein hinzugefügtes Plugin hat unten ein **⋯**-Menü: **Bearbeiten** für selbst erstellte oder aus einem Ordner eingebundene Plugins, **Neueste Version herunterladen** bei Plugins aus einem Link sowie **Erneut einrichten**, **In eine ZIP-Datei packen**, **Ordner anzeigen**, **Im Finder anzeigen**, **Im Datei-Explorer anzeigen** oder **Im Ordner anzeigen** (in der Desktop-App; siehe [Mit Dateien und Ordnern arbeiten](/guide/files-git#work-with-files-and-folders)) und **Entfernen**.
+- woher es kommt (**Mit der App geliefert**, ein Link, eine Datei, **Hier erstellt** oder ein Ordner), seinen Autor, die Lizenz und die Website;
+- seinen Schalter, sobald es hinzugefügt ist: **Für jeden Agenten aktiviert** oder **Aus**;
+- wofür es gedacht ist;
+- **Für Agenten bereitgestellte Inhalte**: seine Skills (mit der Angabe, wann jeder verwendet wird), seine Toolserver (was jeder ausführt oder wo er liegt) und seine Anweisungen; und welche Agenten es bekommen;
+- **Benötigte Komponenten**, jeweils mit Häkchen oder Kreuz: andere Plugins, Python- und Node-Pakete, herunterzuladende Dateien, Programme auf diesem Computer (mit Hinweis, wie du ein fehlendes bekommst) und Keys (mit **Hinzufügen** für einen, der noch nicht gespeichert ist);
+- seine eigenen Dateien, gegebenenfalls Probleme in seinem Ordner und **Informationen**: seine eigene Beschreibung;
+- bei einem hinzugefügten Plugin seinen Ordner und seinen Datenordner.
 
-## Voraussetzungen und Einrichtung eines Plugins
+Ein hinzugefügtes Plugin hat unten ein **⋯**-Menü:
 
-Benötigt ein Plugin Pakete oder Downloads, werden diese beim Hinzufügen in seinem eigenen Datenordner eingerichtet, nicht systemweit:
+- **Ändern**, für Plugins, die du erstellt hast oder aus einem Ordner verwendest.
+- **Neueste Version herunterladen**, für eines von einem Link.
+- **Erneut einrichten**.
+- **In eine ZIP-Datei packen**.
+- **Ordner anzeigen**, **Im Finder anzeigen**, **Im Datei-Explorer anzeigen** oder **Im Ordner anzeigen** (in der Desktop-App; siehe [Mit Dateien und Ordnern arbeiten](/guide/files-git#work-with-files-and-folders)).
+- **Entfernen**.
 
-- Python-Pakete kommen in eine eigene Python-Umgebung. Diese wird mit uv erstellt, wenn es auf dem Computer verfügbar ist, andernfalls mit den Python-eigenen Werkzeugen. Auf Computern mit NVIDIA-GPU kann das Plugin benötigte GPU-Pakete wie NVIDIA-CUDA-Bibliotheken hinzufügen. Schlägt deren Installation fehl, verwendet es die CPU.
-- Node-Pakete werden in einem eigenen Ordner installiert, ohne ihre Installationsskripte auszuführen.
-- Dateien werden in den Datenordner heruntergeladen und anhand ihrer Prüfsumme geprüft, wenn das Plugin eine vorgibt.
+## Was ein Plugin braucht, und seine Einrichtung
 
-Agenten erfahren, wo Python, Pakete und Dateien des Plugins liegen. Die Tool-Server suchen zuerst dort. Die Tools stehen Agenten erst nach abgeschlossener Einrichtung zur Verfügung.
+Wenn ein Plugin Pakete oder Downloads braucht, richtet das Hinzufügen sie in einem eigenen Datenordner ein, nie für den ganzen Computer:
 
-Schlägt die Einrichtung fehl, zeigt die Plugin-Zeile das an. Im Detailfenster findest du die Ursache und **Erneut versuchen**; **Ausgabe anzeigen** öffnet das vollständige Protokoll. Ändern sich die Voraussetzungen durch ein App- oder Plugin-Update, wird das Plugin erneut eingerichtet: mitgelieferte Plugins automatisch, andere über **Erneut einrichten**.
+- **Python-Pakete** kommen in eine eigene Python-Umgebung (mit uv erstellt, wenn dieser Computer es hat, sonst mit den eigenen Werkzeugen von Python). Auf einem Computer mit NVIDIA-GPU kann ein Plugin die Pakete hinzufügen, die es braucht, um dort zu laufen, etwa die CUDA-Bibliotheken von NVIDIA; schlägt deren Installation fehl, läuft es auf der CPU.
+- **Node-Pakete** kommen in einen eigenen Ordner und werden installiert, ohne ihre Installationsskripte auszuführen.
+- **Dateien** werden in seinen Datenordner heruntergeladen und anhand ihres Fingerabdrucks geprüft, wenn das Plugin einen angibt.
 
-Benötigte Programme wie ffmpeg werden nicht automatisch installiert. Fehlt eines, siehst du Hinweise zur Installation. Benötigte Keys werden anhand ihres Namens aus deinem Tresor geladen. Füge sie unter [Apps → Verbundene Apps → Keys](/apps/connected?tab=keys) hinzu. Die Tool-Server erhalten die Keys; Agenten sehen deren Werte nie.
+Agenten erfahren, wo sein Python, seine Pakete und seine Dateien liegen, und seine Toolserver finden sie zuerst. Die Werkzeuge eines Plugins erreichen Agenten erst, wenn seine Einrichtung abgeschlossen ist.
 
-## Ein Plugin aktivieren oder deaktivieren
+```mermaid
+flowchart TD
+  A[Du fügst das Plugin hinzu] --> B[Die Plugins, die es braucht, werden zuerst hinzugefügt]
+  B --> C[Seine Pakete und Downloads werden in seinem eigenen Datenordner eingerichtet]
+  C -- es hat geklappt --> D[Aktiviert: seine Skills und Werkzeuge erreichen Agenten]
+  C -- es ist fehlgeschlagen --> E[Die Zeile sagt es, und das Fenster hat „Erneut versuchen“]
+  E --> C
+  D -- die App oder das Plugin ändert, was es braucht --> F[Erneut einrichten]
+  F --> C
+```
 
-Verwende den Schalter in der Plugin-Zeile oder im Detailfenster. Nach dem Deaktivieren erhalten Agenten ab ihrer nächsten Sitzung keine Skills, Tools und Anweisungen des Plugins mehr. Das Plugin und seine Einrichtung bleiben erhalten, damit du es wieder aktivieren kannst.
+Wenn die Einrichtung fehlschlägt, sagt das die Zeile des Plugins. Sein Fenster zeigt den Grund mit **Erneut versuchen**, und **Konsolenausgabe anzeigen** zeigt die vollständige Ausgabe.
 
-- Deaktivierst du ein Plugin, von dem andere abhängen, werden auch diese deaktiviert. Die App nennt sie und fragt vorher nach.
-- Aktivierst du ein Plugin, werden auch die benötigten Plugins aktiviert.
+Wenn sich die Anforderungen eines Plugins ändern (durch ein Update der App oder des Plugins), wird es erneut eingerichtet: die eingebauten von selbst, die anderen, wenn du auf **Erneut einrichten** klickst.
 
-## Ein Plugin per Link, Datei oder Ordner hinzufügen
+Programme, die es braucht (etwa ffmpeg), werden nicht für dich installiert: Ein fehlendes wird mit dem Hinweis angezeigt, wie du es bekommst. Ein benötigter Key kommt aus deinem Tresor, über seinen Namen: Füge ihn unter [Apps → Verbundene Apps → Keys](/apps/connected?tab=keys) hinzu. Seine Toolserver bekommen den Key; Agenten sehen ihn nie.
 
-1. Klicke auf **Hinzufügen** und dann auf **Von einem Link**, **Aus einer ZIP-Datei** oder **Aus einem Ordner**.
-2. Gib die Quelle an:
-   - **Von einem Link**: ein Git-Repository mit einem Plugin, für GitHub als owner/repo oder als Adresse, oder ein Link zum Plugin-Ordner auf GitHub. Unter **Ein Branch oder ein Ordner im Repository…** kannst du einen Branch oder Tag und einen Ordner angeben.
-   - **Aus einer ZIP-Datei**: ein hier oder anderswo als ZIP verpacktes Plugin. Wähle die Datei aus oder ziehe sie in das Feld.
-   - **Aus einem Ordner**: ein Ordner auf diesem Computer. Das Plugin wird direkt von dort verwendet. Änderungen im Ordner gelten für neue Sitzungen; das eignet sich besonders während der Entwicklung.
-3. Klicke auf **Ansehen**. Du siehst, was das Plugin bereitstellt und benötigt, welche integrierten Plugins es mitbringt und ob benötigte Plugins noch fehlen. Fehlende Voraussetzungen musst du zuerst hinzufügen.
-4. Klicke auf **Hinzufügen**, oder auf **Ersetzen**, wenn bereits ein Plugin mit diesem Namen vorhanden ist. Seine Daten bleiben erhalten.
+## Ein Plugin ein- oder ausschalten
 
-Während der Einrichtung siehst du die einzelnen Schritte. Ein Plugin mit dem Namen eines mitgelieferten Plugins lässt sich nicht hinzufügen; ändere vorher den Namen in seiner plugin.json.
+Verwende den Schalter in seiner Zeile oder in seinem Fenster. Ist es aus, bekommen Agenten ab ihrer nächsten Sitzung seine Skills, Werkzeuge und Anweisungen nicht mehr; es bleibt mit seiner Einrichtung hinzugefügt und kann wieder eingeschaltet werden.
+
+- Wenn du ein Plugin ausschaltest, das andere brauchen, werden diese ebenfalls ausgeschaltet: Die App fragt vorher nach und nennt sie.
+- Wenn du ein Plugin einschaltest, werden die Plugins eingeschaltet, die es braucht.
+
+## Ein Plugin von einem Link, aus einer Datei oder aus einem Ordner hinzufügen
+
+Plugins von anderswo kommen über das Menü **Hinzufügen** herein. Du siehst, was ein Plugin bereitstellt und braucht, bevor etwas installiert wird.
+
+![Der Dialog „Plugin hinzufügen“ auf dem Tab „Von einem Link“, mit einem eingetippten Repository und dem Feld für einen Branch oder einen Ordner](images/plugins-link.webp)
+
+1. Klicke auf **Hinzufügen**, dann auf **Von einem Link**, **Aus einer ZIP-Datei** oder **Aus einem Ordner**.
+2. Gib es an:
+   - **Von einem Link**: ein Git-Repository mit einem Plugin, als owner/repo (für GitHub) oder mit seiner Adresse, oder ein Link auf den Ordner des Plugins auf GitHub. Bei **Ein Branch oder ein Ordner im Repository…** gibst du einen Branch oder Tag und einen Ordner an.
+   - **Aus einer ZIP-Datei**: ein Plugin, das in eine ZIP-Datei gepackt ist, hier oder anderswo. Wähle sie aus oder ziehe sie auf das Feld.
+   - **Aus einem Ordner**: ein Ordner auf diesem Computer. Das Plugin wird dort verwendet, wo es liegt: Änderungen in seinem Ordner erreichen neue Sitzungen, was zu einem Plugin passt, das du gerade erstellst.
+3. Klicke auf **Ansehen**. Du siehst, was das Plugin Agenten bereitstellt und was es braucht, welche eingebauten Plugins es mitbringt und welche es braucht, die die App nicht hat (dann kann es nicht hinzugefügt werden, bis du diese hinzufügst).
+4. Klicke auf **Hinzufügen** (oder **Ersetzen**, wenn schon ein Plugin mit diesem Namen vorhanden ist; seine Daten bleiben erhalten).
+
+Seine Schritte werden während der Einrichtung angezeigt. Ein Plugin mit dem Namen eines eingebauten kann nicht hinzugefügt werden: Benenne es in seiner plugin.json um.
 
 ## Ein eigenes Plugin erstellen
 
-1. Klicke auf **Hinzufügen** und dann auf **Plugin erstellen**.
-2. Gib einen **Namen** und den Zweck an und klicke auf **Erstellen**. Das Plugin wird hinzugefügt und aktiviert; der Editor öffnet sich.
-3. Fülle die Tabs aus und klicke auf **Speichern**:
-   - **Über**: Anzeigename, Version (bei einer neuen veröffentlichten Fassung erhöhen), Zweck, Kategorie und Bild.
-   - **Skills**: **Skill schreiben** mit Name, Kategorie, Einsatzbedingungen und Anweisungen, oder **Einen deiner eigenen kopieren** aus deiner Skill-Sammlung. Klicke auf einen Skill, um ihn zu bearbeiten.
-   - **Werkzeuge**: **Toolserver hinzufügen**, entweder **Ein lokales Programm** mit Programm, einem Argument pro Zeile und Umgebungsvariablen als NAME=value-Zeilen oder **Eine Adresse** mit MCP-Server-Adresse und Headern. `${PLUGIN_ROOT}` steht für den Plugin-Ordner, `${PLUGIN_DATA}` für den Datenordner. Ein Server-Argument kann zum Beispiel `${PLUGIN_ROOT}/files/server.py` lauten.
-   - **Voraussetzungen**: Python-Pakete, Node-Pakete, Programme, Keys, andere Plugins und Downloads, jeweils ein Eintrag pro Zeile.
-   - **Dateien**: **Dateien hinzufügen** nimmt Dateien in das Plugin auf, bis zu 50 MB pro Datei und 200 MB insgesamt. Der Papierkorb entfernt eine Datei. Dateien werden sofort hinzugefügt oder entfernt; **Speichern** ist dafür nicht nötig.
-   - **Anweisungen**: ergänzende Anweisungen, die jeder Agent bei aktiviertem Plugin erhält.
+Ein eigenes Plugin erstellst du in der App, in ein paar Tabs, ohne Dateien von Hand zu schreiben.
 
-Vor dem Speichern wird alles geprüft: Ein Skill muss seine Einsatzbedingungen nennen, das Programm eines Tool-Servers muss ein einzelnes Programm und keine Shell-Befehlszeile sein, und so weiter. Die App zeigt dir, was du korrigieren musst. Haben sich Pakete geändert, wird das Plugin erneut eingerichtet.
+![Der Editor eines hier erstellten Plugins auf dem Tab „Skills“: ein Skill und die Schaltflächen „Skill schreiben“ und „Einen deiner eigenen kopieren“](images/plugins-make.webp)
 
-Selbst erstellte Plugins liegen im Datenordner der App unter plugins/mine. Zum späteren Bearbeiten öffnest du das Plugin und wählst **Bearbeiten** im **⋯**-Menü.
+1. Klicke auf **Hinzufügen**, dann auf **Plugin erstellen**.
+2. Gib ihm einen **Name** und sage, wofür es gedacht ist, und klicke auf **Erstellen**. Es wird hinzugefügt und aktiviert, und sein Editor öffnet sich.
+3. Fülle seine Tabs aus und klicke dann auf **Speichern**:
+   - **Über**: der Name, den die Leute sehen, seine Version (erhöhe sie, wenn du eine neue teilst), wofür es gedacht ist, seine Gruppe und sein Bild.
+   - **Skills**: **Skill schreiben** (sein Name, die Gruppe, wann er zu verwenden ist, und seine Anweisungen) oder **Einen deiner eigenen kopieren** aus deinen Skills. Klicke auf einen Skill, um ihn zu ändern.
+   - **Werkzeuge**: **Toolserver hinzufügen**, entweder **Ein lokales Programm** oder **Eine Adresse**.
+     - **Ein lokales Programm**: das Programm, das gestartet werden soll, seine Argumente eines pro Zeile und seine Umgebung als Zeilen der Form NAME=Wert.
+     - **Eine Adresse**: die Adresse eines MCP-Servers und Header.
+     - Verwende `${PLUGIN_ROOT}` für den Ordner des Plugins und `${PLUGIN_DATA}` für seinen Datenordner: Die Argumente eines Servers werden zum Beispiel zu `${PLUGIN_ROOT}/files/server.py`.
+   - **Voraussetzungen**: Python-Pakete, Node-Pakete, Programme, Keys, andere Plugins und herunterzuladende Dateien, eines pro Zeile.
+   - **Dateien**: **Dateien hinzufügen** legt Dateien darin ab (jede bis zu 50 MB, zusammen 200 MB); der Papierkorb entfernt eine. Dateien werden sofort hinzugefügt und entfernt, ohne **Speichern**.
+   - **Anweisungen**: ein paar Zeilen, die jeder Agent bekommt, solange das Plugin aktiviert ist.
 
-**Mit einem Agenten erstellen** öffnet eine neue Sitzung mit einem vorbereiteten Auftrag („Hilf mir, ein Plugin für Hydor zu erstellen, das…“). Beschreibe, was es tun soll. Der Agent erstellt und prüft das Plugin und fügt es nach deiner Zustimmung aus seinem Ordner hinzu.
+Beim Speichern wird zuerst alles geprüft: Ein Skill muss sagen, wann er zu verwenden ist, das Programm eines Toolservers ist ein einzelnes Programm (keine Shell-Zeile) und so weiter; die App sagt, was zu korrigieren ist. Wenn sich seine Pakete geändert haben, wird es erneut eingerichtet.
+
+Von dir erstellte Plugins werden im Datenordner der App gespeichert (plugins/mine). Um eines später zu ändern, öffne es und wähle in seinem **⋯**-Menü **Ändern**.
+
+**Mit einem Agenten erstellen** öffnet eine neue Sitzung mit dem Anfang einer Anfrage („Hilf mir, ein Plugin für Hydor zu erstellen, das …“): Sag, was es tun soll, und der Agent schreibt es, prüft es und fügt es mit deinem Ja aus seinem Ordner hinzu.
 
 ## Ein Plugin teilen
 
-- **Als Datei**: Öffne das Plugin und wähle **⋯ → In eine ZIP-Datei packen** (oder **In eine ZIP-Datei packen** in seinem Editor). Jeder kann es mit **Hinzufügen → Aus einer ZIP-Datei** hinzufügen. Seine Einrichtung wird nicht mit verpackt: Sie wird dort, wo es hinzugefügt wird, neu durchgeführt.
-- **Als Link**: Lege den Plugin-Ordner in einem Git-Repository ab, etwa auf GitHub. Andere fügen das Plugin über **Hinzufügen → Von einem Link** hinzu und erhalten neue Versionen über **Neueste Version herunterladen**.
-- **Auf deine anderen Computer**: Die Plugins, die du auswählst, werden auf einem anderen Computer unter [Einstellungen → Computer](/settings?s=machines) gleich gehalten, wobei ihr Ein-/Aus-Zustand und ihre Einrichtung auf jedem Computer bleiben (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)).
+- **Als Datei**: Öffne das Plugin und wähle dann **⋯ → In eine ZIP-Datei packen** (oder **In eine ZIP-Datei packen** in seinem Editor). Jeder kann es mit **Hinzufügen → Aus einer ZIP-Datei** hinzufügen. Die Einrichtung wird nicht mit eingepackt: Sie wird dort erneut durchgeführt, wo das Plugin hinzugefügt wird.
+- **Als Link**: Lege den Ordner des Plugins in einem Git-Repository ab (zum Beispiel auf GitHub). Jeder kann es mit **Hinzufügen → Von einem Link** hinzufügen und erhält deine neuen Versionen mit **Neueste Version herunterladen**.
+- **Auf deine anderen Computer**: Die Plugins, die du auswählst, werden auf einem anderen Computer aus [Einstellungen → Computer](/settings?s=machines) gleich gehalten. Ob jedes eingeschaltet ist und wie es eingerichtet ist, bleibt auf jedem Computer für sich (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
-Auch andere Tools mit Unterstützung für das Format Agent Plugins können seine Skills und Tool-Server verwenden. App-spezifische Angaben wie Voraussetzungen und Anweisungen liegen im Abschnitt `com.naget.agent`, den andere Tools überspringen.
+Andere Tools, die das Format „Agent Plugins“ lesen, können dessen Skills und Tool-Server ebenfalls nutzen. Die Teile, die nur diese App liest (was es braucht, seine Anweisungen), liegen in seinem Teil `com.naget.agent`, den die anderen Tools überspringen.
 
 ## Ein Plugin aktualisieren oder entfernen
 
-- Mitgelieferte Plugins werden zusammen mit der App aktualisiert.
-- Plugin aus einem Link: **⋯ → Neueste Version herunterladen** lädt es erneut und richtet es bei geänderten Voraussetzungen neu ein.
-- Plugin aus einer ZIP-Datei: Füge die neuere Datei hinzu; sie ersetzt die alte Version.
-- Plugin aus einem Ordner: Änderungen im Ordner gelten automatisch für neue Sitzungen.
+| Plugin aus | So wird es aktualisiert |
+| --- | --- |
+| Der App | Die eingebauten Plugins werden mit der App aktualisiert. |
+| Einem Link | **⋯ → Neueste Version herunterladen** lädt es erneut herunter und richtet es neu ein, wenn sich seine Anforderungen geändert haben. |
+| Einer ZIP-Datei | Füge die neuere Datei hinzu; sie ersetzt die alte. |
+| Einem Ordner | Änderungen im Ordner erreichen neue Sitzungen von selbst. |
 
-Zum Entfernen wählst du **⋯ → Entfernen** und bestätigst. Abhängige Plugins werden ebenfalls entfernt; die App nennt sie vorher. Pakete und Downloads des Plugins werden gelöscht. Bei einem hier erstellten Plugin wird auch der Plugin-Ordner gelöscht. Verpacke es vorher als ZIP, wenn du eine Kopie behalten möchtest. Ein aus deinem eigenen Ordner eingebundenes Plugin bleibt in diesem Ordner erhalten.
+Zum Entfernen: **⋯ → Entfernen** und dann bestätigen.
 
-## Welche Agenten ein Plugin erhalten
+- Plugins, die es brauchen, werden mit entfernt (die App nennt sie vorher).
+- Seine Pakete und Downloads werden gelöscht.
+- Ein Plugin, das du hier erstellt hast, wird mit seinem Ordner gelöscht: Packe es vorher in eine ZIP-Datei, um eine Kopie zu behalten.
+- Ein Plugin, das aus einem Ordner von dir verwendet wird, bleibt in diesem Ordner.
 
-Jede von der App gestartete Sitzung erhält die aktivierten und vollständig eingerichteten Plugins, sofern auch deren benötigte Plugins aktiviert sind:
+## Welche Agenten ein Plugin bekommen
 
-- **Skills** über die Skill-Bibliothek, wie alle anderen Skills; siehe [Welche Agenten welche Skills erhalten](/guide/skills#which-agents-get-which-skills). Ist ein Skill-Name bereits vergeben, wird der Plugin-Skill ausgelassen. Im Plugin-Fenster steht, welchen Skill Agenten stattdessen erhalten;
-- **Tool-Server** als MCP-Server, gestartet im Plugin-Ordner mit den eigenen Paketen;
+Jede Sitzung, die die App startet, bekommt die Plugins, die eingeschaltet und eingerichtet sind und deren benötigte Plugins ebenfalls eingeschaltet sind:
+
+- ihre **Skills** über die Skill-Bibliothek, wie die anderen auch (siehe [Welche Agenten welche Skills erhalten](/guide/skills#which-agents-get-which-skills)). Ein Skill, dessen Name in der Bibliothek schon vorhanden ist, wird weggelassen: Im Fenster des Plugins steht, welchen Skill die Agenten stattdessen bekommen;
+- ihre **Tool-Server** als MCP-Server, gestartet im Ordner des Plugins mit seinen eigenen Paketen;
 - ihre **Anweisungen**, mit einer Zeile dazu, wo ihre Pakete und Dateien liegen.
 
-Ein Plugin kann auf bestimmte Agenten beschränkt sein; das steht im Detailfenster. Laufende Sitzungen erhalten Änderungen am Plugin erst bei ihrem nächsten Start.
+Ein Plugin kann nur für bestimmte Agenten gelten; sein Fenster zeigt, für welche. Bereits laufende Sitzungen bekommen die Änderungen eines Plugins ab ihrem nächsten Start.
 
-Eine [App](/guide/apps#what-an-app-needs-on-this-computer) kann ein Plugin benötigen: Sie läuft nur, solange das Plugin eingeschaltet ist, ihre Agenten bekommen dessen Skills und Tools, und ihre Schritte können die Tools des Plugins aufrufen.
+Eine [App](/guide/apps#what-an-app-needs-on-this-computer) kann ein Plugin brauchen: Sie läuft nur, solange dieses Plugin eingeschaltet ist, ihre Agenten bekommen die Skills und Tools des Plugins, und ihre Schritte können die Tools des Plugins aufrufen.
 
-## Eigene Plugins von Claude Code und Codex
+## Die eigenen Plugins von Claude Code und Codex
 
-Claude Code und Codex haben eigene Plugins aus ihren Marktplätzen, die jeweils nur der betreffende Agent verwendet. Beide haben einen Tab auf der Plugin-Seite:
+Claude Code und Codex haben eigene Plugins aus ihren Marktplätzen, die nur sie selbst nutzen. Jedes hat einen Tab auf der Seite „Plugins“:
 
-- **Claude Code**: **Installiert**, jeweils mit Schalter und **Deinstallieren**; **Entdecken** zum Durchsuchen der Marktplätze, nach Installationszahl sortiert, mit **Installieren**; **Marktplätze** zum Hinzufügen per owner/repo, Git-Adresse oder Ordner und zum Entfernen.
-- **Codex**: **Zu Codex hinzugefügt**, jeweils mit **Entfernen**; **Mehr finden** zum Durchsuchen der Codex-Marktplätze mit **Hinzufügen**; **Marktplätze** mit Hinzufügen, **Aktualisieren** und Entfernen.
+- **Claude Code**:
+  - **Installiert**: jedes mit seinem Schalter und **Deinstallieren**.
+  - **Durchsuchen**: Durchsuche die Marktplätze, die am häufigsten installierten zuerst, und wähle **Installieren**.
+  - **Marktplätze**: Füge einen per Eigentümer/Repo, einer Git-Adresse oder einem Ordner hinzu; entferne einen.
+- **Codex**:
+  - **Zu Codex hinzugefügt**: jedes mit **Entfernen**.
+  - **Mehr finden**: Durchsuche die Marktplätze von Codex und wähle **Hinzufügen**.
+  - **Marktplätze**: Füge einen hinzu, wähle **Aktualisieren** oder entferne einen.
 
-Die zugehörigen Skills erscheinen auf der Skill-Seite unter den eigenen Skills des Agenten. Soll ein Claude-Code-Plugin allen Agenten zur Verfügung stehen, füge es unter den Plugins dieser App über **Hinzufügen → Von einem Link** hinzu.
+Ihre Skills erscheinen auf der Seite „Skills“ unter den eigenen Skills des Agenten. Um ein Claude-Code-Plugin mit jedem Agenten zu nutzen, füge es mit **Hinzufügen → Von einem Link** zu den Plugins dieser App hinzu.
 
 ## Plugins und Sicherheit
 
-Die Tool-Server eines Plugins führen Programme auf diesem Computer mit deinen Benutzerrechten aus, und jeder Agent erhält die Plugin-Anweisungen. Füge deshalb nur Plugins aus vertrauenswürdigen Quellen hinzu. Prüfe vorher, was ein Plugin bereitstellt und benötigt; die App zeigt das vor jeder Installation an. Mitgelieferte Plugins werden zusammen mit der App entwickelt und geprüft.
+Die Tool-Server eines Plugins führen Programme auf diesem Computer als du aus, und jeder Agent bekommt seine Anweisungen. Füge nur Plugins von Menschen hinzu, denen du vertraust.
 
-Keys gehören nie in ein Plugin. Das Plugin nennt nur die benötigten Keys; seine Server erhalten sie zur Laufzeit aus deinem Tresor.
+Sieh dir an, was ein Plugin bietet und braucht, bevor du es hinzufügst: Die App zeigt es an, bevor etwas installiert wird. Die Plugins, die mit der App kommen, werden zusammen mit ihr erstellt und geprüft.
+
+Keys gehören nie in ein Plugin: Ein Plugin nennt die Keys, die es braucht, und seine Server bekommen sie aus deinem Tresor, solange sie laufen.
 
 ## Einen Agenten fragen
 
-- „Welche Plugins habe ich, und was stellt jedes davon den Agenten zur Verfügung?“
-- „Füge das Plugin Sprache zu Text hinzu und transkribiere ~/Recordings/standup.m4a.“
-- „Deaktiviere das Plugin Bibliotheksdokumentation.“
-- „Erstelle ein Plugin mit den drei Schreib-Skills unseres Teams und verpacke es als ZIP.“
+- „Welche Plugins habe ich, und was bietet jedes davon den Agenten?“
+- „Füge das Plugin Speech to text hinzu und transkribiere ~/Recordings/standup.m4a.“
+- „Schalte das Plugin Library docs aus.“
+- „Erstelle ein Plugin mit den drei Schreib-Skills unseres Teams und packe es in eine ZIP-Datei.“
 - „Füge das Plugin unter github.com/acme/agent-tools/tree/main/plugins/invoices hinzu.“
-- „Warum meldet das Plugin Text aus Bildern eine fehlgeschlagene Einrichtung?“
+- „Warum sagt das Plugin Text from pictures, dass seine Einrichtung fehlgeschlagen ist?“

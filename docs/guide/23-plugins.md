@@ -1,6 +1,8 @@
 # Plugins
 
-A plugin brings agents what they need for one kind of work, all at once: skills, tools, a few lines of instructions, files of its own, and whatever it needs installed. Every agent the app starts gets the plugins you turn on: Claude Code, Codex, Custom and the others alike. This topic covers the plugins that come with the app, adding others from a link, a file or a folder, making and sharing your own, and Claude Code's and Codex's own plugins.
+A plugin brings agents what they need for one kind of work, all at once: skills, tools, a few lines of instructions, files of its own, and whatever it needs installed. Every agent the app starts gets the plugins you turn on: Claude Code, Codex, Custom and the others alike.
+
+This topic covers the plugins that come with the app, adding others from a link, a file or a folder, making and sharing your own, and Claude Code's and Codex's own plugins.
 
 ![Settings → Plugins: your plugins, and those that come with the app](images/plugins.webp)
 
@@ -20,13 +22,20 @@ Plugins are in the open Agent Plugins format, which other tools (VS Code, Cursor
 
 Go to **Settings → Agents → Plugins** ([open it](/settings?s=plugins)). On a phone, open Settings, then tap **Plugins** under Agents.
 
-At the top, three tabs: **Every agent** (the plugins of this app, for every agent), **Claude Code** and **Codex** (each agent's own plugins: see [Claude Code's and Codex's own plugins](#claude-codes-and-codexs-own-plugins)).
+![The Add menu on the Plugins page: Make a plugin, Make one with an agent, From a link, From a .zip file and From a folder](images/plugins-add.webp)
+
+At the top, three tabs:
+
+- **Every agent**: the plugins of this app, for every agent.
+- **Claude Code** and **Codex**: each agent's own plugins (see [Claude Code's and Codex's own plugins](#claude-codes-and-codexs-own-plugins)).
 
 Under **Every agent**:
 
-- a search box, and the **Add** button beside the section's title, with **Make a plugin**, **Make one with an agent**, **From a link**, **From a .zip file** and **From a folder**;
-- while a plugin is being added or set up, its steps, as they happen;
-- **Your plugins**: the ones you added, each with its switch and a **⋯** menu (**Details**, and **Change it** for one you made or use from a folder); the (i) beside the title says these work with every agent. A plugin you made shows **Yours**, one you added from a link, a file or somebody's folder shows **Added by you**;
+- A search box, and the **Add** button beside the section's title, with **Make a plugin**, **Make one with an agent**, **From a link**, **From a .zip file** and **From a folder**.
+- While a plugin is being added or set up, its steps, as they happen.
+- **Your plugins**: the ones you added, each with its switch and a **⋯** menu (**Details**, and **Change it** for one you made or use from a folder).
+  - The (i) beside the title says these work with every agent.
+  - A plugin you made shows **Yours**; one you added from a link, a file or somebody's folder shows **Added by you**.
 - **Come with the app**: the built-in plugins not added yet, each with **Add**.
 
 Each plugin shows its name and version, what it is for, what it brings ("1 skill · 1 tool server"), and anything that stops it from working fully: setting it up failed, a program it needs is missing, a key is not saved. Click a plugin's name (or **⋯ → Details**) to open it.
@@ -42,18 +51,28 @@ A plugin that needs other plugins brings them along: they are added first, and t
 
 ## The plugins that come with the app
 
-- **Audio and video**: convert, trim, join, compress and inspect audio and video, pull out the sound, even out a podcast's loudness, shorten long pauses, cut a recording from a list of the parts to keep, make vertical clips, GIFs and thumbnails, add subtitles, and download media you have the right to. It needs ffmpeg on this computer (its page says how to get it), and installs yt-dlp in its own environment.
-- **Ebooks**: read an EPUB's details, contents and text, make a valid EPUB with a cover and a table of contents from a manuscript in Markdown or HTML, and check or repair one before it goes to Kindle, Apple Books or Kobo. It installs the Python packages it needs in its own environment; with EPUBCheck on this computer it also runs the check the stores use, and with pandoc it takes Word files too.
-- **Library docs**: current documentation and code examples for programming libraries and frameworks, from Context7's service, so agents write code for the version you use. Nothing is installed; the questions go to Context7.
-- **Meeting recordings**: from a recording of a meeting, call or interview to notes: a summary, decisions, action items with owners and dates, open questions and a follow-up email, each with the time it was said. It brings **Speech to text** along.
-- **Python for data**: a Python of its own with pandas, NumPy, SciPy, Matplotlib, openpyxl and PyArrow, to analyse tables and make charts without installing anything into your own Python.
-- **Speech to text**: recordings, voice notes and videos become text and subtitles on this computer, with Whisper, in about 100 languages: on an NVIDIA graphics card when there is one (its setup then adds NVIDIA's CUDA libraries, about 1.3 GB), else on the CPU, and on the CPU too when the card fails, saying why. A Mac transcribes on its CPU: this Whisper has no Apple GPU support. It brings **Audio and video** along; its models download once, the first time each is used.
-- **SQLite databases**: tools to look inside SQLite databases, query them safely, change them in one go, and move data in and out of CSV files. It needs only Python 3.
-- **Text from pictures**: reads the text in pictures, photos of documents, screenshots, receipts and scanned PDFs, on this computer: on its graphics card when there is one (an NVIDIA card, for which its setup adds ONNX Runtime's GPU build with NVIDIA's CUDA libraries, about 2 GB; or a Mac's, through Core ML), else on the CPU, and on the CPU too when the card fails, saying why.
+| Plugin | What it does | What it needs or sets up |
+| --- | --- | --- |
+| **Audio and video** | Converts, trims, joins, compresses and inspects audio and video, pulls out the sound, evens out a podcast's loudness, shortens long pauses, cuts a recording from a list of the parts to keep, makes vertical clips, GIFs and thumbnails, adds subtitles, and downloads media you have the right to. | ffmpeg on this computer (its page says how to get it). It installs yt-dlp in its own environment. |
+| **Ebooks** | Reads an EPUB's details, contents and text, makes a valid EPUB with a cover and a table of contents from a manuscript in Markdown or HTML, and checks or repairs one before it goes to Kindle, Apple Books or Kobo. | It installs the Python packages it needs in its own environment. With EPUBCheck on this computer it also runs the check the stores use, and with pandoc it takes Word files too. |
+| **Library docs** | Current documentation and code examples for programming libraries and frameworks, from Context7's service, so agents write code for the version you use. | Nothing is installed; the questions go to Context7. |
+| **Meeting recordings** | Turns a recording of a meeting, call or interview into notes: a summary, decisions, action items with owners and dates, open questions and a follow-up email, each with the time it was said. | It brings **Speech to text** along. |
+| **Python for data** | A Python of its own with pandas, NumPy, SciPy, Matplotlib, openpyxl and PyArrow, to analyse tables and make charts without installing anything into your own Python. | Its own Python environment. |
+| **Speech to text** | Turns recordings, voice notes and videos into text and subtitles on this computer, with Whisper, in about 100 languages. | It brings **Audio and video** along; its models download once, the first time each is used. See below for the graphics card. |
+| **SQLite databases** | Tools to look inside SQLite databases, query them safely, change them in one go, and move data in and out of CSV files. | Only Python 3. |
+| **Text from pictures** | Reads the text in pictures, photos of documents, screenshots, receipts and scanned PDFs, on this computer. | See below for the graphics card. |
+
+**Speech to text** and **Text from pictures** use the graphics card when there is one, and the CPU otherwise:
+
+- **Speech to text**: on an NVIDIA graphics card, its setup adds NVIDIA's CUDA libraries (about 1.3 GB). A Mac transcribes on its CPU: this Whisper has no Apple GPU support.
+- **Text from pictures**: on an NVIDIA card, its setup adds ONNX Runtime's GPU build with NVIDIA's CUDA libraries (about 2 GB), or it uses a Mac's card through Core ML.
+- Both run on the CPU too when the card fails, saying why.
 
 ## Open a plugin
 
 Click a plugin. Its window shows:
+
+![A plugin's window: where it comes from, what it is for, what it gives agents and what it needs](images/plugins-window.webp)
 
 - where it comes from (**Comes with the app**, a link, a file, **Made here** or a folder), its author, license and website;
 - its switch, once added: **On for every agent**, or **Off**;
@@ -63,19 +82,39 @@ Click a plugin. Its window shows:
 - its own files, problems in its folder if any, and **About it**: its own description;
 - for a plugin you added, its folder and its data folder.
 
-A plugin you added has a **⋯** menu at the bottom: **Change it** (for plugins you made, or use from a folder), **Get the latest version** (for one from a link), **Set it up again**, **Pack into a .zip**, **Show its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app; see [Work with files and folders](/guide/files-git#work-with-files-and-folders)) and **Remove**.
+A plugin you added has a **⋯** menu at the bottom:
+
+- **Change it**, for plugins you made, or use from a folder.
+- **Get the latest version**, for one from a link.
+- **Set it up again**.
+- **Pack into a .zip**.
+- **Show its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app; see [Work with files and folders](/guide/files-git#work-with-files-and-folders)).
+- **Remove**.
 
 ## What a plugin needs, and its setup
 
 When a plugin needs packages or downloads, adding it sets them up in a data folder of its own, never for the whole computer:
 
-- Python packages go in a Python environment of its own (made with uv when this computer has it, otherwise with Python's own tools). On a computer with an NVIDIA GPU, a plugin can add the packages it needs to run there, such as NVIDIA's CUDA libraries; if those fail to install, it works on the CPU.
-- Node packages go in a folder of its own, installed without running their install scripts.
-- Files are downloaded into its data folder, and checked against their fingerprint when the plugin gives one.
+- **Python packages** go in a Python environment of its own (made with uv when this computer has it, otherwise with Python's own tools). On a computer with an NVIDIA GPU, a plugin can add the packages it needs to run there, such as NVIDIA's CUDA libraries; if those fail to install, it works on the CPU.
+- **Node packages** go in a folder of its own, installed without running their install scripts.
+- **Files** are downloaded into its data folder, and checked against their fingerprint when the plugin gives one.
 
 Agents are told where its Python, packages and files are, and its tool servers find them first. A plugin's tools reach agents only once its setup is done.
 
-If setting it up fails, the plugin's row says so; its window shows why, with **Try again**, and **Show what it printed** shows the full output. When a plugin's needs change (an update of the app, or of the plugin), it is set up again: the built-in ones by themselves, the others when you click **Set it up again**.
+```mermaid
+flowchart TD
+  A[You add the plugin] --> B[The plugins it needs are added first]
+  B --> C[Its packages and downloads are set up in its own data folder]
+  C -- it worked --> D[On: its skills and tools reach agents]
+  C -- it failed --> E[The row says so and the window has Try again]
+  E --> C
+  D -- the app or the plugin changes what it needs --> F[Set up again]
+  F --> C
+```
+
+If setting it up fails, the plugin's row says so. Its window shows why, with **Try again**, and **Show what it printed** shows the full output.
+
+When a plugin's needs change (an update of the app, or of the plugin), it is set up again: the built-in ones by themselves, the others when you click **Set it up again**.
 
 Programs it needs (such as ffmpeg) are not installed for you: a missing one shows with how to get it. A key it needs comes from your vault, by its name: add it in [Apps → Connected apps → Keys](/apps/connected?tab=keys). Its tool servers get the key; agents never see it.
 
@@ -87,6 +126,10 @@ Use the switch on its row, or in its window. Off, agents stop getting its skills
 - Turning on a plugin turns on the plugins it needs.
 
 ## Add a plugin from a link, a file or a folder
+
+Plugins from somewhere else come in through the **Add** menu. You look at what a plugin gives and needs before anything is installed.
+
+![The Add a plugin dialog on its From a link tab, with a repository typed in and the field for a branch or a folder](images/plugins-link.webp)
 
 1. Click **Add**, then **From a link**, **From a .zip file** or **From a folder**.
 2. Give it:
@@ -100,12 +143,19 @@ Its steps show while it is set up. A plugin with the name of a built-in one can'
 
 ## Make a plugin of your own
 
+A plugin of your own is made in the app, in a few tabs, with no files to write by hand.
+
+![The editor of a plugin made here, on its Skills tab: one skill, and the buttons Write a skill and Copy one of yours](images/plugins-make.webp)
+
 1. Click **Add**, then **Make a plugin**.
 2. Give it a **Name** and what it is for, and click **Make it**. It is added, on, and its editor opens.
 3. Fill in its tabs, then click **Save**:
    - **About**: the name people see, its version (raise it when you share a new one), what it is for, its group and its picture.
    - **Skills**: **Write a skill** (its name, group, when to use it and its instructions), or **Copy one of yours** from your skills. Click a skill to change it.
-   - **Tools**: **Add a tool server**: **A program here** (the program to start, its arguments one per line, and its environment as NAME=value lines), or **An address** (an MCP server's address, and headers). Use `${PLUGIN_ROOT}` for the plugin's folder and `${PLUGIN_DATA}` for its data folder: a server's arguments become `${PLUGIN_ROOT}/files/server.py`, say.
+   - **Tools**: **Add a tool server**, either **A program here** or **An address**.
+     - **A program here**: the program to start, its arguments one per line, and its environment as NAME=value lines.
+     - **An address**: an MCP server's address, and headers.
+     - Use `${PLUGIN_ROOT}` for the plugin's folder and `${PLUGIN_DATA}` for its data folder: a server's arguments become `${PLUGIN_ROOT}/files/server.py`, say.
    - **Needs**: Python packages, Node packages, programs, keys, other plugins and files to download, one per line.
    - **Files**: **Add files** puts files in it (each up to 50 MB, 200 MB together); the bin removes one. Files are added and removed at once, without **Save**.
    - **Instructions**: a few lines every agent gets while the plugin is on.
@@ -120,18 +170,25 @@ Plugins you make are kept in the app's data folder (plugins/mine). To change one
 
 - **As a file**: open the plugin, then **⋯ → Pack into a .zip** (or **Pack into a .zip** in its editor). Anyone adds it with **Add → From a .zip file**. Its setup is not packed: it is done again where it is added.
 - **As a link**: put its folder in a Git repository (on GitHub, say). Anyone adds it with **Add → From a link**, and gets your new versions with **Get the latest version**.
-- **To your other machines**: the plugins you pick are kept the same on another machine of [Settings → Machines](/settings?s=machines), with whether each is on and its setup staying on each machine (see [Keep skills, plugins and connections in step](/guide/devices#keep-skills-plugins-and-connections-in-step)).
+- **To your other machines**: the plugins you pick are kept the same on another machine of [Settings → Machines](/settings?s=machines). Whether each is on and its setup stay on each machine (see [Keep skills, plugins and connections in step](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
-Other tools that read the Agent Plugins format can use its skills and tool servers too; the parts only this app reads (what it needs, its instructions) are kept in its `com.naget.agent` part, which they pass over.
+Other tools that read the Agent Plugins format can use its skills and tool servers too. The parts only this app reads (what it needs, its instructions) are kept in its `com.naget.agent` part, which they pass over.
 
 ## Update or remove a plugin
 
-- The built-in plugins update with the app.
-- A plugin from a link: **⋯ → Get the latest version** downloads it again and sets it up if its needs changed.
-- A plugin from a .zip file: add the newer file; it replaces the old one.
-- A plugin from a folder: changes in the folder reach new sessions by themselves.
+| Plugin from | How it is updated |
+| --- | --- |
+| The app | The built-in plugins update with the app. |
+| A link | **⋯ → Get the latest version** downloads it again and sets it up if its needs changed. |
+| A .zip file | Add the newer file; it replaces the old one. |
+| A folder | Changes in the folder reach new sessions by themselves. |
 
-To remove one: **⋯ → Remove**, then confirm. Plugins that need it are removed too (the app names them first). Its packages and downloads are deleted. A plugin you made here is deleted with its folder: pack it into a .zip first to keep a copy. A plugin used from a folder of yours stays in its folder.
+To remove one: **⋯ → Remove**, then confirm.
+
+- Plugins that need it are removed too (the app names them first).
+- Its packages and downloads are deleted.
+- A plugin you made here is deleted with its folder: pack it into a .zip first to keep a copy.
+- A plugin used from a folder of yours stays in its folder.
 
 ## Which agents get a plugin
 
@@ -149,14 +206,22 @@ An [app](/guide/apps#what-an-app-needs-on-this-computer) can need a plugin: it r
 
 Claude Code and Codex have plugins of their own, from their marketplaces, which only they use. Each has a tab on the Plugins page:
 
-- **Claude Code**: **Installed** (each with its switch and **Uninstall**), **Browse** (search the marketplaces, most installed first, **Install**), and **Marketplaces** (add one by owner/repo, a Git address or a folder; remove one).
-- **Codex**: **Added to Codex** (each with **Remove**), **Find more** (search Codex's marketplaces, **Add**), and **Marketplaces** (add, **Refresh** or remove one).
+- **Claude Code**:
+  - **Installed**: each with its switch and **Uninstall**.
+  - **Browse**: search the marketplaces, most installed first, **Install**.
+  - **Marketplaces**: add one by owner/repo, a Git address or a folder; remove one.
+- **Codex**:
+  - **Added to Codex**: each with **Remove**.
+  - **Find more**: search Codex's marketplaces, **Add**.
+  - **Marketplaces**: add, **Refresh** or remove one.
 
 Their skills show on the Skills page under the agent's own skills. To use a Claude Code plugin with every agent, add it to this app's plugins with **Add → From a link**.
 
 ## Plugins and safety
 
-A plugin's tool servers run programs on this computer as you, and every agent gets its instructions. Add only plugins from people you trust, and look at what a plugin gives and needs before you add it: the app shows it before anything is installed. The plugins that come with the app are made and checked with it.
+A plugin's tool servers run programs on this computer as you, and every agent gets its instructions. Add only plugins from people you trust.
+
+Look at what a plugin gives and needs before you add it: the app shows it before anything is installed. The plugins that come with the app are made and checked with it.
 
 Keys never go in a plugin: a plugin names the keys it needs, and its servers get them from your vault while they run.
 
