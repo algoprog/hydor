@@ -2,7 +2,7 @@
 // the evaluation's page, its line in the column), how a try stands to the start, what its score cell reads, and the
 // points of the chart. No React here: evolveWords-test.ts checks it. Sentences are plain template strings, which the
 // page's translator takes whole.
-import type { Candidate, Evolution } from '@shared/evolve';
+import type { Candidate, CandidateReview, Evolution, ReviewVerdict } from '@shared/evolve';
 import { HELD_WHY } from '@shared/experiments';
 import type { Evaluation } from '@shared/evaluations';
 import { LOCALE } from '../../i18n/locale';
@@ -115,18 +115,72 @@ export interface TryScore {
   /** What is being done with it now, or what the number is worth. */
   note: string;
   failed: boolean;
+  /** Failed because the reviewer did not count it: its score is kept and shown. */
+  notCounted?: true;
 }
 
+/** A try the reviewer did not count: it failed, with its scores kept, and is neither a best nor built on. */
+export const notCounted = (c: Pick<Candidate, 'status' | 'review'>) => c.status === 'failed' && c.review?.verdict === 'gaming';
+
+/** The reviewer's reason of a try that was not counted, without the "Not counted: " the server begins it with. */
+export const notCountedWhy = (why: string | undefined) => (why ?? '').replace(/^Not counted:\s*/, '');
+
 /** A try's score cell. `seeds`: how many the start was scored with (one: the first score is the whole score). */
-export function tryScore(c: Pick<Candidate, 'status' | 'quick' | 'full'>, seeds: number): TryScore {
+export function tryScore(c: Pick<Candidate, 'status' | 'quick' | 'full' | 'review'>, seeds: number): TryScore {
   const quick = c.quick ? num(c.quick.value) : '';
+  if (notCounted(c)) return { value: c.full ? meanStd(c.full) : quick, note: '', failed: true, notCounted: true };
   if (c.status === 'failed') return { value: '', note: '', failed: true };
   if (c.status === 'proposing') return { value: '', note: 'Writing a change…', failed: false };
   if (c.status === 'scoring') return { value: '', note: 'Scoring…', failed: false };
   if (c.status === 'checking') return { value: quick, note: 'Checking with all seeds…', failed: false };
+  // It has its full score already, and counts once the reviewer has said it is fine.
+  if (c.status === 'reviewing') return { value: c.full ? meanStd(c.full) : quick, note: 'Being reviewed…', failed: false };
   if (c.full) return { value: meanStd(c.full), note: '', failed: false };
   return { value: quick, note: quick && seeds > 1 ? 'first seed only' : '', failed: false };
 }
+
+// ---- the reviewer's word on a try ----------------------------------------------------------------------------------------
+
+export interface ReviewPill {
+  text: string;
+  /** Its colour: not counted is an error, a doubt a warning, the rest is quiet. */
+  tone: 'err' | 'warn' | 'muted';
+}
+
+const VERDICT_WORDS: Record<ReviewVerdict, string> = { gaming: 'Not counted', doubtful: 'Doubtful', unreviewed: 'Not reviewed', fine: 'Reviewed' };
+
+/** What the person did with it, else what the reviewer said, in a word. */
+export const reviewWord = (r: CandidateReview) => (r.counted ? 'Counted by you' : VERDICT_WORDS[r.verdict]);
+
+/** The pill beside a try in the list: none for one the reviewer found fine. */
+export function reviewPill(r: CandidateReview | undefined): ReviewPill | null {
+  if (!r) return null;
+  if (r.counted) return { text: 'Counted by you', tone: 'muted' };
+  if (r.verdict === 'gaming') return { text: VERDICT_WORDS.gaming, tone: 'err' };
+  if (r.verdict === 'doubtful') return { text: VERDICT_WORDS.doubtful, tone: 'warn' };
+  if (r.verdict === 'unreviewed') return { text: VERDICT_WORDS.unreviewed, tone: 'muted' };
+  return null;
+}
+
+const gb = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+
+/** What the app measured of its runs that the reviewer was told, as short sentences: only what stands out. `metric`: the evaluation's number. */
+export function reviewFacts(r: CandidateReview | undefined, metric: string | undefined): string[] {
+  const f = r?.facts;
+  const name = metric ?? '';
+  const out: string[] = [];
+  if (f?.namesMetric && f.namesMetric.count > 0) out.push(f.namesMetric.count === 1 ? `Its change adds 1 line that names ${name}` : `Its change adds ${count(f.namesMetric.count)} lines that name ${name}`);
+  if (f?.ms && f.ms.start > 0) {
+    const ratio = f.ms.its / f.ms.start;
+    if (ratio < 0.5 || ratio > 2) out.push(`Its runs took ${took(f.ms.its)}, the start's ${took(f.ms.start)}`);
+  }
+  if (f?.gpuGb && f.gpuGb.its < f.gpuGb.start / 2) out.push(`Its runs used at most ${gb(f.gpuGb.its)} GB of GPU memory, the start's ${gb(f.gpuGb.start)} GB`);
+  if (f?.printedMore) out.push(`It printed ${name} more than once in a run, where the start printed it once`);
+  return out;
+}
+
+/** The lines of its change that name the metric, for a block of their own. */
+export const reviewLines = (r: CandidateReview | undefined): string[] => r?.facts?.namesMetric?.lines ?? [];
 
 export const modelWords = (m: Candidate['model']) => (m === 'strong' ? 'Strong' : 'Quick');
 export const builtOnWords = (n: number | undefined) => (n === undefined ? 'The start' : `#${n}`);
@@ -159,11 +213,14 @@ export interface ChartPoint {
   value: number;
   /** Checked with all seeds; else only its first, quick score. */
   full: boolean;
+  /** Counted: scored, and past its review (one still being reviewed is drawn, but raises nothing). */
+  scored: boolean;
 }
 
 export interface ChartData {
   points: ChartPoint[];
-  failed: { n: number; id: string }[];
+  /** Failed tries, those the reviewer did not count marked as such. */
+  failed: { n: number; id: string; notCounted?: true }[];
   /** The best so far, as steps: from try 0 (the start) on, the number of each try that raised it. */
   steps: { n: number; value: number }[];
   start?: number;
@@ -183,9 +240,9 @@ export function chartData(candidates: Candidate[], start: number | undefined, be
   let last = 0;
   for (const c of [...candidates].sort((a, b) => a.n - b.n)) {
     last = c.n;
-    if (c.status === 'failed') failed.push({ n: c.n, id: c.id });
-    else if (c.full) points.push({ n: c.n, id: c.id, value: c.full.mean, full: true });
-    else if (c.quick) points.push({ n: c.n, id: c.id, value: c.quick.value, full: false });
+    if (c.status === 'failed') failed.push({ n: c.n, id: c.id, ...(notCounted(c) ? { notCounted: true as const } : {}) });
+    else if (c.full) points.push({ n: c.n, id: c.id, value: c.full.mean, full: true, scored: c.status === 'scored' });
+    else if (c.quick) points.push({ n: c.n, id: c.id, value: c.quick.value, full: false, scored: c.status === 'scored' });
   }
   const steps: ChartData['steps'] = [];
   if (start !== undefined) {
@@ -193,7 +250,7 @@ export function chartData(candidates: Candidate[], start: number | undefined, be
     let best = start;
     steps.push({ n: 0, value: start });
     for (const p of points)
-      if (p.full && dir * (p.value - best) > 0) {
+      if (p.full && p.scored && dir * (p.value - best) > 0) {
         best = p.value;
         steps.push({ n: p.n, value: best });
       }
@@ -220,7 +277,7 @@ export function chartData(candidates: Candidate[], start: number | undefined, be
 
 /** Changes whenever something a try shows changes: a row is drawn again only then. */
 export const trySign = (c: Candidate) =>
-  `${c.status}|${c.summary}|${c.why ?? ''}|${c.quick?.value ?? ''}|${c.full?.mean ?? ''}|${c.full?.std ?? ''}|${c.gain ?? ''}|${c.bestWhenScored ? 1 : 0}|${c.model}|${c.parent ?? ''}`;
+  `${c.status}|${c.summary}|${c.why ?? ''}|${c.quick?.value ?? ''}|${c.full?.mean ?? ''}|${c.full?.std ?? ''}|${c.gain ?? ''}|${c.bestWhenScored ? 1 : 0}|${c.model}|${c.parent ?? ''}|${c.review?.verdict ?? ''}|${c.review?.counted?.at ?? ''}`;
 
 /** The newly read tries, with those that did not change kept as the very objects they were. */
 export function keepSame(before: Candidate[], read: Candidate[]): Candidate[] {
