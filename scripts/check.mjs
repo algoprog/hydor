@@ -350,6 +350,7 @@ async function selftest() {
     assert.deepEqual(names(['web/src/i18n/de.json']), ['server/goals/i18n-test.ts', 'server/language/language-test.ts', 'web/src/features/wiki/wiki-i18n-test.ts']);
     assert.deepEqual(names(['scripts/check.mjs']), ['server/check-test.ts']);
     assert.deepEqual(names(['scripts/agent-tools/bin/sym']), ['server/agent-tools-test.ts']);
+    assert.deepEqual(names(['scripts/verify-env', 'scripts/verify/README.md']), ['server/verify-env-test.ts']);
     assert.deepEqual(names(['scripts/agent-tools/lib/sym/vendor/web-tree-sitter/tree-sitter.js', 'scripts/agent-tools/README.md']), ['server/agent-tools-test.ts']);
     assert.deepEqual(names(['README.md', 'docs/features.md']), []);
   });
