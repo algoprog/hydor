@@ -676,10 +676,10 @@ const GET: RunTool = {
       const run = {
         id: rid,
         name,
-        page: `/experiments/${rid}`,
         status,
         why,
         firstError,
+        page: `/experiments/${rid}`,
         ...rest,
         ...startsFields(ctx.deps.db, { status, startsAbout }),
         ...(gone ? { codeRemoved: true } : codeDir ? { codeDir } : {}),
