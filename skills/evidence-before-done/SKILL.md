@@ -34,6 +34,7 @@ claim, with the evidence next to it.
 | A fact | A source you fetched, quoted, with its address and date | Memory; a search snippet that does not quite say it |
 | A number, a total, a conversion | Work it out again another way (a second method, a short script) | The first calculation |
 | Something was sent, booked or published | The confirmation: a reference, a message id, the live page | The request went out without an error |
+| A run's result (training or evaluation in Experiments) | Read its record and log (`experiment_get`): the number, the step, how it ended | Its status alone; a number from memory |
 | Another agent or tool says it is done | Check its main points yourself; its report is a claim | Its summary |
 | "Everything you asked for is done" | Go through the request line by line, with a check for each | An overall impression |
 

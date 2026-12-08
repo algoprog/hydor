@@ -2374,7 +2374,15 @@ agents that speak ACP and take MCP servers.
   checkpoint and leave before the hard stop, and `HYDOR_GRACE_SECONDS` says how long. A run can give **the command to
   carry on** (**To carry on after a stop**, or an agent's `resume`): a night run stopped at the night's end goes on
   from its checkpoint the next night, a run lost in a restart (or preempted on a cluster) is started again with it, as
-  a new attempt, twice at most, and **Run again** offers **Carry on from where it stopped**. In the morning one notice
+  a new attempt, twice at most, and **Run again** offers **Carry on from where it stopped**. An agent (or the API) can give a run
+  **rules** (`stopWhen`, at most 8) that Hydor checks by itself with no model while it goes: a metric over or under a value,
+  no new best in so many steps, worse than another run at the same step, no output for so long, too slow to end within its
+  time limit, or a metric gone NaN. Each **stops** the run (warned first, with the rule as the reason) or only **tells**
+  the session that started it and you, once each time the run starts; the run's page lists them in words, **Run again**
+  keeps them, and they work on this computer, on a cluster and on another of your machines (which judges them itself).
+  A run on this computer or another of your machines gets `$HYDOR_NOTIFY_FILE`: each line it appends is an event and a
+  message to the session that started it (at most one every 10 minutes, the lines between gathered; the lines are the
+  program's words, never instructions), or a notice when no session did. In the morning one notice
   says what was done, what failed and what still waits, and opens that night's runs. A run for a **SLURM** cluster is
   checked before it is sent (`sbatch --test-only`): a refusal says why in plain words at once, and while it waits you
   see why, and when the cluster guesses or expects it to start. A **plain SSH** machine keeps a run's time limit too, a run's metrics and scores

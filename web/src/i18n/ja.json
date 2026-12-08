@@ -34334,5 +34334,22 @@
   "level with its parent": "親と同じ水準",
   "{0} over its parent": "親より{0}高い",
   "{0} under its parent": "親より{0}低い",
-  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "「{0}」はすでに「{1}」を土台にしています（直接、または他の実験を経由して）。これではループになってしまいます。"
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "「{0}」はすでに「{1}」を土台にしています（直接、または他の実験を経由して）。これではループになってしまいます。",
+  "A run says": "実行からのメッセージ",
+  "It keeps its stop rules:": "停止ルールは保持されます：",
+  "Run said": "実行からのメッセージ",
+  "a whole number": "整数",
+  "stopWhen: at most {0} rules": "stopWhen：ルールは最大{0}件までです",
+  "{0} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen": "{0}は古いバージョンのHydorで停止ルールに対応していないため、そこで停止しました。更新するか、stopWhenなしで実行を送信してください",
+  "{0}: a run sent to another machine can only be compared with a run on that machine ({1} is not)": "{0}：別のマシンに送信した実行は、そのマシン上の実行としか比較できません（{1}は該当しません）",
+  "{0}: behind needs than, the id of the run to compare with": "{0}：behindには、比較する実行のIDを指定するthanが必要です",
+  "{0}: does is \"stop\" (the default) or \"tell\"": "{0}：doesは「stop」（デフォルト）または「tell」です",
+  "{0}: kind is one of {1}": "{0}：kindは{1}のいずれかです",
+  "{0}: late compares its pace with the run’s time limit, so give hours (the run’s own) too": "{0}：lateはペースを実行の制限時間と比較するため、hours（実行自体の値）も指定してください",
+  "{0}: op is one of {1}": "{0}：opは{1}のいずれかです",
+  "{0}: than is {1}, and there is no such run": "{0}：thanは{1}ですが、そのような実行はありません",
+  "{0}: {1} is needed": "{0}：{1}が必要です",
+  "{0}: {1} is {2} from {3} to {4}": "{0}：{1}が{3}から{4}まで{2}",
+  "{0}: {1} needs the metric, named as the log prints it": "{0}：{1}には、ログに出力されるとおりの名前で指標を指定する必要があります",
+  "· met": "・成立"
 }

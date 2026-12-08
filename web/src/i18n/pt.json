@@ -34334,5 +34334,22 @@
   "level with its parent": "no mesmo nível do experimento pai",
   "{0} over its parent": "{0} acima do experimento pai",
   "{0} under its parent": "{0} abaixo do experimento pai",
-  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "“{0}” já é baseado em “{1}”, direta ou indiretamente por meio de outros experimentos: isso criaria um ciclo."
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "“{0}” já é baseado em “{1}”, direta ou indiretamente por meio de outros experimentos: isso criaria um ciclo.",
+  "A run says": "Uma execução diz",
+  "It keeps its stop rules:": "Ela mantém suas regras de parada:",
+  "Run said": "A execução disse",
+  "a whole number": "um número inteiro",
+  "stopWhen: at most {0} rules": "stopWhen: no máximo {0} regras",
+  "{0} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen": "{0} usa uma versão mais antiga do Hydor, que não conhece regras de parada, então a execução foi interrompida lá: atualize-o ou envie a execução sem stopWhen",
+  "{0}: a run sent to another machine can only be compared with a run on that machine ({1} is not)": "{0}: uma execução enviada para outra máquina só pode ser comparada com uma execução nessa mesma máquina ({1} não é)",
+  "{0}: behind needs than, the id of the run to compare with": "{0}: behind precisa de than, o id da execução com a qual comparar",
+  "{0}: does is \"stop\" (the default) or \"tell\"": "{0}: does é \"stop\" (o padrão) ou \"tell\"",
+  "{0}: kind is one of {1}": "{0}: kind é um destes: {1}",
+  "{0}: late compares its pace with the run’s time limit, so give hours (the run’s own) too": "{0}: late compara o ritmo com o limite de tempo da execução, então informe também hours (o da própria execução)",
+  "{0}: op is one of {1}": "{0}: op é um destes: {1}",
+  "{0}: than is {1}, and there is no such run": "{0}: than é {1}, e essa execução não existe",
+  "{0}: {1} is needed": "{0}: {1} é obrigatório",
+  "{0}: {1} is {2} from {3} to {4}": "{0}: {1} está {2} de {3} para {4}",
+  "{0}: {1} needs the metric, named as the log prints it": "{0}: {1} precisa da métrica, com o nome exatamente como o log a mostra",
+  "· met": "· cumprida"
 }

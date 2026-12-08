@@ -9,7 +9,7 @@
 // that says how to carry on asks which too, from its checkpoint or over (carrying on always runs its own code).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
-import { GRACE, isTrialRun, TRY_SECONDS, type ClusterSpec, type ExperimentsSettings, type RunRecord, type TrialAnswer, type WatchKind } from '@shared/experiments';
+import { GRACE, isTrialRun, stopRuleWords, TRY_SECONDS, type ClusterSpec, type ExperimentsSettings, type RunRecord, type TrialAnswer, type WatchKind } from '@shared/experiments';
 import type { MachineView } from '@shared/types';
 import { api, post } from '../../lib/api';
 import { machineId } from '../../lib/machine';
@@ -516,6 +516,11 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
               </p>
             )}
           </div>
+        )}
+        {!!from?.stopWhen?.length && !from.machine && (
+          <p className="text-[12px] leading-relaxed text-fg-3">
+            <span>It keeps its stop rules:</span> <span translate="no">{from.stopWhen.map(stopRuleWords).join('; ')}</span>
+          </p>
         )}
         {askCode && !carrying && (
           <div>

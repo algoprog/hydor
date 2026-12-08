@@ -30,6 +30,76 @@ export interface NotifySpec {
   when?: { metric: string; op: '>' | '<' | '>=' | '<='; value: number };
 }
 
+/**
+ * A rule a run declares when it is queued, judged by code (no model) while it runs, wherever its metrics are followed.
+ * Each rule acts at most once per start of the run.
+ *  - value: `metric` `op` `value` (read from `afterStep` on, when given).
+ *  - plateau: no new best of `metric` (which way is better: the run's `better`, else by its name) in `steps` steps,
+ *    counted from `afterStep` at the earliest.
+ *  - behind: `metric` worse than in the run `than` (required; its kept series) at the same step (that run's nearest
+ *    reading at or before it, once it has got that far), by more than `margin` (a fraction of its value, default 0),
+ *    for `times` readings in a row (default 3), from `afterStep` on.
+ *  - stall: no new output for `minutes`.
+ *  - late: at its pace so far (how far it has got, and how long it has run) it will not end within its time limit
+ *    (`hours`, required); judged once 5% is done or 10 minutes have passed.
+ *  - nan: `metric` (any metric when left out) becomes NaN or infinite.
+ * `does`: "stop" (the default) stops the run as the app's own stops do (Ctrl-C, its grace seconds, then hard) and says
+ * why; "tell" adds an event and tells the session that started it, and the person.
+ */
+export interface StopRule {
+  kind: 'value' | 'plateau' | 'behind' | 'stall' | 'late' | 'nan';
+  /** The metric (as the log names it); not for stall and late. */
+  metric?: string;
+  /** value: how it is compared, and with what. */
+  op?: '>' | '<' | '>=' | '<=';
+  value?: number;
+  /** A step (as the log gives it; for a metric without steps, its reading's number) before which nothing is judged. */
+  afterStep?: number;
+  /** plateau: how many steps without a new best. */
+  steps?: number;
+  /** behind: the run to compare with (its id). */
+  than?: string;
+  /** behind: how much worse counts, as a fraction of that run's value (default 0). */
+  margin?: number;
+  /** behind: how many readings in a row (default 3). */
+  times?: number;
+  /** stall: minutes without new output. */
+  minutes?: number;
+  does?: 'stop' | 'tell';
+}
+
+/** The most rules one run may have. */
+export const STOP_RULES_MAX = 8;
+export const STOP_RULE_KINDS: StopRule['kind'][] = ['value', 'plateau', 'behind', 'stall', 'late', 'nan'];
+/** How many readings in a row `behind` wants unless it says. */
+export const BEHIND_TIMES = 3;
+
+const thousands = (n: number) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 6 }) : String(n));
+const OP_WORDS: Record<NonNullable<StopRule['op']>, string> = { '>': 'over', '<': 'under', '>=': 'at or over', '<=': 'at or under' };
+const minutesWords = (m: number) => (m >= 120 && m % 60 === 0 ? `${m / 60} hours` : m === 1 ? '1 minute' : `${thousands(m)} minutes`);
+
+/** A rule in plain words, as the run's page shows it: "Stops when val_loss > 2.5 from step 2,000". */
+export function stopRuleWords(r: StopRule): string {
+  const verb = r.does === 'tell' ? 'Tells' : 'Stops';
+  const from = r.afterStep ? ` from step ${thousands(r.afterStep)}` : '';
+  switch (r.kind) {
+    case 'value':
+      return `${verb} when ${r.metric} ${r.op} ${thousands(r.value ?? 0)}${from}`;
+    case 'plateau':
+      return `${verb} when ${r.metric} has no new best in ${thousands(r.steps ?? 0)} steps${from}`;
+    case 'behind': {
+      const margin = r.margin ? ` by more than ${thousands(Math.round(r.margin * 10_000) / 100)}%` : '';
+      return `${verb} when ${r.metric} is worse than in run ${r.than}${margin} for ${r.times ?? BEHIND_TIMES} readings in a row${from}`;
+    }
+    case 'stall':
+      return `${verb} when it prints nothing for ${minutesWords(r.minutes ?? 0)}`;
+    case 'late':
+      return `${verb} when, at its pace, it will not end within its time limit`;
+    case 'nan':
+      return `${verb} when ${r.metric ?? 'any metric'} becomes NaN or infinite`;
+  }
+}
+
 export interface JobSpec {
   name?: string;
   /** The experiment it belongs to: its runs are compared together (a sweep's runs share one). */
@@ -63,6 +133,11 @@ export interface JobSpec {
   metricsFile?: string;
   onCall?: OnCallSpec;
   notify?: NotifySpec;
+  /**
+   * Rules judged by code while it runs (at most STOP_RULES_MAX): it is stopped, or the session and the person are told,
+   * when one is met. They are part of its spec: Run again keeps them unless changed.
+   */
+  stopWhen?: StopRule[];
   /** The sweep it is part of. */
   sweep?: string;
   /** The project (space id) it belongs to. */
@@ -124,13 +199,14 @@ export interface RunFiles {
 export const KEEP_OFFER_BYTES = 100 * 1024 * 1024;
 
 /**
- * A notice Experiments sends a session when runs it started have ended, or when one still running looks wrong (nothing
- * printed for a while, NaN, a loss going up) (server/experiments/notices.ts): it starts with one of these lines, and
- * the conversation draws it as one quiet row. `wrong`: only runs still running are in it. Null for any other message.
+ * A notice Experiments sends a session when runs it started have ended, when one still running looks wrong (nothing
+ * printed for a while, NaN, a loss going up, or a rule it was given is met) or when a run writes a line to its
+ * $HYDOR_NOTIFY_FILE (server/experiments/notices.ts): it starts with one of these lines, and the conversation draws it as
+ * one quiet row. `wrong`: only runs still running are in it; `says`: lines a run wrote. Null for any other message.
  */
-export function experimentNoticeOf(text: string): { body: string; wrong?: true } | null {
-  const m = /^\[Experiments · (runs ended|a run needs a look)\][ \t]*\n/.exec(text);
-  return m ? { body: text.slice(m[0].length), ...(/needs a look/.test(m[1]) ? { wrong: true as const } : {}) } : null;
+export function experimentNoticeOf(text: string): { body: string; wrong?: true; says?: true } | null {
+  const m = /^\[Experiments · (runs ended|a run needs a look|a run says)\][ \t]*\n/.exec(text);
+  return m ? { body: text.slice(m[0].length), ...(/needs a look/.test(m[1]) ? { wrong: true as const } : /says/.test(m[1]) ? { says: true as const } : {}) } : null;
 }
 
 /** Where a failed run first went wrong, as found in its log (server/experiments/failures.ts). */
@@ -234,7 +310,7 @@ export interface TrialAnswer {
 
 export interface RunEvent {
   at: number;
-  kind: 'queued' | 'waiting' | 'started' | WatchKind | 'agent' | 'stopped' | 'done' | 'failed' | 'note';
+  kind: 'queued' | 'waiting' | 'started' | WatchKind | 'agent' | 'stopped' | 'done' | 'failed' | 'note' | 'rule' | 'said';
   text: string;
   /** The session of the agent that looked into it. */
   session?: string;
@@ -381,6 +457,11 @@ export interface RunRecord extends JobSpec {
   tried?: { first?: RunProgress; last?: RunProgress };
   /** What was told of it already, outside the agent on call. */
   told?: string[];
+  /** The stop rules that have acted in the start that began at `at` (by their place in its stopWhen): each acts once per start. */
+  ruled?: { at: number; rules: number[] };
+  /** What its $HYDOR_NOTIFY_FILE has been read to (bytes), and how many lines the run has said in all (events are kept for the first 100). */
+  notifyOffset?: number;
+  said?: number;
 }
 
 export interface ResultsColumn {

@@ -124,6 +124,9 @@ The 95% interval around an accuracy is roughly:
 - Breakdowns by category, and an error analysis: read 20 to 50 failures, group them, give examples.
 - Limits: contamination risk, judge reliability, sample size, what was not tested.
 - Keep per-item outputs and scores (JSONL), so anyone can check and recompute.
+- For an evaluation run in Experiments, the numbers come from the run's record and log
+  (`experiment_get`), never from its status alone or from memory; where you give a run's number,
+  link its page: `[its name](/experiments/<id>)`.
 
 ## Pitfalls
 
@@ -132,3 +135,6 @@ The 95% interval around an accuracy is roughly:
 - Your model's numbers set against a paper's numbers from different settings.
 - An unvalidated judge, or a judge grading its own model family.
 - Dropping unparseable answers instead of counting them as failures.
+- Counting an evaluation run that ran out of memory, timed out or lacked a package as a result: that
+  answers nothing. Fix it and run it again as another attempt (`replaces`); after two such runs in a
+  row, stop and ask the user. A new comparison is a new experiment (its own `group`).
