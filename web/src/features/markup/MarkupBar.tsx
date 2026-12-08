@@ -81,7 +81,7 @@ export function MarkupBar({ md, targets, onClose, onSent, className }: { md: Mar
           )}
         </div>
       </div>
-      {md.error && <div className="px-1 text-[12.5px] text-danger">{md.error}</div>}
+      {md.error && <div className="px-1 text-[12.5px] text-err">{md.error}</div>}
     </div>
   );
 }

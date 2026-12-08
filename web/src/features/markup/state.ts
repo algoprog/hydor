@@ -2,6 +2,9 @@
 // numbering, the limits and the undo are told by a test and not by the screen.
 import { cleanMarks, MARKS_MAX, nextMarkId, NOTE_MAX, type Mark } from '@shared/markup';
 
+/** A mark with no id yet. */
+export type NewMark = Mark extends infer M ? (M extends { id: string } ? Omit<M, 'id'> : never) : never;
+
 export type Tool = 'pick' | 'box' | 'arrow' | 'draw';
 
 export type MarksAction =
@@ -12,7 +15,7 @@ export type MarksAction =
   | { type: 'clear' };
 
 /** A mark of any kind, made ready to add: it gets the next free id (a mark is numbered by its place in the list, so ids only tell them apart). */
-export function newMark(marks: Mark[], m: Omit<Mark, 'id'>): Mark {
+export function newMark(marks: Mark[], m: NewMark): Mark {
   return { ...m, id: nextMarkId(marks) } as Mark;
 }
 

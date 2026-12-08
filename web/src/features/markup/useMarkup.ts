@@ -5,11 +5,11 @@ import { markupFileName, markupMessage, type Mark, type MarkPart, type MarkPoint
 import { tr } from '../../i18n/runtime';
 import { composeMarked } from './compose';
 import { MIN_SIDE, rectBetween, simplify } from './geometry';
-import { marksReducer, newMark, readyMarks, roomFor, type Tool } from './state';
+import { marksReducer, newMark, readyMarks, roomFor, type NewMark, type Tool } from './state';
 import type { MarkupSend, MarkupSurface } from './surface';
 
 /** What is being drawn now (a box, an arrow or a line, between the press and the release). */
-export type Drawing = { tool: 'box' | 'arrow'; from: MarkPoint; to: MarkPoint } | { tool: 'draw'; points: MarkPoint[] };
+export type Drawing = { tool: 'box'; from: MarkPoint; to: MarkPoint } | { tool: 'arrow'; from: MarkPoint; to: MarkPoint } | { tool: 'draw'; points: MarkPoint[] };
 
 const TOOL_KEY = 'wa.markup.tool';
 const keptTool = (): Tool => {
@@ -95,7 +95,7 @@ export function useMarkup(surface: MarkupSurface): Markup {
     }
   }, []);
 
-  const add = useCallback((m: Omit<Mark, 'id'>) => {
+  const add = useCallback((m: NewMark) => {
     if (!roomFor(marksNow.current)) {
       setError(tr('That is as many marks as one message takes.'));
       return;
@@ -135,7 +135,7 @@ export function useMarkup(surface: MarkupSurface): Markup {
         at.current = { p, level: at.current && at.current.p.x === p.x && at.current.p.y === p.y ? at.current.level : 0 };
         return;
       }
-      setDrawing(tool === 'draw' ? { tool: 'draw', points: [p] } : { tool, from: p, to: p });
+      setDrawing(tool === 'draw' ? { tool: 'draw', points: [p] } : tool === 'box' ? { tool: 'box', from: p, to: p } : { tool: 'arrow', from: p, to: p });
     },
     drag(p) {
       setDrawing((d) => {

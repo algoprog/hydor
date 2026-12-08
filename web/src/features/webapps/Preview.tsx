@@ -6,7 +6,7 @@
 // frame: Safari, Firefox with strict settings), it says so and offers a tab of its own. The second is told by the app's own answer: with
 // no cookie it is "open this from Hydor", which to a frame is a small page that tells the page around it (server/webapps/proxy.ts).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Monitor, MousePointerClick, RefreshCw, Send, Smartphone, X } from 'lucide-react';
+import { ExternalLink, Monitor, MousePointerClick, PenLine, RefreshCw, Send, Smartphone, X } from 'lucide-react';
 import type { WebApp, WebAppOpen } from '@shared/webapps';
 import { tr } from '../../i18n/runtime';
 import { ApiError, enc, post } from '../../lib/api';
@@ -14,6 +14,7 @@ import { composeInsert } from '../../lib/featureEvents';
 import { Button, cx, IconButton, inputCls, Segmented, Throbber, useMediaQuery } from '../../components/ui';
 import { openWebApp } from './api';
 import { useAskAgent } from './ask';
+import { AppMarkup } from './AppMarkup';
 import { BuildWhere } from './BuildWhere';
 import { pointNote, readFrameMessage, type Pointed } from './point';
 import { readable, statusOf } from './status';
@@ -70,6 +71,9 @@ export function Preview({ app, onBuild, session, simple, control }: { app: WebAp
   // Pointing at a part: the app's pages are given Hydor's helper while it is on (a new address, at the page the frame was on).
   const [pointing, setPointing] = useState(() => kept(POINT_KEY, place) === '1');
   const pointingNow = useRef(pointing);
+  // Mark up: a layer over the page to pick parts, draw and write notes (AppMarkup.tsx). It needs Hydor's helper in the app's pages, as pointing does.
+  const [marking, setMarking] = useState(false);
+  const markingNow = useRef(false);
   const [pointed, setPointed] = useState<Pointed | null>(null);
   const [say, setSay] = useState('');
   const pointedText = useRef('');
@@ -95,7 +99,7 @@ export function Preview({ app, onBuild, session, simple, control }: { app: WebAp
     setShown(false);
     // Tried again by itself while it is being made: it keeps saying so meanwhile.
     if (!quiet) setPhase({ at: 'loading' });
-    post<WebAppOpen>(`/api/webapps/${enc(app.id)}/open`, { frame: true, side: 'preview', ...(pointingNow.current ? { point: true } : {}), ...(resume ? { resume: true } : {}) }).then(
+    post<WebAppOpen>(`/api/webapps/${enc(app.id)}/open`, { frame: true, side: 'preview', ...(pointingNow.current || markingNow.current ? { point: true } : {}), ...(resume ? { resume: true } : {}) }).then(
       (r) => {
         if (n !== run.current) return;
         setPhase(r.way === 'hostname' ? { at: 'ready', url: r.url } : { at: 'ready', url: r.url, sandboxed: true });
@@ -141,6 +145,8 @@ export function Preview({ app, onBuild, session, simple, control }: { app: WebAp
       }
       // What the app's page says while pointing: accepted from the app's own frame only, and from nobody else.
       const m = readFrameMessage(e.data, e.origin, phaseUrl.current, sandboxedNow.current);
+      // The helper is in the page: with pointing off (only Mark up wanted it) it leaves the page's own clicks to the page.
+      if (m?.type === 'path' && !pointingNow.current) frame.current?.contentWindow?.postMessage({ hydor: 'hydor-markup', op: 'point', on: false }, sandboxedNow.current ? '*' : new URL(phaseUrl.current).origin);
       if (m?.type === 'point') {
         if (given.current) given.current.onPointed(m.pointed);
         else setPointed(m.pointed);
@@ -161,6 +167,26 @@ export function Preview({ app, onBuild, session, simple, control }: { app: WebAp
     setPointing(wanted);
     load(true);
   }, [wanted, load]);
+  const toggleMark = () => {
+    const on = !marking;
+    const had = pointingNow.current || markingNow.current;
+    markingNow.current = on;
+    setMarking(on);
+    // The pages are given the helper (a new address, at the page the frame was on), unless they have it already.
+    if (on && !had && phase.at === 'ready') {
+      reloadingForMark.current = true;
+      load(true);
+    }
+  };
+  const reloadingForMark = useRef(false);
+  // A new page (a reload, a build) takes the layer away: what was marked is not there any more.
+  useEffect(() => {
+    if (phase.at === 'ready') reloadingForMark.current = false;
+    else if (!reloadingForMark.current) {
+      markingNow.current = false;
+      setMarking(false);
+    }
+  }, [phase.at]);
   const togglePoint = () => {
     const on = !pointing;
     pointingNow.current = on;
@@ -251,6 +277,7 @@ export function Preview({ app, onBuild, session, simple, control }: { app: WebAp
           sandbox={`allow-scripts ${phase.sandboxed ? '' : 'allow-same-origin '}allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads`}
           className="block h-full w-full border-0 bg-white"
         />
+        {marking && shown && <AppMarkup app={app} frame={frame} url={phase.url} sandboxed={!!phase.sandboxed} session={session} narrow={narrow} onClose={() => (markingNow.current = false, setMarking(false))} />}
       </div>
     );
   else
@@ -277,6 +304,9 @@ export function Preview({ app, onBuild, session, simple, control }: { app: WebAp
         <span className="flex-1" />
         <Button size="sm" variant={pointing ? 'primary' : 'ghost'} aria-pressed={pointing} aria-label={tr('Point at a part')} icon={<MousePointerClick size={14} />} disabled={!!blocker || phase.at !== 'ready'} onClick={togglePoint}>
           <span className={cx(session ? 'hidden' : 'max-sm:hidden')}>{pointing ? tr('Pointing') : tr('Point')}</span>
+        </Button>
+        <Button size="sm" variant={marking ? 'primary' : 'ghost'} aria-pressed={marking} aria-label={tr('Mark up')} icon={<PenLine size={14} />} disabled={!!blocker || phase.at !== 'ready'} onClick={toggleMark}>
+          <span className={cx(session ? 'hidden' : 'max-sm:hidden')}>{tr('Mark up')}</span>
         </Button>
         <IconButton label="Reload" size="sm" disabled={!!blocker || phase.at === 'loading'} onClick={() => load()}>
           <RefreshCw size={14} className={cx(phase.at === 'loading' && 'animate-spin')} />

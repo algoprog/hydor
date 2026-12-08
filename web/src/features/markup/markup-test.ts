@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { cleanMarks, cleanPart, markupFileName, markupMessage, MARKS_MAX, type Mark, type MarkPart } from '../../../../shared/markup.ts';
 import { arrowHead, noteLines, notePlace, rectBetween, simplify, toPage } from './geometry.ts';
-import { marksReducer, newMark } from './state.ts';
+import { marksReducer, newMark, type NewMark } from './state.ts';
 
 const part: MarkPart = { selector: 'main > form button.primary', tag: 'button', text: 'Save', html: '<button class="primary" type="submit">Save</button>', rect: { x: 420, y: 380, w: 96, h: 36 } };
 const page = { url: 'http://localhost:5173/customers?page=2#top', title: 'Customers', w: 1280, h: 800 };
@@ -58,7 +58,7 @@ assert.equal(markupFileName(page, new Date('2026-12-08T10:30:00Z')), 'marked-up-
 
 // Numbering and undo: a mark is numbered by its place; removing one renumbers; undo takes the last; at most MARKS_MAX.
 let list: Mark[] = [];
-const box = (): Omit<Mark, 'id'> => ({ kind: 'box', rect: { x: 0, y: 0, w: 10, h: 10 }, note: '' });
+const box = (): NewMark => ({ kind: 'box', rect: { x: 0, y: 0, w: 10, h: 10 }, note: '' });
 list = marksReducer(list, { type: 'add', mark: newMark(list, box()) });
 list = marksReducer(list, { type: 'add', mark: newMark(list, box()) });
 list = marksReducer(list, { type: 'add', mark: newMark(list, box()) });
