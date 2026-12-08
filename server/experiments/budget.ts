@@ -117,6 +117,8 @@ export function budgetNow(db: DB, session: string): BudgetNow | null {
   let reserved = 0;
   for (const r of runsOfStarter(db, session)) {
     if (r.startedBy?.session !== session && r.startedBy?.for !== session) continue;
+    // One on Hugging Face Jobs is paid in money, which the person allows on its own card.
+    if (placeOf(r.where).kind === 'hf') continue;
     if (!ACTIVE.includes(r.status)) {
       if ((r.endedAt ?? 0) >= b.at) used += usedHours(r, 0, now);
       continue;

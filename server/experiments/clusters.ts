@@ -13,6 +13,7 @@ import type { ClusterSpec, RunRecord } from '../../shared/experiments.ts';
 import { HttpError } from '../auth.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { q } from './capture.ts';
+import { hfSettings } from './hf.ts';
 import { RUNS_ROOT } from './records.ts';
 
 // ---- the clusters you added --------------------------------------------------------------------------------
@@ -36,12 +37,34 @@ const text = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
-/** A cluster from what the form sent, checked; with an id, the one it replaces. */
+/** A new place's id: its name in a word, not taken yet. */
+function idFor(list: ClusterSpec[], name: string): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 24) || 'cluster';
+  let id = base;
+  for (let i = 2; list.some((c) => c.id === id); i++) id = `${base}-${i}`;
+  return id;
+}
+
+/** A cluster (or a Hugging Face Jobs place) from what the form sent, checked; with an id, the one it replaces. */
 export function saveCluster(db: DB, b: Record<string, unknown>): ClusterSpec {
   const list = listClusters(db);
   const prev = typeof b.id === 'string' ? list.find((c) => c.id === b.id) : undefined;
   const name = text(b.name ?? prev?.name, 60);
   if (!name) throw new HttpError(400, 'Give the cluster a name');
+  if ((b.kind ?? prev?.kind) === 'hf') {
+    if (prev && prev.kind !== 'hf') throw new HttpError(400, 'A cluster reached over SSH cannot become a Hugging Face Jobs place: add one');
+    const hf = hfSettings(b, prev);
+    const keep = prev?.checked && prev.namespace === hf.namespace && prev.tokenKey === hf.tokenKey && prev.endpoint === hf.endpoint;
+    const c: ClusterSpec = { id: prev?.id ?? idFor(list, name), name, kind: 'hf', ...hf, ...(keep ? { checked: prev!.checked } : {}) };
+    saveAll(db, prev ? list.map((x) => (x.id === c.id ? c : x)) : [...list, c]);
+    return c;
+  }
+  if (prev?.kind === 'hf') throw new HttpError(400, 'A Hugging Face Jobs place cannot become a cluster reached over SSH: add one');
   const host = text(b.host ?? prev?.host, 200);
   // A host from ~/.ssh/config, host or user@host: nothing ssh could take as an option.
   if (!/^[A-Za-z0-9_.@%:[\]-]{1,200}$/.test(host) || host.startsWith('-')) throw new HttpError(400, 'Give the SSH host, like hpc or me@login.cluster.edu (as you would type after ssh)');
@@ -53,17 +76,7 @@ export function saveCluster(db: DB, b: Record<string, unknown>): ClusterSpec {
     if (s && !/^[\w.,:@+-]+$/.test(s)) throw new HttpError(400, `The ${what} is one word, as SLURM writes it`);
     return s || undefined;
   };
-  let id = prev?.id;
-  if (!id) {
-    const base =
-      name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 24) || 'cluster';
-    id = base;
-    for (let i = 2; list.some((c) => c.id === id); i++) id = `${base}-${i}`;
-  }
+  const id = prev?.id ?? idFor(list, name);
   const c: ClusterSpec = {
     id,
     name,

@@ -906,6 +906,53 @@ export async function makeCopy(m: Manifest, folder: string, o: { link: boolean; 
   }
 }
 
+/** Runs tar (no shell): its exit code and what it said. */
+function tar(args: string[], cwd: string): Promise<{ code: number; err: string }> {
+  return new Promise((resolve) => {
+    let p;
+    try {
+      p = spawn('tar', args, { cwd, stdio: ['ignore', 'ignore', 'pipe'] });
+    } catch (e) {
+      return resolve({ code: 127, err: (e as Error).message });
+    }
+    let err = '';
+    p.stderr.on('data', (d: Buffer) => {
+      if (err.length < 4000) err += d.toString('utf8');
+    });
+    p.on('error', (e) => resolve({ code: 127, err: e.message }));
+    p.on('close', (code) => resolve({ code: code ?? 1, err }));
+  });
+}
+
+/**
+ * The code as kept, packed for a run on another computer (Hugging Face Jobs): the commit with its changes and the kept
+ * files, laid out as a copy to look at is (everything kept, nothing linked), without .git, into a gzipped tar file at
+ * `to`. Throws NoCopy when it cannot be made as it was, or comes to more than `max` bytes. Its size.
+ */
+export async function packCode(m: Manifest, folder: string, to: string, o: { max: number; env?: Env }): Promise<number> {
+  const env = o.env ?? agentBaseEnv();
+  await enough(m, env);
+  const code = path.join(folder, 'code-pack');
+  fs.rmSync(code, { recursive: true, force: true });
+  try {
+    await lay(m, folder, code, env, true);
+    fs.rmSync(to, { force: true });
+    const r = await tar(['-czf', to, '--exclude=./.git', '.'], code);
+    if (r.code !== 0) throw new NoCopy(`tar could not pack it: ${r.err.trim().split('\n').pop() || `exit code ${r.code}`}`);
+    const size = fs.statSync(to).size;
+    if (size > o.max) {
+      fs.rmSync(to, { force: true });
+      throw new NoCopy(`packed, it is ${Math.round(size / 1024 / 1024)} MB, more than the ${Math.round(o.max / 1024 / 1024)} MB that go with a run: keep data out of the repository and fetch it in the command`, true);
+    }
+    return size;
+  } catch (e) {
+    if (e instanceof NoCopy) throw e;
+    throw new NoCopy((e as Error).message);
+  } finally {
+    fs.rmSync(code, { recursive: true, force: true });
+  }
+}
+
 // ---- what a run in a copy is given ----------------------------------------------------------------------------
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

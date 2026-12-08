@@ -66,6 +66,7 @@ export function statusWords(r: RunRecord, now = Date.now()): string {
     case 'waiting': {
       const k = waitKind(r);
       if (k === 'night') return nightStatus(r.why);
+      if (k === 'other' && r.where?.startsWith('hf:')) return 'Waiting for Hugging Face';
       return k === 'you' ? 'Waits for you' : k === 'gpu' ? 'Waiting for a GPU' : k === 'slot' ? 'Waiting for a run to end' : k === 'cluster' ? 'In the cluster’s queue' : 'Waiting';
     }
     case 'starting':

@@ -1,10 +1,10 @@
 // Where runs go: this computer (its GPUs, and how many jobs without a GPU run at once), the other machines of
-// Settings → Machines, and clusters reached over SSH (SLURM, or plain SSH with tmux there): Add a cluster, Check
-// (ssh host true, then sinfo or nvidia-smi), Remove. This computer's night is set here too: its hours, and what
+// Settings → Machines, clusters reached over SSH (SLURM, or plain SSH with tmux there) and Hugging Face Jobs (HfPlace):
+// Add a cluster, Check (ssh host true, then sinfo or nvidia-smi; for Hugging Face, the token and the flavors), Remove. This computer's night is set here too: its hours, and what
 // happens to night runs still going when it ends.
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Plus, Server, XCircle } from 'lucide-react';
-import type { ClusterSpec, ExperimentsSettings, QueueNow } from '@shared/experiments';
+import { HF_DEFAULTS, type ClusterSpec, type ExperimentsSettings, type QueueNow } from '@shared/experiments';
 import type { MachineView } from '@shared/types';
 import { api, post, put } from '../../lib/api';
 import { machineId } from '../../lib/machine';
@@ -13,12 +13,13 @@ import { go } from '../../lib/nav';
 import { toastError } from '../../lib/store';
 import { Button, cx, Dialog, inputCls, Segmented, Switch, Throbber } from '../../components/ui';
 import { AgentHoursLimit } from './AgentHours';
+import { HfPlaceForm } from './HfPlace';
 import { loadSettings } from './api';
 
 function ClusterForm({ onAdded, onCancel }: { onAdded: (c: ClusterSpec) => void; onCancel: () => void }) {
   const [name, setName] = useState('');
   const [host, setHost] = useState('');
-  const [kind, setKind] = useState<'slurm' | 'ssh'>('slurm');
+  const [kind, setKind] = useState<'slurm' | 'ssh' | 'hf'>('slurm');
   const [workdir, setWorkdir] = useState('~/hydor-runs');
   const [setup, setSetup] = useState('');
   const [partition, setPartition] = useState('');
@@ -55,12 +56,14 @@ function ClusterForm({ onAdded, onCancel }: { onAdded: (c: ClusterSpec) => void;
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-fg-2">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Unity" className={inputCls} autoFocus />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'hf' ? 'HF Jobs' : 'Unity'} className={inputCls} autoFocus />
         </label>
-        <label className="block">
-          <span className="mb-1 block text-fg-2">SSH host</span>
-          <input value={host} onChange={(e) => setHost(e.target.value.trim())} placeholder="unity or me@login.cluster.edu" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
-        </label>
+        {kind !== 'hf' && (
+          <label className="block">
+            <span className="mb-1 block text-fg-2">SSH host</span>
+            <input value={host} onChange={(e) => setHost(e.target.value.trim())} placeholder="unity or me@login.cluster.edu" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
+          </label>
+        )}
       </div>
       <Segmented
         size="sm"
@@ -69,54 +72,61 @@ function ClusterForm({ onAdded, onCancel }: { onAdded: (c: ClusterSpec) => void;
         options={[
           { value: 'slurm', label: 'SLURM' },
           { value: 'ssh', label: 'Plain SSH' },
+          { value: 'hf', label: 'Hugging Face Jobs' },
         ]}
       />
-      <p className="leading-relaxed text-fg-3">
-        {kind === 'slurm'
-          ? 'Jobs go into its queue with sbatch; nothing is installed there. This computer reaches it with its own SSH key, without a password (ssh-copy-id).'
-          : 'Jobs run there in tmux (or in the background), on GPUs chosen as here. This computer reaches it with its own SSH key, without a password.'}
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-fg-2">Folder there for runs’ logs</span>
-          <input value={workdir} onChange={(e) => setWorkdir(e.target.value)} spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
-        </label>
-        {kind === 'slurm' && (
-          <div className="grid grid-cols-2 gap-3">
+      {kind === 'hf' ? (
+        <HfPlaceForm name={name} onAdded={onAdded} onCancel={onCancel} />
+      ) : (
+        <>
+          <p className="leading-relaxed text-fg-3">
+            {kind === 'slurm'
+              ? 'Jobs go into its queue with sbatch; nothing is installed there. This computer reaches it with its own SSH key, without a password (ssh-copy-id).'
+              : 'Jobs run there in tmux (or in the background), on GPUs chosen as here. This computer reaches it with its own SSH key, without a password.'}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-fg-2">Partition</span>
-              <input value={partition} onChange={(e) => setPartition(e.target.value)} placeholder="gpu" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
+              <span className="mb-1 block text-fg-2">Folder there for runs’ logs</span>
+              <input value={workdir} onChange={(e) => setWorkdir(e.target.value)} spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
             </label>
-            <label className="block">
-              <span className="mb-1 block text-fg-2">Account</span>
-              <input value={account} onChange={(e) => setAccount(e.target.value)} spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
-            </label>
+            {kind === 'slurm' && (
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-fg-2">Partition</span>
+                  <input value={partition} onChange={(e) => setPartition(e.target.value)} placeholder="gpu" spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-fg-2">Account</span>
+                  <input value={account} onChange={(e) => setAccount(e.target.value)} spellCheck={false} className={cx(inputCls, 'font-mono text-[12.5px]')} />
+                </label>
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      <label className="block">
-        <span className="mb-1 block text-fg-2">Setup lines</span>
-        <textarea value={setup} onChange={(e) => setSetup(e.target.value)} rows={2} spellCheck={false} placeholder={'module load cuda/12.1\nsource ~/venvs/ml/bin/activate'} className={cx(inputCls, 'h-auto py-2 font-mono text-[12px]')} />
-        <span className="mt-1 block text-fg-3">Run before each job there.</span>
-      </label>
-      {check && (
-        <p className={cx('flex items-start gap-2 rounded-lg px-3 py-2 leading-relaxed', check.ok ? 'bg-ok/10 text-ok' : 'bg-err/10 text-err')}>
-          {check.ok ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <XCircle size={15} className="mt-0.5 shrink-0" />}
-          <span>{check.text}</span>
-        </p>
+          <label className="block">
+            <span className="mb-1 block text-fg-2">Setup lines</span>
+            <textarea value={setup} onChange={(e) => setSetup(e.target.value)} rows={2} spellCheck={false} placeholder={'module load cuda/12.1\nsource ~/venvs/ml/bin/activate'} className={cx(inputCls, 'h-auto py-2 font-mono text-[12px]')} />
+            <span className="mt-1 block text-fg-3">Run before each job there.</span>
+          </label>
+          {check && (
+            <p className={cx('flex items-start gap-2 rounded-lg px-3 py-2 leading-relaxed', check.ok ? 'bg-ok/10 text-ok' : 'bg-err/10 text-err')}>
+              {check.ok ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <XCircle size={15} className="mt-0.5 shrink-0" />}
+              <span>{check.text}</span>
+            </p>
+          )}
+          {error && <p className="rounded-lg bg-err/10 px-3 py-2 leading-relaxed text-err">{error}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button size="sm" variant="secondary" onClick={tryIt} disabled={!host || !!busy}>
+              {busy === 'check' ? 'Checking…' : 'Check'}
+            </Button>
+            <Button size="sm" variant="primary" onClick={add} disabled={!name.trim() || !host || !!busy}>
+              {busy === 'add' ? 'Adding…' : 'Add'}
+            </Button>
+          </div>
+        </>
       )}
-      {error && <p className="rounded-lg bg-err/10 px-3 py-2 leading-relaxed text-err">{error}</p>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button size="sm" variant="secondary" onClick={tryIt} disabled={!host || !!busy}>
-          {busy === 'check' ? 'Checking…' : 'Check'}
-        </Button>
-        <Button size="sm" variant="primary" onClick={add} disabled={!name.trim() || !host || !!busy}>
-          {busy === 'add' ? 'Adding…' : 'Add'}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -322,9 +332,9 @@ export function Places({ open, onClose, adding }: { open: boolean; onClose: () =
                         {c.name}
                       </span>
                       <span translate="no" className="font-mono text-[11.5px] text-fg-3">
-                        {c.host}
+                        {c.kind === 'hf' ? `${c.namespace} · ${c.flavor ?? HF_DEFAULTS.flavor}` : c.host}
                       </span>
-                      <span className="text-[11.5px] text-fg-3">{c.kind === 'slurm' ? 'SLURM' : 'plain SSH'}</span>
+                      <span className="text-[11.5px] text-fg-3">{c.kind === 'hf' ? 'Hugging Face Jobs' : c.kind === 'slurm' ? 'SLURM' : 'plain SSH'}</span>
                     </div>
                     {c.checked && <div className={cx('text-[12px] leading-relaxed', c.checked.ok ? 'text-fg-3' : 'text-err')}>{c.checked.text}</div>}
                   </div>
@@ -338,7 +348,7 @@ export function Places({ open, onClose, adding }: { open: boolean; onClose: () =
               ))}
             </ul>
           ) : (
-            !form && <p className="leading-relaxed text-fg-3">A cluster you reach over SSH takes runs too: SLURM ones through their queue (sbatch), others in tmux there.</p>
+            !form && <p className="leading-relaxed text-fg-3">A cluster you reach over SSH takes runs too: SLURM ones through their queue (sbatch), others in tmux there. So does Hugging Face Jobs, paid by the hour from your Hugging Face account.</p>
           )}
         </section>
       </div>

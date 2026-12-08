@@ -198,6 +198,7 @@ const SPEC_KEYS: (keyof JobSpec)[] = [
   'command',
   'cwd',
   'where',
+  'flavor',
   'gpus',
   'gpuMemGb',
   'alone',
@@ -525,7 +526,8 @@ export const spentKept = (db: DB): Spent[] => parse<Spent[]>(kvGet(db, SPENT), [
 
 function keepSpent(db: DB, r: RunRecord) {
   const gpus = r.gpuIds?.length || r.gpus || 0;
-  if (!r.startedBy || r.startedBy.page || !gpus || (!r.startedAt && !r.earlierSpans)) return;
+  // A run on Hugging Face Jobs is paid for there, never counted in GPU hours.
+  if (!r.startedBy || r.startedBy.page || !gpus || (!r.startedAt && !r.earlierSpans) || r.where?.startsWith('hf:')) return;
   const old = Date.now() - SPENT_KEPT_MS;
   const entry: Spent = { by: r.startedBy, here: !r.remote && (r.where ?? 'local') === 'local', gpus, ...(r.startedAt ? { startedAt: r.startedAt } : {}), endedAt: r.endedAt ?? Date.now(), ...(r.earlierSpans ? { earlierSpans: r.earlierSpans } : {}) };
   kvSet(db, SPENT, JSON.stringify([...spentKept(db).filter((s) => s.endedAt >= old), entry].slice(-2000)));

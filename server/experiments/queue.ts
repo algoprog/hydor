@@ -10,7 +10,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ACTIVE, betterOf, GRACE, isTrialRun, trySecondsOf, tryUpWhy, type ExperimentsSettings, type JobSpec, type MetricSeries, type QueueNow, type RunEvent, type RunRecord, type SweepSpec, type WatchKind } from '../../shared/experiments.ts';
+import { ACTIVE, betterOf, GRACE, isTrialRun, trySecondsOf, tryUpWhy, usd, type ClusterSpec, type ExperimentsSettings, type HfRun, type JobSpec, type MetricSeries, type QueueNow, type RunEvent, type RunRecord, type SweepSpec, type WatchKind } from '../../shared/experiments.ts';
 import type { Agent, NotifyEvent } from '../../shared/types.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
@@ -21,7 +21,8 @@ import type { Deps } from '../features/types.ts';
 import { pathDirs, WIN } from '../platform.ts';
 import { startSettings } from '../startSettings.ts';
 import { captureEnvironment, captureGit, keepUntracked, localShell, q, type Shell } from './capture.ts';
-import { bringBack, codeReader, copyKept, differences, enough, forCopy, identityOf, keepNewlyNamed, loadManifest, makeCopy, manifestOf, NoCopy, pruneCopy, ranAs, takeCode, underGit, type CodeReader, type Manifest } from './code.ts';
+import { bringBack, codeReader, copyKept, differences, enough, forCopy, identityOf, keepNewlyNamed, loadManifest, makeCopy, manifestOf, NoCopy, packCode, pruneCopy, ranAs, takeCode, underGit, type CodeReader, type Manifest } from './code.ts';
+import { bringBack as bringOutputs, cancelJob, cleanFlavor, createJob, ensureRepo, findJob, flavorGpus, flavors, HF, hfEndpoint, HfError, hfInfo, hfRepo, hfToken, inspectJob, jobBody, jobUrl, markOf, messageCode, newLogLines, noTokenWords, passing, stageOf, uploadFiles, type BootConfig, type JobInfo } from './hf.ts';
 import { endOfSlurm, getCluster, guessWords, hoursSaid, listClusters, parseSbatch, parseSqueue, reasonWords, remoteDir, rq, runSsh, sacctState, sbatchScript, slurmEnded, slurmTells, slurmTime, sshWhy, testOnly } from './clusters.ts';
 import { describeAfterSubmit } from './describe.ts';
 import { stampRun } from './evaluations.ts';
@@ -128,11 +129,12 @@ function agentLimit(v: unknown): number | null {
 
 // ---- where a run goes ------------------------------------------------------------------------------------------
 
-export type Place = { kind: 'local' } | { kind: 'cluster'; id: string } | { kind: 'machine'; id: string };
+export type Place = { kind: 'local' } | { kind: 'cluster'; id: string } | { kind: 'machine'; id: string } | { kind: 'hf'; id: string };
 
 export function placeOf(where: string | undefined): Place {
   const w = (where ?? 'local').trim();
   if (w.startsWith('c:')) return { kind: 'cluster', id: w.slice(2) };
+  if (w.startsWith('hf:')) return { kind: 'hf', id: w.slice(3) };
   if (w.startsWith('m:')) return { kind: 'machine', id: w.slice(2) };
   return { kind: 'local' };
 }
@@ -141,6 +143,7 @@ export function placeOf(where: string | undefined): Place {
 export function whereWords(db: DB, r: RunRecord): string {
   const p = placeOf(r.where);
   if (p.kind === 'cluster') return getCluster(db, p.id)?.name ?? p.id;
+  if (p.kind === 'hf') return `${getCluster(db, p.id)?.name ?? p.id} (Hugging Face Jobs${r.hf?.flavor ? `, ${r.hf.flavor}` : ''})`;
   if (p.kind === 'machine') return r.machine?.name ?? remoteMachine(p.id)?.name ?? p.id;
   return `local (this computer: ${r.host ?? os.hostname()})${r.gpuIds?.length ? `, ${gpuList(r.gpuIds)}` : ''}`;
 }
@@ -162,26 +165,46 @@ async function hasGpus(): Promise<boolean> {
   return gpuCount > 0;
 }
 
+/** What Hugging Face Jobs does not do, in the words a refusal says it. */
+export const HF_NIGHT = 'A run on Hugging Face Jobs cannot wait for the night: it starts as soon as Hugging Face has its hardware. Send it without “Tonight”, or run it on this computer or one of your machines';
+export const HF_RESUME = 'A run on Hugging Face Jobs cannot carry on from a checkpoint: its disk there goes when the job ends. Leave the command to carry on out (save checkpoints to the Hub in your command if you need them)';
+export const HF_SHARE = 'On Hugging Face Jobs each run has its flavor’s GPUs to itself, so there is no free memory to ask for nor a GPU to share: leave Free memory out and give a flavor with GPUs large enough';
+export const HF_FLAVOR_SAYS = 'On Hugging Face Jobs the flavor says what a run gets (processors, memory, GPUs): give flavor instead of processors, memory or a partition';
+
 /** A job as given, checked and tidied: a folder that is there, numbers in range, the settings read from the command. */
 export async function cleanJob(db: DB, b: Record<string, any>, o: { cwd?: string } = {}): Promise<JobSpec> {
   const command = typeof b.command === 'string' ? b.command.trim() : '';
   if (!command) throw new HttpError(400, 'Give the command to run, like python train.py --lr 3e-4');
   if (command.length > 20_000) throw new HttpError(400, 'The command is at most 20,000 characters: put a long script in a file and run that');
-  const where = str(b.where, 80) || 'local';
-  const place = placeOf(where);
+  let where = str(b.where, 80) || 'local';
+  let place = placeOf(where);
+  // A Hugging Face Jobs place named as a cluster ("c:<id>") is the same place.
+  if (place.kind === 'cluster' && getCluster(db, place.id)?.kind === 'hf') place = placeOf((where = `hf:${place.id}`));
   if (place.kind === 'cluster' && !getCluster(db, place.id)) throw new HttpError(400, `There is no cluster "${place.id}": add it on the Experiments page (Where runs go → Add a cluster)`);
   if (place.kind === 'machine' && !remoteMachine(place.id)) throw new HttpError(400, `There is no machine "${place.id}" in Settings → Machines`);
-  let cwd = str(b.cwd, 4000) || o.cwd || (place.kind === 'local' ? config.defaultCwd : '');
-  if (place.kind === 'local') {
+  const hosted = place.kind === 'hf' ? getCluster(db, place.id) : null;
+  if (place.kind === 'hf' && hosted?.kind !== 'hf') throw new HttpError(400, `There is no Hugging Face Jobs place "${place.id}": add one on the Experiments page (Where runs go → Add a cluster → Hugging Face Jobs)`);
+  // Its code goes from this computer: the folder is one here.
+  const here = place.kind === 'local' || place.kind === 'hf';
+  let cwd = str(b.cwd, 4000) || o.cwd || (here ? config.defaultCwd : '');
+  if (here) {
     cwd = path.resolve(cwd.replace(/^~(?=$|\/)/, config.home));
     if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new HttpError(400, `The folder ${cwd} is not there`);
   }
+  if (hosted) {
+    if (WIN) throw new HttpError(400, 'A run on Hugging Face Jobs takes its code from git, which this app reads on Linux and macOS only');
+    if (!underGit(cwd)) throw new HttpError(400, `A run on Hugging Face Jobs takes its code from a git repository (the commit, its changes and the files kept with it), and ${cwd} is not in one: run git init and commit there, then send it again`);
+  }
   const spec: JobSpec = { command, cwd, where };
+  const flavor = cleanFlavor(b.flavor);
+  if (flavor && !hosted) throw new HttpError(400, 'flavor is for a run on Hugging Face Jobs (where "hf:<id>"): leave it out here');
+  if (flavor) spec.flavor = flavor;
   // night: it waits for the night of the computer it runs on. "now" is the ordinary way (to run a night run again by day).
   const when = str(b.when, 20);
   if (when && when !== 'night' && when !== 'now') throw new HttpError(400, 'when: "night" for a run that waits for the night, or leave it out');
   if (when === 'night') {
     if (place.kind === 'cluster') throw new HttpError(400, NIGHT_CLUSTER);
+    if (hosted) throw new HttpError(400, HF_NIGHT);
     spec.when = 'night';
   }
   // Which code runs when the folder changes while it waits: as queued unless said otherwise.
@@ -193,10 +216,19 @@ export async function cleanJob(db: DB, b: Record<string, any>, o: { cwd?: string
   const group = str(b.group, 120);
   if (group) spec.group = group;
   const gpus = num(b.gpus, 0, 16, 'GPUs');
-  spec.gpus = gpus !== undefined ? Math.round(gpus) : place.kind === 'local' ? ((await hasGpus()) ? 1 : 0) : 0;
+  if (hosted) {
+    // The flavor says what it gets; a run that asks for more GPUs than it has is refused.
+    const f = flavor ?? hosted.flavor ?? HF.flavor;
+    const has = flavorGpus(f, hfEndpoint(hosted));
+    const want = gpus !== undefined ? Math.round(gpus) : has;
+    if (want > has) throw new HttpError(400, has ? `It asks for ${want} GPUs, and ${f} has ${has}: give a flavor with more (a10g-largex2, a100x4…), or ask for fewer` : `It asks for ${want} GPU${want === 1 ? '' : 's'}, and ${f} has none: give a GPU flavor (t4-small, a10g-small, l4x1…), or ask for 0`);
+    spec.gpus = want;
+  } else spec.gpus = gpus !== undefined ? Math.round(gpus) : place.kind === 'local' ? ((await hasGpus()) ? 1 : 0) : 0;
   const mem = num(b.gpuMemGb, 0, 1024, 'Free memory per GPU (GB)');
+  if (mem && hosted) throw new HttpError(400, HF_SHARE);
   if (mem) spec.gpuMemGb = mem;
-  if (b.alone === true) spec.alone = true;
+  // On Hugging Face Jobs every run has its flavor's GPUs to itself.
+  if (b.alone === true && !hosted) spec.alone = true;
   const cpus = num(b.cpus, 1, 1024, 'Processors');
   if (cpus) spec.cpus = Math.round(cpus);
   const memGb = num(b.memGb, 0, 100_000, 'Memory (GB)');
@@ -206,6 +238,8 @@ export async function cleanJob(db: DB, b: Record<string, any>, o: { cwd?: string
   const grace = num(b.grace, GRACE.min, GRACE.max, 'Seconds of warning before a stop');
   if (grace !== undefined) spec.grace = Math.round(grace);
   if (typeof b.resume === 'string' && b.resume.trim().length > 20_000) throw new HttpError(400, 'The command to carry on is at most 20,000 characters: put a long script in a file and run that');
+  if (hosted && typeof b.resume === 'string' && b.resume.trim()) throw new HttpError(400, HF_RESUME);
+  if (hosted && (num(b.cpus, 0, 1024, 'Processors') || num(b.memGb, 0, 100_000, 'Memory (GB)') || str(b.partition, 100))) throw new HttpError(400, HF_FLAVOR_SAYS);
   const part = str(b.partition, 100);
   if (part) {
     if (!/^[\w.,:@+-]+$/.test(part)) throw new HttpError(400, 'The partition is one word, as SLURM writes it');
@@ -308,8 +342,8 @@ export const codeTaken = (id: string): Promise<void> => taking.get(id) ?? Promis
 /** Submitting waits this long for the code to be read before it answers; reading goes on. */
 const TAKE_WAIT_MS = 1500;
 
-/** Whether a run's code is kept when it is queued: this computer's, but not a score's or a trial's. */
-export const takesCode = (r: Pick<JobSpec, 'where' | 'tags' | 'env'>) => !WIN && placeOf(r.where).kind === 'local' && !isScoringRun(r) && !isTrialRun(r);
+/** Whether a run's code is kept when it is queued: this computer's and Hugging Face Jobs' (whose code goes from here), but not a score's or a trial's. */
+export const takesCode = (r: Pick<JobSpec, 'where' | 'tags' | 'env'>) => !WIN && (placeOf(r.where).kind === 'local' || placeOf(r.where).kind === 'hf') && !isScoringRun(r) && !isTrialRun(r);
 
 /** What a run's record says of the code kept in its folder. */
 function recordOfCode(m: Manifest, folder: string): Partial<RunInfo> {
@@ -412,7 +446,7 @@ export async function submit(
     // A score of an evolution says which one; one you let run beyond the limit on agents' GPU hours is never held.
     const evolved = { ...(o.evolution ? { evolution: o.evolution } : {}), ...(o.letRun ? { letRun: Date.now() } : {}) };
     insertRun(d.db, { id, spec: { ...spec, name: spec.name ?? nameFor(spec) }, status: 'queued', info: { folder, ...(o.startedBy ? { startedBy: o.startedBy } : {}), ...(o.from ? { from: o.from } : {}), ...own, ...(take ? { codePending: true } : {}), ...evolved, ...carries } });
-    addEvent(d.db, id, { kind: 'queued', text: `In line${place.kind === 'cluster' ? ` for ${getCluster(d.db, place.id)?.name ?? place.id}` : ''}${o.own ? `, with the code of ${o.own.run}` : ''}` });
+    addEvent(d.db, id, { kind: 'queued', text: `In line${place.kind === 'cluster' || place.kind === 'hf' ? ` for ${getCluster(d.db, place.id)?.name ?? place.id}` : ''}${o.own ? `, with the code of ${o.own.run}` : ''}` });
     // Before the queue can look at it: it does not start until its code is read.
     if (take) read = takeFor(d, id, spec, o.code ?? codeReader());
   }
@@ -443,6 +477,13 @@ export async function runAgain(d: Deps, id: string, changes: Record<string, unkn
     delete given.resume;
   }
   const job: Record<string, unknown> = { ...base, ...(r.remote ? { where: `m:${r.remote.machine}` } : {}), ...given, sweep: undefined };
+  // Moved to or from Hugging Face Jobs: what only the place it ran on took is left behind, unless given again (a
+  // flavor; or the GPUs, free memory, processors, night and checkpoint that a flavor and a job there do not take).
+  const toHf = placeOf(String(job.where ?? 'local')).kind === 'hf';
+  if (toHf !== (placeOf(r.where).kind === 'hf'))
+    for (const k of toHf ? (['gpuMemGb', 'alone', 'cpus', 'memGb', 'partition', 'when', 'resume'] as const) : (['flavor'] as const)) if (!(k in given)) delete job[k];
+  // There its GPUs are its flavor's, unless given.
+  if (toHf && !('gpus' in given)) delete job.gpus;
   // A trial run again is the real run: without what made it a trial, and told of as any run.
   if (isTrialRun(r)) {
     job.env = Object.fromEntries(Object.entries((job.env ?? {}) as Record<string, string>).filter(([k]) => !k.startsWith('HYDOR_TRY')));
@@ -535,6 +576,9 @@ interface Live {
   lagged?: boolean;
   /** SLURM: the accounting had its end while it was still COMPLETING at the last look. */
   closing?: boolean;
+  /** Hugging Face Jobs: when it first said it has no such job (it is given up when it says so again), and when the cancel was last sent. */
+  hfGone?: number;
+  cancelAt?: number;
 }
 
 const live = new Map<string, Live>();
@@ -575,8 +619,10 @@ export async function sentToCluster(d: Deps, id: string, ms: number, signal?: Ab
   const until = Date.now() + ms;
   for (;;) {
     const r = getRun(d.db, id);
-    // (A run that waits and says why with no job yet could not reach the cluster: it is tried again later.)
-    if (!r || r.status !== 'queued' || Date.now() >= until || signal?.aborted) return;
+    // (A run that waits and says why with no job yet could not reach the cluster: it is tried again later.) One for
+    // Hugging Face Jobs is starting while its code goes up, until its job is made.
+    const sending = r?.status === 'queued' || (r?.status === 'starting' && placeOf(r.where).kind === 'hf' && !r.hf?.job);
+    if (!r || !sending || Date.now() >= until || signal?.aborted) return;
     wake();
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
@@ -621,6 +667,7 @@ async function pass() {
     try {
       if (r.remote) await followRemote(d, r);
       else if (placeOf(r.where).kind === 'cluster') await followCluster(d, r);
+      else if (placeOf(r.where).kind === 'hf') await followHf(d, r);
       else if (r.status === 'running' || r.status === 'starting') await followLocal(d, r);
     } catch (e) {
       console.error(`[experiments] ${r.id}:`, (e as Error)?.message ?? e);
@@ -944,7 +991,7 @@ export function onCallBrief(d: Deps, r: RunRecord, kind: WatchKind, text: string
     `What happened: ${text}.`,
     `Command: ${r.command}`,
     r.resume ? `To carry on from its last checkpoint: ${r.resume} (experiment_run with again and carryOn: true runs that)` : '',
-    `Folder: ${r.cwd}${place.kind === 'cluster' ? ` (on the cluster ${whereWords(d.db, r)}, reached with ssh ${getCluster(d.db, place.id)?.host ?? ''})` : ''}`,
+    `Folder: ${r.cwd}${place.kind === 'cluster' ? ` (on the cluster ${whereWords(d.db, r)}, reached with ssh ${getCluster(d.db, place.id)?.host ?? ''})` : place.kind === 'hf' ? ` (on this computer; it ran on Hugging Face Jobs from a copy of its code as queued${r.hf?.url ? `, as the job ${r.hf.url}` : ''}, whose disk is gone once it ends: what it wrote in $HYDOR_RUN_DIR was brought back into its folder here)` : ''}`,
     r.codeDir
       ? `${r.codeFrom ? 'It ran its own code, as the run it repeats ran it, from a copy, as the folder differs' : 'The folder had changed since it was queued, so it ran from a copy of the code as queued'}: ${r.codeRemoved ? 'the copy was removed when it ended' : r.codeDir} (the paths in its log are the copy’s; to run it again with experiment_run, give code "own" for what it ran or "now" for the folder as it is).`
       : '',
@@ -994,7 +1041,7 @@ async function onCallAgent(d: Deps, r: RunRecord, kind: WatchKind, text: string)
   const agent: Agent = agentKey.startsWith('acp') ? 'acp' : agentKey === 'codex' ? 'codex' : 'claude';
   const acpAgent = agent === 'acp' ? agentKey.slice(4) || undefined : undefined;
   const pick = st.runs?.[agentKey] ?? {};
-  const cwd = placeOf(r.where).kind === 'local' && fs.existsSync(r.cwd) ? r.cwd : (r.folder ?? runFolder(r.id));
+  const cwd = (placeOf(r.where).kind === 'local' || placeOf(r.where).kind === 'hf') && fs.existsSync(r.cwd) ? r.cwd : (r.folder ?? runFolder(r.id));
   fs.mkdirSync(cwd, { recursive: true });
   const key = await d.sessions.create({
     agent,
@@ -1186,7 +1233,7 @@ async function sweepEnding(d: Deps, sweep: string, morning = false) {
 // ---- the end of a run ----------------------------------------------------------------------------------------------
 
 /** A run ended (with its exit code; null: it went missing). Its last output is read, its metrics kept, you told. */
-async function finish(d: Deps, r: RunRecord, L: Live, code: number | null, o: { missing?: string; why?: string; oom?: boolean; preempted?: boolean; noExitCode?: boolean } = {}) {
+async function finish(d: Deps, r: RunRecord, L: Live, code: number | null, o: { missing?: string; why?: string; oom?: boolean; preempted?: boolean; noExitCode?: boolean; endedAt?: number } = {}) {
   // Its log and its metrics file to their ends, a last line without a newline too, before the record is closed.
   if (placeOf(r.where).kind === 'local') readLocal(r, L, true);
   if (L.carry) consume(L, '\n', 'log');
@@ -1202,7 +1249,7 @@ async function finish(d: Deps, r: RunRecord, L: Live, code: number | null, o: { 
     await fromCopy(d, cur);
     return backToWaiting(d, cur, L);
   }
-  const now = Date.now();
+  const now = o.endedAt ?? Date.now();
   let status: RunRecord['status'];
   let why: string | null = null;
   // Out of memory only when it was: its log says so at the end, or the kernel killed it and memory was near its limit
@@ -1708,12 +1755,21 @@ export async function stopRun(d: Deps, id: string, why = 'Stopped by you', o: { 
     return getRun(d.db, id)!;
   }
   const place = placeOf(r.where);
-  if (r.status === 'queued' || (r.status === 'waiting' && !(place.kind === 'cluster' && r.clusterJob))) {
+  if (r.status === 'queued' || (r.status === 'waiting' && !(place.kind === 'cluster' && r.clusterJob) && !(place.kind === 'hf' && r.hf?.job))) {
     updateRun(d.db, id, { status: 'stopped', why, endedAt: Date.now(), info: { startsAbout: undefined, held: undefined } });
     addEvent(d.db, id, { kind: 'stopped', text: why });
     tellRuns(d, [id]);
     ended.emit('ended', id);
     void ending(d, getRun(d.db, id)!, true);
+    return getRun(d.db, id)!;
+  }
+  // A job on Hugging Face Jobs is cancelled there: no warning reaches it (being sent, it is cancelled once it is made).
+  if (place.kind === 'hf') {
+    updateRun(d.db, id, { info: { stopping: why, hardStopAt: undefined } });
+    addEvent(d.db, id, { kind: 'note', text: `Stopping: ${why}. Its job is cancelled on Hugging Face` });
+    if (r.hf?.job) await cancelHf(d, getRun(d.db, id)!);
+    tellRuns(d, [id]);
+    wake();
     return getRun(d.db, id)!;
   }
   const c = place.kind === 'cluster' ? getCluster(d.db, place.id) : null;
@@ -2000,6 +2056,283 @@ function setWhy(d: Deps, r: RunRecord, why: string) {
   tellRuns(d, [r.id]);
 }
 
+// ---- Hugging Face Jobs ------------------------------------------------------------------------------------------------
+
+const errWords = (e: unknown) => (e as Error)?.message ?? String(e);
+const mb = (n: number) => (n >= 1024 * 1024 ? `${Math.round((n / 1024 / 1024) * 10) / 10} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/**
+ * Sends a run to Hugging Face Jobs: the flavor's price now (kept with it), its code as kept when it was queued, packed
+ * and put in the place's repository, then its job. A job made for it already (a call whose answer never came) is
+ * taken instead of making another. What cannot be reached now is tried again; what Hugging Face refuses fails it.
+ */
+async function sendHf(d: Deps, r: RunRecord, c: ClusterSpec) {
+  busy.add(r.id);
+  const folder = r.folder ?? runFolder(r.id);
+  const pack = path.join(folder, 'code.tar.gz');
+  const later = (why: string) => setWaiting(d, getRun(d.db, r.id) ?? r, `Waiting: ${why}; trying again`);
+  try {
+    const token = hfToken(d.db, c);
+    if (!token) return setWaiting(d, r, `Waiting: ${noTokenWords(c)}`);
+    const endpoint = hfEndpoint(c);
+    const flavor = r.flavor || c.flavor || HF.flavor;
+    const namespace = c.namespace ?? '';
+    const repo = hfRepo(c);
+    let job: JobInfo | null = null;
+    try {
+      job = await findJob(endpoint, token, namespace, r.id);
+    } catch (e) {
+      if (passing(e)) return later(`could not reach Hugging Face just now (${errWords(e)})`);
+    }
+    let perHour = r.hf?.perHour;
+    if (!job) {
+      let f;
+      try {
+        f = (await flavors(endpoint, token)).find((x) => x.name === flavor);
+        if (!f) f = (await flavors(endpoint, token, true)).find((x) => x.name === flavor);
+      } catch (e) {
+        if (passing(e)) return later(`could not reach Hugging Face just now (${errWords(e)})`);
+        return fail(d, r, `Hugging Face did not list its flavors: ${errWords(e)}`);
+      }
+      if (!f) return fail(d, r, `Hugging Face has no flavor ${flavor} now: give another (the place’s Check lists them with their prices)`);
+      if ((r.gpus ?? 0) > f.gpus) return fail(d, r, `It asks for ${r.gpus} GPUs, and ${flavor} has ${f.gpus || 'none'}: give a flavor with more, or ask for fewer`);
+      perHour = f.perHour;
+      const m = loadManifest(folder);
+      if (!m) return fail(d, r, 'Its code was not kept when it was queued, and a run on Hugging Face Jobs runs the code kept then: run it again from a folder in a git repository');
+      updateRun(d.db, r.id, { status: 'starting', why: null, info: { host: c.name, folder, logPath: files(folder).log, startsAbout: undefined, hf: { namespace, flavor, repo, perHour } } });
+      tellRuns(d, [r.id]);
+      try {
+        const size = await packCode(m, folder, pack, { max: HF.codeBytes, env: { ...agentBaseEnv(), ...r.env } });
+        await ensureRepo(endpoint, token, repo);
+        await uploadFiles(endpoint, token, repo, [{ path: `runs/${r.id}/code.tar.gz`, data: fs.readFileSync(pack) }], `Hydor run ${r.id}: its code`);
+        addEvent(d.db, r.id, { kind: 'note', text: `Its code went to ${repo} (runs/${r.id}/code.tar.gz, ${mb(size)})` });
+      } catch (e) {
+        if (e instanceof NoCopy) return fail(d, r, `Its code could not be packed as it was queued: ${e.message}`);
+        if (passing(e)) return later(`could not send its code to Hugging Face just now (${errWords(e)})`);
+        const s = (e as HfError).status;
+        return fail(d, r, `Its code could not go to ${repo}: ${errWords(e)}${s === 401 || s === 403 ? ' (the token must be one that may write)' : ''}`);
+      } finally {
+        fs.rmSync(pack, { force: true });
+      }
+      const asked = getRun(d.db, r.id);
+      if (asked?.stopping) return stoppedBeforeStart(d, r, asked.stopping);
+      const boot: BootConfig = {
+        endpoint,
+        repo,
+        run: r.id,
+        root: HF.root,
+        sub: m.sub,
+        setup: c.setup ?? HF.setup,
+        command: r.command,
+        ...(r.hours ? { limit: Math.ceil(r.hours * 3600) } : {}),
+        grace: r.grace ?? GRACE.default,
+        ...(r.metricsFile ? { metrics: runFile(r, r.metricsFile, '$HYDOR_RUN_DIR') } : {}),
+        ...(r.scoresFile ? { scores: runFile(r, r.scoresFile, '$HYDOR_RUN_DIR') } : {}),
+        outFile: HF.outFile,
+        outAll: HF.outAll,
+        outFiles: HF.outFiles,
+      };
+      try {
+        job = await createJob(endpoint, token, namespace, jobBody({ run: r, place: c, flavor, token, boot, env: runEnv(r, `${HF.root}/run`, null) }));
+      } catch (e) {
+        if (passing(e)) return later(`Hugging Face did not answer when its job was made (${errWords(e)}); it is looked for before one is made again`);
+        return fail(d, r, `Hugging Face did not take its job: ${errWords(e)}`);
+      }
+    }
+    const before = getRun(d.db, r.id)?.hf;
+    const hf: HfRun = { ...before, namespace, flavor, repo, job: job.id, url: jobUrl(endpoint, namespace, job.id), stage: job.status?.stage, ...(perHour !== undefined ? { perHour } : {}) };
+    updateRun(d.db, r.id, { status: 'waiting', why: `Hugging Face is getting ${flavor} ready`, info: { hf, host: c.name, folder, logPath: files(folder).log } });
+    addEvent(d.db, r.id, { kind: 'waiting', text: `Sent to Hugging Face Jobs as job ${job.id} (${flavor}${perHour !== undefined ? `, ${usd(perHour)} an hour` : ''})` });
+    const now = getRun(d.db, r.id)!;
+    if (now.stopping) await cancelHf(d, now);
+  } finally {
+    busy.delete(r.id);
+    tellRuns(d, [r.id]);
+  }
+}
+
+/** Asks Hugging Face to cancel a run's job (again, while it has not ended: followHf sends it each minute). */
+async function cancelHf(d: Deps, r: RunRecord) {
+  const p = placeOf(r.where);
+  const c = p.kind === 'hf' ? getCluster(d.db, p.id) : null;
+  const token = c ? hfToken(d.db, c) : null;
+  liveOf(d, r).cancelAt = Date.now();
+  if (!c || !r.hf?.job) return;
+  if (!token) return void addEvent(d.db, r.id, { kind: 'note', text: `It could not be cancelled: ${noTokenWords(c)}` });
+  try {
+    await cancelJob(hfEndpoint(c), token, r.hf.namespace, r.hf.job);
+  } catch (e) {
+    addEvent(d.db, r.id, { kind: 'note', text: `Hugging Face did not take the cancel just now (${errWords(e)}): it is sent again` });
+  }
+}
+
+/** A run's record of its job, written whole (the record's info is merged one level deep). */
+function setHf(d: Deps, r: RunRecord, change: Partial<HfRun>, more: Partial<RunInfo> = {}) {
+  const hf = hfInfo(getRun(d.db, r.id) ?? r, change);
+  updateRun(d.db, r.id, { info: { ...more, hf } });
+  r.hf = hf;
+}
+
+/** The new lines of a run's log there: the run's own into its log here (and its metrics), the program's for Hydor into its record. False when it could not be read now. */
+async function readHfLog(d: Deps, r: RunRecord, endpoint: string, token: string, L: Live): Promise<boolean> {
+  const hf = r.hf!;
+  let got;
+  try {
+    got = await newLogLines(endpoint, token, hf.namespace, hf.job!, hf.logLines ?? 0, hf.lastLine);
+  } catch {
+    return false;
+  }
+  if (got.seen === (hf.logLines ?? 0)) return true;
+  const marks = { ...hf.marks };
+  let text = '';
+  for (const l of got.lines) {
+    const m = markOf(l.d);
+    if (!m) {
+      text += `${l.d}\n`;
+      continue;
+    }
+    if (m.word === 'exit' && /^-?\d+$/.test(m.rest)) marks.exit = Number(m.rest);
+    else if (m.word === 'limit') marks.limit = true;
+    else if (m.word === 'setup' && /^-?\d+$/.test(m.rest)) marks.setup = Number(m.rest);
+    else if (m.word === 'error') {
+      marks.error = m.rest.slice(0, 500);
+      addEvent(d.db, r.id, { kind: 'note', text: `There: ${marks.error}` });
+    } else if (m.word === 'left') marks.left = [...(marks.left ?? []), m.rest].slice(0, 50);
+    else if (m.word === 'outputs') addEvent(d.db, r.id, { kind: 'note', text: `It sent back ${m.rest} file${m.rest === '1' ? '' : 's'} from its folder there` });
+  }
+  const folder = r.folder ?? runFolder(r.id);
+  if (text) {
+    try {
+      fs.mkdirSync(folder, { recursive: true });
+      fs.appendFileSync(files(folder).log, text);
+    } catch {}
+    L.log += Buffer.byteLength(text);
+    consume(L, text, 'log');
+  }
+  const hfNow = hfInfo(getRun(d.db, r.id) ?? r, { logLines: got.seen, ...(got.last ? { lastLine: got.last } : {}), ...(Object.keys(marks).length ? { marks } : {}) });
+  updateRun(d.db, r.id, { logOffset: L.log, info: { hf: hfNow, outputAt: L.outputAt } });
+  r.hf = hfNow;
+  return true;
+}
+
+/**
+ * Follows a run on Hugging Face Jobs: sent once its code was read; then its job's stage (SCHEDULING waits, RUNNING runs,
+ * the others end it), its log as it grows, and when it ends what it sent back. A call that fails says so and is tried
+ * again: only Hugging Face's own word ends a run (a job it says twice it does not have is lost).
+ */
+async function followHf(d: Deps, r: RunRecord) {
+  const p = placeOf(r.where);
+  const c = p.kind === 'hf' ? getCluster(d.db, p.id) : null;
+  if (!c || c.kind !== 'hf') return r.hf?.job ? setWhy(d, r, 'Its place is no longer in Where runs go, so it cannot be followed: add it again under the same name') : fail(d, r, 'Its place is no longer in Where runs go');
+  const L = liveOf(d, r);
+  const now = Date.now();
+  if (!r.hf?.job) {
+    if (r.codePending) return;
+    if (now - L.polledAt < (r.status === 'queued' ? 0 : timing.cluster)) return;
+    L.polledAt = now;
+    return sendHf(d, r, c);
+  }
+  if (now - L.polledAt < timing.cluster) return;
+  L.polledAt = now;
+  const token = hfToken(d.db, c);
+  if (!token) return setWhy(d, r, `${noTokenWords(c)}. It is followed again once it is there`);
+  const endpoint = hfEndpoint(c);
+  let job: JobInfo;
+  try {
+    job = await inspectJob(endpoint, token, r.hf.namespace, r.hf.job);
+    L.hfGone = 0;
+  } catch (e) {
+    const s = (e as HfError).status;
+    if (s === 404) {
+      if (!L.hfGone) {
+        L.hfGone = now;
+        return setWhy(d, r, 'Hugging Face says just now that it has no such job: it is asked again before the run is given up');
+      }
+      return finish(d, getRun(d.db, r.id)!, L, null, { missing: `Hugging Face no longer has its job (${r.hf.job}): it was deleted there, or the token cannot see it` });
+    }
+    if (s === 401 || s === 403) return setWhy(d, r, `Hugging Face does not take the token in ${c.tokenKey || HF.tokenKey} just now (${s}): it is followed again once it does`);
+    return setWhy(d, r, `Could not reach Hugging Face just now (${errWords(e)}); trying again`);
+  }
+  const stage = job.status?.stage;
+  const message = job.status?.message || undefined;
+  const kind = stageOf(stage);
+  const over = kind === 'done' || kind === 'failed' || kind === 'cancelled' || kind === 'deleted';
+  const read = await readHfLog(d, r, endpoint, token, L);
+  if (!over) {
+    if (stage !== r.hf.stage || message !== r.hf.message) setHf(d, r, { stage, message });
+    if (r.stopping && now - (L.cancelAt ?? 0) > 60_000) await cancelHf(d, r);
+    if (kind === 'running') {
+      if (r.status !== 'running') {
+        const at = Date.parse(job.startedAt ?? '');
+        updateRun(d.db, r.id, { status: 'running', why: null, startedAt: Number.isFinite(at) ? Math.min(at, now) : now, info: { startsAbout: undefined } });
+        addEvent(d.db, r.id, { kind: 'started', text: `Running on Hugging Face Jobs (${r.hf.flavor})` });
+        L.outputAt = now;
+        tellRuns(d, [r.id]);
+      } else if (r.why) {
+        updateRun(d.db, r.id, { why: null });
+        tellRuns(d, [r.id]);
+      }
+      await watch(d, getRun(d.db, r.id)!, L);
+    } else if (kind === 'waiting') {
+      const why = `Hugging Face is getting ${r.hf.flavor} ready${message ? `: ${message}` : ''}`;
+      if (r.why !== why) setWhy(d, r, why);
+    } else setWhy(d, r, `Hugging Face says its job is ${(stage ?? 'in no stage').toLowerCase()}${message ? `: ${message}` : ''}`);
+    return save(d, r, L);
+  }
+  // Ended: its log to its end, then what it sent back. What cannot be read now is read at the next look.
+  if (!read && kind !== 'deleted') return setWhy(d, r, 'It has ended on Hugging Face; the end of its log could not be read just now: trying again');
+  // One that ran and ended between two looks has its start from the job, so its time and cost are known.
+  const began = Date.parse(job.startedAt ?? '');
+  if (!r.startedAt && Number.isFinite(began)) {
+    updateRun(d.db, r.id, { startedAt: Math.min(began, now) });
+    r.startedAt = Math.min(began, now);
+  }
+  const folder = r.folder ?? runFolder(r.id);
+  let outputs: number | undefined;
+  let scores = false;
+  if (kind !== 'deleted') {
+    try {
+      const back = await bringOutputs(endpoint, token, r.hf.repo ?? hfRepo(c), r.id, folder);
+      outputs = back.files;
+      if (back.metrics) {
+        try {
+          consume(L, fs.readFileSync(back.metrics, 'utf8'), 'file');
+        } catch {}
+      }
+      // Its scores: the file it named, else scores.jsonl in its folder there, as a run here keeps them.
+      const own = path.join(folder, 'scores.jsonl');
+      if (back.scores && fs.statSync(back.scores).size <= MAX_SCORES) fs.copyFileSync(back.scores, own);
+      scores = fs.existsSync(own) && fs.statSync(own).size > 0 && fs.statSync(own).size <= MAX_SCORES;
+    } catch (e) {
+      if (passing(e)) return setWhy(d, r, `It has ended on Hugging Face; what it sent back could not be brought here just now (${errWords(e)}): trying again`);
+      addEvent(d.db, r.id, { kind: 'note', text: `What it sent back could not be brought here: ${errWords(e)}` });
+    }
+  }
+  setHf(d, r, { stage, message, ...(outputs !== undefined ? { outputs } : {}) }, scores ? { scores: true } : {});
+  const marks = r.hf.marks ?? {};
+  const endedAt = Date.parse(job.finishedAt ?? '');
+  const at = Number.isFinite(endedAt) ? { endedAt: Math.min(endedAt, Date.now()) } : {};
+  if (marks.left?.length) addEvent(d.db, r.id, { kind: 'note', text: `Too large to send back: ${marks.left.slice(0, 10).join(', ')}${marks.left.length > 10 ? ` and ${marks.left.length - 10} more` : ''}` });
+  if (kind === 'deleted') return finish(d, getRun(d.db, r.id)!, L, null, { missing: 'Its job was deleted on Hugging Face', ...at });
+  const timedOut = !!marks.limit || (kind === 'failed' && /time ?out|timed out|maximum duration/i.test(message ?? ''));
+  // Stopped at its time limit, as a run here is; cancelled there by someone else, said so.
+  if (timedOut && !getRun(d.db, r.id)?.stopping) updateRun(d.db, r.id, { info: { stopping: `It reached its time limit${r.hours ? ` of ${hoursSaid(r.hours)} h` : ''}` } });
+  if (kind === 'cancelled' && !getRun(d.db, r.id)?.stopping) updateRun(d.db, r.id, { info: { stopping: 'It was cancelled on Hugging Face, not from here' } });
+  const rec = getRun(d.db, r.id)!;
+  if (rec.stopping) return finish(d, rec, L, marks.exit ?? null, { noExitCode: marks.exit === undefined, ...at });
+  if (kind === 'done') return finish(d, rec, L, marks.exit ?? 0, at);
+  const code = marks.exit ?? messageCode(message) ?? 1;
+  const why =
+    marks.error !== undefined
+      ? `It could not start there: ${marks.error}`
+      : marks.setup !== undefined
+        ? `Its setup ended with exit code ${marks.setup} (the place’s setup command, run before the run’s own: see the log)`
+        : marks.exit === undefined && messageCode(message) === null
+          ? `Hugging Face ended it with an error${message ? `: ${message}` : ''}`
+          : undefined;
+  return finish(d, rec, L, code === 0 ? 1 : code, { ...(why ? { why } : {}), oom: /OOMKilled|out of memory/i.test(message ?? ''), ...at });
+}
+
 // ---- other machines -------------------------------------------------------------------------------------------------
 
 /** Copies what another machine says of a run it keeps into the copy here; tells you of its end the way the job asked. */
@@ -2119,8 +2452,10 @@ export function seriesNow(d: Deps, id: string) {
 }
 
 /** The clusters, for the tools' descriptions: "c:unity (Unity, SLURM)". */
-export function placesLine(db: DB): string {
-  const cs = listClusters(db).map((c) => `"c:${c.id}" (${c.name}, ${c.kind === 'slurm' ? 'SLURM' : 'SSH'})`);
+export function placesLine(db: DB, kind: 'cluster' | 'hf' = 'cluster'): string {
+  const cs = listClusters(db)
+    .filter((c) => (c.kind === 'hf') === (kind === 'hf'))
+    .map((c) => (c.kind === 'hf' ? `"hf:${c.id}" (${c.name}, as ${c.namespace}, flavor ${c.flavor || HF.flavor} unless the run gives one)` : `"c:${c.id}" (${c.name}, ${c.kind === 'slurm' ? 'SLURM' : 'SSH'})`));
   return cs.join(', ');
 }
 

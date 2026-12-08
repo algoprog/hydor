@@ -151,6 +151,7 @@ export function ExperimentsPage() {
       if (r.machine) return { id: `m:${r.machine.id}`, name: r.machine.name };
       const w = r.where ?? 'local';
       if (w.startsWith('c:')) return { id: w, name: clusters.find((c) => c.id === w.slice(2))?.name ?? w.slice(2) };
+      if (w.startsWith('hf:')) return { id: w, name: clusters.find((c) => c.id === w.slice(3))?.name ?? w.slice(3) };
       if (w.startsWith('m:')) return { id: w, name: w.slice(2) };
       // This computer by those words (its host name tells you nothing here).
       return { id: 'local', name: 'This computer' };
