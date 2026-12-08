@@ -413,12 +413,12 @@ test('a run takes away what the programs kept of it, and only that: Claude Codeâ
   }
   fs.mkdirSync(path.join(tmp, 'claude-config', 'sessions'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'claude-config', 'sessions', '111.json'), JSON.stringify({ pid: 111, sessionId: 'a', cwd: path.join(root, 'work', 'claude') }));
-  fs.writeFileSync(path.join(tmp, 'claude-config', 'sessions', '222.json'), JSON.stringify({ pid: 222, sessionId: 'b', cwd: '/home/chris/project' }));
+  fs.writeFileSync(path.join(tmp, 'claude-config', 'sessions', '222.json'), JSON.stringify({ pid: 222, sessionId: 'b', cwd: '/home/u/project' }));
   fs.mkdirSync(codex, { recursive: true });
   const rollout = (name: string, cwd: string) => fs.writeFileSync(path.join(codex, name), JSON.stringify({ timestamp: 't', type: 'session_meta', payload: { id: name, cwd, instructions: 'x'.repeat(6000) } }) + '\n{"type":"event_msg"}\n');
   rollout('rollout-a.jsonl', path.join(root, 'work', 'codex'));
   rollout('rollout-b.jsonl', path.join(other, 'work', 'codex'));
-  rollout('rollout-c.jsonl', '/home/chris/project');
+  rollout('rollout-c.jsonl', '/home/u/project');
   const gone = tidyHistory(root, Date.now() - 60_000, { claude: claude, codex: path.join(tmp, 'codex-home', 'sessions') });
   assert.equal(gone.length, 4);
   assert.deepEqual(fs.readdirSync(claude).sort(), [`${enc(other)}-work-claude`, '-home-chris-project'].sort());
@@ -445,7 +445,7 @@ test('the leftovers of earlier runs are swept: those whose scratch folder is gon
   const rollout = (name: string, cwd: string) => fs.writeFileSync(path.join(codex, name), JSON.stringify({ timestamp: 't', type: 'session_meta', payload: { id: name, cwd } }) + '\n');
   rollout('rollout-dead.jsonl', path.join(dead, 'work', 'codex'));
   rollout('rollout-live.jsonl', path.join(live, 'work', 'codex'));
-  rollout('rollout-mine.jsonl', '/home/chris/project');
+  rollout('rollout-mine.jsonl', '/home/u/project');
   const gone = sweepHistory({ claude, codex: path.join(base, 'codex-home', 'sessions') });
   assert.equal(gone.length, 4, gone.join(' '));
   assert.deepEqual(fs.readdirSync(claude).sort(), [`${enc(live)}-work-claude`, '-home-chris-project'].sort());

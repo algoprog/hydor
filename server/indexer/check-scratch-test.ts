@@ -20,7 +20,7 @@ test('a folder is a run’s by the name a run gives it: the prefix and six lette
   assert.equal(isCheckScratchPath(path.join(root, 'work', 'claude')), true);
   assert.equal(isCheckScratchPath(path.join(root, 'data', 'probe')), true);
   // What is no run’s: a person’s folders, and names that only look like it.
-  for (const p of ['/home/chris/projects/agent-checks', '/home/chris/hydor-agent-checks', '/home/chris/hydor-agent-checks-notes', '/home/chris/hydor-agent-checks-AbC12', '/home/chris/hydor-agent-checks-AbC1234/work', '/tmp/hydor-bench-agents-AbC123/scratch', '', 'C:\\Users\\me\\Documents'])
+  for (const p of ['/home/u/projects/agent-checks', '/home/u/hydor-agent-checks', '/home/u/hydor-agent-checks-notes', '/home/u/hydor-agent-checks-AbC12', '/home/u/hydor-agent-checks-AbC1234/work', '/tmp/hydor-bench-agents-AbC123/scratch', '', 'C:\\Users\\me\\Documents'])
     assert.equal(isCheckScratchPath(p), false, p);
   assert.equal(isCheckScratchPath('C:\\Temp\\hydor-agent-checks-Zz9aB1\\work\\codex'), true);
   assert.equal(isCheckScratchPath(null), false);
@@ -40,8 +40,8 @@ test('a Codex rollout is a run’s by the folder its first line names, read once
   const yours = path.join(tmp, 'rollout-2026-12-08T09-23-04-bbbb.jsonl');
   const early = path.join(tmp, 'rollout-2026-12-08T09-23-05-cccc.jsonl');
   const head = (cwd: string) => JSON.stringify({ timestamp: 't', type: 'session_meta', payload: { id: 'x', timestamp: 't', cwd, originator: 'o', instructions: 'y'.repeat(3000) } });
-  fs.writeFileSync(mine, `${head(path.join(root, 'work', 'codex'))}\n{"cwd":"/home/chris/project"}\n`);
-  fs.writeFileSync(yours, `${head('/home/chris/project')}\n`);
+  fs.writeFileSync(mine, `${head(path.join(root, 'work', 'codex'))}\n{"cwd":"/home/u/project"}\n`);
+  fs.writeFileSync(yours, `${head('/home/u/project')}\n`);
   fs.writeFileSync(early, '');
   assert.equal(codexRolloutCwd(mine), path.join(root, 'work', 'codex'));
   assert.equal(isCheckRollout(mine), true);
@@ -64,7 +64,7 @@ test('an index row is a run’s by the folder it worked in, or by its Claude Cod
 
 test('the scratch app itself, whose data is inside a run’s folder, shows what its programs write', () => {
   assert.equal(ownsCheckScratch(path.join(tmp, `${CHECK_ROOT_PREFIX}AbC123`, 'data', 'hydor.db')), true);
-  assert.equal(ownsCheckScratch('/home/chris/.web-agent/web-agent.db'), false);
+  assert.equal(ownsCheckScratch('/home/u/.web-agent/web-agent.db'), false);
 });
 
 let passed = 0;
