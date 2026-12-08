@@ -234,7 +234,7 @@ The outcome is what the agent reported at the end. When it reported nothing, the
 
 ## Notes a task keeps between runs
 
-Under the history is the task's notepad, **Notes its runs keep**: what the next run should know, such as what was already reported, a running total or where it stopped. Each run reads it at the start, and the agent adds to it or rewrites it. Select **Edit** to change it yourself, then **Save** (or **Cancel**). It holds up to 8,000 characters; past that, the oldest lines go.
+Under the history is the task's notepad, **Notes its runs keep**: what the next run should know, such as what was already reported, a running total or where it stopped. Each run reads it at the start, and the agent adds to it or rewrites it. Select **Edit** to change it yourself, then **Save** (or **Cancel**). It holds up to 8,000 characters; past that, the oldest lines go. A run is also given the last run's [plan](/guide/sessions#the-plan) (its steps and notes, from the session of the latest run that made one), so it picks up where that one stopped; the agent writes its own with `plan_set` or its to-do list, and it is handed on in turn.
 
 ## Notifications from a task
 

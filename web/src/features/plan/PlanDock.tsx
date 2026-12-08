@@ -239,7 +239,7 @@ export function PlanDock({ s }: { s: SessionSummary }) {
           className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left hover:bg-bg-2/50"
         >
           <ListChecks size={14} className="shrink-0 text-fg-3" />
-          <span className="shrink-0 font-medium text-fg-2">{has ? planLine(steps) : 'Plan'}</span>
+          <span className="shrink-0 font-medium text-fg-2">{planLine(steps)}</span>
           {total > 0 && (
             <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-bg-3 max-sm:hidden" aria-hidden>
               <span className="block h-full rounded-full bg-ok transition-[width] duration-500" style={{ width: `${(n / total) * 100}%` }} />

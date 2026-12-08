@@ -66,7 +66,7 @@ export function planCount(steps: readonly PlanStep[]): { done: number; total: nu
 /** The folded line above the conversation: "Plan · 3 of 7 done". */
 export function planLine(steps: readonly PlanStep[]): string {
   const { done, total } = planCount(steps);
-  return total ? `Plan · ${done} of ${total} done` : 'Plan';
+  return total ? `Plan · ${done} of ${total} done` : 'Plan · no steps yet';
 }
 
 /** The step that is the plan's place now: the first one at work, else the first one that needs the person, else the first to do. */

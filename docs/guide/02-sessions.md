@@ -286,6 +286,20 @@ Click any step to open it:
 
 A step can be marked **background** (it keeps running), **Auto** (Custom's Auto mode decided, with the reason on hover), or show a red exit code. Background tasks (a command left running, a monitor, a workflow) are listed above the message box with the session’s subagents; open a task to see its output (Claude Code) and **Stop** it, which asks first. A subagent opens as a session of its own. See [Subagents](/guide/sessions#subagents). Jobs the session started that are waiting or running (the `job` command, submitted SLURM jobs, runs of Experiments) are listed there too, before finished work, since they count in its “N in background”; open a job to see its panel and output.
 
+### The plan
+
+A session can have a **Plan**: the steps of the work, each with a state (**To do**, **Working**, **Done**, **Needs you** or **Failed**), a note where one helps, and the plan's earlier versions. It shows above the conversation, folded to one line ("Plan · 3 of 7 done", with the step the agent is on), and opens to its steps when you click it. Open it from the session's menu (⋯) → **Add a plan** or **Show the plan**.
+
+The agent does not have to do anything new for it to be there. Claude Code's to-do list and Codex's plan updates are copied into it as the agent writes them, and every agent can also read and write it with its own tools (`plan_get`, `plan_set`, `plan_step` and `plan_note`). The app keeps the plan in its own database, outside the conversation, so it survives a compaction, a restart and a move to another account, and a [fork](#fork-a-session) has a copy of it.
+
+You can change it too:
+
+- Type a step under **Add a step** and press Enter. Click a step's words to reword them, press its round mark to pick another state, move it with the arrows, add a note to it with **+**, or remove it with **×**. The arrows, **+** and **×** show when you point at a step (always on a phone).
+- The clock button lists **Earlier versions**: what changed, who changed it and when, with **Go back to it** to put one back (as a new version). Every change by you or the agent makes one, and the last 60 are kept. The bin button clears the plan.
+- What you change reaches the agent with your next message, as a short note saying what changed and what the plan reads now; until then the plan says "Your changes reach the agent with your next message". If the agent writes its to-do list from before your change, your changes stand, and `plan_set` shows it your version first instead of writing over it.
+
+After the conversation is compacted, the plan goes back to the agent in a short note, with your next message or with its next call of the app's own tools. A session that starts again is given it with its first message while a step is left. A [scheduled task](/guide/tasks)'s next run is given the last run's plan and notes, so it picks up where it left off, and the rounds of a [goal](/guide/goals#rounds-kept-or-undone) show among the steps (the goal keeps those: you can't edit them). The agent of a [confidential session](#keep-a-session-confidential) has no plan tools and its own to-do list is not copied into the plan; steps you add still reach it.
+
 ## Build a project's memory before the agent starts
 
 When you start a session on the start page in a project whose [wiki memory](/guide/wiki-memory) is still new (fewer than 10 articles, no build from history run yet), and the project has something to build one from (conversations, commit messages, documents, notes, a README or a docs/ folder), the session asks first. A card under your message says **Build <project>'s memory first?**, with what it would read and about how long it takes before the agent starts. The session shows **Needs you** (and you get the notification) until you choose:
@@ -409,7 +423,7 @@ A fork is a new session that starts with this conversation and then tries someth
 2. Write what the fork should do ("What should the fork try instead?").
 3. Press **Fork** (or Ctrl+Enter).
 
-The fork opens, titled "… · fork", with the same agent, model, effort, permissions and account (when that account is signed out or at its limit, the session you fork moves to another account first). A line at its top says "Forked from …" with **Open** (a Codex fork shows only what came after; the earlier conversation is in the original). Forks work for Claude Code, Codex and Custom, and not for a session open in another app. A Claude Code reply from before the conversation was compacted can be forked too: the fork starts with the whole conversation up to that reply, as it was before it was compacted.
+The fork opens, titled "… · fork", with the same agent, model, effort, permissions and account (when that account is signed out or at its limit, the session you fork moves to another account first). A line at its top says "Forked from …" with **Open** (a Codex fork shows only what came after; the earlier conversation is in the original). Forks work for Claude Code, Codex and Custom, and not for a session open in another app. A Claude Code reply from before the conversation was compacted can be forked too: the fork starts with the whole conversation up to that reply, as it was before it was compacted. The fork also has a copy of this session's [plan](#the-plan), and hears of it with its first message.
 
 ## Edit from here
 
@@ -434,7 +448,7 @@ The conversation stays in the same session and at the same URL, with the earlier
 
 ## Compact the conversation
 
-Compacting replaces the history so far with a summary, which frees room in the model's context for what comes next. Use the session's menu (⋯) → **More** → **Compact the conversation**, or click the context meter in the message box, and confirm with **Compact**. It works for Claude Code and Codex, between turns. Custom condenses a long conversation by itself.
+Compacting replaces the history so far with a summary, which frees room in the model's context for what comes next. Use the session's menu (⋯) → **More** → **Compact the conversation**, or click the context meter in the message box, and confirm with **Compact**. It works for Claude Code and Codex, between turns. Custom condenses a long conversation by itself. The session's [plan](#the-plan) stays: the agent is given it again in a short note.
 
 ## Rename, pin, snooze, settle, archive or delete
 
@@ -545,6 +559,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - **Fork**: a new session from this conversation (Claude Code, Codex, Custom).
 - **Continue in** (or **Continue in Codex**, **Continue in Claude Code**, …): carry the conversation to another agent (Claude Code, Codex, Custom, Antigravity CLI, Grok Build, or another added agent).
 - **Set a goal**: the agent and you agree checks, and it works round after round until they hold; every agent; while no goal is set. See [Goals](/guide/goals).
+- **Add a plan**, or **Show the plan** / **Fold the plan** once the session has one: the [plan](#the-plan) above the conversation.
 - **Second opinion**: another company's model checks a turn's work against what you asked, and its findings show under that turn. See [Deep research, second opinions and several agents](/guide/research).
 - **Share a read-only link**.
 - **Export** (a submenu): **Export as Markdown**, **Copy as Markdown** and **Keep as a document**. See [Export a conversation](#export-a-conversation).
@@ -584,6 +599,9 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Move this session to my Thesis project, and archive the sessions it started once they are done."
 - "Put the sales chart and the key figures you just showed me on my Shop board."
 - "Fork the release-notes session and try a shorter version."
+- "Make a plan for this refactor, and mark each step as you finish it."
+- "What is left in the plan of this session, and which step needs me?"
+- "Show the earlier versions of this session's plan and go back to the one before my last change."
 - "Switch the session 'Data cleanup' to Accept edits and send it: carry on with the next file."
 - "Continue this conversation in Codex and keep it in the same session."
 - "Which permissions will Codex use if I continue this conversation there?"
