@@ -10,7 +10,7 @@ import { Button, cx, Dialog, Throbber } from '../../components/ui';
 import { repoUrl } from '../git/parts';
 import { toneClass } from './evalWords';
 import { evolveUrl } from './evolveApi';
-import { builtOnWords, gainStanding, modelWords, splitWhy, tryScore } from './evolveWords';
+import { builtOnWords, gainStanding, modelWords, notCounted, reviewFacts, reviewLines, reviewPill, reviewWord, splitWhy, tryScore, type ReviewPill as Pill } from './evolveWords';
 
 /**
  * Opens a branch Take made in the Git page's history, at its commit. The repository goes on that page's list first, as
@@ -65,6 +65,12 @@ export function TakenDialog({ evolution, taken, onClose }: { evolution: Evolutio
   );
 }
 
+/** The reviewer's word beside a try in the list, the Best tile and its window. */
+export function ReviewPill({ pill, className }: { pill: Pill; className?: string }) {
+  const tone = pill.tone === 'err' ? 'bg-err/15 text-err' : pill.tone === 'warn' ? 'bg-warn/15 text-warn' : 'bg-bg-2 text-fg-2';
+  return <span className={cx('inline-block rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap', tone, className)}>{pill.text}</span>;
+}
+
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 gap-3">
@@ -83,9 +89,14 @@ interface TryProps {
   onClose: () => void;
   onTake: (c: Candidate) => void;
   taking: boolean;
+  /** The evaluation's number, which the reviewer's facts name. */
+  metric?: string;
+  /** Count it anyway: the page asks first, then counts it. */
+  onCount: (c: Candidate) => void;
+  counting: boolean;
 }
 
-export function TryDialog({ evolution, candidate, parent, onClose, onTake, taking }: TryProps) {
+export function TryDialog({ evolution, candidate, parent, onClose, onTake, taking, metric, onCount, counting }: TryProps) {
   const [detail, setDetail] = useState<CandidateDetail | null>(null);
   const [error, setError] = useState('');
   const id = candidate?.id;
@@ -109,6 +120,10 @@ export function TryDialog({ evolution, candidate, parent, onClose, onTake, takin
   const score = c && tryScore(c, seeds);
   const against = c && gainStanding(c.gain, evolution.start?.mean);
   const why = splitWhy(c?.why);
+  const review = c?.review;
+  const pill = reviewPill(review);
+  const facts = reviewFacts(review, metric);
+  const lines = reviewLines(review);
   const changes = d?.diff.filter((f) => f.diff.trim()) ?? [];
   return (
     <Dialog
@@ -122,6 +137,11 @@ export function TryDialog({ evolution, candidate, parent, onClose, onTake, takin
           <Button variant="ghost" onClick={onClose} className="mr-auto">
             Close
           </Button>
+          {c && notCounted(c) && (
+            <Button variant="secondary" onClick={() => onCount(c)} disabled={counting}>
+              Count it anyway
+            </Button>
+          )}
           {c?.status === 'scored' && (
             <Button variant="primary" onClick={() => onTake(c)} disabled={taking}>
               Take this one
@@ -139,7 +159,7 @@ export function TryDialog({ evolution, candidate, parent, onClose, onTake, takin
           )}
           <dl className="space-y-1">
             <Fact label="Score">
-              {score.failed ? (
+              {score.failed && !score.notCounted ? (
                 <span className="font-medium text-err">Failed</span>
               ) : (
                 <>
@@ -158,6 +178,28 @@ export function TryDialog({ evolution, candidate, parent, onClose, onTake, takin
                 <span className={toneClass(against.tone)}>{against.long}</span>
               </Fact>
             )}
+            {review && (
+              <Fact label="Review">
+                <div className="space-y-1">
+                  <p>{pill ? <ReviewPill pill={pill} /> : <span>{reviewWord(review)}</span>}</p>
+                  {review.why && (
+                    <p translate="no" className="break-words">
+                      {review.why}
+                    </p>
+                  )}
+                  {facts.map((f) => (
+                    <p key={f} className="text-fg-3">
+                      {f}
+                    </p>
+                  ))}
+                  {lines.length > 0 && (
+                    <pre translate="no" className="max-h-32 overflow-auto rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-[11.5px] leading-snug whitespace-pre-wrap text-fg-2">
+                      {lines.join('\n')}
+                    </pre>
+                  )}
+                </div>
+              </Fact>
+            )}
             <Fact label="Built on">
               <span>{builtOnWords(parent)}</span>
             </Fact>
@@ -170,7 +212,7 @@ export function TryDialog({ evolution, candidate, parent, onClose, onTake, takin
               </Fact>
             )}
           </dl>
-          {score.failed && c.why && (
+          {score.failed && !score.notCounted && c.why && (
             <div className="rounded-lg bg-err/10 px-3 py-2">
               <p className="break-words text-err">{why.first}</p>
               {why.rest && (

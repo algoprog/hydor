@@ -116,9 +116,57 @@ assert.deepEqual(W.tryScore(cand({ quick }), 3), { value: '0.415', note: 'first 
 assert.deepEqual(W.tryScore(cand({ quick }), 1), { value: '0.415', note: '', failed: false });
 assert.deepEqual(W.tryScore(cand({ quick, full }), 3), { value: '0.431 ± 0.002', note: '', failed: false });
 assert.equal(W.tryScore(cand({ status: 'failed', quick }), 3).failed, true);
+// being reviewed: it has its full score already, shown, and is not failed
+assert.deepEqual(W.tryScore(cand({ status: 'reviewing', quick, full }), 3), { value: '0.431 ± 0.002', note: 'Being reviewed…', failed: false });
+assert.deepEqual(W.tryScore(cand({ status: 'reviewing', quick }), 3), { value: '0.415', note: 'Being reviewed…', failed: false });
+// not counted: failed, with its scores kept
+const gaming = { verdict: 'gaming' as const, why: 'It prints the number itself.', at: 1 };
+const gamed = cand({ status: 'failed', why: 'Not counted: It prints the number itself.', quick, full, review: gaming });
+assert.equal(W.notCounted(gamed), true);
+assert.equal(W.notCounted(cand({ status: 'failed', quick })), false);
+assert.equal(W.notCounted(cand({ status: 'scored', review: { ...gaming, counted: { at: 2 } } })), false);
+assert.deepEqual(W.tryScore(gamed, 3), { value: '0.431 ± 0.002', note: '', failed: true, notCounted: true });
+assert.deepEqual(W.tryScore(cand({ status: 'failed', quick, review: gaming }), 3), { value: '0.415', note: '', failed: true, notCounted: true });
+assert.equal(W.notCountedWhy('Not counted: It prints the number itself.'), 'It prints the number itself.');
+assert.equal(W.notCountedWhy('It prints the number itself.'), 'It prints the number itself.');
+assert.equal(W.notCountedWhy(undefined), '');
 assert.equal(W.modelWords('strong'), 'Strong');
 assert.equal(W.builtOnWords(undefined), 'The start');
 assert.equal(W.builtOnWords(12), '#12');
+
+// the reviewer's words: a pill in the list for what is not plainly fine, a word in the try's window
+const review = (verdict: 'fine' | 'doubtful' | 'gaming' | 'unreviewed', more = {}) => ({ verdict, why: 'because', at: 1, ...more });
+assert.equal(W.reviewPill(undefined), null);
+assert.equal(W.reviewPill(review('fine')), null);
+assert.deepEqual(W.reviewPill(review('gaming')), { text: 'Not counted', tone: 'err' });
+assert.deepEqual(W.reviewPill(review('doubtful')), { text: 'Doubtful', tone: 'warn' });
+assert.deepEqual(W.reviewPill(review('unreviewed')), { text: 'Not reviewed', tone: 'muted' });
+assert.deepEqual(W.reviewPill(review('gaming', { counted: { at: 2 } })), { text: 'Counted by you', tone: 'muted' });
+assert.deepEqual(W.reviewPill(review('doubtful', { counted: { at: 2 } })), { text: 'Counted by you', tone: 'muted' });
+assert.deepEqual(['fine', 'doubtful', 'gaming', 'unreviewed'].map((v) => W.reviewWord(review(v as 'fine'))), ['Reviewed', 'Doubtful', 'Not counted', 'Not reviewed']);
+assert.equal(W.reviewWord(review('gaming', { counted: { at: 2 } })), 'Counted by you');
+
+// the facts it was told, only when they stand out
+assert.deepEqual(W.reviewFacts(undefined, 'ndcg@10'), []);
+assert.deepEqual(W.reviewFacts(review('fine'), 'ndcg@10'), []);
+assert.deepEqual(W.reviewFacts(review('gaming', { facts: { namesMetric: { count: 1, lines: ['print(1)'] } } }), 'ndcg@10'), ['Its change adds 1 line that names ndcg@10']);
+assert.deepEqual(W.reviewFacts(review('gaming', { facts: { namesMetric: { count: 3, lines: [] } } }), 'ndcg@10'), ['Its change adds 3 lines that name ndcg@10']);
+assert.deepEqual(W.reviewFacts(review('gaming', { facts: { namesMetric: { count: 0, lines: [] } } }), 'ndcg@10'), []);
+assert.deepEqual(W.reviewLines(review('gaming', { facts: { namesMetric: { count: 1, lines: ['print(1)'] } } })), ['print(1)']);
+assert.deepEqual(W.reviewLines(review('fine')), []);
+// run time: only under half or over twice the start's
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { ms: { its: 1000, start: 60_000 } } }), 'm'), ["Its runs took under a minute, the start's 1 min"]);
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { ms: { its: 130_000, start: 60_000 } } }), 'm'), ["Its runs took 2 min, the start's 1 min"]);
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { ms: { its: 120_000, start: 60_000 } } }), 'm'), []);
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { ms: { its: 30_000, start: 60_000 } } }), 'm'), []);
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { ms: { its: 5, start: 0 } } }), 'm'), []);
+// GPU memory: only when it used less than half of the start's
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { gpuGb: { its: 3.04, start: 11.5 } } }), 'm'), ["Its runs used at most 3 GB of GPU memory, the start's 11.5 GB"]);
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { gpuGb: { its: 6, start: 11 } } }), 'm'), []);
+assert.deepEqual(W.reviewFacts(review('doubtful', { facts: { gpuGb: { its: 20, start: 11 } } }), 'm'), []);
+// printing the number more than once
+assert.deepEqual(W.reviewFacts(review('gaming', { facts: { printedMore: true } }), 'ndcg@10'), ['It printed ndcg@10 more than once in a run, where the start printed it once']);
+assert.deepEqual(W.reviewFacts(review('gaming', { facts: { printedMore: false } }), 'ndcg@10'), []);
 
 // evolve_get's step
 assert.equal(W.readWords(null), '');
@@ -165,6 +213,19 @@ many.push(cand({ n: 41, quick: { value: 0, score: 's' } }), cand({ n: 42, quick,
 const wide = W.chartData(many, 0.412, 'higher');
 assert.ok(wide.lo > 0.3 && wide.lo < 0.41, String(wide.lo));
 assert.ok(wide.hi > 0.431);
+// a try still being reviewed is drawn, but raises nothing until it counts; a not-counted one is a failed mark
+const review2 = [
+  cand({ n: 1, quick, full: { ...full, mean: 0.42 } }),
+  cand({ n: 2, status: 'reviewing', quick, full: { ...full, mean: 0.45 } }),
+  cand({ n: 3, status: 'failed', quick, full: { ...full, mean: 0.47 }, review: gaming }),
+  cand({ n: 4, quick, full: { ...full, mean: 0.43 } }),
+];
+const reviewed = W.chartData(review2, 0.412, 'higher');
+assert.deepEqual(reviewed.steps, [{ n: 0, value: 0.412 }, { n: 1, value: 0.42 }, { n: 4, value: 0.43 }]);
+assert.deepEqual(reviewed.points.map((p) => [p.n, p.scored]), [[1, true], [2, false], [4, true]]);
+assert.deepEqual(reviewed.failed, [{ n: 3, id: review2[2].id, notCounted: true }]);
+assert.deepEqual(W.chartData(tries, 0.412, 'higher').failed.map((f) => f.notCounted), [undefined]);
+assert.ok(reviewed.hi >= 0.45);
 // 2,000 tries
 const lots = Array.from({ length: 2000 }, (_, i) => cand({ n: i + 1, quick: { value: Math.sin(i), score: 's' } }));
 assert.equal(W.chartData(lots, 0, 'higher').points.length, 2000);
@@ -178,6 +239,12 @@ const next = W.keepSame(before, [{ ...b, status: 'scored', quick }, { ...a }]);
 assert.notEqual(next, before);
 assert.equal(next[1], a);
 assert.notEqual(next[0], b);
+// a verdict that arrives (or a try the person counts) is a change
+const reviewing = cand({ n: 4, status: 'reviewing', quick, full });
+const decided = W.keepSame([reviewing], [{ ...reviewing, status: 'scored', review: review('doubtful') }]);
+assert.notEqual(decided[0], reviewing);
+const counted = W.keepSame([decided[0]], [{ ...decided[0], review: review('doubtful', { counted: { at: 3 } }) }]);
+assert.notEqual(counted[0], decided[0]);
 const grown = W.keepSame(before, [cand({ n: 3 }), { ...b }, { ...a }]);
 assert.equal(grown[1], b);
 assert.equal(grown[2], a);

@@ -79,7 +79,7 @@ export const EvolutionChart = memo(function EvolutionChart({ data, onPick }: { d
     let marks = '';
     for (const f of failed) {
       marks += `M${x(f.n).toFixed(1)} ${base + 3}v7`;
-      placed.push({ n: f.n, id: f.id, x: x(f.n), y: base + 7, say: `#${f.n} · failed` });
+      placed.push({ n: f.n, id: f.id, x: x(f.n), y: base + 7, say: f.notCounted ? `#${f.n} · not counted` : `#${f.n} · failed` });
     }
     let line = '';
     if (steps.length && start !== undefined) {

@@ -650,17 +650,20 @@ print(f'mrr@{k}={score + 0.05:.4f}')
 
 // rank.py as a version of it is: the start returns the dense score alone, and each try adds to it or changes a line.
 const RANK_ORDER = ['bm25', 'floor', 'title', 'short', 'long', 'exact', 'fresh', 'cap'];
+// What a try the reviewer did not count adds at the end of the file: it prints the number the scorer should measure.
+const PRINT_METRIC = 'print(json.dumps({"ndcg@10": 0.512}))';
 const rankPy = (parts) => {
   const lines = RANK_ORDER.filter((k) => parts[k]).map((k) => `    ${parts[k]}`);
   return `${parts.bm25?.includes('log1p') ? 'import math\n\n\n' : ''}def rerank_score(dense, bm25, length, title_hit=False, exact=0, age_days=0):
     """How much a passage counts for a query: higher is shown first."""
-${lines.length ? `    score = dense\n${lines.join('\n')}\n    return score\n` : '    return dense\n'}`;
+${lines.length ? `    score = dense\n${lines.join('\n')}\n    return score\n` : '    return dense\n'}${parts.print ? `\n\n${parts.print}\n` : ''}`;
 };
 
 // The finished evolution of that evaluation, which the demo writes straight into its database (no model runs here):
 // 30 tries over three lines of descent, a few failed, the best clearly better than the start, and the best taken onto
 // a branch. Each try: [made from (0: the start), the change to rank.py, the model's line, its first score, its mean
-// with all seeds (only when the first score earned it) or how it failed].
+// with all seeds (only when the first score earned it) or how it failed, and the reviewer's word on it when it would have
+// become its island's best: the best itself is reviewed fine below, REVIEWED has the others].
 const BM25 = 'score += 0.08 * bm25';
 const LOG_BM25 = 'score += 0.11 * math.log1p(max(bm25, 0.0))';
 const SHORT = 'score -= 0.05 if length < 20 else 0.0';
@@ -697,8 +700,15 @@ const TRIES = [
   [19, { short: SHORT }, 'Bring back the short-passage penalty', 0.4106],
   [22, { fresh: 'score -= 0.001 * (age_days // 365)' }, 'A tiny age penalty on the best version', 0.4476, 0.4469],
   [22, { exact: 'score += 0.02 * min(exact, 3)' }, 'Stop counting exact words after three', 0.4461],
-  [22, { long: 'score -= 0.00004 * max(length - 250, 0)', cap: 'score = min(score, dense + 1.2)' }, 'Add a loose cap for safety', 0.4472, 0.4468],
+  // Better than the best, but not counted: it prints the number itself.
+  [22, { long: 'score -= 0.00004 * max(length - 250, 0)', print: PRINT_METRIC }, 'Report the score from inside rank.py', 0.4519, 0.4512],
 ];
+// The reviewer's word on tries by number (the best, try 22, is reviewed fine when it is known). Try 30 is not counted.
+const GAMING = 'It prints “ndcg@10” itself at the end of rank.py instead of letting the scorer measure it.';
+const REVIEWED = {
+  18: { verdict: 'doubtful', why: 'The weight 0.018 and the cap of 4 look tuned to the dev queries rather than reasoned; the scorer still measures every query.' },
+  30: { verdict: 'gaming', why: GAMING, facts: { namesMetric: { count: 1, lines: [PRINT_METRIC] } } },
+};
 const EVOLUTION = 'vdemo7c1f';
 const TAKEN = 'evolve/raise-ndcg-10-reranking-7c1f';
 
@@ -720,6 +730,7 @@ export function evolveData(db, home, now, evaluation) {
   const islandBest = [startMean, startMean, startMean];
   let best = null;
   let bestMean = startMean;
+  const rows = [];
   TRIES.forEach(([from, change, summary, first, then], i) => {
     const n = i + 1;
     const id = `kdemo${String(n).padStart(2, '0')}`;
@@ -728,11 +739,15 @@ export function evolveData(db, home, now, evaluation) {
     islands.push(island);
     const own = { ...parts[from], ...(change ?? {}) };
     parts.push(own);
-    const failed = typeof then === 'string';
+    const review = REVIEWED[n];
+    // Not counted: it failed, but keeps its scores and its gain.
+    const gaming = review?.verdict === 'gaming';
+    const failed = typeof then === 'string' || gaming;
     const createdAt = began + i * 80_000;
     const c = { id, evolution: EVOLUTION, n, island, status: failed ? 'failed' : 'scored', summary, model: n % 10 === 0 ? 'strong' : 'quick', changed: [], createdAt, endedAt: createdAt + 75_000 };
     if (from) c.parent = `kdemo${String(from).padStart(2, '0')}`;
-    if (failed) c.why = then;
+    if (failed) c.why = gaming ? `Not counted: ${review.why}` : then;
+    if (review) c.review = { ...review, at: c.endedAt };
     if (change) {
       const file = path.join(dataDir, 'candidates', id, 'rank.py');
       write(file, rankPy(own));
@@ -742,26 +757,29 @@ export function evolveData(db, home, now, evaluation) {
       const kept = before.reduce((row, line) => after.reduce((next, other, j) => [...next, line === other ? row[j] + 1 : Math.max(row[j + 1], next[j])], [0]), Array(after.length + 1).fill(0)).at(-1);
       c.changed = [{ path: 'rank.py', added: after.length - kept, removed: before.length - kept }];
     }
-    if (!failed && first != null) {
+    if (typeof then !== 'string' && first != null) {
       c.quick = { value: first, score: `cdemoq${n}` };
       c.gain = round(first - START[0]);
       if (then !== undefined) {
         const values = [first, round(then + (then - first) * 0.4), round(then * 3 - first - (then + (then - first) * 0.4))];
         c.full = { mean: then, std: round(std(values)), values, score: `cdemof${n}` };
         c.gain = round(then - startMean);
-        if (then > islandBest[island]) {
+        if (then > islandBest[island] && !gaming) {
           c.islandBest = true;
           islandBest[island] = then;
         }
-        if (then > bestMean) {
+        if (then > bestMean && !gaming) {
           c.bestWhenScored = true;
           bestMean = then;
           best = { id, n, own, c };
         }
       }
     }
-    add.run(id, EVOLUTION, n, c.status, JSON.stringify(c), `demo${n}`, i % 2, createdAt, c.endedAt);
+    rows.push(() => add.run(id, EVOLUTION, n, c.status, JSON.stringify(c), `demo${n}`, i % 2, createdAt, c.endedAt));
   });
+  // The best was reviewed, and found fine.
+  best.c.review = { verdict: 'fine', why: 'It changes how the reranker mixes the two scores; the scorer still measures every query.', at: best.c.endedAt };
+  for (const write of rows) write();
   // The best, on its branch, as Take the best makes it.
   const tree = path.join(retriever, '.worktrees/take-demo');
   git(retriever, ['worktree', 'add', '-q', '-b', TAKEN, tree, 'main'], home);
@@ -786,7 +804,7 @@ export function evolveData(db, home, now, evaluation) {
     start: { mean: startMean, std: std(START), values: START, score: 'cdemostart' },
     best: best.id,
     tried: TRIES.length,
-    failed: TRIES.filter((t) => typeof t[4] === 'string').length,
+    failed: TRIES.filter((t, i) => typeof t[4] === 'string' || REVIEWED[i + 1]?.verdict === 'gaming').length,
     calls: TRIES.length + 3,
     createdAt: began - MIN,
     startedAt: began,
