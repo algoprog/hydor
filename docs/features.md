@@ -2910,7 +2910,7 @@ programs shows each program's version and what is out, with Check now, Update no
 - `hydor run` for scripts: one request, followed until the work is done (subagents' replies, Claude Code's own subagents in
   the background, and the turns they wake included; a dev server left running does not hold it up), the reply on stdout, progress on stderr, `--json` (the reply, cost, tokens, turns, subagents) or
   `--stream-json` (each change as it happens), `--timeout`, and exit codes for done, failed (a usage limit named),
-  bad usage, an answer needed (an approval, a question or what the agent's browser waits for), a time-out and Ctrl+C. A message can be piped in.
+  bad usage, an answer needed (an approval, a question or what the agent's browser waits for), a time-out and Ctrl+C. A message can be piped in; run by an agent inside a Hydor session, the session it starts is that session's Hydor subagent (under it in the sidebar, in its permissions and spending cap).
 - Everything the app does is a command with verbs, grouped in `hydor help`: sessions (search, rename, archive, pin,
   snooze, move, fork, goal (set, look at, start, answer, give more to, add a rule, pause, clear), share, changes, commands, the queue, delete; marks show what each is doing), projects and
   their documents, guidelines, agents, memory (notes, forgetting and restoring, your profile), skills, plugins, MCP
