@@ -63,6 +63,11 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   words ("Weekend trip to Lisbon"), shown in the sidebar, the header and the search box instead of the start of the
   message, and passed to Claude Code and Codex for their own lists. Nothing shows in the conversation; sessions
   started together with the same request share one title; a title you give it with Rename always stays.
+  A session whose first message is too vague to name (a bare link, "hi", "continue", a pasted error with no words of
+  yours, fewer than four words) is named again once after the agent's first reply, from your message and that reply;
+  a title you or the agent set is never replaced, and a confidential session is never named a second time. **Settings
+  → General → Title rules** tell the helper model in words how to name sessions (a date in front, a ticket number, a
+  language), and a project adds rules of its own in its Settings tab.
 - Switch models, programs or assistants mid-session; the model menu has tabs and cross-program search to switch from
   the current session's models to another program's (Claude Code, Codex, Antigravity CLI, Grok Build, Custom, or any
   other added ACP agent — Claude Code and Codex only when you are signed in to them). The next message switches in

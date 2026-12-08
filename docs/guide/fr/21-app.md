@@ -122,6 +122,12 @@ Dans le groupe **Terminaux**, [**Suggestions du terminal**](/settings?s=general&
 
 [**Reprendre après les limites d’utilisation**](/settings?s=general&find=Resume%20after%20usage%20limits) (désactivé par défaut) : quand un tour s’arrête parce que l’utilisation d’un forfait est épuisée, la session continue d’elle-même une minute après la réinitialisation de la limite. Ce réglage est conservé par l’app, il fonctionne donc sans navigateur ouvert. Pour en savoir plus, voir [Utilisation, limites et coûts](/guide/usage).
 
+## Nommer les nouvelles sessions à votre façon
+
+Les [**Règles de titre**](/settings?s=general&find=Title%20rules) sont des règles en mots sur la façon de nommer les nouvelles sessions : « Commence par la date du jour, comme 2026-12-08. », « Écris les titres en grec. », « Mets le numéro de ticket en premier. » Elles partent au modèle d’appoint avec sa consigne, avec la date du jour, chaque fois qu’il nomme une session ; un projet peut ajouter ses propres règles dans son onglet **Paramètres**, et le modèle reçoit les deux. La réponse reste un titre court sur une ligne.
+
+Une session dont le premier message est trop vague pour la nommer (un lien et rien d’autre, « salut », « continue », une erreur collée sans mots de votre part, moins de quatre mots) est nommée de nouveau une seule fois, après la première réponse de l’agent : une question courte de plus au modèle d’appoint, avec les mêmes règles. Un titre que vous ou l’agent avez donné n’est jamais remplacé. Les sessions confidentielles ne sont jamais nommées une seconde fois. Voir [Le titre d’une nouvelle session](/guide/sessions#start-a-session). Les règles sont conservées par l’app, elles fonctionnent donc sans navigateur ouvert, et jusqu’à 600 caractères y tiennent.
+
 ## Supprimer les sessions inactives
 
 L’app conserve chaque session, quoi que fasse le programme propre à l’agent (voir [Chaque session est conservée](/guide/usage#every-session-is-kept)), jusqu’à ce que personne ne l’ait utilisée depuis longtemps. [**Supprimer les sessions inactives**](/settings?s=general&find=Delete%20inactive%20sessions) (activé par défaut) supprime les sessions inactives depuis **1 an**, quelques centaines par jour au maximum.
@@ -385,6 +391,7 @@ Le reste est conservé par l’app et est identique sur tous les appareils : les
 - « Change le raccourci de la demande rapide en Alt+Espace. » ou « Désactive le raccourci de la demande rapide. »
 - « Pourquoi la demande rapide ne s’ouvre-t-elle pas quand j’appuie sur son raccourci ? »
 - « Active la reprise des sessions après les limites d’utilisation. »
+- « Commence toujours les titres de mes sessions par la date. » ou « Nomme en grec les sessions de mon projet Thèse. »
 - « Réactive les astuces et affiche-les toutes à nouveau depuis le début. »
 - « J’ai oublié le mot de passe que j’utilise sur mon téléphone. Comment en définir un nouveau ? »
 - « Quels comptes y a-t-il sur ce Hydor, et combien chacun a-t-il dépensé ce mois-ci ? »

@@ -34,6 +34,7 @@ import { noticeText } from '../shared/notice.ts';
 import { cleanTheme, isBuiltIn, MAX_THEMES, type AppTheme } from '../shared/themes.ts';
 import { priceOverrides, rateFor, refreshOpenRouterPrices, setPriceOverrides } from './prices.ts';
 import { Scheduler } from './scheduler.ts';
+import { MAX_TITLE_RULES } from './titles.ts';
 import { accountViews, createPr, ghToken, prDescribe, prDraft, prFromUrl, refreshPr, removeAccount, reviewChanges, saveAccount, writeGuide } from './pullrequests.ts';
 import { askCommands, commandHistory, complete, migrateTermHistory, recordCommand } from './termsuggest.ts';
 import { repoInfo, WORKTREES_ROOT } from './worktrees.ts';
@@ -941,13 +942,15 @@ app.delete('/api/sessions/:key/resume-at', async (req) => {
   return { ok: true };
 });
 /** App-wide switches kept on the server (they act while no browser is open). */
-const appSettings = () => ({ autoResume: kvGet(db, 'auto_resume') === '1', autoSwitch: autoSwitchOn(db), apiCredit: apiCreditOn(db) });
+const appSettings = () => ({ autoResume: kvGet(db, 'auto_resume') === '1', autoSwitch: autoSwitchOn(db), apiCredit: apiCreditOn(db), titleRules: kvGet(db, 'title_rules') ?? '' });
 app.get('/api/app-settings', async () => appSettings());
 app.put('/api/app-settings', async (req) => {
   const b = (req.body ?? {}) as any;
   if (typeof b.autoResume === 'boolean') kvSet(db, 'auto_resume', b.autoResume ? '1' : '0');
   if (typeof b.autoSwitch === 'boolean') kvSet(db, 'auto_switch', b.autoSwitch ? '1' : '0');
   if (typeof b.apiCredit === 'boolean') kvSet(db, 'api_credit', b.apiCredit ? '1' : '0');
+  // Rules in words for the titles of new sessions (a date in front, a ticket number, a language); empty: none.
+  if (typeof b.titleRules === 'string') kvSet(db, 'title_rules', b.titleRules.trim().slice(0, MAX_TITLE_RULES));
   return appSettings();
 });
 // A webhook task's address, /hooks/<secret>, is served by the automations (server/automations/hooks.ts).

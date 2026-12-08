@@ -33609,5 +33609,14 @@
   "markup::Pick": "Choisir",
   "markup::Box": "Cadre",
   "markup::Arrow": "Flèche",
-  "markup::Draw": "Dessiner"
+  "markup::Draw": "Dessiner",
+  "How new sessions are named, in your words": "Comment nommer les nouvelles sessions, avec vos mots",
+  "Rules added to the prompt that names a new session: a date in front, a ticket number, a language. A session that starts with a vague message (a link, “hi”, “continue”, a pasted error, fewer than four words) is named again once after the agent’s first reply, with these rules too: one more short question to the helper model. A name you or the agent gave is never replaced. A project can add rules of its own.": "Règles ajoutées à la consigne qui nomme une nouvelle session : une date devant, un numéro de ticket, une langue. Une session qui commence par un message vague (un lien, « salut », « continue », une erreur collée, moins de quatre mots) est renommée une seule fois après la première réponse de l’agent, avec ces mêmes règles : une petite question de plus au modèle d’appoint. Un nom que vous ou l’agent avez donné n’est jamais remplacé. Un projet peut ajouter ses propres règles.",
+  "Rules in words for how its sessions are named, added to those in Settings → General → Title rules": "Règles en toutes lettres pour nommer ses sessions, ajoutées à celles de Paramètres → Général → Règles de titre",
+  "Rules in words for how new sessions are named: a date in front, a ticket number, a language": "Règles en toutes lettres pour nommer les nouvelles sessions : une date devant, un numéro de ticket, une langue",
+  "Title rules": "Règles de titre",
+  "Titles of its sessions": "Titres de ses sessions",
+  "e.g. Start with the ticket number, like PAY-123. Write titles in Greek.": "p. ex. Commencer par le numéro de ticket, comme PAY-123. Rédiger les titres en grec.",
+  "e.g. Start with today’s date, like 2026-12-08. Write titles in Greek.": "p. ex. Commencer par la date du jour, comme 2026-12-08. Rédiger les titres en grec.",
+  "title rules name sessions titles naming helper model date prefix ticket number language vague first message second title rename again": "règles de titre titres nommer noms sessions titres modèle d’appoint helper date préfixe numéro de ticket langue message vague premier message deuxième titre renommer à nouveau"
 }

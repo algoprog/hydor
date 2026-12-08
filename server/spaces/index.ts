@@ -23,6 +23,7 @@ import { confineProjectBody, folderTaken, workspaceProjectFolder } from '../user
 import { getRequestUser } from '../users/request.ts';
 import { setGrant } from '../users/store.ts';
 import type { DB } from '../db.ts';
+import { MAX_TITLE_RULES } from '../titles.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { docsBySpace, releaseSpace } from '../knowledge/store.ts';
 import { repoRoot } from '../memory/store.ts';
@@ -175,6 +176,7 @@ function fields(b: Record<string, unknown>, prev: Space | undefined, nextColor =
     description: (b.description !== undefined ? clean(b.description, 300) : prev?.description) || undefined,
     instructions: (b.instructions !== undefined ? clean(b.instructions, MAX_SPACE_INSTRUCTIONS) : prev?.instructions) || undefined,
     assistant: (b.assistant !== undefined ? clean(b.assistant, 80) : prev?.assistant) || undefined,
+    titleRules: (b.titleRules !== undefined ? clean(b.titleRules, MAX_TITLE_RULES) : prev?.titleRules) || undefined,
     ...(shared ? {} : { sharedKnowledge: false }),
     ...(wikiMemory === null ? {} : { wikiMemory }),
     ...(wikiDocumentLimit === null ? {} : { wikiDocumentLimit }),

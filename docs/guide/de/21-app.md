@@ -122,6 +122,12 @@ Unter **Terminals** zeigt [**Terminalvorschläge**](/settings?s=general&find=Ter
 
 [**Nach dem Zurücksetzen von Nutzungslimits fortsetzen**](/settings?s=general&find=Resume%20after%20usage%20limits) ist zunächst aus. Aktiviert setzt es eine wegen ausgeschöpften Kontingents gestoppte Sitzung eine Minute nach Zurücksetzung automatisch fort. Die App speichert dies serverseitig, sodass es ohne offenen Browser funktioniert. Mehr unter [Nutzung, Limits und Kosten](/guide/usage).
 
+## Neue Sitzungen auf deine Art benennen
+
+[**Titelregeln**](/settings?s=general&find=Title%20rules) sind Regeln in Worten dafür, wie neue Sitzungen benannt werden: „Mit dem heutigen Datum beginnen, etwa 2026-12-08.“, „Titel auf Griechisch schreiben.“, „Die Ticketnummer an den Anfang setzen.“ Sie gehen zusammen mit dem heutigen Datum jedes Mal an das Hilfsmodell, wenn es eine Sitzung benennt; ein Projekt kann in seinem Tab **Einstellungen** eigene Regeln hinzufügen, und das Modell bekommt beide. Die Antwort bleibt ein kurzer Titel in einer Zeile.
+
+Eine Sitzung, deren erste Nachricht zu vage ist, um sie zu benennen (nur ein Link, „hi“, „weiter“, ein eingefügter Fehler ohne eigene Worte von dir, weniger als vier Wörter), wird nach der ersten Antwort des Agenten einmal noch einmal benannt: eine weitere kurze Frage an das Hilfsmodell, mit denselben Regeln. Ein Titel, den du oder der Agent vergeben hast, wird nie ersetzt. Vertrauliche Sitzungen werden nie ein zweites Mal benannt. Siehe [Der Titel einer neuen Sitzung](/guide/sessions#start-a-session). Die Regeln speichert die App, sie wirken also ohne geöffneten Browser, und bis zu 600 Zeichen passen hinein.
+
 ## Inaktive Sitzungen löschen
 
 Die App bewahrt Sitzungen unabhängig vom Agentenprogramm auf; siehe [Jede Sitzung bleibt erhalten](/guide/usage#every-session-is-kept). Nach langer Inaktivität kann sie sie automatisch löschen. [**Inaktive Sitzungen löschen**](/settings?s=general&find=Delete%20inactive%20sessions) ist standardmäßig an und entfernt nach **1 Jahr** täglich höchstens einige hundert Sitzungen.
@@ -385,6 +391,7 @@ Der Rest wird von der App gespeichert und ist auf jedem Gerät gleich: Designs, 
 - „Ändere den Shortcut für die schnelle Frage auf Alt+Leertaste.“ oder „Deaktiviere den Shortcut für die schnelle Frage.“
 - „Warum öffnet sich die schnelle Frage nicht, wenn ich ihren Shortcut drücke?“
 - „Aktiviere die automatische Fortsetzung nach Nutzungslimits.“
+- „Beginne meine Sitzungstitel immer mit dem Datum.“ oder „Benenne die Sitzungen in meinem Projekt Dissertation auf Griechisch.“
 - „Schalte die Tipps wieder ein und zeige mir alle noch einmal von Anfang an.“
 - „Ich habe das Passwort vergessen, mit dem ich mich auf dem Handy anmelde. Wie lege ich ein neues fest?“
 - „Welche Konten gibt es auf diesem Hydor, und was hat jedes in diesem Monat ausgegeben?“

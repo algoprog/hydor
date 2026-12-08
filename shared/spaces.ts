@@ -21,6 +21,8 @@ export interface Space {
   instructions?: string;
   /** The assistant its sessions start as (General, Researcher…). */
   assistant?: string;
+  /** Rules in words for the titles of its sessions, added to the title prompt (a date in front, a ticket number, a language); absent: Settings → General → Title rules alone. */
+  titleRules?: string;
   /** False: its sessions search only the space's own knowledge, not the shared knowledge too. */
   sharedKnowledge?: boolean;
   /** Wiki memory for this project: true on, false off; absent: as Settings → Memory → Wiki memory says for projects (shared/wiki.ts). */
@@ -110,6 +112,8 @@ export const spaceColor = (s: Pick<Space, 'color'>) => SPACE_COLORS[s.color] ?? 
 
 /** A space's guidelines (Agent Guidelines), as long as any level's. */
 export const MAX_SPACE_INSTRUCTIONS = 20_000;
+/** The most characters of rules for session titles, in Settings → General and in a project. */
+export const MAX_TITLE_RULES = 600;
 /** Most spaces a group brings together. */
 export const MAX_GROUP = 12;
 /** Most folders a space works with besides its own. */

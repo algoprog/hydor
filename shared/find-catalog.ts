@@ -117,6 +117,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['general', 'Terminal suggestions', 'autocomplete completion shell commands', 'Grey completions after the cursor in terminals'],
   ['general', 'Technical details', 'technical details developer advanced simple mode plain words web apps files commands logs code', 'Web apps in plain words, or with files, commands and logs too'],
   ['general', 'Resume after usage limits', 'limit reset continue automatically plan', 'Continues a session a minute after a plan’s limit resets'],
+  ['general', 'Title rules', 'title rules name sessions titles naming helper model date prefix ticket number language vague first message second title rename again', 'Rules in words for how new sessions are named: a date in front, a ticket number, a language'],
   ['general', 'Delete inactive sessions', 'delete old sessions clean up retention history keep conversations inactive year months', 'Deletes sessions nobody used for a year, or as long as you choose; until then every conversation is kept'],
   ['general', 'Limit each session', 'memory cpu processors cores cap limit ram resources cgroup systemd oom heavy session', 'The most memory and processors one session’s programs may use', 'Limit each session'],
   ['general', 'Start when this computer starts', 'boot startup login service autostart systemd', 'Starts the app when the computer starts'],

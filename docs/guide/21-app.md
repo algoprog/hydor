@@ -122,6 +122,12 @@ In the **Terminals** group, [**Terminal suggestions**](/settings?s=general&find=
 
 [**Resume after usage limits**](/settings?s=general&find=Resume%20after%20usage%20limits) (off at first): when a turn stops because a plan's usage ran out, the session continues by itself a minute after the limit resets. It is kept by the app, so it works with no browser open. More in [Usage, limits and costs](/guide/usage).
 
+## Name new sessions your way
+
+[**Title rules**](/settings?s=general&find=Title%20rules) are rules in words for how new sessions are named: "Start with today's date, like 2026-12-08.", "Write titles in Greek.", "Put the ticket number first." They go to the helper model with its prompt, together with today's date, each time it names a session; a project can add rules of its own in its **Settings** tab, and the model gets both. The answer stays a short title on one line.
+
+A session whose first message is too vague to name it (a link and nothing else, "hi", "continue", a pasted error with no words of yours, fewer than four words) is named again once, after the agent's first reply: one more short question to the helper model, with the same rules. A title you or the agent set is never replaced. Confidential sessions are never named a second time. See [A new session's title](/guide/sessions#start-a-session). The rules are kept by the app, so they work with no browser open, and up to 600 characters fit.
+
 ## Delete inactive sessions
 
 The app keeps every session, whatever the agent's own program does (see [Every session is kept](/guide/usage#every-session-is-kept)), until nobody has used it for a long time. [**Delete inactive sessions**](/settings?s=general&find=Delete%20inactive%20sessions) (on at first) deletes sessions inactive for **1 year**, a few hundred a day at most.
@@ -385,6 +391,7 @@ The rest is kept by the app and is the same on every device: themes you made, **
 - "Change the Quick ask shortcut to Alt+Space." or "Turn off the Quick ask shortcut."
 - "Why does Quick ask not open when I press its shortcut?"
 - "Turn on resuming sessions after usage limits."
+- "Always start my session titles with the date." or "Name the sessions in my Thesis project in Greek."
 - "Turn the tips back on, and show them all again from the start."
 - "I forgot the password I use on my phone. How do I set a new one?"
 - "Which accounts do I have on this Hydor, and what has each spent this month?"

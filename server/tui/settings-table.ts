@@ -137,6 +137,13 @@ row('general', 'Terminal suggestions', 'device', {
 row('general', 'Quick ask shortcut', 'device', { device: { key: 'quick-ask-shortcut' }, note: 'The desktop app’s: a system-wide shortcut opens a small window to ask an agent or the helper model from any app. Each computer keeps its own; the app says when another app already has the keys.' });
 row('general', 'Technical details', 'device', { device: { key: 'technical-details' }, note: 'Each browser keeps its own: whether web apps show files, commands and logs beside the plain words.' });
 row('general', 'Resume after usage limits', 'switch', { read: rd('/api/app-settings', 'autoResume'), write: put('/api/app-settings', (v) => ({ autoResume: v })) });
+row('general', 'Title rules', 'text', {
+  multiline: true,
+  check: (v) => (String(v).length <= 600 ? null : 'Title rules take up to 600 characters'),
+  read: rd('/api/app-settings', 'titleRules'),
+  write: put('/api/app-settings', (v) => ({ titleRules: String(v ?? '') })),
+  note: 'Rules in words for how new sessions are named (a date in front, a ticket number, a language), added to the prompt of the helper model; a project can add its own (PUT /api/projects/:id with titleRules).',
+});
 row('general', 'Delete inactive sessions', 'choice', {
   choices: [
     { value: 'off', label: 'Never' },

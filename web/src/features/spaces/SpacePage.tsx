@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bot, Boxes, Brain, Check, ChevronRight, FlaskConical, FolderOpen, LayoutDashboard, MessagesSquare, ScrollText, Settings, Sparkles, SquarePen, Trash2, UserRound, X } from 'lucide-react';
 import type { SessionSummary } from '@shared/types';
-import { isGroup, MAX_SPACE_INSTRUCTIONS, SPACE_COLORS, spaceColor, type Space, type SpaceView } from '@shared/spaces';
+import { isGroup, MAX_SPACE_INSTRUCTIONS, MAX_TITLE_RULES, SPACE_COLORS, spaceColor, type Space, type SpaceView } from '@shared/spaces';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx, Empty, IconButton, inputCls, Segmented, Switch, Tabs, Throbber, useConfirm, useMediaQuery } from '../../components/ui';
 import { api, enc, patch } from '../../lib/api';
@@ -382,7 +382,7 @@ function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: 
   const inGroups = (spaces ?? []).filter((x) => x.members?.includes(s.id));
   useEffect(() => setForm(s), [s]);
   const sameMembers = (form.members ?? []).join() === (s.members ?? []).join();
-  const dirty = !sameMembers || (['name', 'description', 'instructions', 'assistant', 'color'] as const).some((k) => (form[k] ?? '') !== (s[k] ?? ''));
+  const dirty = !sameMembers || (['name', 'description', 'instructions', 'titleRules', 'assistant', 'color'] as const).some((k) => (form[k] ?? '') !== (s[k] ?? ''));
   const color = form.color ?? s.color;
   const wikiDefault = useWikiSettings()?.enabled ?? true;
   const [knowledge] = useKnowledge();
@@ -433,6 +433,7 @@ function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: 
           name: form.name,
           description: form.description ?? '',
           instructions: form.instructions ?? '',
+          titleRules: form.titleRules ?? '',
           assistant: form.assistant ?? '',
           color: form.color,
           ...(sameMembers ? {} : { members: form.members ?? [] }),
@@ -487,6 +488,17 @@ function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: 
             onChange={(e) => setForm({ ...form, instructions: e.target.value })}
             placeholder="e.g. Cite in APA 7. My advisor prefers short paragraphs."
             aria-label="Agent Guidelines"
+          />
+        </Row>
+        <Row title="Titles of its sessions" sub="Rules in words for how its sessions are named, added to those in Settings → General → Title rules">
+          <textarea
+            rows={2}
+            maxLength={MAX_TITLE_RULES}
+            className={cx(inputCls, 'h-auto resize-y py-2 leading-relaxed')}
+            value={form.titleRules ?? ''}
+            onChange={(e) => setForm({ ...form, titleRules: e.target.value })}
+            placeholder="e.g. Start with the ticket number, like PAY-123. Write titles in Greek."
+            aria-label="Title rules"
           />
         </Row>
         <Row title="How its sessions start" sub="Picking the project on the start page picks this agent too">

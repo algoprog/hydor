@@ -24,6 +24,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Sugerencias en la terminal**](/settings?s=general&find=Terminal%20suggestions): Sugerencias grises tras el cursor en las terminales.
 - [**Detalles técnicos**](/settings?s=general&find=Technical%20details): Apps web explicadas con palabras sencillas, o también con archivos, comandos y registros.
 - [**Reanudar tras los límites de uso**](/settings?s=general&find=Resume%20after%20usage%20limits): Continúa una sesión un minuto después de que se restablece el límite de un plan.
+- [**Reglas de títulos**](/settings?s=general&find=Title%20rules): Reglas en tus propias palabras para nombrar las sesiones nuevas: una fecha al principio, un número de ticket, un idioma.
 - [**Eliminar sesiones inactivas**](/settings?s=general&find=Delete%20inactive%20sessions): Elimina las sesiones que nadie usó en un año, o el tiempo que elijas; hasta entonces se conservan todas las conversaciones.
 - [**Limitar cada sesión**](/settings?s=general&find=Limit%20each%20session): La mayor cantidad de memoria y procesadores que pueden usar los programas de una sesión.
 - [**Iniciar cuando arranque esta computadora**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Inicia la app cuando se enciende la computadora.

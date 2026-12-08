@@ -122,6 +122,12 @@ En el grupo **Terminales**, [**Sugerencias en la terminal**](/settings?s=general
 
 [**Reanudar tras los límites de uso**](/settings?s=general&find=Resume%20after%20usage%20limits) (desactivado al principio): cuando un turno se detiene porque se agotó el uso de un plan, la sesión continúa sola un minuto después de que se restablezca el límite. Lo guarda la app, así que funciona sin ningún navegador abierto. Más información en [Uso, límites y costos](/guide/usage).
 
+## Nombrar las sesiones nuevas a tu manera
+
+Las [**Reglas de títulos**](/settings?s=general&find=Title%20rules) son reglas con palabras sobre cómo se nombran las sesiones nuevas: «Empieza con la fecha de hoy, como 2026-12-08.», «Escribe los títulos en griego.», «Pon primero el número de ticket.» Van al modelo auxiliar junto con su indicación y la fecha de hoy cada vez que nombra una sesión; un proyecto puede añadir reglas propias en su pestaña **Configuración**, y el modelo recibe ambas. La respuesta sigue siendo un título corto en una línea.
+
+Una sesión cuyo primer mensaje es demasiado vago para nombrarla (un enlace y nada más, «hola», «continúa», un error pegado sin palabras tuyas, menos de cuatro palabras) se nombra de nuevo una sola vez, después de la primera respuesta del agente: una pregunta corta más al modelo auxiliar, con las mismas reglas. Un título que tú o el agente hayáis puesto nunca se reemplaza. Las sesiones confidenciales nunca se nombran por segunda vez. Consulta [El título de una sesión nueva](/guide/sessions#start-a-session). La app guarda las reglas, así que funcionan sin ningún navegador abierto, y caben hasta 600 caracteres.
+
 ## Eliminar sesiones inactivas
 
 La app conserva todas las sesiones, haga lo que haga el programa propio del agente (consulta [Todas las sesiones se conservan](/guide/usage#every-session-is-kept)), hasta que nadie las ha usado durante mucho tiempo. [**Eliminar sesiones inactivas**](/settings?s=general&find=Delete%20inactive%20sessions) (activado al principio) elimina las sesiones inactivas durante **1 año**, unas pocas centenas al día como máximo.
@@ -385,6 +391,7 @@ El resto lo guarda la app y es igual en todos los dispositivos: los temas que cr
 - "Cambia el atajo de Pregunta rápida a Alt+Espacio." o "Desactiva el atajo de Pregunta rápida."
 - "¿Por qué no se abre Pregunta rápida cuando pulso su atajo?"
 - "Activa la reanudación de sesiones tras los límites de uso."
+- «Empieza siempre los títulos de mis sesiones con la fecha.» o «Nombra en griego las sesiones de mi proyecto Tesis.»
 - "Vuelve a activar los consejos y muéstramelos todos otra vez desde el principio."
 - "Olvidé la contraseña que uso en el teléfono. ¿Cómo establezco una nueva?"
 - "¿Qué cuentas tengo en este Hydor y cuánto ha gastado cada una este mes?"

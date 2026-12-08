@@ -33610,5 +33610,14 @@
   "markup::Pick": "Escolher",
   "markup::Box": "Retângulo",
   "markup::Arrow": "Seta",
-  "markup::Draw": "Desenhar"
+  "markup::Draw": "Desenhar",
+  "How new sessions are named, in your words": "Como as novas sessões são nomeadas, com suas palavras",
+  "Rules added to the prompt that names a new session: a date in front, a ticket number, a language. A session that starts with a vague message (a link, “hi”, “continue”, a pasted error, fewer than four words) is named again once after the agent’s first reply, with these rules too: one more short question to the helper model. A name you or the agent gave is never replaced. A project can add rules of its own.": "Regras adicionadas ao prompt que dá nome a uma nova sessão: uma data no início, um número de ticket, um idioma. Uma sessão que começa com uma mensagem vaga (um link, “oi”, “continue”, um erro colado, menos de quatro palavras) é nomeada de novo uma vez, depois da primeira resposta do agente, também com estas regras: mais uma pergunta curta ao modelo auxiliar. Um nome que você ou o agente deu nunca é substituído. Um projeto pode adicionar regras próprias.",
+  "Rules in words for how its sessions are named, added to those in Settings → General → Title rules": "Regras em palavras para nomear as sessões do projeto, adicionadas às de Configurações → Geral → Regras de título",
+  "Rules in words for how new sessions are named: a date in front, a ticket number, a language": "Regras em palavras para nomear novas sessões: uma data no início, um número de ticket, um idioma",
+  "Title rules": "Regras de título",
+  "Titles of its sessions": "Títulos das sessões do projeto",
+  "e.g. Start with the ticket number, like PAY-123. Write titles in Greek.": "p. ex.: Comece com o número do ticket, como PAY-123. Escreva os títulos em grego.",
+  "e.g. Start with today’s date, like 2026-12-08. Write titles in Greek.": "p. ex.: Comece com a data de hoje, como 2026-12-08. Escreva os títulos em grego.",
+  "title rules name sessions titles naming helper model date prefix ticket number language vague first message second title rename again": "title rules regras de título nomes sessões títulos nomear nomeação modelo auxiliar helper model data prefixo ticket número idioma language mensagem vaga primeira mensagem segundo título renomear de novo"
 }
