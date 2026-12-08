@@ -240,8 +240,13 @@ export interface CheckEstimate {
     model?: string;
     /** Model calls (turns) the checks make. */
     turns: number;
+    /** Tokens read, those read from the cache (the program's instructions and Hydor's tools are sent with every call) included. */
     tokensIn: number;
+    /** Of those, the ones read from the cache (priced lower). */
+    tokensCached?: number;
     tokensOut: number;
+    /** What an earlier run of this program really used is what the figures say; when it was (ms). Else they are a guess from what the checks send. */
+    measuredAt?: number;
     /** Dollars at API prices; null when the model has no price; undefined for what runs on a plan that bills nothing extra. */
     usd?: number | null;
     /** Where it is drawn: the program’s plan or key. */
