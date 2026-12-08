@@ -31,6 +31,7 @@ import type { Deps } from '../features/types.ts';
 import { setPriceOverrides } from '../prices.ts';
 import { agentChecks, engine, lastSlot, newsOf, nextSlot } from './index.ts';
 import { afterMessage, Probe } from './checks.ts';
+import { ClaudeParser } from '../history/claude.ts';
 import { estimateRun, measuredBy } from './estimate.ts';
 import { tidyHistory } from './run.ts';
 import { chooseModels, cheapestFirst, lowestEffort, nameRank, otherEffort } from './models.ts';
@@ -216,6 +217,31 @@ test('a stopped turn that a program closes at the next message is not the end of
   const bare = [it('assistant', 'x', 5000, { text: 'old' }), it('turn', 't0', 5000, {}), it('turn', 't1', 9500, {}), it('assistant', 'y', 10_500, { text: 'new' }), it('turn', 't2', 10_600, {})];
   assert.equal((afterMessage(bare, 2, 1, sentAt).ended as { id: string }).id, 't1');
   assert.deepEqual(afterMessage(bare, 2, 1, sentAt).mine.map((i) => i.id), ['t1', 'y', 't2']);
+});
+
+test('Claude Code’s own transcript, in the order a real stop check wrote it: the next message is sent a moment after the stop, and the stopped turn’s late row is not its end', () => {
+  const at = (s: number) => new Date(Date.UTC(2026, 11, 8, 10, 0, 0) + s * 1000).toISOString();
+  const ms = (s: number) => Date.parse(at(s));
+  const user = (uuid: string, s: number, text: string) => ({ type: 'user', uuid, timestamp: at(s), message: { role: 'user', content: text } });
+  const assistant = (uuid: string, s: number, text: string) => ({ type: 'assistant', uuid, timestamp: at(s), message: { id: `m_${uuid}`, role: 'assistant', model: 'claude-haiku-5-5', content: [{ type: 'text', text }], usage: { input_tokens: 5, output_tokens: 3 } } });
+  const p = new ClaudeParser({ retain: true, collectChunks: false });
+  const feed = (xs: object[]) => xs.forEach((x) => p.feed(JSON.stringify(x)));
+  feed([user('u1', 0, 'Write the numbers'), assistant('a1', 3.8, '1\n2\n3')]);
+  const seen = p.items.length;
+  const turnsBefore = p.items.filter((i) => i.kind === 'turn').length;
+  // Stopped at 4.0 s, the next message sent 0.3 s later; Claude Code writes its reply after that.
+  feed([{ type: 'user', uuid: 'ui', timestamp: at(4), message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] } }, user('u2', 4.3, 'Hydor agent check (ready). Reply with only the word READY.')]);
+  const sentAt = ms(4.3);
+  // What the check used to do: the first turn row after the ones it saw, written within a second of the message.
+  const fresh = (x: { ts?: number }) => typeof x.ts !== 'number' || x.ts >= sentAt - 1100;
+  const wasEnded = p.items.filter((i) => i.kind === 'turn').slice(turnsBefore).find(fresh) as { id: string } | undefined;
+  assert.equal(wasEnded?.id, 'turn:u1', 'the stopped turn’s row looked like the end of the new message’s turn, with no reply in it: the check read “nothing”');
+  assert.equal(afterMessage(p.items, seen, turnsBefore, sentAt).ended, undefined, 'now it waits for the turn that follows the message');
+  feed([assistant('a2', 5.5, 'READY')]);
+  p.finish();
+  const got = afterMessage(p.items, seen, turnsBefore, sentAt);
+  assert.equal((got.ended as { id: string }).id, 'turn:u2');
+  assert.deepEqual(got.mine.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text), ['READY']);
 });
 
 test('the cost: what each program reads with every call is counted, and what an earlier run used replaces the guess', () => {
