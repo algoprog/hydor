@@ -367,6 +367,21 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Réentraîner maintenant**](/settings?s=suggest&find=Retrain%20now) : Apprend maintenant, en arrière-plan, de tout ce que vous avez écrit, en partant du petit modèle fourni avec l’app.
 - [**Oublier ce qu’il a appris**](/settings?s=suggest&find=Forget%20what%20it%20learned) : Supprime le modèle qui a appris de vous ; celui fourni avec l’app est de nouveau utilisé.
 
+### Boîte de réception
+
+[Paramètres → Boîte de réception](/settings?s=inbox) : suggestions dans la Boîte de réception : ce qu’il faut reprendre, ce qui a changé et ce que vous avez dit que vous feriez, chacune avec un message prêt à envoyer. Pour en savoir plus : [Boîte de réception et notifications](/guide/inbox).
+
+- [**Suggestions**](/settings?s=inbox&find=Suggestions) : Quelques cartes par jour dans la Boîte de réception : ce qu’il faut reprendre, ce qui a changé, ce qui est nouveau et concerne votre travail, et ce que vous avez dit que vous feriez.
+- [**Passe du matin**](/settings?s=inbox&find=Morning%20pass) : L’heure à laquelle la passe des jours de semaine parcourt votre travail ; elle s’exécute aussi à votre retour après plus d’un jour d’absence.
+- [**Modèle de suggestion**](/settings?s=inbox&find=Suggestion%20model) : Le modèle qui écrit les cartes : le modèle d’appoint, ou l’un des modèles de Custom.
+- [**Coût maximal d’une passe**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost) : Le maximum qu’une passe peut coûter ; elle réduit ce qu’elle envoie pour rester en dessous.
+- [**Exécuter maintenant**](/settings?s=inbox&find=Run%20now) : Parcourt votre travail récent et crée les cartes maintenant.
+- [**Suggestions de reprise**](/settings?s=inbox&find=Pick%20up%20suggestions) : Des cartes sur un travail inachevé : une session terminée sur une question ou en échec, une tâche à faire restante, une branche sans pull request.
+- [**Suggestions d’alerte**](/settings?s=inbox&find=Heads-up%20suggestions) : Des cartes sur un changement concernant un travail en cours.
+- [**Suggestions liées**](/settings?s=inbox&find=Related%20suggestions) : Des cartes sur une nouveauté du web qui concerne un projet, trouvée avec la recherche de l’app.
+- [**Suggestions de rappel**](/settings?s=inbox&find=Reminder%20suggestions) : Des cartes sur ce que vous avez dit que vous feriez, et sur les projets datés dans vos notes de mémoire.
+- [**Suivies d’effet**](/settings?s=inbox&find=Acted%20on) : Combien de fois vous avez utilisé une carte, par type : Le faire ou Ouvrir sur l’ensemble des cartes affichées ; la prochaine passe en tient compte.
+
 ### Vos agents
 
 [Paramètres → Vos agents](/settings?s=assistants) : où vont les dossiers de tâche, et le nettoyage après une tâche ; vos agents eux-mêmes sont sur la page Agents. Pour en savoir plus : [Agents](/guide/agents).

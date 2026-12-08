@@ -367,6 +367,21 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Retrain now**](/settings?s=suggest&find=Retrain%20now): Learns from all you have written, starting from the small model that came with the app, now, in the background.
 - [**Forget what it learned**](/settings?s=suggest&find=Forget%20what%20it%20learned): Deletes the model that learned from you; the one that came with the app is used again.
 
+### Inbox
+
+[Settings → Inbox](/settings?s=inbox): suggestions in the Inbox: what to pick up, what changed and what you said you would do, each with a message ready to send. More in [Inbox and notifications](/guide/inbox).
+
+- [**Suggestions**](/settings?s=inbox&find=Suggestions): A few cards a day in the Inbox on what to pick up, what changed, what is new that bears on your work and what you said you would do.
+- [**Morning pass**](/settings?s=inbox&find=Morning%20pass): The time of day the weekday pass looks through your work; it also runs when you come back after more than a day away.
+- [**Suggestion model**](/settings?s=inbox&find=Suggestion%20model): The model that writes the cards: the helper model, or one of Custom’s models.
+- [**Most a pass may cost**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): The most one pass may cost; it cuts what it sends to stay under it.
+- [**Run now**](/settings?s=inbox&find=Run%20now): Looks through your recent work and makes the cards now.
+- [**Pick up suggestions**](/settings?s=inbox&find=Pick%20up%20suggestions): Cards about unfinished work: a session that ended on a question or failed, a to-do left, a branch with no pull request.
+- [**Heads-up suggestions**](/settings?s=inbox&find=Heads-up%20suggestions): Cards about something that changed for work in progress.
+- [**Related suggestions**](/settings?s=inbox&find=Related%20suggestions): Cards about something new on the web that bears on a project, found with the app’s own search.
+- [**Reminder suggestions**](/settings?s=inbox&find=Reminder%20suggestions): Cards about what you said you would do, and plans with a date in your memory notes.
+- [**Acted on**](/settings?s=inbox&find=Acted%20on): How often you used a card, by kind: Do it or Open out of all shown; the next pass learns from it.
+
 ### Your agents
 
 [Settings → Your agents](/settings?s=assistants): where task folders go, and cleaning up after a task; your agents themselves are on the Agents page. More in [Agents](/guide/agents).

@@ -1,6 +1,6 @@
 # Boîte de réception et notifications
 
-Les agents travaillent seuls, mais ils ont parfois besoin de vous : une approbation, une réponse, un formulaire, une clé ou votre accord avant l’envoi de quelque chose. Cette page présente la Boîte de réception, qui rassemble au même endroit tout ce qui attend votre réponse, quelle que soit la session ou la machine. Elle présente aussi sa Boîte d’envoi, où sont retenus les appels en attente de votre accord, et les notifications qui vous préviennent quand une session se termine, échoue ou a besoin de vous, dans l’app, sur votre ordinateur ou sur un téléphone, même si l’app est fermée.
+Les agents travaillent seuls, mais ils ont parfois besoin de vous : une approbation, une réponse, un formulaire, une clé ou votre accord avant l’envoi de quelque chose. Cette page présente la Boîte de réception, qui rassemble au même endroit tout ce qui attend votre réponse, quelle que soit la session ou la machine. Elle présente aussi sa Boîte d’envoi, où sont retenus les appels en attente de votre accord, et les notifications qui vous préviennent quand une session se termine, échoue ou a besoin de vous, dans l’app, sur votre ordinateur ou sur un téléphone, même si l’app est fermée. Elle peut aussi vous montrer chaque jour quelques **Suggestions** facultatives sur ce qu’il y a à faire ensuite, tirées de votre propre travail.
 
 ![La Boîte de réception : ce qui attend votre réponse, de toutes les sessions](images/inbox.webp)
 
@@ -81,6 +81,40 @@ Les autres éléments se traitent là où ils attendent. Chacun a une icône, ce
 Si vous avez ajouté d’autres machines exécutant Hydor ([Utiliser d’autres machines depuis une seule app](/guide/devices#use-other-machines-from-one-app)), la Boîte de réception interroge chacune de celles qui sont en ligne et liste aussi ce qui y attend. La liste est alors regroupée par machine, sous le nom de chacune ; **affichée maintenant** marque la machine que l’app affiche en ce moment. Vous répondez aux approbations, aux questions et aux formulaires d’une autre machine directement ici, comme pour celle-ci.
 
 Une machine qui ne peut pas envoyer sa liste (une machine qui exécute une version plus ancienne, par exemple) s’affiche sur une seule ligne, « 2 sessions vous attendent là-bas », avec **Ouvrir** pour aller sur cette machine.
+
+## Suggestions : quoi faire ensuite
+
+En plus de ce qui attend votre réponse, la Boîte de réception peut montrer chaque jour quelques **Suggestions** : des cartes sur ce que vous voudrez peut-être faire ensuite, tirées de votre propre travail. Elles n’attendent personne : elles ne comptent donc jamais dans le nombre du bouton de la Boîte de réception, dans les notifications ni dans ce que les agents lisent de la Boîte de réception. Elles sont désactivées tant que vous ne les activez pas : la Boîte de réception les propose une fois, avec **Activer** et **Pas maintenant**, et [Paramètres → Capacités → Boîte de réception](/settings?s=inbox) a l’interrupteur.
+
+Chaque carte est de l’un de ces quatre types :
+
+- **Reprendre** : un travail inachevé, par exemple une session qui s’est terminée sur une question ou a échoué, une tâche laissée de côté, ou une branche avec des modifications et sans pull request.
+- **Alerte** : quelque chose a changé pour un travail en cours : une exécution d’Expériences ou un job a échoué ou s’est terminé, une tâche planifiée a échoué deux fois, les vérifications d’une pull request échouent, une limite d’utilisation se réinitialise.
+- **Associé** : une nouveauté qui concerne un projet, trouvée avec la recherche propre à l’app, avec le lien et une ligne sur son intérêt.
+- **Rappel** : ce que vous avez dit que vous feriez (« rappelle-moi vendredi », « je vérifierai après la date limite ») et les projets datés de vos notes de mémoire.
+
+Une carte a un titre, une ligne qui dit pourquoi elle est là maintenant, et ces boutons :
+
+- **Le faire** ouvre la page d’accueil dans le bon dossier avec un message prêt, que vous pouvez lire et modifier. Rien n’est envoyé avant que vous l’envoyiez.
+- **Ouvrir** mène à ce dont parle la carte : la session, l’exécution, le job ou la page ; pour **Associé**, la page web dans un nouvel onglet. La carte reste, vous pouvez donc encore **Le faire** après avoir regardé.
+- **Reporter** la cache jusqu’à demain matin ou jusqu’à lundi prochain.
+- **Pas utile** l’écarte, et demande pourquoi si vous voulez le dire.
+
+Une carte que vous laissez de côté s’efface au bout d’une semaine.
+
+Une passe a lieu les matins de semaine à l’heure que vous réglez (08:00 au départ), et de nouveau quand vous revenez après plus d’un jour d’absence. L’essentiel est du simple code, qui lit ce que l’app garde déjà : vos sessions, exécutions, jobs, tâches planifiées, pull requests et notes de mémoire récents. Puis une seule question part au modèle d’appoint, ou à un autre modèle de votre choix, qui en tire cinq cartes au plus ; pour **Associé**, il peut lancer jusqu’à trois recherches. Un jour sans rien à dire n’interroge aucun modèle. Les [sessions confidentielles](/guide/sessions#keep-a-session-confidential) ne sont jamais lues, le navigateur n’est pas lu du tout, et ce qui a déjà été suggéré n’est pas suggéré de nouveau. Ce que vous utilisez et ce que vous marquez **Pas utile** (avec votre raison) est montré au modèle à la passe suivante : les cartes vous conviennent ainsi mieux avec le temps.
+
+Une passe a un plafond de coût, de 0,25 $ au départ. Elle réduit ce qu’elle envoie pour rester dessous, et saute la question quand même une courte n’y tiendrait pas. À côté de l’interrupteur, la section dit ce que coûte une passe avec votre modèle : rien pour un modèle sur cet ordinateur, et l’utilisation de votre forfait pour un modèle qui passe par un forfait.
+
+[Paramètres → Capacités → Boîte de réception](/settings?s=inbox) a :
+
+- [**Suggestions**](/settings?s=inbox&find=Suggestions) : activées ou non.
+- [**Passe du matin**](/settings?s=inbox&find=Morning%20pass) : l’heure.
+- [**Modèle de suggestion**](/settings?s=inbox&find=Suggestion%20model) : le modèle d’appoint, ou l’un des modèles de Custom ([Choisir le modèle d’appoint](/guide/agents-models#choose-the-helper-model)).
+- [**Coût maximal d’une passe**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost) : le plafond.
+- [**Exécuter maintenant**](/settings?s=inbox&find=Run%20now) : fait les cartes tout de suite, et dit ce que la dernière passe a trouvé et coûté.
+- **Types** : un interrupteur pour chacun des quatre types.
+- [**Suivies d’effet**](/settings?s=inbox&find=Acted%20on) : combien de fois vous avez utilisé une carte de chaque type (**Le faire** ou **Ouvrir**, sur toutes celles montrées), et combien vous en avez marquées comme pas utiles.
 
 ## Le nombre sur le bouton de la Boîte de réception
 
@@ -174,3 +208,5 @@ Les agents peuvent lire ce qui vous attend et envoyer une notification de test. 
 - « Qu’y a-t-il dans ma Boîte d’envoi ? Lis-moi les e-mails avant que je les envoie. »
 - « Résume ce que chaque session en attente me demande, en une ligne chacune. »
 - « Envoie une notification de test pour que je vérifie que mon téléphone les reçoit. »
+- « Active les suggestions dans ma Boîte de réception et lance une passe maintenant. »
+- « Quels types de cartes de suggestion est-ce que j’utilise vraiment ? Désactive ceux que je n’utilise jamais. »

@@ -1,6 +1,6 @@
 # Inbox and notifications
 
-Agents work on their own, but now and then they need you: an approval, an answer, a form, a key, or your OK before something goes out. This topic covers the inbox, which gathers everything waiting on you from every session and machine so you can answer it in one place, its Outbox of calls held for your OK, and the notifications that tell you when a session finishes, fails or needs you, in the app, on your computer or on a phone with the app closed.
+Agents work on their own, but now and then they need you: an approval, an answer, a form, a key, or your OK before something goes out. This topic covers the inbox, which gathers everything waiting on you from every session and machine so you can answer it in one place, its Outbox of calls held for your OK, and the notifications that tell you when a session finishes, fails or needs you, in the app, on your computer or on a phone with the app closed. It can also show a few optional **Suggestions** a day on what to do next, worked out from your own work.
 
 ![The inbox: what waits on you, from every session](images/inbox.webp)
 
@@ -81,6 +81,40 @@ The other items are answered where they wait. Each has an icon, what is asked, a
 If you added other machines running Hydor ([Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), the inbox asks each one that is online and lists what waits there too. The list is then grouped by machine, under each machine's name; **shown now** marks the machine the app is showing at the moment. You answer approvals, questions and forms from another machine right here, as you would for this one.
 
 A machine that can't send its list (one running an older version, for example) shows as one line instead, "2 sessions wait on you there", with **Open** to go to that machine.
+
+## Suggestions: what to do next
+
+Besides what waits on you, the inbox can show a few **Suggestions** a day: cards on what you may want to do next, worked out from your own work. They wait on nobody, so they never count in the number on the inbox button, in notifications or in what agents read of the inbox. They are off until you turn them on: the inbox offers them once, with **Turn on** and **Not now**, and [Settings → Capabilities → Inbox](/settings?s=inbox) has the switch.
+
+Each card is one of four kinds:
+
+- **Pick up**: unfinished work, such as a session that ended on a question or failed, a to-do left undone, or a branch with changes and no pull request.
+- **Heads-up**: something changed for work in progress: a run in Experiments or a job failed or finished, a scheduled task failed twice, a pull request's checks fail, a usage limit resets.
+- **Related**: something new that bears on a project, found with the app's own search, with the link and a line on why it matters.
+- **Reminder**: what you said you would do ("remind me on Friday", "I'll check this after the deadline"), and plans with a date in your memory notes.
+
+A card has a title, a line on why it is there now, and these buttons:
+
+- **Do it** opens the start page in the right folder with a message ready, which you can read and change. Nothing is sent until you send it.
+- **Open** goes to what the card is about: the session, run, job or page, or for **Related** the web page, in a new tab. The card stays, so you can still **Do it** after looking.
+- **Snooze** hides it until tomorrow morning or next Monday.
+- **Not useful** drops it, and asks why if you want to say.
+
+A card you leave alone fades after a week.
+
+A pass runs on weekday mornings at the time you set (08:00 at first), and again when you come back after more than a day away. Most of it is plain program code that reads what the app already keeps: your recent sessions, runs, jobs, scheduled tasks, pull requests and memory notes. Then one question goes to the helper model, or another model you pick, which makes at most five cards from it; for **Related** it may run up to three searches. A day with nothing to say asks no model. [Confidential sessions](/guide/sessions#keep-a-session-confidential) are never read, the browser is not read at all, and what was suggested already is not suggested again. What you use and what you mark **Not useful** (with your reason) is shown to the model in the next pass, so the cards fit you better over time.
+
+A pass has a cost cap, $0.25 at first. It cuts what it sends to stay under it, and skips the question when even a short one would not fit. Beside the switch, the section says what a pass costs with your model: nothing for a model on this computer, and your plan's usage for a model that runs on a plan.
+
+[Settings → Capabilities → Inbox](/settings?s=inbox) has:
+
+- [**Suggestions**](/settings?s=inbox&find=Suggestions): on or off.
+- [**Morning pass**](/settings?s=inbox&find=Morning%20pass): the time of day.
+- [**Suggestion model**](/settings?s=inbox&find=Suggestion%20model): the helper model, or one of Custom's models ([Choose the helper model](/guide/agents-models#choose-the-helper-model)).
+- [**Most a pass may cost**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): the cap.
+- [**Run now**](/settings?s=inbox&find=Run%20now): makes the cards now, and says what the last pass found and cost.
+- **Kinds**: a switch for each of the four kinds.
+- [**Acted on**](/settings?s=inbox&find=Acted%20on): how often you used a card of each kind (**Do it** or **Open**, out of all shown), and how many you marked not useful.
 
 ## The number on the inbox button
 
@@ -174,3 +208,5 @@ Agents can read what waits on you and send a test notification. They can't answe
 - "What's waiting in my Outbox? Read me the emails before I send them."
 - "Sum up what each waiting session needs from me, in a line each."
 - "Send a test notification so I can check my phone gets them."
+- "Turn on suggestions in my inbox and run a pass now."
+- "Which kinds of suggestion cards do I actually use? Turn off the ones I never do."

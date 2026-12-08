@@ -19,6 +19,7 @@ import { useConn } from '../connections/store';
 import { OutboxCard } from '../outbox/OutboxCard';
 import { useOutbox } from '../outbox/store';
 import { toast, toastError } from '../../lib/store';
+import { SuggestionCards } from '../suggestions/SuggestionCards';
 
 /** One machine's list: '' is this server's own, "/m/<id>" another (null: it could not say, an older version). */
 interface Source {
@@ -249,6 +250,8 @@ export function InboxPage() {
               ),
             )
           )}
+          {/* Suggestions wait on nobody, so they stay out of the list above, the counts and the notices of what waits on you. */}
+          {sources && <SuggestionCards />}
         </div>
       </div>
     </div>

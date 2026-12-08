@@ -128,8 +128,8 @@ export function localHelper(db: DB): string | null {
 }
 
 /** The Custom model the helper comes to: the one picked, or on Automatic the one it turns to with no program signed in. */
-function helperChoice(db: DB): { id: string; model?: AgentModel } {
-  const id = helperModelId(db);
+function helperChoice(db: DB, picked?: string): { id: string; model?: AgentModel } {
+  const id = picked ?? helperModelId(db);
   if (id !== 'auto') return { id, model: customModels().find((m) => m.id === id) };
   const a = automaticNow(db);
   return a && 'model' in a ? { id: a.model.id, model: a.model } : { id };
@@ -140,8 +140,8 @@ function helperChoice(db: DB): { id: string; model?: AgentModel } {
  * name, and its price from the app's model prices when it has one ($0 on this computer). Automatic through Claude Code
  * or Codex has none: it uses the account's usage.
  */
-export function helperCost(db: DB, t: { tokensIn: number; tokensOut: number }): { model: string; label: string; priced: boolean; usd?: number } {
-  const { id, model: m } = helperChoice(db);
+export function helperCost(db: DB, t: { tokensIn: number; tokensOut: number }, picked?: string): { model: string; label: string; priced: boolean; usd?: number } {
+  const { id, model: m } = helperChoice(db, picked);
   if (id === 'auto') return { model: 'auto', label: 'Automatic', priced: false };
   if (!m) return { model: id, label: id, priced: false };
   if (m.provider === 'ollama' || m.provider === 'vllm') return { model: id, label: m.label, priced: true, usd: 0 };

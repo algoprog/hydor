@@ -367,6 +367,21 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Volver a entrenar ahora**](/settings?s=suggest&find=Retrain%20now): Aprende ahora, en segundo plano, de todo lo que has escrito, partiendo del modelo pequeño que venía con la app.
 - [**Olvidar lo aprendido**](/settings?s=suggest&find=Forget%20what%20it%20learned): Elimina el modelo que aprendió de ti; se vuelve a usar el que venía con la app.
 
+### Bandeja de entrada
+
+[Configuración → Bandeja de entrada](/settings?s=inbox): sugerencias en la Bandeja de entrada: qué retomar, qué ha cambiado y qué dijiste que harías, cada una con un mensaje listo para enviar. Más en [Bandeja de entrada y notificaciones](/guide/inbox).
+
+- [**Sugerencias**](/settings?s=inbox&find=Suggestions): Unas pocas tarjetas al día en la Bandeja de entrada sobre qué retomar, qué ha cambiado, qué hay de nuevo que afecta a tu trabajo y qué dijiste que harías.
+- [**Pasada de la mañana**](/settings?s=inbox&find=Morning%20pass): La hora del día en que la pasada de los días laborables revisa tu trabajo; también se ejecuta cuando vuelves tras más de un día fuera.
+- [**Modelo de sugerencias**](/settings?s=inbox&find=Suggestion%20model): El modelo que escribe las tarjetas: el modelo auxiliar o uno de los modelos de Custom.
+- [**Máximo por pasada**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): Lo máximo que puede costar una pasada; recorta lo que envía para no superarlo.
+- [**Ejecutar ahora**](/settings?s=inbox&find=Run%20now): Revisa tu trabajo reciente y crea las tarjetas ahora.
+- [**Sugerencias para retomar**](/settings?s=inbox&find=Pick%20up%20suggestions): Tarjetas sobre trabajo sin terminar: una sesión que acabó con una pregunta o falló, una tarea pendiente, una rama sin pull request.
+- [**Sugerencias de aviso**](/settings?s=inbox&find=Heads-up%20suggestions): Tarjetas sobre algo que cambió en un trabajo en curso.
+- [**Sugerencias relacionadas**](/settings?s=inbox&find=Related%20suggestions): Tarjetas sobre algo nuevo en la web que afecta a un proyecto, encontrado con la búsqueda de la propia app.
+- [**Sugerencias de recordatorio**](/settings?s=inbox&find=Reminder%20suggestions): Tarjetas sobre lo que dijiste que harías y planes con fecha en tus notas de memoria.
+- [**Usadas**](/settings?s=inbox&find=Acted%20on): Con qué frecuencia usaste una tarjeta, por tipo: Hacerlo o Abrir, sobre el total de las mostradas; la siguiente pasada aprende de ello.
+
 ### Tus agentes
 
 [Configuración → Tus agentes](/settings?s=assistants): dónde van las carpetas de tareas y cómo limpiar después de una tarea; tus agentes están en la página Agentes. Más en [Agentes](/guide/agents).
