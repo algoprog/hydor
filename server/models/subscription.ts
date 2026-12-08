@@ -25,6 +25,7 @@ import { ContextOverflow, StreamCut, type ChatMessage, type ChatOptions, type Pa
 import { CallGate } from '../agent/parse.ts';
 import { config } from '../config.ts';
 import { agentBaseEnv } from '../env.ts';
+import { fetchForAccount } from '../net/proxy.ts';
 import { spawnProgram } from '../platform.ts';
 import { isSignedOut, markSignedIn, markSignedOut, signedOutText } from '../signin.ts';
 import { grokStep } from './grok-plan.ts';
@@ -362,7 +363,8 @@ async function codexStep(m: AgentModel, o: ChatOptions, a: PlanAccount): Promise
     const signal = AbortSignal.any([o.signal, stall.signal]);
     let r: Response;
     try {
-      r = await fetch(CODEX_URL, {
+      // Through the proxy the account's variables name (Settings → Agents → Accounts), as Codex itself goes.
+      r = await fetchForAccount({ ...agentBaseEnv(), ...a.env }, CODEX_URL, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

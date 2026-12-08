@@ -10,10 +10,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { REFUSED_NO_PLAN_RETRY_MS, REFUSED_RETRY_MS, accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearRefused, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, removeAccount, shareTrust, subscriptionRefused } from './accounts.ts';
+import { accountEnvVars, accountUserEnv, parseAccountEnv, setAccountUserEnv, REFUSED_NO_PLAN_RETRY_MS, REFUSED_RETRY_MS, accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearRefused, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, removeAccount, shareTrust, subscriptionRefused } from './accounts.ts';
 import { HttpError } from './auth.ts';
 import { config } from './config.ts';
-import { kvGet, openDb } from './db.ts';
+import { kvGet, kvSet, openDb } from './db.ts';
 import { OWN_ACCOUNT } from '../shared/account-agents.ts';
 import type { AgentUsage } from '../shared/types.ts';
 
@@ -491,6 +491,110 @@ removeAccount(db, work.id, true);
     if (accountById(db, acct.id)) removeAccount(db, acct.id, true);
   }
   console.log('subscriptionRefused passed');
+}
+
+// Environment variables per account (a proxy for Codex behind one): checked, kept for the program's own sign-in and for each
+// added account, over the login shell's environment and under the account's folder, with this computer's addresses kept
+// out of a proxy, and gone with the account.
+{
+  const bad = (input: unknown, why: RegExp) => assert.throws(() => parseAccountEnv(input), (e) => e instanceof HttpError && e.status === 400 && why.test(e.message), `${JSON.stringify(input)} is refused`);
+  assert.deepEqual(parseAccountEnv({ https_proxy: 'http://localhost:7890', _A1: 'x y' }), { https_proxy: 'http://localhost:7890', _A1: 'x y' });
+  assert.deepEqual(parseAccountEnv({}), {});
+  assert.deepEqual(parseAccountEnv(undefined), {});
+  bad({ '1A': 'x' }, /not a variable name/);
+  bad({ 'A-B': 'x' }, /not a variable name/);
+  bad({ 'A B': 'x' }, /not a variable name/);
+  bad({ '': 'x' }, /not a variable name/);
+  bad({ A: 'line\nbreak' }, /line break/);
+  bad({ A: 'nul\0' }, /line break/);
+  bad({ A: 'cr\rx' }, /line break/);
+  bad({ A: 'x'.repeat(4097) }, /longer than 4096/);
+  assert.equal(Object.keys(parseAccountEnv({ A: 'x'.repeat(4096) })).length, 1, '4096 characters is the limit, and fine');
+  bad({ A: 1 }, /must be text/);
+  bad(['A'], /NAME: value/);
+  bad(Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`V${i}`, '1'])), /At most 50/);
+  assert.equal(Object.keys(parseAccountEnv(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`V${i}`, '1'])))).length, 50);
+  for (const name of ['PATH', 'path', 'HOME', 'USER', 'SHELL', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'GROK_HOME', 'HYDOR_RUN', 'hydor_x', 'CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING', 'ANTHROPIC_API_KEY']) bad({ [name]: 'x' }, /set by the app/);
+
+  const keep = ['http_proxy', 'HTTP_PROXY', 'https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY', 'no_proxy', 'NO_PROXY'] as const;
+  const saved = Object.fromEntries(keep.map((k) => [k, process.env[k]]));
+  try {
+    // The login shell's environment is read from the one this process has (HOME is the test's own).
+    const base = (await import('./env.ts')).agentBaseEnv();
+    const clean = !keep.some((k) => base[k]);
+    const codex = addAccount(db, 'codex', 'Proxied');
+    const other = addAccount(db, 'codex', 'Other');
+    const grok = addAccount(db, 'grok', 'G');
+
+    // The program's own sign-in gets variables too ("own", or none).
+    setAccountUserEnv(db, 'codex', OWN_ACCOUNT, { https_proxy: 'http://localhost:7890', FOO: 'bar' });
+    const own = accountEnv(db, 'codex', undefined);
+    assert.equal(own.FOO, 'bar', 'the own account has its variables');
+    assert.deepEqual(accountEnv(db, 'codex', OWN_ACCOUNT), own, '"own" and none are one account');
+    assert.equal(own.https_proxy, 'http://localhost:7890');
+    assert.equal(own.CODEX_HOME, undefined, 'the own account is not pointed at a folder');
+    assert.deepEqual(accountUserEnv(db, 'claude', undefined), {}, 'another program’s own account has none');
+    assert.deepEqual(accountEnv(db, 'codex', other.id).FOO, undefined, 'an added account does not get the own account’s');
+
+    // A proxy: this computer stays direct. What the person wrote stays first, and nothing is there twice.
+    if (clean) {
+      assert.equal(own.no_proxy, 'localhost,127.0.0.1,::1');
+      assert.equal(own.NO_PROXY, 'localhost,127.0.0.1,::1');
+    }
+    const mine = setAccountUserEnv(db, 'codex', codex.id, { HTTPS_PROXY: 'http://u:p@proxy.example:3128', no_proxy: 'corp.example, LOCALHOST', NO_PROXY: '.internal,10.0.0.1', });
+    assert.ok(mine, 'saved');
+    const withProxy = accountEnv(db, 'codex', codex.id);
+    if (clean) assert.equal(withProxy.no_proxy, 'corp.example,LOCALHOST,.internal,10.0.0.1,127.0.0.1,::1', 'both spellings merged, localhost not repeated');
+    assert.equal(withProxy.NO_PROXY, withProxy.no_proxy);
+    assert.equal(withProxy.HTTPS_PROXY, 'http://u:p@proxy.example:3128');
+    assert.equal(withProxy.CODEX_HOME, accountById(db, codex.id)!.dir, 'the account’s folder is there too');
+
+    // No proxy, no no_proxy of the app's making.
+    setAccountUserEnv(db, 'codex', other.id, { FOO: 'x', no_proxy: 'only.me' });
+    if (clean) assert.deepEqual(accountEnv(db, 'codex', other.id), { FOO: 'x', no_proxy: 'only.me', CODEX_HOME: accountById(db, other.id)!.dir }, 'untouched without a proxy');
+
+    // A variable of the same name as the folder's cannot get past it (it is refused on the way in; a stored one is overridden anyway).
+    kvSetRaw(db, { [`codex:${other.id}`]: { CODEX_HOME: '/elsewhere', FOO: 'y' } });
+    assert.equal(accountEnv(db, 'codex', other.id).CODEX_HOME, accountById(db, other.id)!.dir, 'the account folder’s variables win');
+    assert.equal(accountEnv(db, 'codex', other.id).FOO, 'y');
+
+    // Listing: own and added, nothing for an empty account; setting {} clears.
+    assert.deepEqual(Object.keys(accountEnvVars(db)).sort(), [`codex:${codex.id}`, `codex:${other.id}`, 'codex:own'].sort());
+    setAccountUserEnv(db, 'codex', other.id, {});
+    assert.ok(!(`codex:${other.id}` in accountEnvVars(db)), 'cleared');
+
+    // A grok account's variables: its GROK_HOME wins; an account of another program or one that is gone is refused.
+    setAccountUserEnv(db, 'grok', grok.id, { XAI_X: '1' });
+    assert.deepEqual(accountEnv(db, 'grok', grok.id).XAI_X, '1');
+    assert.equal(accountEnv(db, 'grok', grok.id).GROK_HOME, accountById(db, grok.id)!.dir);
+    assert.throws(() => setAccountUserEnv(db, 'claude', grok.id, { A: '1' }), (e) => e instanceof HttpError && e.status === 400);
+    assert.throws(() => setAccountUserEnv(db, 'codex', 'gone', { A: '1' }), (e) => e instanceof HttpError && e.status === 404);
+    assert.throws(() => setAccountUserEnv(db, 'antigravity', 'x', { A: '1' }), (e) => e instanceof HttpError && e.status === 404, 'Antigravity CLI has no added accounts');
+    assert.throws(() => setAccountUserEnv(db, 'codex', codex.id, { PATH: '/x' }), (e) => e instanceof HttpError && e.status === 400, 'a reserved name is not saved');
+    assert.equal(accountEnv(db, 'codex', codex.id).HTTPS_PROXY, 'http://u:p@proxy.example:3128', 'a refused change leaves what was');
+    // Antigravity CLI's own sign-in takes variables; an added account of it never exists.
+    setAccountUserEnv(db, 'antigravity', OWN_ACCOUNT, { AGY_X: '1' });
+    assert.equal(accountEnv(db, 'antigravity', undefined).AGY_X, '1');
+    assert.throws(() => accountEnv(db, 'antigravity', codex.id), (e) => e instanceof HttpError && e.status === 400);
+    setAccountUserEnv(db, 'antigravity', OWN_ACCOUNT, {});
+
+    // An account's variables go with it.
+    removeAccount(db, codex.id, true);
+    assert.ok(!(`codex:${codex.id}` in accountEnvVars(db)), 'removed with its account');
+    removeAccount(db, other.id, true);
+    removeAccount(db, grok.id, true);
+    setAccountUserEnv(db, 'codex', OWN_ACCOUNT, {});
+    assert.deepEqual(accountEnvVars(db), {});
+    if (clean) assert.deepEqual(accountEnv(db, 'codex', undefined), {}, 'nothing set, nothing added');
+  } finally {
+    for (const k of keep) if (saved[k] === undefined) delete process.env[k];
+    else process.env[k] = saved[k];
+  }
+  console.log('account environment passed');
+}
+
+function kvSetRaw(d: typeof db, v: unknown) {
+  kvSet(d, 'agent_account_env', JSON.stringify({ ...JSON.parse(kvGet(d, 'agent_account_env') ?? '{}'), ...(v as object) }));
 }
 
 db.close();

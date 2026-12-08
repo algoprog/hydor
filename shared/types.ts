@@ -1749,6 +1749,8 @@ export interface AgentModel {
   /** An OpenAI-compatible API ("…/v1"); empty for a vLLM model whose server is not up yet. */
   baseUrl: string;
   apiKey?: string;
+  /** An http:// or https:// proxy the requests to this API go through (an endpoint's, Settings → Agents → Models). */
+  proxy?: string;
   /** The name that API takes. */
   model: string;
   contextLength?: number;
@@ -2002,7 +2004,7 @@ export interface ModelsState {
   openrouter: { keyHint?: string; pinned: OpenRouterModel[] };
   ollama: { url: string; version?: string };
   vllm: { command?: string; path?: string; version?: string };
-  endpoints: { id: string; name: string; baseUrl: string; keyHint?: string; models: string[]; modelCaps: Record<string, EndpointModelCaps> }[];
+  endpoints: { id: string; name: string; baseUrl: string; keyHint?: string; /** Its proxy, with any password hidden. */ proxy?: string; models: string[]; modelCaps: Record<string, EndpointModelCaps> }[];
   hfTokenHint?: string;
   local: LocalModel[];
   downloads: ModelDownload[];

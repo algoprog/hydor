@@ -19,6 +19,8 @@ export interface Endpoint {
   /** An OpenAI-compatible API, e.g. http://localhost:1234/v1 */
   baseUrl: string;
   apiKey?: string;
+  /** An http:// or https:// proxy this endpoint's requests (its models, its chat) go through, for one that is only reachable that way. */
+  proxy?: string;
   /** What the person set for a model by hand (absent: Automatic, what the endpoint says). */
   models?: Record<string, EndpointModelSetting>;
 }

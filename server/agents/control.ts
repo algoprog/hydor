@@ -115,9 +115,15 @@ const CODEX_OUTCOMES: Record<string, ResetOutcome> = {
 
 /** A long-lived `codex app-server` for account and catalog calls (not tied to a thread). */
 export class CodexControl extends EventEmitter {
-  /** `extraEnv` points it at an added account (CODEX_HOME); none for the program's own. */
-  constructor(private extraEnv: Record<string, string> = {}) {
+  /**
+   * `envSource` is the environment the account's programs start with (server/accounts.ts accountEnv): CODEX_HOME for an added account,
+   * and the variables you set for it (a proxy, say). A function is asked at each start, so a change reaches the next one.
+   */
+  constructor(private envSource: Record<string, string> | (() => Record<string, string>) = {}) {
     super();
+  }
+  private get extraEnv(): Record<string, string> {
+    return typeof this.envSource === 'function' ? this.envSource() : this.envSource;
   }
   private proc: ChildProcess | null = null;
   private rpc: RpcPeer | null = null;
@@ -396,9 +402,12 @@ export function mergeCodexSnapshot(u: AgentUsage | null, snap: Json): AgentUsage
 // ---- Claude --------------------------------------------------------------
 
 export class ClaudeControl extends EventEmitter {
-  /** `extraEnv` points it at an added account (CLAUDE_CONFIG_DIR); none for the program's own. */
-  constructor(private extraEnv: Record<string, string> = {}) {
+  /** `envSource` is the environment the account's programs start with: CLAUDE_CONFIG_DIR for an added account, and the variables you set for it. A function is asked at each use. */
+  constructor(private envSource: Record<string, string> | (() => Record<string, string>) = {}) {
     super();
+  }
+  private get extraEnv(): Record<string, string> {
+    return typeof this.envSource === 'function' ? this.envSource() : this.envSource;
   }
   private env = () => ({ ...agentBaseEnv(), ...this.extraEnv });
   private initCache: { at: number; init: Json } | null = null;
@@ -557,7 +566,7 @@ export class ClaudeControl extends EventEmitter {
       u.resetCredits ??= keptResets(dir);
       if (Date.now() >= this.resetsNext) {
         try {
-          const r = await claudeResets(() => this.probe(), dir);
+          const r = await claudeResets(() => this.probe(), dir, this.env());
           this.resetsNext = Date.now() + resetReads.every;
           this.resetsWait = resetReads.every;
           // Which limit it is: a full window now, or one a live session was refused at (its reset time not passed yet).
@@ -666,7 +675,7 @@ export class ClaudeControl extends EventEmitter {
 
   /** Claims a reset grant (the CLI's /rate-limit-options). */
   async useReset(id: string): Promise<ResetOutcome> {
-    const r = await claimClaudeReset(id, () => this.probe(), this.extraEnv.CLAUDE_CONFIG_DIR);
+    const r = await claimClaudeReset(id, () => this.probe(), this.extraEnv.CLAUDE_CONFIG_DIR, this.env());
     // The list has changed: the next usage read asks for it again, and meanwhile the one used is gone from it.
     this.resetsNext = 0;
     this.resetsWait = resetReads.every;

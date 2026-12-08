@@ -8,6 +8,7 @@
 //   DATA_DIR=/tmp/hydor-i23-t1 CUDA_VISIBLE_DEVICES= node dist/dev/endpoint-test.js
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import type { AgentModel } from '../../shared/types.ts';
 import { familyOf, requestOptions } from '../agent/families.ts';
 import { wire } from '../agent/wire.ts';
@@ -351,6 +352,84 @@ test('images go as image_url parts to a model that sees them, and as a line of t
   const text = wire('sys', messages, { m: blind, family: familyOf(blind), textMode: false, images: 4 });
   assert.match(JSON.stringify(text[1].content), /this model does not see images/);
   assert.doesNotMatch(JSON.stringify(text[1].content), /image_url/);
+});
+
+// ---- an endpoint behind a proxy --------------------------------------------------------------------------------------
+
+/** A proxy that tunnels every host to one server here, noting who asked for what and with which credentials. */
+const tunnel = (to: number) =>
+  new Promise<{ port: number; seen: { connect?: string; auth?: string }[]; close: () => void }>((resolveServer) => {
+    const seen: { connect?: string; auth?: string }[] = [];
+    const srv = http.createServer((_req, res) => res.writeHead(405).end());
+    srv.on('connect', (req, socket, head) => {
+      seen.push({ connect: req.url, auth: req.headers['proxy-authorization'] as string | undefined });
+      const up = net.connect(to, '127.0.0.1', () => {
+        socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        up.write(head);
+        up.pipe(socket);
+        socket.pipe(up);
+      });
+      up.on('error', () => socket.destroy());
+      socket.on('error', () => up.destroy());
+    });
+    srv.listen(0, '127.0.0.1', () => resolveServer({ port: (srv.address() as net.AddressInfo).port, seen, close: () => (srv.close(), srv.closeAllConnections?.()) }));
+  });
+
+test('an endpoint’s proxy: its models are listed through it, it reaches the model, the page sees no password, saving again keeps it, empty clears it, a non-http one is refused', async () => {
+  const sse = http.createServer((req, res) => {
+    if (req.url === '/v1/models') return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ data: [{ id: 'behind' }] }));
+    if (req.url === '/v1/chat/completions') {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'via the proxy' } }] })}\n\n`);
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 2 } })}\n\n`);
+      return void res.end('data: [DONE]\n\n');
+    }
+    res.writeHead(404).end('{}');
+  });
+  await new Promise<void>((r) => sse.listen(0, '127.0.0.1', r));
+  const p = await tunnel((sse.address() as net.AddressInfo).port);
+  try {
+    const proxy = `http://me:secret@127.0.0.1:${p.port}`;
+    // models.test is a name nothing resolves: only the proxy reaches it.
+    await mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', proxy } });
+    const m = agent('endpoint/behind/behind')!;
+    assert.ok(m, 'its models were listed through the proxy');
+    assert.equal(m.proxy, proxy, 'the model carries the proxy to the process that asks it');
+    assert.ok(p.seen.some((s) => s.connect === 'models.test:80' && s.auth === `Basic ${Buffer.from('me:secret').toString('base64')}`), 'the proxy was asked, with its credentials');
+    const shown = (await mgr.state()).endpoints.find((e) => e.id === 'behind')!;
+    assert.equal(shown.proxy, `http://me:***@127.0.0.1:${p.port}`, 'the page gets the address without its password');
+    assert.ok(!JSON.stringify(shown).includes('secret'));
+    // The chat goes through it too.
+    const { chat } = await import('../agent/llm.ts');
+    let said = '';
+    const reply = await chat(m, { messages: [{ role: 'user', content: 'hi' }], signal: AbortSignal.timeout(10_000), onText: (t) => (said += t), onReasoning: () => {} });
+    assert.equal(said, 'via the proxy');
+    assert.equal(reply.text, 'via the proxy');
+    // (models.test resolves nowhere: that it answered says it went through the proxy, on the connection the listing left open.)
+    // Saved again as the page shows it, or with the field left out: the proxy stays as it was.
+    await mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', proxy: shown.proxy } });
+    assert.equal(loadConfig().endpoints.find((e) => e.id === 'behind')!.proxy, proxy, 'the password is not lost');
+    await mgr.configure({ endpoint: { id: 'behind', name: 'Behind 2', baseUrl: 'http://models.test/v1' } });
+    assert.equal(loadConfig().endpoints.find((e) => e.id === 'behind')!.proxy, proxy, 'left out: kept');
+    // Not a proxy this app can use.
+    for (const bad of ['socks5://127.0.0.1:1080', 'localhost:7890', 'nonsense', 'ftp://x:1']) {
+      await assert.rejects(mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', proxy: bad } }), /http:\/\/ or https:\/\//, bad);
+    }
+    assert.equal(loadConfig().endpoints.find((e) => e.id === 'behind')!.proxy, proxy, 'a refused one changes nothing');
+    // Emptied: no proxy, so the made-up name no longer resolves and the endpoint lists nothing.
+    await mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', proxy: '' } });
+    assert.equal(loadConfig().endpoints.find((e) => e.id === 'behind')!.proxy, undefined);
+    assert.equal(agent('endpoint/behind/behind'), undefined);
+    assert.equal((await mgr.state()).endpoints.find((e) => e.id === 'behind')!.proxy, undefined);
+    // Without one, an endpoint here is as before: no proxy on its models.
+    await endpoint('plain', plain.url);
+    assert.equal(agent('endpoint/plain/llama')!.proxy, undefined);
+    await mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', remove: true } });
+  } finally {
+    p.close();
+    sse.close();
+    sse.closeAllConnections?.();
+  }
 });
 
 for (const [name, fn] of tests) {

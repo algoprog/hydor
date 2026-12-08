@@ -3,6 +3,7 @@
 // and from LiteLLM's /model/info when /models carries none of them (LiteLLM's /models gives only ids).
 import { ENDPOINT_EFFORTS } from '../../shared/efforts.ts';
 import type { EndpointModelCaps } from '../../shared/types.ts';
+import { dispatcherFor, fetchVia } from '../net/proxy.ts';
 import type { EndpointModelSetting } from './config.ts';
 
 /** What an endpoint says of a model: a field left out is one it does not say (only an explicit no is false). */
@@ -75,10 +76,13 @@ export async function read(
   apiKey: string | undefined,
   /** Asks /model/info too (false after it answered with an error). */
   info: boolean,
+  /** The proxy the endpoint's requests go through, if it has one. */
+  proxy?: string,
 ): Promise<{ ids: string[]; said: Map<string, Said>; context: Map<string, number>; noInfo: boolean }> {
   const root = baseUrl.replace(/\/+$/, '');
   const headers = apiKey ? { authorization: `Bearer ${apiKey}` } : undefined;
-  const r = await fetch(`${root}/models`, { headers, signal: AbortSignal.timeout(5000) });
+  const via = dispatcherFor(proxy);
+  const r = await fetchVia(via, `${root}/models`, { headers, signal: AbortSignal.timeout(5000) });
   const d: any = await r.json();
   const list: any[] = Array.isArray(d?.data) ? d.data : [];
   const ids = list.map((m) => String(m.id));
@@ -93,7 +97,7 @@ export async function read(
   }
   if (any || !info || !ids.length) return out;
   try {
-    const i = await fetch(`${root}/model/info`, { headers, signal: AbortSignal.timeout(5000) });
+    const i = await fetchVia(via, `${root}/model/info`, { headers, signal: AbortSignal.timeout(5000) });
     if (!i.ok) {
       out.noInfo = true;
       return out;

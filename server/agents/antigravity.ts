@@ -380,6 +380,8 @@ export class AntigravityControl extends EventEmitter {
   constructor(private db: DB) {
     super();
   }
+  /** What the program starts with: the login shell's environment and the variables you set for Antigravity CLI's sign-in (Settings → Agents → Accounts). */
+  private env = (): Record<string, string> => ({ ...agentBaseEnv(), ...accountEnv(this.db, 'antigravity', undefined) });
   flows = new Map<string, Flow>();
   /** The usage as last given out: the last reading of the plan, the last sign-in check, and what the sessions have said. */
   lastUsage: AgentUsage | null = null;
@@ -447,7 +449,7 @@ export class AntigravityControl extends EventEmitter {
 
   private async ask(): Promise<AccountStatus> {
     const gen = this.gen;
-    const env = { ...agentBaseEnv() };
+    const env = this.env();
     const bin = findCommand('agy', env);
     if (!bin) return { agent: 'antigravity', loggedIn: false, error: NOT_INSTALLED, install: agyInstall() };
     fs.mkdirSync(paths.probe, { recursive: true });
@@ -530,7 +532,7 @@ export class AntigravityControl extends EventEmitter {
 
   private async readPlan(): Promise<AgentUsage> {
     const gen = this.gen;
-    const env = { ...agentBaseEnv() };
+    const env = this.env();
     const bin = findCommand('agy', env);
     const fail = (why: string, verify?: string) => {
       this.planError = why;
@@ -658,7 +660,7 @@ export class AntigravityControl extends EventEmitter {
   /** Runs the sign-in of a flow with the program: `agy acp --login` gives Google's link, then takes the code its page shows (or the page's whole address). */
   private async login(flow: Flow, bin: string): Promise<LoginFlow> {
     flow.installing = undefined;
-    const env = { ...agentBaseEnv() };
+    const env = this.env();
     fs.mkdirSync(paths.probe, { recursive: true });
     const run = launch(bin, ['acp', '--login'], env);
     const proc = spawn(run.cmd, run.args, { cwd: paths.probe, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -756,7 +758,7 @@ export class AntigravityControl extends EventEmitter {
    * is still signed in then, and so is what the app keeps).
    */
   async logout() {
-    const env = { ...agentBaseEnv() };
+    const env = this.env();
     if (findCommand('agy', env)) {
       this.cancelAll();
       let failed: string | undefined;

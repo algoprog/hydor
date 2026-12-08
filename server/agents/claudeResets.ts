@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AgentUsage, LimitReset } from '../../shared/types.ts';
 import { config } from '../config.ts';
+import { fetchForAccount } from '../net/proxy.ts';
 
 type Json = Record<string, any>;
 
@@ -134,8 +135,8 @@ async function signedIn(renew: () => Promise<unknown>, dir?: string): Promise<st
   return token(dir);
 }
 
-async function call(method: 'GET' | 'POST', url: string, tok: string, body?: Json): Promise<{ status: number; json: Json | null }> {
-  const r = await fetch(API + url, {
+async function call(method: 'GET' | 'POST', url: string, tok: string, body?: Json, env?: Record<string, string>): Promise<{ status: number; json: Json | null }> {
+  const r = await fetchForAccount(env, API + url, {
     method,
     headers: { Authorization: `Bearer ${tok}`, 'anthropic-beta': 'oauth-2025-04-20', 'Content-Type': 'application/json', 'User-Agent': userAgent() },
     body: body ? JSON.stringify(body) : undefined,
@@ -172,10 +173,10 @@ export interface ClaudeResets {
 }
 
 /** The resets this account holds, or null when Claude Code is not signed in with claude.ai. */
-export async function claudeResets(renew: () => Promise<unknown>, dir?: string): Promise<ClaudeResets | null> {
+export async function claudeResets(renew: () => Promise<unknown>, dir?: string, env?: Record<string, string>): Promise<ClaudeResets | null> {
   const tok = await signedIn(renew, dir);
   if (!tok) return null;
-  const { status, json } = await call('GET', '/api/oauth/usage?at_wall=1&cedar_ember=1&skip_spend=1', tok);
+  const { status, json } = await call('GET', '/api/oauth/usage?at_wall=1&cedar_ember=1&skip_spend=1', tok, undefined, env);
   if (status !== 200 || !json) throw new Error(`Claude usage read failed (HTTP ${status})`);
   const items: LimitReset[] = [];
   const ce: Json = json.cedar_ember ?? {};
@@ -210,13 +211,13 @@ const OUTCOMES: Record<string, string> = {
   unavailable: 'This reset is not available right now.',
 };
 
-export async function claimClaudeReset(id: string, renew: () => Promise<unknown>, dir?: string): Promise<{ outcome: string; message: string }> {
+export async function claimClaudeReset(id: string, renew: () => Promise<unknown>, dir?: string, env?: Record<string, string>): Promise<{ outcome: string; message: string }> {
   const body = id === WEEKLY ? { program: WEEKLY } : GRANT_ID.test(id) ? { program: 'cedar_ember', grant_id: id, request_id: crypto.randomUUID() } : null;
   if (!body) return { outcome: 'error', message: 'Unknown reset.' };
   const org = orgId(dir);
   const tok = await signedIn(renew, dir);
   if (!org || !tok) return { outcome: 'error', message: 'Claude Code is not signed in with a claude.ai account.' };
-  const { status, json } = await call('POST', `/api/organizations/${org}/reset_rate_limits`, tok, body);
+  const { status, json } = await call('POST', `/api/organizations/${org}/reset_rate_limits`, tok, body, env);
   if (status === 429) return { outcome: 'error', message: 'Too many attempts. Try again in a minute.' };
   if (status === 401 || status === 403) return { outcome: 'error', message: 'Claude did not accept the sign-in. Sign in again in Settings.' };
   if (status < 200 || status >= 300) return { outcome: 'error', message: `Claude could not use the reset (HTTP ${status}).` };

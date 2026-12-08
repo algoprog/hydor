@@ -36,10 +36,14 @@ function readJson(file: string): Json | null {
   }
 }
 
+let ownEnvOf: (agent: 'claude' | 'codex') => Record<string, string> = () => ({});
+/** What the app adds to the programs' environment for their own sign-in: the variables you set for it (server/accounts.ts), a proxy, say. */
+export const initSetupEnv = (f: typeof ownEnvOf) => (ownEnvOf = f);
+
 /** Runs an agent CLI without a shell; stdin is closed, so anything that would prompt fails fast. */
 function run(agent: Agent, args: string[], opts: { cwd?: string; timeoutMs?: number } = {}): Promise<{ code: number; out: string; err: string }> {
   const bin = agent === 'claude' ? config.claudeBin : config.codexBin;
-  const env = agent === 'claude' ? agentBaseEnv() : codexEnv(agentBaseEnv());
+  const env = agent === 'claude' ? { ...agentBaseEnv(), ...ownEnvOf('claude') } : codexEnv({ ...agentBaseEnv(), ...ownEnvOf('codex') });
   return new Promise((resolve) => {
     const p = execProgram(bin, args, { cwd: opts.cwd ?? HOME, env, timeout: opts.timeoutMs ?? 60_000, maxBuffer: 64 << 20 }, (e, stdout, stderr) => {
       const code = e ? (typeof (e as any).code === 'number' ? (e as any).code : 1) : 0;
@@ -173,7 +177,7 @@ export async function mcpStatus(agent: Agent, control: CodexControl, cwdArg?: st
   return new Promise((resolve) => {
     const proc = spawnProgram(config.claudeBin, ['--output-format', 'stream-json', '--verbose', '--input-format', 'stream-json', '--permission-prompt-tool', 'stdio'], {
       cwd,
-      env: agentBaseEnv(),
+      env: { ...agentBaseEnv(), ...ownEnvOf('claude') },
       stdio: ['pipe', 'pipe', 'ignore'],
     });
     let last: McpStatus[] = [];

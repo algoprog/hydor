@@ -4,6 +4,7 @@
 // that stalls or breaks before anything came is retried.
 import type { AgentModel } from '../../shared/types.ts';
 import { catalog } from '../models/openrouter.ts';
+import { dispatcherFor, fetchVia } from '../net/proxy.ts';
 
 export type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 
@@ -124,7 +125,7 @@ export async function chat(m: AgentModel, o: ChatOptions): Promise<Reply> {
     const signal = AbortSignal.any([o.signal, stall.signal]);
     let r: Response;
     try {
-      r = await fetch(`${m.baseUrl}/chat/completions`, {
+      r = await fetchVia(dispatcherFor(m.proxy), `${m.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(m.apiKey ? { authorization: `Bearer ${m.apiKey}` } : {}), ...m.headers },
         body: JSON.stringify(body),
@@ -187,7 +188,7 @@ export async function chat(m: AgentModel, o: ChatOptions): Promise<Reply> {
 async function routerUsage(m: AgentModel, reply: Reply, signal: AbortSignal) {
   if (reply.id) {
     try {
-      const r = await fetch(`${m.baseUrl}/generation?id=${encodeURIComponent(reply.id)}`, {
+      const r = await fetchVia(dispatcherFor(m.proxy), `${m.baseUrl}/generation?id=${encodeURIComponent(reply.id)}`, {
         headers: { ...(m.apiKey ? { authorization: `Bearer ${m.apiKey}` } : {}), ...m.headers },
         signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
       });

@@ -253,9 +253,12 @@ export async function grokAsk(extraEnv: Record<string, string>, calls: { method:
 
 /** Account calls for one Grok Build account: its sign-in status, signing in with a device code, and signing out. */
 export class GrokControl extends EventEmitter {
-  /** `extraEnv` points it at an added account (GROK_HOME); none for the program's own. */
-  constructor(private extraEnv: Record<string, string> = {}) {
+  /** `envSource` is the environment its program starts with: GROK_HOME for an added account, and the variables you set for it. A function is asked at each use. */
+  constructor(private envSource: Record<string, string> | (() => Record<string, string>) = {}) {
     super();
+  }
+  private get extraEnv(): Record<string, string> {
+    return typeof this.envSource === 'function' ? this.envSource() : this.envSource;
   }
   flows = new Map<string, Flow>();
   private modelsKept?: { at: number; models: ModelOption[] };
@@ -471,7 +474,7 @@ export function grokControl(db: DB, account?: string | null): GrokControl {
   const key = account || '';
   let c = controls.get(key);
   if (!c) {
-    c = new GrokControl(key ? accountEnv(db, 'grok', key) : {});
+    c = new GrokControl(() => accountEnv(db, 'grok', key || undefined));
     // With the account it is for (none: the program's own sign-in), so a finished sign-in clears just that one (server/signin.ts).
     c.on('flow', (f: LoginFlow) => grokFlows.emit('flow', f, key || undefined));
     // What its program says of its sign-in, whenever it is read: a signed-out account is passed over (server/signin.ts).

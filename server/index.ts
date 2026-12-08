@@ -18,6 +18,7 @@ import { isInternal } from './internal.ts';
 import { config, ensureDirs, paths } from './config.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
 import { agentBaseEnv } from './env.ts';
+import { fetchForAccount } from './net/proxy.ts';
 import { ClaudeControl, CodexControl, ensureProbeDir, newerUsage, publicFlow } from './agents/control.ts';
 import * as files from './files.ts';
 import { viewRoutes } from './view.ts';
@@ -59,7 +60,7 @@ import { MODES as CONSOLE_MODES } from './agent/prompt.ts';
 import { describeAsk, imageSize } from './agent/media.ts';
 import { createGuestLink, guestItem, guestLinks, openGuestLink, revokeGuestLink } from './guests.ts';
 import { checkUpdates, installUpdateNow, laterUpdate, noteUserMessage, setAutoUpdate, startUpdate, updateState, watchUpdates } from './updates.ts';
-import { accountById, accountEnv, accountPool, addAccount, addedAccounts, apiCreditOn, autoSwitchOn, clearRefused, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
+import { accountById, accountEnv, accountEnvVars, accountPool, addAccount, addedAccounts, setAccountUserEnv, apiCreditOn, autoSwitchOn, clearRefused, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
 import { grokFlows } from './agents/grok.ts';
 import { antigravityControl, antigravityFlows } from './agents/antigravity.ts';
 import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountControl } from './agents/acp-accounts.ts';
@@ -157,8 +158,9 @@ vaultKeyAnswers();
 await Promise.race([startVaultKey(db, desktopSealer()), new Promise((r) => setTimeout(r, 20_000).unref())]);
 const auth = new AuthManager(db);
 const indexer = new Indexer();
-const claude = new ClaudeControl();
-const codex = new CodexControl();
+const claude = new ClaudeControl(() => accountEnv(db, 'claude', undefined));
+const codex = new CodexControl(() => accountEnv(db, 'codex', undefined));
+setup.initSetupEnv((agent) => accountEnv(db, agent, undefined));
 const sessions = new SessionManager(db, indexer, claude, codex);
 const scheduler = new Scheduler(db, sessions);
 sessions.onLimited = (key, at, opts) => scheduler.resumeAt(key, at, undefined, opts);
@@ -1490,7 +1492,8 @@ app.get('/api/accounts', async () => {
   const apiKeys: Record<string, boolean> = { [OWN_ACCOUNT]: hasApiKey(db, undefined) };
   for (const a of extra) if (a.agent === 'claude') apiKeys[a.id] = hasApiKey(db, a.id);
   notePrograms({ claude: [c, ...extra.filter((a) => a.agent === 'claude').map((a) => a.status)], codex: [x, ...extra.filter((a) => a.agent === 'codex').map((a) => a.status)] });
-  return { claude: c, codex: x, ...Object.fromEntries(acp), extra, apiKeys };
+  // The environment variables set for each account, by `<agent>:own` or `<agent>:<id>` (Settings → Agents → Accounts).
+  return { claude: c, codex: x, ...Object.fromEntries(acp), extra, apiKeys, env: accountEnvVars(db) };
 });
 
 /** A Claude account's Anthropic API key, the API credit its sessions use when every account is at its limit (Settings → Accounts). */
@@ -1502,7 +1505,8 @@ app.put('/api/accounts/claude/api-keys/:account', async (req) => {
   if (!isOwnKey(id) && acct?.agent !== 'claude') throw new HttpError(404, 'No such Claude Code account');
   const key = String((req.body as { key?: string })?.key ?? '').trim();
   if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) throw new HttpError(400, 'That is not an Anthropic API key (they start with sk-ant-)');
-  const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  // Through the proxy the account's variables name, if any, as its sessions go.
+  const r = await fetchForAccount({ ...agentBaseEnv(), ...accountEnv(db, 'claude', acct?.id) }, 'https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (r && (r.status === 401 || r.status === 403)) throw new HttpError(400, 'Anthropic refused that key');
   setApiKey(db, acct?.id, key, acct?.name ?? sessions.accountName('claude', undefined));
   broadcastAccounts();
@@ -1513,6 +1517,22 @@ app.delete('/api/accounts/claude/api-keys/:account', async (req) => {
   setApiKey(db, isOwnKey(id) ? undefined : id, null, '');
   broadcastAccounts();
   return { ok: true };
+});
+
+/**
+ * The environment variables for an account's programs (a proxy for Codex behind one, say): `account` is "own" for the
+ * program's own sign-in or an added account's id; none clears them. They apply to what starts after this.
+ */
+app.put('/api/accounts/:agent/env/:account', async (req) => {
+  const p = req.params as { agent: string; account: string };
+  const agent = loginAgent(p.agent);
+  const own = p.account === OWN_ACCOUNT;
+  const env = setAccountUserEnv(db, agent, own ? undefined : p.account, (req.body as { env?: unknown } | null)?.env);
+  // Idle processes of the account (a Codex app server, the models read) start again with them; running sessions keep what they began with.
+  sessions.accountEnvChanged(agent, own ? undefined : p.account);
+  if (agent === 'grok') forgetGrokPlan();
+  broadcastAccounts();
+  return { ok: true, env };
 });
 
 /** Another account for an agent: its own folder, signed in on its own. */

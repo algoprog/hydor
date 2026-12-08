@@ -2151,7 +2151,8 @@ export class SessionManager extends EventEmitter {
     // and sessions), and the session resumes as it, also after a restart of the app (the run's options keep it).
     const acct = acpAccountAgent(def);
     const account = acct ? opts.account || undefined : undefined;
-    if (acct && account) Object.assign(env, accountEnv(this.db, acct, account));
+    // The program's own sign-in has the variables you set for it too (Settings → Agents → Accounts), not only an added account.
+    if (acct) Object.assign(env, accountEnv(this.db, acct, account));
     // Missing: installed now when the app knows its package (Gemini CLI, OpenCode…).
     const cmd = findCommand(def.command, env) ?? (await ensureCommand(def.command).catch(() => null));
     if (!cmd) throw new HttpError(400, `${def.name} is not installed here (no ${def.command} on the PATH)${def.hint ? `. Install it: ${def.hint}` : ''}`);
@@ -3910,7 +3911,15 @@ export class SessionManager extends EventEmitter {
     if (!account) return agent === 'claude' ? this.claude : this.codex;
     let c = this.extraControls.get(account);
     if (!c) {
-      const env = accountEnv(this.db, agent, account);
+      // Asked at each start, so the variables you set for the account reach the next one; kept when the account is gone meanwhile.
+      let last: Record<string, string> = accountEnv(this.db, agent, account);
+      const env = () => {
+        try {
+          return (last = accountEnv(this.db, agent, account));
+        } catch {
+          return last;
+        }
+      };
       c = agent === 'claude' ? new ClaudeControl(env) : new CodexControl(env);
       // Sign-in progress reaches the browser as the programs' own accounts' does, with the account it is for (server/signin.ts).
       c.on('flow', (f) => this.emit('flow', f, account));
@@ -3924,6 +3933,15 @@ export class SessionManager extends EventEmitter {
   programsUpdated(ids: string[]) {
     const all = [this.claude, this.codex, ...this.extraControls.values()];
     for (const c of all) if ((c instanceof ClaudeControl && ids.includes('claude')) || (c instanceof CodexControl && ids.includes('codex'))) c.restart();
+  }
+
+  /**
+   * An account's environment variables changed: its idle processes start again with them (Codex's app server, the models and
+   * commands Claude Code reported). Sessions that are running keep what they started with; the next start has the new ones.
+   */
+  accountEnvChanged(agent: AccountAgent, account: string | undefined) {
+    if (agent !== 'claude' && agent !== 'codex') return;
+    (account ? this.extraControls.get(account) : agent === 'claude' ? this.claude : this.codex)?.restart();
   }
 
   /** An added account was removed: its control process goes too. */

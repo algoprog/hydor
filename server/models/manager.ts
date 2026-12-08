@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { modelSource, type AgentModel, type EndpointModelCaps, type HfInspect, type LocalModel, type ModelDownload, type ModelEntry, type ModelOption, type ModelsState, type SubscriptionModels, type VllmServer } from '../../shared/types.ts';
 import { HttpError } from '../auth.ts';
+import { redactProxy, validProxyUrl } from '../net/proxy.ts';
 import { isLocalAddress } from '../../shared/confidential.ts';
 import { effortsOf, ENDPOINT_EFFORTS, isEffortName, OPENROUTER_EFFORT, orderEfforts } from '../../shared/efforts.ts';
 import { keyHint, loadConfig, MODELS_DIR, saveConfig, writeAgentModels, type Endpoint, type ModelsConfig } from './config.ts';
@@ -66,7 +67,7 @@ export class ModelManager {
     this.ollamaModels = this.ollamaVersion ? await ollama.models(c.ollama.url).catch(() => []) : [];
     for (const e of c.endpoints) {
       try {
-        const r = await endpointCaps.read(e.baseUrl, e.apiKey, !this.noModelInfo.has(e.id));
+        const r = await endpointCaps.read(e.baseUrl, e.apiKey, !this.noModelInfo.has(e.id), e.proxy);
         this.endpointModels.set(e.id, r.ids);
         if (r.noInfo) this.noModelInfo.add(e.id);
         for (const id of r.ids) {
@@ -160,6 +161,7 @@ export class ModelManager {
           provider: 'endpoint',
           baseUrl: e.baseUrl.replace(/\/+$/, ''),
           apiKey: e.apiKey,
+          ...(e.proxy ? { proxy: e.proxy } : {}),
           model: m,
           tools: 'native',
           contextLength: this.endpointContext.get(`${e.id}/${m}`),
@@ -268,7 +270,7 @@ export class ModelManager {
       },
       ollama: { url: c.ollama.url, version: this.ollamaVersion ?? undefined },
       vllm: { command: c.vllm.command, path: v?.path, version: v?.version },
-      endpoints: c.endpoints.map((e) => ({ id: e.id, name: e.name, baseUrl: e.baseUrl, keyHint: keyHint(e.apiKey), models: this.endpointModels.get(e.id) ?? [], modelCaps: Object.fromEntries((this.endpointModels.get(e.id) ?? []).map((m) => [m, this.capsOf(e, m)])) })),
+      endpoints: c.endpoints.map((e) => ({ id: e.id, name: e.name, baseUrl: e.baseUrl, keyHint: keyHint(e.apiKey), ...(e.proxy ? { proxy: redactProxy(e.proxy) } : {}), models: this.endpointModels.get(e.id) ?? [], modelCaps: Object.fromEntries((this.endpointModels.get(e.id) ?? []).map((m) => [m, this.capsOf(e, m)])) })),
       hfTokenHint: keyHint(c.hfToken),
       local,
       downloads: [...this.downloads.values()].map(({ abort: _a, ...d }) => d),
@@ -312,7 +314,7 @@ export class ModelManager {
         if (!e.name?.trim() || !/^https?:\/\/\S+$/.test(e.baseUrl?.trim() ?? '')) throw new HttpError(400, 'Give the endpoint a name and its address (…/v1)');
         const id = e.id ?? (e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || 'endpoint');
         const prev = c.endpoints.find((x) => x.id === id);
-        c.endpoints = [...c.endpoints.filter((x) => x.id !== id), { id, name: e.name.trim(), baseUrl: e.baseUrl!.trim(), apiKey: e.apiKey === undefined ? prev?.apiKey : e.apiKey || undefined, ...(prev?.models ? { models: prev.models } : {}) }];
+        c.endpoints = [...c.endpoints.filter((x) => x.id !== id), { id, name: e.name.trim(), baseUrl: e.baseUrl!.trim(), apiKey: e.apiKey === undefined ? prev?.apiKey : e.apiKey || undefined, ...proxyOf(e.proxy, prev?.proxy), ...(prev?.models ? { models: prev.models } : {}) }];
         // Its settings changed: its /model/info is asked again.
         this.noModelInfo.delete(id);
       }
@@ -501,6 +503,20 @@ export class ModelManager {
     m = this.agentModels().find((x) => x.id === id)!;
     return m;
   }
+}
+
+/**
+ * An endpoint's proxy as saved: the one given (an http:// or https:// address), none when it is emptied, the one it had when
+ * nothing is said or what comes back is the address as the page showed it (its password hidden). A socks:// proxy is refused:
+ * the app's own requests cannot go through one.
+ */
+export function proxyOf(given: string | undefined | null, prev: string | undefined): { proxy?: string } {
+  if (given === undefined) return prev ? { proxy: prev } : {};
+  const p = given?.trim() ?? '';
+  if (!p) return {};
+  if (prev && p === redactProxy(prev)) return { proxy: prev };
+  if (!validProxyUrl(p)) throw new HttpError(400, 'The proxy is an http:// or https:// address, like http://localhost:7890 (SOCKS proxies are not supported here)');
+  return { proxy: p };
 }
 
 const TOOL_RANK = { native: 3, template: 2, text: 1 } as const;

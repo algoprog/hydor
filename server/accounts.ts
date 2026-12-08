@@ -18,6 +18,7 @@ import { agentBaseEnv } from './env.ts';
 import { kvGet, kvSet, type DB } from './db.ts';
 import { claudeTranscriptPath, findClaudeTranscript } from './timeline.ts';
 import { deleteSecret, readSecret, saveSecret, secretView } from './connections/vault.ts';
+import { hasProxyVars, withLocalNoProxy } from './net/proxy.ts';
 
 interface Stored {
   id: string;
@@ -105,18 +106,105 @@ export function accountById(db: DB, id: string | null | undefined): Stored | nul
   return id ? (stored(db).find((a) => a.id === id) ?? null) : null;
 }
 
-/** The environment that points an agent's CLI at an account (nothing for the program's own). */
-export function accountEnv(db: DB, agent: AccountAgent, id: string | null | undefined): Record<string, string> {
-  const a = accountById(db, id);
-  if (!a) {
-    if (id && id !== OWN_ACCOUNT) throw new HttpError(404, 'That account was removed');
+// ---- environment variables per account ------------------------------------------------------------------------------
+// What an account's programs start with besides the login shell's environment: a proxy for Codex behind one, say. Kept for the
+// program's own sign-in too (key `<agent>:own`), and for each added account by its id (`<agent>:<id>`).
+
+const ENV_KEY = 'agent_account_env';
+export const MAX_ENV_VARS = 50;
+export const MAX_ENV_VALUE = 4096;
+/** Names the app sets itself, or that point a program at an account's folder: not for you to set here (compared without case). */
+const RESERVED_ENV = new Set(['PATH', 'HOME', 'USER', 'SHELL', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'GROK_HOME', 'CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING', 'ANTHROPIC_API_KEY']);
+
+/** The names an account's variables may not take. */
+export const reservedEnvName = (name: string): boolean => RESERVED_ENV.has(name.toUpperCase()) || name.toUpperCase().startsWith('HYDOR_');
+
+/** The checked variables of an account, or an HttpError that says what is wrong with them. */
+export function parseAccountEnv(input: unknown): Record<string, string> {
+  if (input == null) return {};
+  if (typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'Environment variables are NAME: value pairs');
+  const entries = Object.entries(input as Record<string, unknown>);
+  if (entries.length > MAX_ENV_VARS) throw new HttpError(400, `At most ${MAX_ENV_VARS} environment variables per account`);
+  const out: Record<string, string> = {};
+  for (const [name, value] of entries) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new HttpError(400, `“${name.slice(0, 60)}” is not a variable name (letters, digits and _, not starting with a digit)`);
+    if (reservedEnvName(name)) throw new HttpError(400, `${name} is set by the app and cannot be changed here`);
+    if (typeof value !== 'string') throw new HttpError(400, `${name}: the value must be text`);
+    if (value.length > MAX_ENV_VALUE) throw new HttpError(400, `${name}: the value is longer than ${MAX_ENV_VALUE} characters`);
+    if (/[\0\r\n]/.test(value)) throw new HttpError(400, `${name}: the value cannot hold a line break`);
+    out[name] = value;
+  }
+  return out;
+}
+
+const envKey = (agent: AccountAgent, id: string | null | undefined) => `${agent}:${id && id !== OWN_ACCOUNT ? id : OWN_ACCOUNT}`;
+
+function allEnv(db: DB): Record<string, Record<string, string>> {
+  try {
+    const v = JSON.parse(kvGet(db, ENV_KEY) ?? '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch {
     return {};
   }
-  if (a.agent !== agent) throw new HttpError(400, `That is a ${ACCOUNT_AGENT_NAMES[a.agent]} account`);
-  if (a.agent === 'claude') return { CLAUDE_CONFIG_DIR: a.dir };
-  if (a.agent === 'codex') return { CODEX_HOME: a.dir };
-  if (a.agent === 'grok') return { GROK_HOME: a.dir };
-  throw new HttpError(400, `${ACCOUNT_AGENT_NAMES[a.agent]} has its own sign-in only`);
+}
+
+/** Every account's variables, by `<agent>:<own or id>`, for the Accounts page. */
+export function accountEnvVars(db: DB): Record<string, Record<string, string>> {
+  const added = new Set(stored(db).map((a) => `${a.agent}:${a.id}`));
+  return Object.fromEntries(Object.entries(allEnv(db)).filter(([k, v]) => v && Object.keys(v).length && (k.endsWith(`:${OWN_ACCOUNT}`) || added.has(k))));
+}
+
+/** What the person set for an account (the program's own: undefined or "own"); nothing for one that does not exist. */
+export function accountUserEnv(db: DB, agent: AccountAgent, id: string | null | undefined): Record<string, string> {
+  const v = allEnv(db)[envKey(agent, id)];
+  return v && typeof v === 'object' ? { ...v } : {};
+}
+
+/** Sets an account's variables ({} clears them), after checking the account is one of the agent's. */
+export function setAccountUserEnv(db: DB, agent: AccountAgent, id: string | null | undefined, env: unknown): Record<string, string> {
+  const own = !id || id === OWN_ACCOUNT;
+  if (!own) {
+    const a = accountById(db, id);
+    if (!a) throw new HttpError(404, 'That account was removed');
+    if (a.agent !== agent) throw new HttpError(400, `That is a ${ACCOUNT_AGENT_NAMES[a.agent]} account`);
+  }
+  const clean = parseAccountEnv(env);
+  const all = allEnv(db);
+  if (Object.keys(clean).length) all[envKey(agent, id)] = clean;
+  else delete all[envKey(agent, id)];
+  kvSet(db, ENV_KEY, JSON.stringify(all));
+  return clean;
+}
+
+/** An account's variables go with it. */
+function forgetAccountEnv(db: DB, agent: AccountAgent, id: string) {
+  const all = allEnv(db);
+  if (!(envKey(agent, id) in all)) return;
+  delete all[envKey(agent, id)];
+  kvSet(db, ENV_KEY, JSON.stringify(all));
+}
+
+/**
+ * The environment an agent's CLI starts with on an account, on top of the login shell's (agentBaseEnv): the variables you set
+ * for the account (also for the program's own sign-in), and the one that points the CLI at an added account's folder
+ * (CODEX_HOME…), which wins. With a proxy named anywhere in the end result, `no_proxy` also says this computer's addresses
+ * stay direct: the agents reach the app's own tools on localhost.
+ */
+export function accountEnv(db: DB, agent: AccountAgent, id: string | null | undefined): Record<string, string> {
+  const a = accountById(db, id);
+  let folder: Record<string, string> = {};
+  if (!a) {
+    if (id && id !== OWN_ACCOUNT) throw new HttpError(404, 'That account was removed');
+  } else {
+    if (a.agent !== agent) throw new HttpError(400, `That is a ${ACCOUNT_AGENT_NAMES[a.agent]} account`);
+    if (a.agent === 'claude') folder = { CLAUDE_CONFIG_DIR: a.dir };
+    else if (a.agent === 'codex') folder = { CODEX_HOME: a.dir };
+    else if (a.agent === 'grok') folder = { GROK_HOME: a.dir };
+    else throw new HttpError(400, `${ACCOUNT_AGENT_NAMES[a.agent]} has its own sign-in only`);
+  }
+  const mine = { ...accountUserEnv(db, agent, a ? a.id : OWN_ACCOUNT), ...folder };
+  const full = { ...agentBaseEnv(), ...mine };
+  return hasProxyVars(full) ? { ...mine, ...withLocalNoProxy(full) } : mine;
 }
 
 /** Claude Code's own settings: ~/.claude.json, or .claude.json in CLAUDE_CONFIG_DIR. */
@@ -445,6 +533,7 @@ export function removeAccount(db: DB, id: string, wipe: boolean) {
   clearRefused(db, id);
   const a = accountById(db, id);
   if (!a) return;
+  forgetAccountEnv(db, a.agent, id);
   save(
     db,
     stored(db).filter((x) => x.id !== id),
