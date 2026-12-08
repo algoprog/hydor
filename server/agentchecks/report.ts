@@ -34,10 +34,17 @@ export function renderDifferences(run: CheckRun): string {
 }
 
 export function renderEstimate(e: CheckEstimate): string {
-  const lines = [`This run makes about ${e.turns} model calls (${(e.tokensIn / 1000).toFixed(0)}k tokens read, ${(e.tokensOut / 1000).toFixed(1)}k written) on each program’s cheapest model and may take up to ${e.minutes} minutes.`];
+  const lines = [
+    `This run makes about ${e.turns} model calls (${(e.tokensIn / 1000).toFixed(0)}k tokens read, ${(e.tokensOut / 1000).toFixed(1)}k written) on each program’s cheapest model and may take up to ${e.minutes} minutes.`,
+    'Tokens read include the cached ones: every call reads the program’s own instructions and Hydor’s tools again.',
+  ];
   for (const p of e.programs) {
     const name = CHECK_PROGRAMS.find((x) => x.id === p.id)?.name ?? p.id;
-    lines.push(!p.installed ? `  ${name.padEnd(16)} not installed` : `  ${name.padEnd(16)} ${String(p.turns).padStart(2)} calls  ${p.usd === null || p.usd === undefined ? 'no price known' : `$${p.usd.toFixed(3)} at API prices`}${p.plan ? ', drawn from its plan' : ''}${p.model ? `  · ${p.model}` : ''}`);
+    lines.push(
+      !p.installed
+        ? `  ${name.padEnd(16)} not installed`
+        : `  ${name.padEnd(16)} ${String(p.turns).padStart(2)} calls  ${(p.tokensIn / 1000).toFixed(0)}k read${p.measuredAt ? ` as its run of ${new Date(p.measuredAt).toISOString().slice(0, 10)} used` : ''}  ${p.usd === null || p.usd === undefined ? 'no price known' : `$${p.usd.toFixed(3)} at API prices`}${p.plan ? ', drawn from its plan' : ''}${p.model ? `  · ${p.model}` : ''}`,
+    );
   }
   lines.push(e.partial ? (e.usd > 0 ? `  Where a price is known: $${e.usd.toFixed(3)}; the rest is priced when the run ends.` : '  No price is known before the run; the result shows what it used, priced where the model has a price.') : `  About $${e.usd.toFixed(3)} at API prices.`);
   return lines.join('\n');

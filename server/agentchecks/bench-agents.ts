@@ -3,6 +3,8 @@
 // worked, with every difference from what Hydor's code says marked. It shows what the run will cost first and asks.
 //
 //   npm run bench:agents -- [--only claude,codex] [--skip goose] [--yes] [--json] [--keep]
+//
+// With --json the result is the JSON alone on stdout; the cost, the table and every other line go to stderr.
 //   npm run bench:agents -- --demo [pass|mixed]      stand-in programs that need no account and make no model call
 //
 // Exit code: 0 when everything is as Hydor expects, 1 when something differs, 2 when it could not run or was not confirmed.
@@ -10,13 +12,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+import Database from 'better-sqlite3';
 import { CHECK_PROGRAMS, isCheckProgram, type CheckProgram } from '../../shared/agent-checks.ts';
+import { CHECK_ROOT_PREFIX } from '../../shared/check-scratch.ts';
 import { tierDefaults, tiersOf } from '../assistants/tiers.ts';
 import { versionOf } from '../clients.ts';
 import { config } from '../config.ts';
-import { openDb } from '../db.ts';
+import { openDb, type DB } from '../db.ts';
 import { costOf } from '../prices.ts';
 import { estimateRun } from './estimate.ts';
+import { addRun, runsOf } from './store.ts';
 import { renderCost, renderDifferences, renderEstimate, renderTable, summary } from './report.ts';
 import { findPrograms, runChecks, type Progress, type RunOptions } from './run.ts';
 import { DEMO_SCENARIOS, makeStandins, startModels, type ModelStandin, type Scenarios } from './standins/index.ts';
@@ -51,9 +56,13 @@ if (flag('--help') || flag('-h')) {
   process.exit(0);
 }
 
+const json = flag('--json');
 const demoName = flag('--demo') ? (['pass', 'mixed'].includes(argv[argv.indexOf('--demo') + 1]) ? (argv[argv.indexOf('--demo') + 1] as 'pass' | 'mixed') : 'mixed') : null;
-const out = (s: string) => console.log(s);
+/** What the person reads: on stdout, or on stderr with --json, which keeps stdout for the JSON. */
+const out = (s: string) => (json ? console.error(s) : console.log(s));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-bench-agents-'));
+/** The scratch app's folder, named as the app in use knows it by (shared/check-scratch.ts): its sessions are never shown there. */
+const scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), CHECK_ROOT_PREFIX));
 let models: ModelStandin | undefined;
 
 async function ask(question: string): Promise<boolean> {
@@ -62,10 +71,22 @@ async function ask(question: string): Promise<boolean> {
     out(`${question} (not asked: no terminal; pass --yes to run)`);
     return false;
   }
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const rl = readline.createInterface({ input: process.stdin, output: json ? process.stderr : process.stdout });
   const a = await new Promise<string>((r) => rl.question(`${question} [y/N] `, r));
   rl.close();
   return /^y(es)?$/i.test(a.trim());
+}
+
+/** The app in use, read and never written: its tier picks (what each program's cheapest model is) and the runs it kept. */
+function appDb(): DB | null {
+  if (demoName) return null;
+  try {
+    const dir = ['.hydor', '.naget-agent', '.web-agent'].map((d) => path.join(os.homedir(), d)).find((d) => fs.existsSync(d));
+    const file = dir && ['web-agent.db', 'naget-agent.db', 'hydor.db'].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+    return file ? new Database(file, { readonly: true, fileMustExist: true }) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function main(): Promise<number> {
@@ -90,11 +111,17 @@ async function main(): Promise<number> {
     Object.assign(limits, { startMs: 20_000, turnMs: 25_000, programMs: 180_000 }, limits);
     out(`Demo: stand-in programs (${demoName}); no account and no model is used.\n`);
   }
+  // The runs of this command are kept between runs (a folder that stays), for the cost of the next: what a program used last time.
+  fs.mkdirSync(config.dataDir, { recursive: true });
+  const db = openDb(path.join(config.dataDir, 'bench.db'));
+  const app = appDb();
+  // The person's own Quick and Standard picks, as Settings → Agents → Check agents takes them (not in a demo).
+  if (app && !tiers) tiers = tiersOf(app) as never;
+  const earlier = demoName ? [] : [...runsOf(db), ...(app ? runsOf(app) : [])].sort((a, b) => b.startedAt - a.startedAt);
   // The cost, first: what the checks send, at the price of each program’s cheapest model (its Quick tier).
-  const db = openDb(path.join(work, 'bench.db'));
   const pick = (tiers ?? tiersOf(db)) as Record<string, { quick?: { model?: string } }>;
   const found = findPrograms({ env, commands }).filter((f) => ids.includes(f.info.id));
-  const estimate = estimateRun(db, { programs: found.map((f) => ({ id: f.info.id, installed: f.installed, model: f.info.tier ? pick[f.info.tier]?.quick?.model ?? (tierDefaults(db) as never as Record<string, { quick?: { model?: string } }>)[f.info.tier]?.quick?.model : undefined })) });
+  const estimate = estimateRun(db, { earlier, programs: found.map((f) => ({ id: f.info.id, installed: f.installed, model: f.info.tier ? pick[f.info.tier]?.quick?.model ?? (tierDefaults(db) as never as Record<string, { quick?: { model?: string } }>)[f.info.tier]?.quick?.model : undefined })) });
   out(renderEstimate(estimate) + '\n');
   if (!found.some((f) => f.installed)) {
     out('None of these programs is installed here.');
@@ -102,6 +129,9 @@ async function main(): Promise<number> {
   }
   if (!(await ask('Run the checks?'))) return 2;
   let last = '';
+  // Ctrl+C or a stop: the run ends what it started and takes its sessions away, as when it is done.
+  const ctrl = new AbortController();
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => ctrl.abort());
   const run = await runChecks({
     trigger: 'cli',
     only: ids,
@@ -111,9 +141,10 @@ async function main(): Promise<number> {
     tiers,
     limits,
     keep: flag('--keep'),
+    signal: ctrl.signal,
     versionOf,
     app: config.version,
-    root: path.join(work, 'scratch'),
+    root: scratchRoot,
     server: value('--server'),
     price: (model, t) => costOf(db, model, { tokensIn: t.in, tokensCached: t.cached, tokensOut: t.out }),
     onProgress: (p: Progress) => {
@@ -123,10 +154,14 @@ async function main(): Promise<number> {
     },
   });
   if (process.stderr.isTTY) process.stderr.write('\r\x1b[K');
-  if (flag('--json')) out(JSON.stringify(run, null, 2));
-  else out([renderTable(run), '', renderDifferences(run), '', renderCost(run), summary(run)].filter((l) => l !== undefined).join('\n'));
+  if (run.tidied) out(`Removed ${run.tidied} ${run.tidied === 1 ? 'file or folder' : 'files and folders'} the programs kept of the checks in their own histories (this run’s, and what earlier runs left).`);
+  // What it really used is what the next run's cost is worked out from (not a demo's, whose programs are stand-ins).
+  if (!demoName && !run.stopped) addRun(db, run);
+  out([renderTable(run), '', renderDifferences(run), '', renderCost(run), summary(run)].filter((l) => l !== undefined).join('\n'));
+  if (json) console.log(JSON.stringify(run, null, 2));
   db.close();
-  return run.differences.length ? 1 : 0;
+  app?.close();
+  return run.stopped ? 2 : run.differences.length ? 1 : 0;
 }
 
 let code = 2;
@@ -136,7 +171,10 @@ try {
   console.error((e as Error).message);
 } finally {
   models?.stop();
-  if (!flag('--keep')) fs.rmSync(work, { recursive: true, force: true });
-  else out(`Kept: ${work}`);
+  if (!flag('--keep')) {
+    fs.rmSync(work, { recursive: true, force: true });
+    fs.rmSync(scratchRoot, { recursive: true, force: true });
+  }
+  else out(`Kept: ${work} (the scratch app: ${scratchRoot})`);
 }
 process.exit(code);

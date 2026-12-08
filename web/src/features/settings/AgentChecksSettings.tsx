@@ -210,6 +210,9 @@ export function AgentChecksSettings() {
   const tIn = sel.reduce((n, p) => n + p.tokensIn, 0);
   const tOut = sel.reduce((n, p) => n + p.tokensOut, 0);
   const mins = est.minutes;
+  const measured = sel.filter((p) => p.measuredAt);
+  // What the weekly run reads each time: the programs it does not leave out.
+  const weeklyIn = est.programs.filter((p) => p.installed && !settings?.skip.includes(p.id)).reduce((n, p) => n + p.tokensIn, 0);
   return (
     <Stack>
       <Group
@@ -244,6 +247,12 @@ export function AgentChecksSettings() {
                   <>No price is known before the run. </>
                 )}
                 Claude Code, Codex, Grok Build and Antigravity draw on their plans instead. It may take up to {mins} minutes.
+              </div>
+              <div className="text-[12px] leading-snug text-fg-3">
+                <div>Tokens read include the cached ones: every call reads the program’s own instructions and Hydor’s tools again.</div>
+                {measured.length > 0 && (
+                  <div>For {measured.map((p) => nameOf(p.id)).join(', ')} they are what its last run used.</div>
+                )}
               </div>
             </div>
             <div className="divide-y divide-line border-t border-line">
@@ -348,6 +357,7 @@ export function AgentChecksSettings() {
       <Group title="Every week" hint="Run by itself, and tell the Inbox what changed since the run before. It uses your plans, so it is off until you turn it on.">
         <Row label="Check every week" control={<Switch on={settings!.weekly} label="Check every week" onChange={(weekly) => change({ weekly })} />}>
           {settings!.weekly && st.nextAt && <div className="text-[12.5px] text-fg-3">Next: {when(st.nextAt)}</div>}
+          <div className="text-[12.5px] text-fg-3">Each run reads about {(weeklyIn / 1e6).toFixed(1)} million tokens from your plans, the cached ones included.</div>
         </Row>
         {settings!.weekly && (
           <>

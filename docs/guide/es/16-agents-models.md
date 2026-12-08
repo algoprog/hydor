@@ -340,16 +340,16 @@ La app abre una sesión en la carpeta que eliges, muestra los mensajes y los pas
 
 Los programas de agentes se actualizan a menudo, y una actualización puede quitar algo en lo que Hydor se apoya (preguntar antes de escribir un archivo, leer una imagen, retomar una sesión) o añadir algo que Hydor aún no usa. [Configuración → Agentes → Comprobar agentes](/settings?s=agentchecks) pasa cada programa de agente instalado aquí por las mismas comprobaciones breves y marca cada punto en el que uno difiere de lo que Hydor espera de él.
 
-Cada programa pasa por estas comprobaciones en una copia de prueba de Hydor propia, donde no están ninguna de tus sesiones, proyectos ni la memoria, con su modelo más barato y con el menor esfuerzo:
+Cada programa pasa por estas comprobaciones en una copia de prueba de Hydor propia, donde no están ninguna de tus sesiones, proyectos ni la memoria, con su modelo más barato y con el menor esfuerzo. Custom se ejecuta con el modelo que elegiste para su nivel Quick cuando ese modelo viene de tu plan de Claude o de Codex. Sus modelos que necesitan una clave no se prueban, porque las comprobaciones nunca copian tus claves; la fila lo dice:
 
 - **Inicia y responde**: inicia una sesión y responde a un mensaje corto.
 - **Herramienta de Hydor**: usa una de las herramientas propias de Hydor e informa de lo que devolvió.
-- **Pide aprobación**: pregunta antes de escribir un archivo y lo escribe cuando lo permites.
-- **Respeta un rechazo**: deja el archivo sin escribir cuando dices que no, y sigue adelante.
+- **Pide aprobación**: pregunta antes de escribir un archivo y lo escribe cuando lo permites. Primero se pone la sesión en el modo que pregunta, y la comprobación espera a que la sesión lo confirme; si ese modo no se puede fijar, la comprobación no se intenta y no cuenta como un fallo. El mensaje le dice que pida aprobación cuando la necesite; un programa cuyo modelo ni pregunta ni escribe (se rinde) tampoco se prueba, y eso no es una diferencia con lo que Hydor espera.
+- **Respeta un rechazo**: deja el archivo sin escribir cuando dices que no, y sigue adelante. Se ejecuta en el mismo modo.
 - **Lee una imagen**: mira una imagen pequeña y dice de qué color es.
 - **Se detiene a mitad de un turno**: detiene una respuesta larga cuando se lo pides y acepta el mensaje siguiente.
 - **Se reanuda tras un reinicio**: después de reiniciar Hydor y el programa, sigue sabiendo lo que se le dijo.
-- **Forks**: una copia de la conversación sabe lo que había antes.
+- **Forks**: una copia de la conversación sabe lo que había antes. Si la copia no nombra primero la palabra clave, se le pregunta una vez más.
 - **Informa del uso**: dice lo que gastaron sus turnos.
 - **Cambia de modelo** y **Cambia de esfuerzo**: pasa a otro modelo, o a otro esfuerzo, en medio de una sesión y sigue respondiendo.
 
@@ -357,9 +357,9 @@ Cada una se juzga por lo que ocurrió, nunca por lo que el programa dice de sí 
 
 ### Ver lo que cuesta una ejecución y lanzarla
 
-1. Abre [Configuración → Agentes → Comprobar agentes](/settings?s=agentchecks). **Lo que cuesta esta ejecución, antes de que empiece** muestra cuántas llamadas al modelo hace la ejecución, los tokens que lee y escribe, a cuánto equivale aproximadamente a precios de API y lo máximo que puede tardar (una ejecución dura unos minutos). Claude Code, Codex, Grok Build y Antigravity CLI usan sus planes, así que para ellos los dólares son lo que costarían los mismos tokens a precios de API.
+1. Abre [Configuración → Agentes → Comprobar agentes](/settings?s=agentchecks). **Lo que cuesta esta ejecución, antes de que empiece** muestra cuántas llamadas al modelo hace la ejecución, los tokens que lee y escribe, a cuánto equivale aproximadamente a precios de API y lo máximo que puede tardar (una ejecución dura unos minutos). Los tokens leídos incluyen los que están en caché: cada llamada vuelve a leer las instrucciones propias del programa y las herramientas de Hydor, por eso la cifra es grande. Cuando un programa ya se comprobó antes, las cifras son lo que usó de verdad su última ejecución. Claude Code, Codex, Grok Build y Antigravity CLI usan sus planes, así que para ellos los dólares son lo que costarían los mismos tokens a precios de API.
 2. Desmarca un programa para dejarlo fuera de la ejecución; las cifras se ajustan.
-3. Haz clic en **Ejecutar las comprobaciones**. La página dice en qué programa y en qué comprobación va. **Detener** termina la ejecución y todos los programas que inició. Nada de la ejecución queda en tus sesiones ni en los historiales propios de los programas.
+3. Haz clic en **Ejecutar las comprobaciones**. La página dice en qué programa y en qué comprobación va. **Detener** termina la ejecución y todos los programas que inició. Nada de la ejecución queda en tus sesiones ni en los historiales propios de los programas: Hydor deja las sesiones de una comprobación fuera de tu lista mientras se ejecuta, y las quita cuando termina o se detiene (salvo que conserves la carpeta de prueba con `--keep`). Antes espera a que cada programa de la ejecución haya terminado de verdad, porque un programa puede escribir su historial una vez más al irse; la ejecución dice cuántos archivos y carpetas quitó. Lo que dejó una ejecución interrumpida se quita al empezar la siguiente y un poco después de que arranque la aplicación.
 
 ### Leer el resultado
 

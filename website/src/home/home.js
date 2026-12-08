@@ -1,6 +1,7 @@
 /* The homepage's demos. Every example is static HTML, translated with the page; this script only plays it.
  * data-at / data-until (ms) show an element for part of a demo, data-cue / data-cue-until mark it (.cue),
- * data-stream reveals a reply word by word, data-type types a line, data-count counts up to its number.
+ * data-stream reveals a reply word by word, data-type types a line, data-count counts up to its number, and
+ * data-progress="from to" runs the CSS variable --p from 0 to 1 between those two times.
  * A demo moves only while it is on screen, the tab is visible and the reader has not paused it; with reduced
  * motion it shows its end state. */
 (() => {
@@ -52,6 +53,10 @@
       el._full ??= el.textContent;
       return { el, to: Number(el._full.replace(/[^\d.]/g, '')), at: num(el.parentElement?.closest('[data-at]')?.dataset.at, 0), shown: null };
     });
+    const progress = [...root.querySelectorAll('[data-progress]')].map(el => {
+      const [from, to] = el.dataset.progress.split(/\s+/).map(Number);
+      return { el, from, to, shown: null };
+    });
     function render(t) {
       let changed = false;
       for (const it of items) {
@@ -74,6 +79,10 @@
         const k = Math.max(0, Math.min(1, (t - c.at) / 700));
         const v = k >= 1 ? c.el._full : String(Math.round(c.to * (1 - (1 - k) ** 3)));
         if (v !== c.shown) { c.el.textContent = v; c.shown = v; }
+      }
+      for (const p of progress) {
+        const v = Math.round(Math.max(0, Math.min(1, (t - p.from) / (p.to - p.from))) * 1000) / 1000;
+        if (v !== p.shown) { p.el.style.setProperty('--p', String(v)); p.shown = v; }
       }
       return changed;
     }
@@ -202,7 +211,8 @@
       if (reduced.matches) return;
       const top = e.scene.getBoundingClientRect().top;
       let bottom = 0;
-      for (const it of e.tl.items) if (it.on && it.el.getClientRects().length) bottom = Math.max(bottom, it.el.getBoundingClientRect().bottom - top);
+      // An element shown until a time is on from the start, but not on screen while a part around it waits to appear.
+      for (const it of e.tl.items) if (it.on && it.el.getClientRects().length && !it.el.parentElement.closest('[data-at]:not(.is-on), [data-until]:not(.is-on)')) bottom = Math.max(bottom, it.el.getBoundingClientRect().bottom - top);
       const offset = Math.max(0, Math.round(bottom + 20 - body.clientHeight));
       if (Math.abs(offset - e.offset) > 2) { e.offset = offset; e.scene.style.transform = offset ? `translateY(${-offset}px)` : ''; }
     };
@@ -246,7 +256,7 @@
     arrowKeys(tabs, choose);
     steps.forEach(b => b.addEventListener('click', () => { show(b.dataset.scene); player.pause(false); }));
     // Links into the page (#goals, #swarms, #research, #editors) open their example.
-    const links = { 'code/goals': 'code-goal', 'code/swarms': 'code-swarm', 'research/auto': 'res-report', 'research/runs': 'res-runs', 'docs/latex': 'docs-latex', 'media/video': 'media-video' };
+    const links = { 'code/goals': 'code-goal', 'code/swarms': 'code-swarm', 'research/auto': 'res-evolve', 'docs/latex': 'docs-latex', 'media/video': 'media-video' };
     window.openHydorWorkflow = (cat, tool) => {
       const id = links[`${cat}/${tool}`] || steps.find(b => b.closest('.work-steps').dataset.cat === cat)?.dataset.scene;
       if (id) { show(id); player.pause(false); }

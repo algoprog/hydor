@@ -215,8 +215,8 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   restart, forks, reports usage, switches model and switches effort. Each is judged by what happened (the file is there, the
   answer names the colour, the tool shows in the conversation), never by what the program says of itself, and the table is
   compared with what Hydor's code says each program supports: every difference is ringed and listed as one of three kinds
-  (does not work, not there, works beyond what Hydor offers). The page shows what a run costs (calls, tokens and the dollars
-  at API prices, a plan's programs marked as such) before it starts; Stop ends the run and every program it started, and
+  (does not work, not there, works beyond what Hydor offers). The page shows what a run costs (calls, tokens, the cached ones included, and the dollars
+  at API prices, a plan's programs marked as such; a program checked before is priced by what its last run used) before it starts; Stop ends the run and every program it started, and
   nothing of it stays in your sessions. A weekly run, off until you turn it on (the day and time, only after a program or
   Hydor updated, programs to leave out), puts a note in the Inbox when a difference is new or gone or a program updated; the
   last twelve runs are kept. The bench also runs from a terminal against scripted stand-ins with `--demo`, with `--only`,

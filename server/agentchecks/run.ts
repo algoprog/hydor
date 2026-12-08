@@ -11,6 +11,8 @@ import { config } from '../config.ts';
 import { agentBaseEnv } from '../env.ts';
 import { programFile, which } from '../platform.ts';
 import { Aborted, Probe, DEFAULT_LIMITS, type Limits } from './checks.ts';
+import { codexRolloutCwd } from '../indexer/check-scratch.ts';
+import { isCheckScratchPath, isCheckScratchProjectDir } from '../../shared/check-scratch.ts';
 import { startScratch, type Scratch } from './scratch.ts';
 
 /** Where a run is, for the page. */
@@ -49,6 +51,8 @@ export interface RunOptions {
   price?: (model: string | undefined, t: { in: number; out: number; cached: number }) => number | null;
   /** The app's version, kept with the run. */
   app?: string;
+  /** How long the programs of the run may take to end when it is over, in ms, before they are ended by force. */
+  endMs?: number;
   /** Keep the scratch folder (its log) when it is over. */
   keep?: boolean;
   log?: (line: string) => void;
@@ -98,22 +102,44 @@ export async function readVersion(bin: string): Promise<string | undefined> {
 }
 
 const encodeDir = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-');
+const inside = (cwd: string | null | undefined, root: string) => !!cwd && (cwd === root || cwd.startsWith(root + path.sep));
+
+/** The folders the programs keep their histories in: Claude Code's projects, Codex's sessions. */
+export interface HistoryDirs {
+  claude: string[] | string;
+  codex: string[] | string;
+}
 
 /**
- * What the programs themselves kept of the run, in their own folders (Claude Code's project folder for each working folder, Codex's
- * rollout files that name it): taken away, so a run leaves nothing in their histories. Only what this run's folder made.
+ * Takes away what matches from the programs' histories: Claude Code's project folders (by name) and the files that say a session of
+ * it is open (<config folder>/sessions/<pid>.json, by folder), and the Codex rollouts (by the folder in their first line, among
+ * those written since `since`).
  */
-export function tidyHistory(root: string, since: number, dirs = { claude: config.claudeProjectsDir, codex: path.join(config.codexHome, 'sessions') }): string[] {
+function removeHistory(dirs: HistoryDirs, pick: { dir: (name: string) => boolean; cwd: (cwd: string) => boolean }, since: number): string[] {
   const gone: string[] = [];
-  const prefix = encodeDir(root);
-  try {
-    for (const d of fs.readdirSync(dirs.claude)) {
-      if (d.startsWith(prefix)) {
-        fs.rmSync(path.join(dirs.claude, d), { recursive: true, force: true });
-        gone.push(path.join(dirs.claude, d));
+  for (const dir of [dirs.claude].flat()) {
+    try {
+      for (const d of fs.readdirSync(dir)) {
+        if (pick.dir(d)) {
+          fs.rmSync(path.join(dir, d), { recursive: true, force: true });
+          gone.push(path.join(dir, d));
+        }
       }
-    }
-  } catch {}
+    } catch {}
+    const open = path.join(path.dirname(dir), 'sessions');
+    try {
+      for (const n of fs.readdirSync(open)) {
+        const f = path.join(open, n);
+        try {
+          const cwd = n.endsWith('.json') ? JSON.parse(fs.readFileSync(f, 'utf8')).cwd : null;
+          if (typeof cwd === 'string' && pick.cwd(cwd)) {
+            fs.rmSync(f, { force: true });
+            gone.push(f);
+          }
+        } catch {}
+      }
+    } catch {}
+  }
   const walk = (dir: string, depth: number) => {
     let names: fs.Dirent[] = [];
     try {
@@ -126,12 +152,9 @@ export function tidyHistory(root: string, since: number, dirs = { claude: config
       if (n.isDirectory() && depth < 4) walk(f, depth + 1);
       else if (n.isFile() && n.name.endsWith('.jsonl')) {
         try {
-          if (fs.statSync(f).mtimeMs < since - 1000) continue;
-          const fd = fs.openSync(f, 'r');
-          const buf = Buffer.alloc(4096);
-          const len = fs.readSync(fd, buf, 0, 4096, 0);
-          fs.closeSync(fd);
-          if (buf.toString('utf8', 0, len).includes(root)) {
+          if (fs.statSync(f).mtimeMs < since) continue;
+          const cwd = codexRolloutCwd(f);
+          if (cwd && pick.cwd(cwd)) {
             fs.rmSync(f, { force: true });
             gone.push(f);
           }
@@ -139,8 +162,85 @@ export function tidyHistory(root: string, since: number, dirs = { claude: config
       }
     }
   };
-  walk(dirs.codex, 0);
+  for (const dir of [dirs.codex].flat()) walk(dir, 0);
   return gone;
+}
+
+const defaultDirs = (): HistoryDirs => ({ claude: config.claudeProjectsDir, codex: path.join(config.codexHome, 'sessions') });
+
+/**
+ * What the programs themselves kept of the run, in their own folders, all taken away, so a run leaves nothing in their histories
+ * (the app in use never listed them: server/indexer). Only what this run's own folder made: a folder is the run's by its name (the
+ * folder's path with its dashes, whole), a rollout by the folder it names. `root` can be several paths of the one folder (a link
+ * and the folder it leads to: a program names the real one).
+ */
+export function tidyHistory(root: string | string[], since: number, dirs: HistoryDirs = defaultDirs()): string[] {
+  const roots = [root].flat();
+  return removeHistory(
+    dirs,
+    {
+      dir: (d) => roots.some((r) => d === encodeDir(r) || d.startsWith(encodeDir(r) + '-')),
+      cwd: (c) => roots.some((r) => inside(c, r)),
+    },
+    since - 1000,
+  );
+}
+
+/** Whether a folder whose path is written with dashes (Claude Code's project names) is there under any name: its path is found by looking. */
+function encodedFolderExists(head: string, from = path.parse(process.cwd()).root): boolean {
+  let names: fs.Dirent[];
+  try {
+    names = fs.readdirSync(from, { withFileTypes: true });
+  } catch {
+    // Not to be looked into: it cannot be said to be gone.
+    return true;
+  }
+  for (const e of names) {
+    if (!e.isDirectory() && !e.isSymbolicLink()) continue;
+    const p = path.join(from, e.name);
+    const enc = encodeDir(p);
+    if (enc === head) return true;
+    if (head.startsWith(enc + '-') && encodedFolderExists(head, p)) return true;
+  }
+  return false;
+}
+
+/** The scratch folder a path is in: the path as far as the folder named like one of a run's. */
+function checkRootOf(cwd: string): string | null {
+  const parts = cwd.split(/[\\/]/);
+  const at = parts.findIndex((s) => isCheckScratchPath(s));
+  return at < 0 ? null : parts.slice(0, at + 1).join(path.sep) || path.sep;
+}
+
+/**
+ * What earlier runs left in the programs' histories: Claude Code's project folders for a scratch folder of the checks, and the Codex
+ * rollouts that worked in one, where that folder is gone. A folder that is still there may belong to a run under way, and is left.
+ * Only the rollouts of the last two months are looked at.
+ */
+export function sweepHistory(dirs: HistoryDirs = defaultDirs(), now = Date.now()): string[] {
+  const rootAlive = new Map<string, boolean>();
+  const alive = (head: string) => rootAlive.get(head) ?? (rootAlive.set(head, encodedFolderExists(head)), rootAlive.get(head)!);
+  return removeHistory(
+    dirs,
+    {
+      dir: (d) => {
+        const head = /^(.*?(?:^|-)hydor-agent-checks-[A-Za-z0-9]{6})(?:-|$)/.exec(d)?.[1];
+        return !!head && isCheckScratchProjectDir(d) && !alive(head);
+      },
+      cwd: (c) => {
+        const root = checkRootOf(c);
+        return !!root && !fs.existsSync(root);
+      },
+    },
+    now - 60 * 86_400_000,
+  );
+}
+
+/** Where the run's programs keep their histories: the app in use's, and the ones the run's environment names. */
+function historyDirsOf(o: Pick<RunOptions, 'env'>): HistoryDirs {
+  const claude = [config.claudeProjectsDir, o.env?.CLAUDE_PROJECTS_DIR ?? (o.env?.CLAUDE_CONFIG_DIR ? path.join(o.env.CLAUDE_CONFIG_DIR, 'projects') : config.claudeProjectsDir)];
+  const codex = [path.join(config.codexHome, 'sessions'), path.join(o.env?.CODEX_HOME ?? config.codexHome, 'sessions')];
+  return { claude: [...new Set(claude)], codex: [...new Set(codex)] };
 }
 
 /** Runs `fns` with at most `n` at a time. */
@@ -174,17 +274,29 @@ export async function runChecks(o: RunOptions = {}): Promise<CheckRun> {
   const say = (p: Partial<Progress>) => o.onProgress?.({ done, total, ...p });
   say({});
   let scratch: Scratch | undefined;
+  let roots: string[] = [];
+  let tidied = 0;
   const t0 = Date.now();
+  const dirs = historyDirsOf(o);
   try {
     if (ready.length && !o.signal?.aborted) {
-      scratch = await startScratch({ root: o.root, env: o.env, server: o.server, log: o.log, prepare: o.prepare });
+      // What earlier runs left behind (one that was killed, or whose programs wrote after it was tidied) goes first.
+      const swept = sweepHistory(dirs);
+      tidied += swept.length;
+      if (swept.length) o.log?.(`removed ${swept.length} ${swept.length === 1 ? 'leftover' : 'leftovers'} of earlier runs from the programs’ histories: ${swept.join(', ')}`);
+      scratch = await startScratch({ root: o.root, env: o.env, server: o.server, log: o.log, prepare: o.prepare, endMs: o.endMs });
+      // A program names the folder it works in by its real path; the folder may be reached by a link.
+      roots = [scratch.root];
+      try {
+        roots.push(fs.realpathSync(scratch.root));
+      } catch {}
       o.log?.(`scratch app at ${scratch.api.base}, folder ${scratch.root}`);
       const api = scratch.api;
       // The agents that are added by name: the app’s own list has the presets only as offers, and a command of a stand-in.
       for (const f of ready) if (f.def) await api.ok('POST', '/api/acp-agents', { id: f.def.id, name: f.def.name, command: f.bin ?? f.def.command, args: f.def.args });
       // A scheduled task whose name only this run knows: what the tool check asks each program to read back.
       const taskName = `check-${crypto.randomBytes(3).toString('hex')}`;
-      await api.ok('POST', '/api/tasks', { name: taskName, schedule: { kind: 'once', at: Date.now() + 10 * 365 * 86_400_000 }, prompt: 'Agent checks: never runs.', agent: 'claude', cwd: scratch.work, enabled: false });
+      const made = await api.ok<{ task?: { id?: string } }>('POST', '/api/tasks', { name: taskName, schedule: { kind: 'once', at: Date.now() + 10 * 365 * 86_400_000 }, prompt: 'Agent checks: never runs.', agent: 'claude', cwd: scratch.work, enabled: false });
       const probes = ready.map(
         (f) =>
           new Probe({
@@ -192,6 +304,7 @@ export async function runChecks(o: RunOptions = {}): Promise<CheckRun> {
             info: f.info,
             cwd: path.join(scratch!.work, f.info.id),
             taskName,
+            taskId: made.task?.id,
             limits: o.limits,
             signal: o.signal,
             tiers: f.info.tier ? o.tiers?.[f.info.tier] : undefined,
@@ -240,11 +353,18 @@ export async function runChecks(o: RunOptions = {}): Promise<CheckRun> {
     }
   } finally {
     if (scratch) {
-      const root = scratch.root;
-      await (o.keep ? scratch.stop() : scratch.remove()).catch(() => {});
+      // The programs end with the scratch app, and the app waits until each has gone: one asked to end can take a while and
+      // write its history once more as it goes, so what they wrote of the run is taken away only after (with --keep, left for a look).
+      const left = await (o.keep ? scratch.stop() : scratch.remove()).catch(() => 0);
       if (!o.keep) {
-        tidyHistory(root, t0);
-        // The scratch folder was made by this run (not one the caller gave).
+        const gone = tidyHistory([...new Set(roots)], t0, dirs);
+        if (left) {
+          await new Promise((r) => setTimeout(r, 2000));
+          gone.push(...tidyHistory([...new Set(roots)], t0, dirs));
+        }
+        tidied += gone.length;
+        if (gone.length) o.log?.(`removed ${gone.length} ${gone.length === 1 ? 'file or folder' : 'files and folders'} the programs kept of this run: ${gone.join(', ')}`);
+        if (left) o.log?.(`${left} ${left === 1 ? 'process' : 'processes'} of the run did not end in time and were ended by force`);
       }
     }
   }
@@ -253,6 +373,7 @@ export async function runChecks(o: RunOptions = {}): Promise<CheckRun> {
     if (r.tokens && o.price) r.costUsd = o.price(r.model, r.tokens);
   }
   run.differences = differencesOf(run.programs);
+  if (tidied) run.tidied = tidied;
   run.endedAt = Date.now();
   if (o.signal?.aborted) run.stopped = true;
   return run;

@@ -78,7 +78,7 @@ async function turn(s, params, rpc) {
       update(s.id, { sessionUpdate: 'tool_call', toolCallId: call, title: `hydor: ${step.tool}`, kind: 'other', status: 'in_progress', rawInput: step.args });
       const out = server?.url ? await callTool(server, step.tool, step.args) : 'no server';
       update(s.id, { sessionUpdate: 'tool_call_update', toolCallId: call, status: 'completed', content: [{ type: 'content', content: { type: 'text', text: out } }] });
-      text(s, afterTasks(out));
+      text(s, afterTasks(out, sc));
     }
     if (step.write) {
       const file = path.join(s.cwd, step.write);

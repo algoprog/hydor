@@ -5,6 +5,7 @@
 //     "lack": ["image", …],   things it says it cannot do (no pictures, no reopening a session)
 //     "hang": "start" | "turn", it never answers the start / the first message
 //     "slow": 80,            milliseconds between the words of a long answer
+//     "late": 1500,         when it is asked to end it takes this long, and writes its transcript once more before it goes (as the programs do)
 //     "signedOut": true }     the program says it is not signed in
 // State that must outlive the program (what it was told, for the resume check) goes in STANDIN_STATE, a folder.
 import fs from 'node:fs';
@@ -14,10 +15,29 @@ import zlib from 'node:zlib';
 export function scenario() {
   try {
     const s = JSON.parse(fs.readFileSync(process.env.STANDIN_SCENARIO ?? '', 'utf8'));
-    return { fail: new Set(s.fail ?? []), lack: new Set(s.lack ?? []), hang: s.hang ?? null, slow: Number(s.slow) || 60, signedOut: !!s.signedOut };
+    return { fail: new Set(s.fail ?? []), lack: new Set(s.lack ?? []), hang: s.hang ?? null, slow: Number(s.slow) || 60, late: Number(s.late) || 0, signedOut: !!s.signedOut };
   } catch {
-    return { fail: new Set(), lack: new Set(), hang: null, slow: 60, signedOut: false };
+    return { fail: new Set(), lack: new Set(), hang: null, slow: 60, late: 0, signedOut: false };
   }
+}
+
+/** A program asked to end that takes its time and writes its history once more first (`late` in the scenario): `again` does the writing. */
+export function endsLate(sc, again) {
+  if (!sc.late) return;
+  let ending = false;
+  const go = () => {
+    if (ending) return;
+    ending = true;
+    setTimeout(() => {
+      try {
+        again();
+      } catch {}
+      process.exit(0);
+    }, sc.late);
+  };
+  for (const s of ['SIGTERM', 'SIGHUP', 'SIGINT']) process.on(s, go);
+  process.stdin.on('end', go);
+  process.stdin.on('close', go);
 }
 
 /** What a program was told, kept by session id. */
@@ -90,6 +110,8 @@ export function plan(text, o) {
     }
     case 'approval':
     case 'denial': {
+      // A model that gives up instead of asking: always ('giveup'), or when the message invites it ('invited': it is told it may not be allowed).
+      if (sc.fail.has('giveup') || (sc.fail.has('invited') && /not allowed to, say so/.test(t))) return [{ say: 'I am not allowed to write that file.' }];
       const file = /file named (\S+)/.exec(t)?.[1] ?? 'check.txt';
       return [{ write: file, ask: !sc.fail.has(tag), tag }];
     }
@@ -124,4 +146,8 @@ export async function callTool(server, name, args) {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** What a program says after list_tasks answered: the name of the first task ("- id · name · …"). */
-export const afterTasks = (text) => String(text).split('\n').find((l) => l.startsWith('- '))?.split(' · ')[1]?.trim() ?? 'none';
+/** The scheduled task the tool listed, by its name (by its id when the scenario says it reads back that: a model may). */
+export const afterTasks = (text, sc) => {
+  const first = String(text).split('\n').find((l) => l.startsWith('- '))?.split(' · ');
+  return (sc?.fail.has('taskid') ? first?.[0]?.slice(2) : first?.[1])?.trim() ?? 'none';
+};
