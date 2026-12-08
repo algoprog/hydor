@@ -348,7 +348,7 @@ Every program goes through these checks in a scratch copy of Hydor of its own, w
 - **Respects a denial**: it leaves the file unwritten when you say no, and carries on. It runs in the same mode.
 - **Reads a picture**: it looks at a small picture and names its colour.
 - **Stops mid-turn**: it stops a long answer when asked, and takes the next message.
-- **Resumes after a restart**: after Hydor and the program restart, it still knows what it was told.
+- **Resumes after a restart**: after Hydor and the program restart, it still knows what it was told. The check first waits until the session shows its earlier conversation again, and reads only the answer to its own message.
 - **Forks**: a copy of the conversation knows what came before. If the copy does not name the code word at first, it is asked once more.
 - **Reports usage**: it says what its turns used.
 - **Switches model** and **Switches effort**: it moves to another model, or another effort, in the middle of a session and still answers.

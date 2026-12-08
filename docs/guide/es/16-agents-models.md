@@ -348,7 +348,7 @@ Cada programa pasa por estas comprobaciones en una copia de prueba de Hydor prop
 - **Respeta un rechazo**: deja el archivo sin escribir cuando dices que no, y sigue adelante. Se ejecuta en el mismo modo.
 - **Lee una imagen**: mira una imagen pequeña y dice de qué color es.
 - **Se detiene a mitad de un turno**: detiene una respuesta larga cuando se lo pides y acepta el mensaje siguiente.
-- **Se reanuda tras un reinicio**: después de reiniciar Hydor y el programa, sigue sabiendo lo que se le dijo.
+- **Se reanuda tras un reinicio**: después de reiniciar Hydor y el programa, sigue sabiendo lo que se le dijo. La comprobación espera primero a que la sesión vuelva a mostrar su conversación anterior y lee solo la respuesta a su propio mensaje.
 - **Forks**: una copia de la conversación sabe lo que había antes. Si la copia no nombra primero la palabra clave, se le pregunta una vez más.
 - **Informa del uso**: dice lo que gastaron sus turnos.
 - **Cambia de modelo** y **Cambia de esfuerzo**: pasa a otro modelo, o a otro esfuerzo, en medio de una sesión y sigue respondiendo.

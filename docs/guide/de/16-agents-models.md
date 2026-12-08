@@ -348,7 +348,7 @@ Jedes Programm durchläuft diese Prüfungen in einer eigenen Scratch-Kopie von H
 - **Respektiert eine Ablehnung**: Es lässt die Datei ungeschrieben, wenn du Nein sagst, und macht weiter. Sie läuft im selben Modus.
 - **Liest ein Bild**: Es betrachtet ein kleines Bild und nennt seine Farbe.
 - **Stoppt mitten in der Runde**: Es bricht eine lange Antwort auf Wunsch ab und nimmt die nächste Nachricht an.
-- **Macht nach einem Neustart weiter**: Nach einem Neustart von Hydor und dem Programm weiß es noch, was ihm gesagt wurde.
+- **Macht nach einem Neustart weiter**: Nach einem Neustart von Hydor und dem Programm weiß es noch, was ihm gesagt wurde. Die Prüfung wartet zuerst, bis die Sitzung ihre frühere Unterhaltung wieder zeigt, und liest nur die Antwort auf ihre eigene Nachricht.
 - **Forks**: Eine Kopie der Unterhaltung kennt das, was davor kam. Nennt die Kopie das Codewort zuerst nicht, wird sie ein weiteres Mal gefragt.
 - **Meldet die Nutzung**: Es sagt, was seine Runden verbraucht haben.
 - **Wechselt das Modell** und **Wechselt den Aufwand**: Es wechselt mitten in einer Sitzung zu einem anderen Modell oder einem anderen Aufwand und antwortet weiterhin.

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CHECK_ROOT_PREFIX, isCheckScratchPath } from '../../shared/check-scratch.ts';
-import { codexRolloutCwd, isCheckRollout, isCheckScratchProjectDir, ownsCheckScratch } from './check-scratch.ts';
+import { codexRolloutCwd, isCheckRollout, isCheckRow, isCheckScratchProjectDir, ownsCheckScratch } from './check-scratch.ts';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-check-scratch-test-'));
 const tests: [string, () => void][] = [];
@@ -51,6 +51,15 @@ test('a Codex rollout is a run’s by the folder its first line names, read once
   fs.writeFileSync(early, `${head(path.join(root, 'work', 'codex'))}\n`);
   assert.equal(isCheckRollout(early), true);
   assert.equal(isCheckRollout(path.join(tmp, 'no-such-file.jsonl')), false);
+});
+
+test('an index row is a run’s by the folder it worked in, or by its Claude Code project folder; a person’s own rows are not', () => {
+  const root = path.join(tmp, `${CHECK_ROOT_PREFIX}Zx9Qw2`);
+  assert.equal(isCheckRow({ path: '/home/u/.codex/sessions/2026/12/08/rollout-x.jsonl', cwd: path.join(root, 'work', 'codex') }), true);
+  assert.equal(isCheckRow({ path: `/home/u/.claude/projects/-tmp-${CHECK_ROOT_PREFIX}Zx9Qw2-work-claude/a.jsonl`, cwd: null }), true);
+  assert.equal(isCheckRow({ path: '/home/u/.codex/sessions/2026/12/08/rollout-y.jsonl', cwd: '/home/u/code/shop' }), false);
+  assert.equal(isCheckRow({ path: '/home/u/.claude/projects/-home-u-hydor-agent-checks-notes/b.jsonl', cwd: '/home/u/hydor-agent-checks-notes' }), false);
+  assert.equal(isCheckRow({ path: '/home/u/.claude/projects/-tmp/c.jsonl', cwd: '/tmp' }), false);
 });
 
 test('the scratch app itself, whose data is inside a run’s folder, shows what its programs write', () => {

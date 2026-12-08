@@ -1,6 +1,7 @@
 // Transcripts of the agent checks' own sessions (shared/check-scratch.ts) are no sessions of the person using the app: the indexer
 // does not list them, so the app never keeps a link to them or shows them, while the run is going or after.
 import fs from 'node:fs';
+import path from 'node:path';
 import { isCheckScratchPath, isCheckScratchProjectDir } from '../../shared/check-scratch.ts';
 
 /** Where a Codex rollout's working folder is written: in its first line, after its id. */
@@ -33,6 +34,12 @@ export function isCheckRollout(file: string): boolean {
   }
   return v;
 }
+
+/**
+ * An index row of a session of the checks: one that worked in a scratch folder of theirs, or whose Claude Code transcript is
+ * in such a folder's project folder. Rows the app listed before it left these out are taken away (server/indexer/worker.ts).
+ */
+export const isCheckRow = (r: { path: string; cwd?: string | null }): boolean => isCheckScratchPath(r.cwd) || isCheckScratchProjectDir(path.basename(path.dirname(r.path)));
 
 /** This app's own data is inside a scratch folder of the checks: it is the scratch app, which reads what its programs write. */
 export const ownsCheckScratch = (dbPath: string): boolean => isCheckScratchPath(dbPath);

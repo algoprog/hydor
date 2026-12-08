@@ -348,7 +348,7 @@ Cada programa passa por essas verificações em uma cópia de teste do Hydor só
 - **Respeita uma recusa**: deixa o arquivo sem gravar quando você diz não, e segue em frente. Ela roda no mesmo modo.
 - **Lê uma imagem**: olha uma imagem pequena e diz a cor dela.
 - **Para no meio do turno**: interrompe uma resposta longa quando pedido e aceita a mensagem seguinte.
-- **Retoma após reiniciar**: depois que o Hydor e o programa reiniciam, ainda sabe o que lhe foi dito.
+- **Retoma após reiniciar**: depois que o Hydor e o programa reiniciam, ainda sabe o que lhe foi dito. A verificação espera primeiro que a sessão volte a mostrar a conversa anterior e lê só a resposta à sua própria mensagem.
 - **Forks**: uma cópia da conversa sabe o que veio antes. Se a cópia não disser primeiro a palavra-código, ela é perguntada mais uma vez.
 - **Informa o uso**: diz o que os turnos dele consumiram.
 - **Troca o modelo** e **Troca o esforço**: passa para outro modelo, ou outro esforço, no meio de uma sessão e continua respondendo.

@@ -11,7 +11,7 @@ import { AcpParser } from '../history/acp.ts';
 import { PARSE_VERSION } from '../history/common.ts';
 import { LineSplitter } from '../runner/frames.ts';
 import { goneRows, onePerSession } from './copies.ts';
-import { isCheckRollout, isCheckScratchProjectDir, ownsCheckScratch } from './check-scratch.ts';
+import { isCheckRollout, isCheckRow, isCheckScratchProjectDir, ownsCheckScratch } from './check-scratch.ts';
 import { keep, keptPath, restore } from './kept.ts';
 import { searchSessions } from './search.ts';
 import type { SearchHit } from '../../shared/types.ts';
@@ -362,7 +362,23 @@ async function pass(initial: boolean) {
     // Transcripts deleted outside the app (Claude Code prunes its own after 30 days unless told otherwise) come
     // back from the app's own link. One the app never kept: the session leaves the list, but its activity stays
     // for the stats, with its folder and model.
-    const rows = db.prepare('select key, path from sessions').all() as { key: string; path: string }[];
+    const all = db.prepare('select key, path, cwd from sessions').all() as { key: string; path: string; cwd: string | null }[];
+    // Sessions of the agent checks that were listed before the app left them out: their rows go, with no activity kept for
+    // the stats, and so do the app's own links to their transcripts, so that nothing brings them back.
+    const checks = hideChecks ? all.filter(isCheckRow) : [];
+    if (checks.length) {
+      db.transaction(() => {
+        for (const r of checks) {
+          delChunks.run(r.key);
+          db.prepare('delete from sessions where key = ?').run(r.key);
+        }
+      })();
+      for (const r of checks) {
+        const k = keptOf(r.path);
+        if (k) fs.rmSync(k, { force: true });
+      }
+    }
+    const rows = checks.length ? all.filter((r) => !checks.includes(r)) : all;
     const gone = goneRows(rows, files, (p) => {
       const k = keptOf(p);
       return !!k && restore(p, k);
@@ -377,7 +393,7 @@ async function pass(initial: boolean) {
         }
       })();
     }
-    port.postMessage({ type: 'updated', keys: changed, removed: gone.map((r) => r.key), done: reading.length, total: reading.length, running: false });
+    port.postMessage({ type: 'updated', keys: changed, removed: [...gone, ...checks].map((r) => r.key), done: reading.length, total: reading.length, running: false });
   } finally {
     busy = false;
     // A poke arrived mid-pass: serve it now rather than at the next tick.
