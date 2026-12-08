@@ -1,48 +1,69 @@
 # Inbox and notifications
 
-Agents work on their own, but now and then they need you: an approval, an answer, a form, a key, or your OK before something goes out. This topic covers the inbox, which gathers everything waiting on you from every session and machine so you can answer it in one place, its Outbox of calls held for your OK, and the notifications that tell you when a session finishes, fails or needs you, in the app, on your computer or on a phone with the app closed. It can also show a few optional **Suggestions** a day on what to do next, worked out from your own work.
+Agents work on their own, but now and then they need you: an approval, an answer, a form, a key, or your OK before something goes out. This topic covers:
+
+- the inbox, which gathers everything waiting on you from every session and machine so you can answer it in one place;
+- its Outbox of calls held for your OK;
+- the notifications that tell you when a session finishes, fails or needs you, in the app, on your computer or on a phone with the app closed.
+
+The inbox can also show a few optional **Suggestions** a day on what to do next, worked out from your own work.
 
 ![The inbox: what waits on you, from every session](images/inbox.webp)
 
 ## Open the inbox
 
-The inbox is the **Inbox** tile on the rail, with the tray icon, right under **Experiments** with **Search** below it (they stay there when you drag the other tiles). A number on its corner says how many things wait on you. On a phone, open the sidebar with **Menu** (≡) first: the button is at the top of the drawer. You can also type "inbox" in the search box (Ctrl+K, ⌘K on a Mac). [Open the inbox](/inbox).
+The inbox is the **Inbox** tile on the rail, with the tray icon, right under **Experiments** with **Search** below it (they stay there when you drag the other tiles). A number on its corner says how many things wait on you. [Open the inbox](/inbox).
 
-Its header says how many things wait on you ("3 waiting on you"). The newest are at the top. The list updates by itself as sessions start and stop waiting, and checks again every few seconds while you look at it.
+- **On a phone**, open the sidebar with **Menu** (≡) first: the button is at the top of the drawer.
+- **From the search box**: type "inbox" (Ctrl+K, ⌘K on a Mac).
 
-When nothing waits, it says "Nothing is waiting on you".
+Its header says how many things wait on you ("3 waiting on you"). The newest are at the top. The list updates by itself as sessions start and stop waiting, and checks again every few seconds while you look at it. When nothing waits, it says "Nothing is waiting on you".
 
 The start page shows what waits on you too, first in **While you were away** under the message box, with what finished and what ran by itself since your last visit (see [While you were away](/guide/start#while-you-were-away)).
 
 ## What shows in the inbox
 
-Everything an agent is waiting on you for, from every session on this machine, including the sessions that scheduled tasks and apps start, and from your other machines:
+Everything an agent is waiting on you for, from every session on this machine, including the sessions that scheduled tasks and apps start, and from your other machines. Each item shows which session it waits in (with the agent's icon) and how long it has waited.
+
+### Asking you to decide
 
 - **Approvals**: a command the agent wants to run, a file it wants to change, a tool it wants to use.
 - **Spending checkpoints**: "Spent $3.00 of $5.00 on …", from a session that paused at one of its cap's checkpoints, and a card for your daily or monthly budget ("Spent $10.00 of the $20.00 daily budget", "The daily budget of $20.00 is used up"). See [Usage, limits and costs](/guide/usage#ask-me-at-checkpoints).
 - **Questions** the agent asks you, and **plans** waiting for your approval.
 - **Forms** a service asks you to fill in partway through ("Notion asks you to fill in a form"), or a page it asks you to open.
+- **Calls held in the Outbox**: an agent called a connected account's tool you set to Ask first, such as one that sends an email. They come first, under **Outbox**.
+
+### Needing you somewhere else
+
 - **A browser that needs you**: "Needs you in the browser: …" (to log in or get past a check), "Stopped before paying or ordering: …", or "Wants to open …, on this machine or its network".
 - **A key an agent asked for**: "Asks for a key: OPENWEATHER_KEY", with why it needs it.
 - **A skill an agent suggests**: "Suggests a new skill: …" or "Suggests a change to the … skill", with its reason.
 - **A session waiting for you elsewhere**: "Waiting for you in VS Code" (or in a terminal), for sessions running outside the app.
 - **An app's question**: a run of one of your apps waiting at an **Ask a person** step.
+
+### News
+
 - **The weekly agent check**: "Agent checks: a new difference", listing what differs from the run before and the programs that updated. It stays until you **Dismiss** it. See [Check that your agents work as Hydor expects](/guide/agents-models#check-that-your-agents-work-as-hydor-expects).
 - **A comment from someone you shared a project or a thing with**: "Maria commented on “Thesis, chapter 3”", with what they wrote, until you or an agent reply or it is resolved. **Open** opens the document, the picture, the video or the sound.
-- **Calls held in the Outbox**: an agent called a connected account's tool you set to Ask first, such as one that sends an email. They come first, under **Outbox**.
 - **A watch of your own browsing that fired**: a page you asked to [hear about](/guide/web#tell-me-when) changed the way you said ("Price went from €329 to €289"). **Open** shows the watch; **Dismiss** puts the line away. Agents who read your inbox are not shown these.
-
-Each item shows which session it waits in (with the agent's icon) and how long it has waited.
 
 ## Answer approvals, questions and forms right in the inbox
 
 Approvals, questions and forms show as the same card you see in the session, so you can answer them without opening it. Above each card is the session's name; click it to open the session. The card's top line says what is asked and how long it has been waiting.
 
-- **An approval** shows what the agent wants to do: the command, the change to a file (as a diff), or the tool's input. Click one of its buttons: **Allow**, an "always" choice when the agent offers one (such as **Allow all edits this session** or **Allow for this session**), or **Deny**. Clicking **Deny…** first opens a box, "Optional: tell the agent what to do instead"; write a word to the agent if you like, then click **Deny**.
-- **A spending checkpoint** shows what was spent and four buttons: **Keep going**, **Raise the cap to …**, **Switch to … (the next cheaper model)** and **Stop**. A daily or monthly budget's card has the same four, worded for the budget (**Raise today's budget to …**, **Move sessions to Quick models**, **Stop new turns**).
-- **A plan** (from Claude Code) shows the plan with **Approve, auto-accept edits**, **Approve, ask before edits** and **Keep planning**.
-- **A question** shows its choices: pick one (or several, where allowed), or type your own under **Other — type your own answer**; you can attach a file to an answer. Then click **Send answers**, or **Skip**.
-- **A form from a service** shows the service's message and its fields. Fill them in and click **Send**, or **Decline**, or **Not now**. A form with nothing to fill in asks **Allow** instead of **Send**. When the service asks you to open a page, **Open it** opens it in a new tab.
+![An approval to run npm test and a question about where to stay, each as the card the session shows, with its buttons](images/inbox-answer.webp)
+
+| Card | What it shows | How you answer |
+| --- | --- | --- |
+| **An approval** | What the agent wants to do: the command, the change to a file (as a diff), or the tool's input. | Click **Allow**, an "always" choice when the agent offers one (such as **Allow all edits this session** or **Allow for this session**), or **Deny**. |
+| **A spending checkpoint** | What was spent, and four buttons. | **Keep going**, **Raise the cap to …**, **Switch to … (the next cheaper model)** or **Stop**. |
+| **A plan** (from Claude Code) | The plan. | **Approve, auto-accept edits**, **Approve, ask before edits** or **Keep planning**. |
+| **A question** | Its choices. | Pick one (or several, where allowed), or type your own under **Other — type your own answer**; you can attach a file to an answer. Then click **Send answers**, or **Skip**. |
+| **A form from a service** | The service's message and its fields. | Fill them in and click **Send**, or **Decline**, or **Not now**. |
+
+- **Deny…** first opens a box, "Optional: tell the agent what to do instead"; write a word to the agent if you like, then click **Deny**.
+- **A daily or monthly budget's card** has the same four buttons as a checkpoint, worded for the budget (**Raise today's budget to …**, **Move sessions to Quick models**, **Stop new turns**).
+- **A form with nothing to fill in** asks **Allow** instead of **Send**. When the service asks you to open a page, **Open it** opens it in a new tab.
 
 Once answered, the item leaves the inbox and the agent goes on. What each choice means is explained in [Approve or deny what the agent wants to do](/guide/sessions#approve-or-deny-what-the-agent-wants-to-do) and [Answer questions and approve plans](/guide/sessions#answer-questions-and-approve-plans).
 
@@ -50,12 +71,18 @@ Once answered, the item leaves the inbox and the agent goes on. What each choice
 
 When an agent calls a connected account's tool you set to **Ask first** ([Connected apps, keys and tools](/guide/connections#ask-first-calls-that-wait-for-your-ok)), the call isn't made. It waits at the top of the inbox, under **Outbox**, one card per call, until you send it or drop it. The agent didn't wait for you: it was told at once that the call waits for your OK.
 
+![A held call in the Outbox: an email from Gmail with To, Cc, Subject and Body as fields you can change, and Send and Drop](images/inbox-outbox.webp)
+
 Each card shows:
 
 - the account and the tool ("Gmail · send_email"), and how long it has waited;
 - **Held for your OK**, the agent's icon and the session it came from (click the session's name to open it), and the scheduled task, when a task's run made the call;
 - what the tool does, in the service's words;
-- the call as a form you can change. An email shows **To**, **Cc**, **Subject** and **Body**; a chat message where it goes and its **Text**; a post its **Text**. Other tools show their own fields, with a red * on the ones the tool needs. Several addresses go in one field, separated by commas.
+- the call as a form you can change:
+  - an email shows **To**, **Cc**, **Subject** and **Body**;
+  - a chat message shows where it goes and its **Text**; a post shows its **Text**;
+  - other tools show their own fields, with a red * on the ones the tool needs;
+  - several addresses go in one field, separated by commas.
 
 Then:
 
@@ -65,13 +92,17 @@ Then:
 
 If the service answers with an error, the card stays, with **It did not go:** and the reason, and **Send again**. Held calls wait over restarts, and are kept for 30 days.
 
+### In the session
+
 In the session, a line marks where the call was held: **Waits for your OK in the Outbox**, with **Open the Outbox**. Once you decide, it says **Sent with your OK**, with the start of the service's answer, or **Dropped: not sent**. When you write to the session again, its agent hears what became of its calls.
 
 A held call notifies you like an approval does, in the app, on your computer and on your phone: "Waits for your OK in the Outbox: …". Tap it to open the inbox, where you can read the draft, change it and send it from the phone.
 
 ## Open the rest where it waits
 
-The other items are answered where they wait. Each has an icon, what is asked, a line of detail, the session and the time, and **Open**, which takes you there:
+The other items are answered where they wait. Each has an icon, what is asked, a line of detail, the session and the time, and **Open**, which takes you there.
+
+![Two rows that open where they wait: a browser that needs you to sign in, and a skill to review, each with Open](images/inbox-rest.webp)
 
 - **A browser that needs you** opens the session, where its browser shows above the message box for you to take over ([Search and the browser](/guide/web)).
 - **A key** or **a sign-in** opens the session with the card where you enter it ([Connected apps, keys and tools](/guide/connections)).
@@ -81,20 +112,30 @@ The other items are answered where they wait. Each has an icon, what is asked, a
 
 ## Things waiting on your other machines
 
-If you added other machines running Hydor ([Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), the inbox asks each one that is online and lists what waits there too. The list is then grouped by machine, under each machine's name; **shown now** marks the machine the app is showing at the moment. You answer approvals, questions and forms from another machine right here, as you would for this one.
+If you added other machines running Hydor ([Use other machines from one app](/guide/devices#use-other-machines-from-one-app)), the inbox asks each one that is online and lists what waits there too.
 
-A machine that can't send its list (one running an older version, for example) shows as one line instead, "2 sessions wait on you there", with **Open** to go to that machine.
+- The list is then grouped by machine, under each machine's name; **shown now** marks the machine the app is showing at the moment.
+- You answer approvals, questions and forms from another machine right here, as you would for this one.
+- A machine that can't send its list (one running an older version, for example) shows as one line instead, "2 sessions wait on you there", with **Open** to go to that machine.
 
 ## Suggestions: what to do next
 
-Besides what waits on you, the inbox can show a few **Suggestions** a day: cards on what you may want to do next, worked out from your own work. They wait on nobody, so they never count in the number on the inbox button, in notifications or in what agents read of the inbox. They are off until you turn them on: the inbox offers them once, with **Turn on** and **Not now**, and [Settings → Capabilities → Inbox](/settings?s=inbox) has the switch.
+Besides what waits on you, the inbox can show a few **Suggestions** a day: cards on what you may want to do next, worked out from your own work. They wait on nobody, so they never count in the number on the inbox button, in notifications or in what agents read of the inbox.
+
+They are off until you turn them on: the inbox offers them once, with **Turn on** and **Not now**, and [Settings → Capabilities → Inbox](/settings?s=inbox) has the switch.
+
+![Four suggestion cards, one of each kind: Pick up, Heads-up, Related and Reminder, each with Do it, Open, Snooze and Not useful](images/inbox-suggestions.webp)
+
+### The cards
 
 Each card is one of four kinds:
 
-- **Pick up**: unfinished work, such as a session that ended on a question or failed, a to-do left undone, or a branch with changes and no pull request.
-- **Heads-up**: something changed for work in progress: a run in Experiments or a job failed or finished, a scheduled task failed twice, a pull request's checks fail, a usage limit resets.
-- **Related**: something new that bears on a project, found with the app's own search, with the link and a line on why it matters.
-- **Reminder**: what you said you would do ("remind me on Friday", "I'll check this after the deadline"), and plans with a date in your memory notes.
+| Kind | What it is about |
+| --- | --- |
+| **Pick up** | Unfinished work, such as a session that ended on a question or failed, a to-do left undone, or a branch with changes and no pull request. |
+| **Heads-up** | Something changed for work in progress: a run in Experiments or a job failed or finished, a scheduled task failed twice, a pull request's checks fail, a usage limit resets. |
+| **Related** | Something new that bears on a project, found with the app's own search, with the link and a line on why it matters. |
+| **Reminder** | What you said you would do ("remind me on Friday", "I'll check this after the deadline"), and plans with a date in your memory notes. |
 
 A card has a title, a line on why it is there now, and these buttons:
 
@@ -105,11 +146,26 @@ A card has a title, a line on why it is there now, and these buttons:
 
 A card you leave alone fades after a week.
 
-A pass runs on weekday mornings at the time you set (08:00 at first), and again when you come back after more than a day away. Most of it is plain program code that reads what the app already keeps: your recent sessions, runs, jobs, scheduled tasks, pull requests and memory notes. Then one question goes to the helper model, or another model you pick, which makes at most five cards from it; for **Related** it may run up to three searches. A day with nothing to say asks no model. [Confidential sessions](/guide/sessions#keep-a-session-confidential) are never read, the browser is not read at all, and what was suggested already is not suggested again. What you use and what you mark **Not useful** (with your reason) is shown to the model in the next pass, so the cards fit you better over time.
+### How a pass works
+
+A pass runs on weekday mornings at the time you set (08:00 at first), and again when you come back after more than a day away.
+
+1. Most of it is plain program code that reads what the app already keeps: your recent sessions, runs, jobs, scheduled tasks, pull requests and memory notes.
+2. Then one question goes to the helper model, or another model you pick, which makes at most five cards from it. For **Related** it may run up to three searches.
+3. A day with nothing to say asks no model.
+
+What it leaves out and what it learns:
+
+- [Confidential sessions](/guide/sessions#keep-a-session-confidential) are never read, the browser is not read at all, and what was suggested already is not suggested again.
+- What you use and what you mark **Not useful** (with your reason) is shown to the model in the next pass, so the cards fit you better over time.
 
 A pass has a cost cap, $0.25 at first. It cuts what it sends to stay under it, and skips the question when even a short one would not fit. Beside the switch, the section says what a pass costs with your model: nothing for a model on this computer, and your plan's usage for a model that runs on a plan.
 
+### Settings for suggestions
+
 [Settings → Capabilities → Inbox](/settings?s=inbox) has:
+
+![Settings → Capabilities → Inbox: the Suggestions switch, the morning pass, the model and cost cap, Run now, a switch for each kind, and how often you acted on each](images/inbox-settings.webp)
 
 - [**Suggestions**](/settings?s=inbox&find=Suggestions): on or off.
 - [**Morning pass**](/settings?s=inbox&find=Morning%20pass): the time of day.
@@ -133,21 +189,40 @@ While sessions on the machine the app shows wait for your approval or answer, th
 
 A session that is busy for hours need not tell you every time. A session's menu (⋯, or its row's menu in the sidebar) and a project's menu (⋯ in its header, or on its heading in the sidebar) have **Notifications**, with three choices:
 
+![A session's menu on Notifications: All, Only when it needs me and None, with All ticked](images/inbox-mute.webp)
+
 - **All**: every notification, as before.
 - **Only when it needs me**: approvals, questions and failures come through; "Finished" does not.
 - **None**: nothing is sent. What needs you still waits in the inbox.
 
-**Only when it needs me** and **None** ask for how long: **For an hour**, **Until tomorrow** (the next 9 in the morning, at least an hour ahead) or **Until I change it**. When the time is over, the session or project goes back to **All** by itself. A project's choice covers every session in it, and a session's own choice wins over its project's: **All** on a session keeps it on All beside a muted project. A project's choice is also in its **Settings** tab.
+**Only when it needs me** and **None** ask for how long: **For an hour**, **Until tomorrow** (the next 9 in the morning, at least an hour ahead) or **Until I change it**. When the time is over, the session or project goes back to **All** by itself.
+
+A project's choice covers every session in it, and a session's own choice wins over its project's: **All** on a session keeps it on All beside a muted project. A project's choice is also in its **Settings** tab.
+
+```mermaid
+flowchart TD
+  A[A session has something to tell you] --> B{Has the session a choice of its own?}
+  B -- yes --> D[The session's choice is used]
+  B -- no --> C{Has its project a choice?}
+  C -- yes --> E[The project's choice is used]
+  C -- no --> F[All]
+  D --> G{Which choice?}
+  E --> G
+  F --> G
+  G -- All --> H[Every notification]
+  G -- Only when it needs me --> I[Approvals, questions and failures]
+  G -- None --> J[Nothing is sent, and the inbox still lists what waits]
+```
 
 A session that is not on All shows a small bell with a line through it beside its title in the sidebar (and one beside a project's name), and its menu ticks the choice.
 
-What a muted session still shows:
+### What a muted session still shows
 
 - **The inbox**: what waits on you (approvals, questions, forms) stays listed, and the number on the inbox button still counts it. That is what **None** leaves you: nothing tells you, and the inbox does not forget.
 - **The session's row**: its status dot and its waiting mark, and the session itself, as before.
 - **Its failures, on Only when it needs me**, and its questions and approvals.
 
-What it stops showing or sending:
+### What it stops showing or sending
 
 - **The unread dot** beside the title, on the project's heading and on the Projects page.
 - **The count in the browser tab** ("(2) Hydor") and on the desktop app's icon: a session on **None** is not counted (one on **Only when it needs me** is, while it waits for you).
@@ -161,12 +236,43 @@ A scheduled task can start its sessions on **Only when it needs me**: the task's
 
 When a session finishes, fails or needs you, the app tells you in the way that fits where you are:
 
-- **The app is in view**: a small card slides in at the bottom of the screen (bottom right on a computer). It shows the agent's icon with a coloured dot (green when finished, amber when it needs you, red when it failed), the session's name, and the status with the start of the reply. Click it to open the session, or ✕ to close it. It leaves after a few seconds, but stays while the pointer rests on it. A newer notice about the same session takes the place of the older card.
+```mermaid
+flowchart TD
+  A[A session finishes, fails or needs you] --> B{Are you looking at that session?}
+  B -- yes --> C[No notice]
+  B -- no --> D{Where is the app?}
+  D -- in view --> E[A small card slides in]
+  D -- open in a tab you are not looking at --> F[A notification from your system]
+  D -- closed or the phone in your pocket --> G[A push notification]
+  D -- a desktop app --> H[Your computer's own notification]
+```
+
+- **The app is in view**: a small card slides in at the bottom of the screen (bottom right on a computer).
+  - It shows the agent's icon with a coloured dot (green when finished, amber when it needs you, red when it failed), the session's name, and the status with the start of the reply.
+  - Click it to open the session, or ✕ to close it.
+  - It leaves after a few seconds, but stays while the pointer rests on it. A newer notice about the same session takes the place of the older card.
 - **The app is open in a tab you are not looking at**: a notification from your system, once you turned on **Notify this device**.
 - **The app is closed**, or the phone is in your pocket: a push notification, once you turned on **Notify this device** on that device.
-- **A desktop app (Mac, Windows, Linux)**: your computer's own notification (on a Mac, in Notification Center), whether the app's window is in front, behind other windows or closed (the app stays in the menu bar, the notification area or the system tray), and also when the app started at login without opening its window. Click it to open that session in the app's window. A newer one about the same session takes the place of the older one. The small cards inside the window show only when your system is not showing the app's notifications. While the window is away (closed, hidden, minimised or behind another app), the app's icon also counts the sessions with new notices, each once: a number on the Dock icon on a Mac, on the taskbar button on Windows (while the window is open: closed to the notification area, there is no taskbar button), and on the launcher on Linux desktops that show counts (such as Ubuntu's dock and KDE). It shows even with Do Not Disturb or a Focus on, and goes as soon as you bring the window to the front. On a Mac it shows while Hydor may badge its icon: **System Settings → Notifications → Hydor → Badge application icon** (on by default once you allow Hydor's notifications).
+- **A desktop app (Mac, Windows, Linux)**: your computer's own notification (on a Mac, in Notification Center), whether the app's window is in front, behind other windows or closed (the app stays in the menu bar, the notification area or the system tray), and also when the app started at login without opening its window.
+  - Click it to open that session in the app's window. A newer one about the same session takes the place of the older one.
+  - The small cards inside the window show only when your system is not showing the app's notifications.
 
-You get no notice about the session you are looking at right now. A session has finished only when nothing it started still runs: while its background tasks (a command such as a dev server, a monitor), its subagents or the jobs it started (with the `job` command, or a run of Experiments) are still at work, the notice waits, and it comes once they end. A session you snoozed that needs you comes back from its snooze at once. In hands-free mode, the app also says out loud when the session it follows finishes or needs you ([Documents, images, videos and voice](/guide/documents-voice)).
+### The icon's count in a desktop app
+
+While the window is away (closed, hidden, minimised or behind another app), the app's icon also counts the sessions with new notices, each once:
+
+- a number on the Dock icon on a Mac;
+- a number on the taskbar button on Windows (while the window is open: closed to the notification area, there is no taskbar button);
+- a number on the launcher on Linux desktops that show counts (such as Ubuntu's dock and KDE).
+
+It shows even with Do Not Disturb or a Focus on, and goes as soon as you bring the window to the front. On a Mac it shows while Hydor may badge its icon: **System Settings → Notifications → Hydor → Badge application icon** (on by default once you allow Hydor's notifications).
+
+### When you get no notice
+
+You get no notice about the session you are looking at right now. A session has finished only when nothing it started still runs: while its background tasks (a command such as a dev server, a monitor), its subagents or the jobs it started (with the `job` command, or a run of Experiments) are still at work, the notice waits, and it comes once they end.
+
+- A session you snoozed that needs you comes back from its snooze at once.
+- In hands-free mode, the app also says out loud when the session it follows finishes or needs you ([Documents, images, videos and voice](/guide/documents-voice)).
 
 ## What each notification says
 
@@ -181,15 +287,29 @@ A notification's title is the session's name (cut short when it is long). Its te
   - for a call held in the Outbox, "Waits for your OK in the Outbox:", the account and tool, and who it goes to. Tapping it opens the inbox.
 - **Failed**, then the error.
 
-A session working on a goal sends one notice for each thing that needs you or ends it, in place of a "Finished" after every round ([Goals](/guide/goals)). "Finished" notices are held back only while the goal is at work, not while it waits for you:
+### A goal's notices
 
-- "The goal's checks are ready for you", when the agent has proposed the checks and waits for your **Start**, and "A check could not run: …", with which one and why, when pressing **Start** found a check that cannot run;
-- the agent's question, when it asks which way to go next; "The goal needs you: …", when it is blocked on something only you can give; and "The goal needs you: does "…" hold?", for a check only you can confirm;
-- "The goal waits: The session's queue is paused: press Resume there", when messages wait in a queue that is on hold;
-- "Goal paused: …" with why. These pause with a notice: its message could not be sent; the files could not be saved (before measuring, before a round's checks, or before putting them back: "…so round 4 was not undone. Resume to check it again."); putting a round's files back did not finish ("Putting round 4's files back did not finish, so the files may be partly put back. Everything that was in the folder is saved: Keep anyway… on round 4 brings it back. Resume goes on from the files as they are."); a round could not be checked because the session kept working in the folder while its checks ran, three times in a row ("Round 4 could not be checked: … Resume to check it again."); a check that held cannot run any more ("“Tests pass” could not run: …"); the final check could not run ("The reviewer could not be reached, so the final check did not run. Resume to try again."); the agent stopped at its plan's usage limit and the app will not carry it on by itself; a restart of the app cut the agent's turn short a second time; or the app restarted as a message of the loop was going out and sending it again did not help ("The loop's message did not reach the agent…"). A pause you press yourself, one after you stop the agent ("You stopped the agent.") and one after a failed turn show in the bar without a notice;
-- "Goal stopped at its limit: …", with the limit ("It ran its 12 rounds", "It spent $10.00 of its $10.00");
-- "Goal reached: …", with the goal;
+A session working on a goal sends one notice for each thing that needs you or ends it, in place of a "Finished" after every round ([Goals](/guide/goals)). "Finished" notices are held back only while the goal is at work, not while it waits for you.
+
+- "The goal's checks are ready for you", when the agent has proposed the checks and waits for your **Start**, and "A check could not run: …", with which one and why, when pressing **Start** found a check that cannot run.
+- The agent's question, when it asks which way to go next; "The goal needs you: …", when it is blocked on something only you can give; and "The goal needs you: does "…" hold?", for a check only you can confirm.
+- "The goal waits: The session's queue is paused: press Resume there", when messages wait in a queue that is on hold.
+- "Goal stopped at its limit: …", with the limit ("It ran its 12 rounds", "It spent $10.00 of its $10.00").
+- "Goal reached: …", with the goal.
 - "The goal was not set: …", when a session you started with **Goal** could not have it (a Hydor subagent, Plan mode, no message to take as the goal).
+- "Goal paused: …" with why. These pause with a notice:
+  - its message could not be sent;
+  - the files could not be saved (before measuring, before a round's checks, or before putting them back: "…so round 4 was not undone. Resume to check it again.");
+  - putting a round's files back did not finish ("Putting round 4's files back did not finish, so the files may be partly put back. Everything that was in the folder is saved: Keep anyway… on round 4 brings it back. Resume goes on from the files as they are.");
+  - a round could not be checked because the session kept working in the folder while its checks ran, three times in a row ("Round 4 could not be checked: … Resume to check it again.");
+  - a check that held cannot run any more ("“Tests pass” could not run: …");
+  - the final check could not run ("The reviewer could not be reached, so the final check did not run. Resume to try again.");
+  - the agent stopped at its plan's usage limit and the app will not carry it on by itself;
+  - a restart of the app cut the agent's turn short a second time;
+  - the app restarted as a message of the loop was going out and sending it again did not help ("The loop's message did not reach the agent…").
+- A pause you press yourself, one after you stop the agent ("You stopped the agent.") and one after a failed turn show in the bar without a notice.
+
+### Other notices
 
 A [watch of your own browsing](/guide/web#tell-me-when) says in one sentence what changed on the page, under the page's title; pressing it opens your watches.
 
@@ -199,11 +319,25 @@ Notices from your other machines come through this one, so one device hears from
 
 ## Turn on notifications for this device
 
-[Settings → App → Notifications](/settings?s=notifications) has, in its **This device** group, two switches, set on each device (each browser) for itself, and a test:
+[Settings → App → Notifications](/settings?s=notifications) has, in its **This device** group, two switches, set on each device (each browser) for itself, and a test.
 
-- [**Notify this device**](/settings?s=notifications&find=Notify%20this%20device): a notification when a session finishes, fails or needs your answer, even with the app closed. Turning it on asks the browser for permission to show notifications. Each device turns it on for itself: your phone and your computer separately. In a desktop app (Mac, Windows, Linux) it is always on: they come as Mac, Windows or your desktop's notifications while the app runs, even with its window closed. On a Mac, macOS asks once whether Hydor may send notifications: allow it, and use **System Settings → Notifications → Hydor** to choose how they show. When the system is not showing them, the row says so, and meanwhile they show inside the app; its **(i)** says where to allow them (on Windows, **Settings → System → Notifications**). Turn the switch on to allow them: System Settings opens at Hydor's notifications (on Windows, Settings → System → Notifications), and when you come back to the app, a test notification shows that they work.
+![Settings → App → Notifications: Notify this device and Sound, in the This device group](images/inbox-notifications.webp)
+
+### The two switches and the test
+
+- [**Notify this device**](/settings?s=notifications&find=Notify%20this%20device): a notification when a session finishes, fails or needs your answer, even with the app closed.
+  - Turning it on asks the browser for permission to show notifications. Each device turns it on for itself: your phone and your computer separately.
+  - In a desktop app (Mac, Windows, Linux) it is always on: they come as Mac, Windows or your desktop's notifications while the app runs, even with its window closed.
+  - On a Mac, macOS asks once whether Hydor may send notifications: allow it, and use **System Settings → Notifications → Hydor** to choose how they show.
+  - When the system is not showing them, the row says so, and meanwhile they show inside the app. Its **(i)** says where to allow them (on Windows, **Settings → System → Notifications**).
+  - Turn the switch on to allow them: System Settings opens at Hydor's notifications (on Windows, Settings → System → Notifications), and when you come back to the app, a test notification shows that they work.
 - [**Sound**](/settings?s=notifications&find=Sound): a short chime with each notice while the app is open, rising when a session finishes and falling when it needs you or failed. Off at first; turning it on plays the chime once. In a desktop app the chime plays only with notices the app shows inside its window; the system's notifications make their own sound.
-- [**Send a test**](/settings?s=notifications&find=Send%20a%20test) (the **Try it** row, shown once **Notify this device** is on): sends a notification to every device that turned notifications on. It says "Notifications work on this device." and shows when the app is not in view, so switch away from it to see it. A message tells you how many devices it was sent to, or "No device got it." In a desktop app, **Try it** shows from the start: **Send a test** shows a notification on this computer right away, even with the app in front. If the system does not show it, a message says "It didn’t show. Allow notifications for Hydor in the system’s settings."
+- [**Send a test**](/settings?s=notifications&find=Send%20a%20test) (the **Try it** row, shown once **Notify this device** is on): sends a notification to every device that turned notifications on.
+  - It says "Notifications work on this device." and shows when the app is not in view, so switch away from it to see it.
+  - A message tells you how many devices it was sent to, or "No device got it."
+  - In a desktop app, **Try it** shows from the start: **Send a test** shows a notification on this computer right away, even with the app in front. If the system does not show it, a message says "It didn’t show. Allow notifications for Hydor in the system’s settings."
+
+### On a phone
 
 To set it up on a phone:
 

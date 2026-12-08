@@ -2597,3 +2597,8 @@ export async function guideSubagents({ home, db, api, sessions }) {
   for (const m of parts) if (m.state === 'working') live[m.t.key] = running(m.since);
   return { key: lead.key, live };
 }
+
+/** The checkout session's goal as the loop keeps it (the Goals picture's), for the shots of the Goals topic to change into other states. */
+export function goalDemoState(c, now) {
+  return goalDemo(c, now).state;
+}
