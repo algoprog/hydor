@@ -286,6 +286,20 @@ Clique em qualquer passo para abri-lo:
 
 Um passo pode ser marcado como **segundo plano** (continua em execução), **Automático** (o modo Auto do Custom decidiu, com o motivo ao passar o mouse), ou mostrar um código de saída em vermelho. As tarefas em segundo plano (um comando deixado em execução, um monitor, um fluxo de trabalho) aparecem acima da caixa de mensagem, junto com os subagentes da sessão; abra uma tarefa para ver sua saída (Claude Code) e **Parar** a tarefa, o que pede confirmação antes. Um subagente abre como uma sessão própria. Veja [Subagentes](/guide/sessions#subagents). Os jobs iniciados pela sessão que esperam ou estão em execução (com o comando `job`, jobs do SLURM enviados, execuções de Experimentos) também aparecem ali, antes dos itens concluídos, pois contam no “N em segundo plano”; abra um job para ver o painel e a saída.
 
+### O plano
+
+Uma sessão pode ter um **Plano**: as etapas do trabalho, cada uma com um estado (**A fazer**, **Em andamento**, **Concluído**, **Precisa de você** ou **Falhou**), uma nota quando ajuda e as versões anteriores do plano. Ele aparece acima da conversa, recolhido em uma linha ("Plano · 3 de 7 concluídos", com a etapa em que o agente está), e abre nas etapas com um clique. Abra-o pelo menu da sessão (⋯) → **Adicionar um plano** ou **Mostrar o plano**.
+
+O agente não precisa fazer nada de novo para que ele exista. A lista de tarefas do Claude Code e as atualizações de plano do Codex são copiadas para ele à medida que o agente as escreve, e todo agente também pode lê-lo e escrevê-lo com suas próprias ferramentas (`plan_get`, `plan_set`, `plan_step` e `plan_note`). O app guarda o plano em seu próprio banco de dados, fora da conversa, de modo que ele sobrevive a uma compactação, a uma reinicialização e à mudança para outra conta, e uma [bifurcação](#fork-a-session) recebe uma cópia dele.
+
+Você também pode alterá-lo:
+
+- Digite uma etapa em **Adicionar uma etapa** e pressione Enter. Clique nas palavras de uma etapa para reescrevê-las, na marca redonda dela para escolher outro estado, mova-a com as setas, adicione uma nota com **+** ou remova-a com **×**. As setas, o **+** e o **×** aparecem quando você aponta para uma etapa (sempre no celular).
+- O botão do relógio lista as **Versões anteriores**: o que mudou, quem mudou e quando, com **Voltar a ela** para restaurar uma (como uma nova versão). Cada alteração sua ou do agente cria uma, e as últimas 60 são guardadas. O botão da lixeira limpa o plano.
+- O que você altera chega ao agente com sua próxima mensagem, como uma nota curta dizendo o que mudou e como o plano está agora; até lá, o plano diz "Suas alterações chegam ao agente com sua próxima mensagem". Se o agente escrever a lista de tarefas dele com base no que sabia antes da sua alteração, as suas alterações permanecem, e o `plan_set` mostra a ele primeiro a sua versão, em vez de escrever por cima.
+
+Depois que a conversa é compactada, o plano volta ao agente em uma nota curta, com sua próxima mensagem ou com a próxima chamada dele às ferramentas do app. Uma sessão que começa de novo o recebe com a primeira mensagem enquanto houver uma etapa pendente. A próxima execução de uma [tarefa agendada](/guide/tasks) recebe o plano e as notas da última e continua de onde ela parou, e as rodadas de um [objetivo](/guide/goals#rounds-kept-or-undone) aparecem entre as etapas (o objetivo as controla: você não pode editá-las). O agente de uma [sessão confidencial](#keep-a-session-confidential) não tem as ferramentas do plano, e a lista de tarefas dele não é copiada para o plano; as etapas que você adicionar chegam a ele.
+
 ## Criar a memória de um projeto antes de o agente começar
 
 Quando você começa uma sessão na página inicial em um projeto cuja [memória wiki](/guide/wiki-memory) ainda é nova (menos de 10 artigos, nenhuma criação a partir do histórico executada) e o projeto tem material para criar uma (conversas, mensagens de commit, documentos, notas, um README ou uma pasta docs/), a sessão pergunta primeiro. Um cartão sob a sua mensagem diz **Criar a memória de <project> primeiro?**, com o que seria lido e quanto tempo leva, antes de o agente começar. A sessão mostra **Precisa de você** (e você recebe a notificação) até você escolher:
@@ -409,7 +423,7 @@ Uma bifurcação é uma nova sessão que começa com esta conversa e depois tent
 2. Escreva o que a bifurcação deve fazer (“O que a bifurcação deve tentar em vez disso?”).
 3. Pressione **Bifurcar** (ou Ctrl+Enter).
 
-A bifurcação é aberta com o título “… · fork”, com o mesmo agente, modelo, esforço, permissões e conta (quando essa conta está desconectada ou no limite, a sessão que você bifurca passa antes para outra conta). Uma linha no topo diz “Bifurcada de …” com **Abrir** (uma bifurcação do Codex mostra apenas o que veio depois; a conversa anterior está no original). As bifurcações funcionam para Claude Code, Codex e Custom, e não para uma sessão aberta em outro app. Uma resposta do Claude Code de antes de a conversa ser compactada também pode ser bifurcada: a bifurcação começa com a conversa inteira até essa resposta, como estava antes de ser compactada.
+A bifurcação é aberta com o título “… · fork”, com o mesmo agente, modelo, esforço, permissões e conta (quando essa conta está desconectada ou no limite, a sessão que você bifurca passa antes para outra conta). Uma linha no topo diz “Bifurcada de …” com **Abrir** (uma bifurcação do Codex mostra apenas o que veio depois; a conversa anterior está no original). As bifurcações funcionam para Claude Code, Codex e Custom, e não para uma sessão aberta em outro app. Uma resposta do Claude Code de antes de a conversa ser compactada também pode ser bifurcada: a bifurcação começa com a conversa inteira até essa resposta, como estava antes de ser compactada. A bifurcação também recebe uma cópia do [plano](#the-plan) desta sessão e fica sabendo dele com a primeira mensagem.
 
 ## Editar a partir daqui
 
@@ -434,7 +448,7 @@ A conversa continua na mesma sessão e URL, com o histórico anterior visível. 
 
 ## Compactar a conversa
 
-Compactar substitui o histórico até agora por um resumo, o que libera espaço no contexto do modelo para o que vem a seguir. Use o menu da sessão (⋯) → **Mais** → **Compactar a conversa**, ou clique no medidor de contexto na caixa de mensagem, e confirme com **Compactar**. Funciona para Claude Code e Codex, entre os turnos. O Custom condensa uma conversa longa por conta própria.
+Compactar substitui o histórico até agora por um resumo, o que libera espaço no contexto do modelo para o que vem a seguir. Use o menu da sessão (⋯) → **Mais** → **Compactar a conversa**, ou clique no medidor de contexto na caixa de mensagem, e confirme com **Compactar**. Funciona para Claude Code e Codex, entre os turnos. O Custom condensa uma conversa longa por conta própria. O [plano](#the-plan) da sessão permanece: o agente o recebe de novo em uma nota curta.
 
 ## Renomear, fixar, adiar, encerrar, arquivar ou excluir
 
@@ -545,6 +559,7 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - **Bifurcar**: uma nova sessão a partir desta conversa (Claude Code, Codex, Custom).
 - **Continuar em** (ou **Continuar no Codex**, **Continuar no Claude Code**, …): levam a conversa para outro agente (Claude Code, Codex, Custom, Antigravity CLI, Grok Build ou outro agente adicionado).
 - **Definir um objetivo**: o agente e você combinam as verificações, e ele trabalha rodada após rodada até que se cumpram; todos os agentes; enquanto nenhum objetivo estiver definido. Veja [Objetivos](/guide/goals).
+- **Adicionar um plano**, ou **Mostrar o plano** / **Recolher o plano** quando a sessão já tem um: o [plano](#the-plan) acima da conversa.
 - **Segunda opinião**: o modelo de outra empresa confere o trabalho de uma vez com base no que você pediu, e as conclusões aparecem abaixo dessa vez. Veja [Pesquisa aprofundada, segundas opiniões e vários agentes](/guide/research).
 - **Compartilhar um link somente leitura**.
 - **Exportar** (um submenu): **Exportar como Markdown**, **Copiar como Markdown** e **Manter como documento**. Veja [Exportar uma conversa](#export-a-conversation).
@@ -585,6 +600,9 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Mova esta sessão para o meu projeto Tese e arquive as sessões que ela começou quando estiverem concluídas."
 - "Coloque o gráfico de vendas e os números principais que você acabou de me mostrar no meu painel Loja."
 - "Faça um fork da sessão de notas de versão e teste uma versão mais curta."
+- "Faça um plano para esta refatoração e marque cada etapa conforme terminar."
+- "O que falta no plano desta sessão, e qual etapa precisa de mim?"
+- "Mostre as versões anteriores do plano desta sessão e volte para a de antes da minha última alteração."
 - "Mude a sessão “Limpeza de dados” para Aceitar edições e envie: continue com o próximo arquivo."
 - "Quais permissões o Codex usará se eu continuar esta conversa nele?"
 - "Envie esta correção para a minha sessão Custom em andamento; se ela for anterior à atualização, coloque na fila até o fim do turno."

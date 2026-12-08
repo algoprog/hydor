@@ -286,6 +286,20 @@ Klicke auf einen beliebigen Schritt, um ihn zu öffnen:
 
 Ein Schritt kann mit **Hintergrund** markiert sein (er läuft weiter), mit **Automatisch** (der Auto-Modus von Custom hat entschieden, mit dem Grund beim Darüberfahren) oder einen roten Exit-Code zeigen. Hintergrundaufgaben (ein weiterlaufender Befehl, ein Monitor, ein Workflow) werden über dem Nachrichtenfeld zusammen mit den Subagents der Sitzung aufgelistet; öffne eine Aufgabe, um ihre Ausgabe zu sehen (Claude Code) und sie zu **Stoppen**, was vorher nachfragt. Ein Subagent öffnet sich als eigene Sitzung. Siehe [Subagenten](/guide/sessions#subagents). Auch die gestarteten Jobs, die warten oder laufen (mit dem Befehl `job`, eingereichte SLURM-Jobs, Läufe von Experimenten), stehen dort vor den fertigen Einträgen, da sie im „N im Hintergrund“ mitzählen; öffne einen Job, um sein Panel mit der Ausgabe zu sehen.
 
+### Der Plan
+
+Eine Sitzung kann einen **Plan** haben: die Schritte der Arbeit, jeder mit einem Status (**Zu tun**, **Arbeitet**, **Fertig**, **Braucht dich** oder **Fehlgeschlagen**), bei Bedarf mit einer Notiz, und dazu die früheren Versionen des Plans. Er steht über der Unterhaltung, zu einer Zeile eingeklappt („Plan · 3 von 7 erledigt“, mit dem Schritt, an dem der Agent gerade ist), und öffnet sich mit einem Klick auf seine Schritte. Öffne ihn über das Menü der Sitzung (⋯) → **Plan hinzufügen** oder **Plan anzeigen**.
+
+Der Agent muss dafür nichts Neues tun. Die To-do-Liste von Claude Code und die Plan-Updates von Codex werden in den Plan kopiert, sobald der Agent sie schreibt, und jeder Agent kann ihn außerdem mit eigenen Tools lesen und schreiben (`plan_get`, `plan_set`, `plan_step` und `plan_note`). Die App speichert den Plan in ihrer eigenen Datenbank, außerhalb der Unterhaltung; deshalb übersteht er ein Verdichten, einen Neustart und den Wechsel zu einem anderen Konto, und ein [Zweig](#fork-a-session) bekommt eine Kopie davon.
+
+Du kannst ihn auch selbst ändern:
+
+- Tippe unter **Schritt hinzufügen** einen Schritt ein und drücke die Eingabetaste. Klicke auf die Worte eines Schritts, um sie umzuformulieren, auf seine runde Markierung, um einen anderen Status zu wählen, verschiebe ihn mit den Pfeilen, füge mit **+** eine Notiz hinzu oder entferne ihn mit **×**. Die Pfeile, **+** und **×** erscheinen, wenn du auf einen Schritt zeigst (auf dem Smartphone immer).
+- Die Uhr-Schaltfläche listet die **Frühere Versionen** auf: was sich geändert hat, wer es geändert hat und wann; mit **Dorthin zurückgehen** stellst du eine wieder her (als neue Version). Jede Änderung von dir oder vom Agenten erzeugt eine, die letzten 60 bleiben erhalten. Die Papierkorb-Schaltfläche leert den Plan.
+- Was du änderst, erreicht den Agenten mit deiner nächsten Nachricht, als kurze Notiz darüber, was sich geändert hat und wie der Plan jetzt lautet; bis dahin steht am Plan „Deine Änderungen erreichen den Agent mit deiner nächsten Nachricht“. Schreibt der Agent seine To-do-Liste noch auf dem Stand vor deiner Änderung, bleiben deine Änderungen bestehen, und `plan_set` zeigt ihm zuerst deine Version, statt sie zu überschreiben.
+
+Nach dem Verdichten der Unterhaltung geht der Plan in einer kurzen Notiz an den Agenten zurück, mit deiner nächsten Nachricht oder mit seinem nächsten Aufruf der App-eigenen Tools. Eine Sitzung, die neu startet, bekommt ihn mit ihrer ersten Nachricht, solange noch ein Schritt offen ist. Der nächste Lauf einer [geplanten Aufgabe](/guide/tasks) bekommt den Plan und die Notizen des letzten Laufs und macht dort weiter, wo dieser aufgehört hat, und die Runden eines [Ziels](/guide/goals#rounds-kept-or-undone) erscheinen unter den Schritten (das Ziel verwaltet sie, du kannst sie nicht bearbeiten). Der Agent einer [vertraulichen Sitzung](#keep-a-session-confidential) hat keine Plan-Tools, und seine eigene To-do-Liste wird nicht in den Plan kopiert; Schritte, die du hinzufügst, erreichen ihn trotzdem.
+
 ## Das Memory eines Projekts erstellen, bevor der Agent startet
 
 Wenn du auf der Startseite eine Sitzung in einem Projekt startest, dessen [Wiki-Memory](/guide/wiki-memory) noch neu ist (weniger als 10 Artikel, noch kein Aufbau aus dem Verlauf ausgeführt) und das Projekt etwas enthält, woraus sich eines erstellen lässt (Unterhaltungen, Commit-Nachrichten, Dokumente, Notizen, eine README oder ein docs/-Ordner), fragt die Sitzung zuerst nach. Eine Karte unter deiner Nachricht fragt **Memory von <Projekt> zuerst erstellen?** und zeigt, was gelesen würde und wie lange es dauert, bevor der Agent startet. Die Sitzung zeigt **Braucht dich** (und du bekommst die Benachrichtigung), bis du dich entscheidest:
@@ -409,7 +423,7 @@ Ein Zweig ist eine neue Sitzung, die mit dieser Unterhaltung beginnt und dann et
 2. Schreibe, was der Zweig tun soll („Was soll der Zweig stattdessen versuchen?“).
 3. Klicke auf **Verzweigen** (oder drücke Strg+Enter).
 
-Der Zweig öffnet sich mit dem Titel „… · fork“ und demselben Agent, Modell, Aufwand, denselben Berechtigungen und demselben Konto (ist dieses Konto abgemeldet oder hat sein Limit erreicht, wechselt die Sitzung, die du verzweigst, zuerst zu einem anderen Konto). Oben steht eine Zeile „Verzweigt von …“ mit **Öffnen** (ein Codex-Zweig zeigt nur, was danach kam; die frühere Unterhaltung befindet sich im Original). Verzweigen funktioniert für Claude Code, Codex und Custom, nicht aber für eine Sitzung, die in einer anderen App geöffnet ist. Auch eine Claude-Code-Antwort aus der Zeit vor dem Verdichten der Unterhaltung kann verzweigt werden: Der Zweig beginnt mit der gesamten Unterhaltung bis zu dieser Antwort, so wie sie vor dem Verdichten war.
+Der Zweig öffnet sich mit dem Titel „… · fork“ und demselben Agent, Modell, Aufwand, denselben Berechtigungen und demselben Konto (ist dieses Konto abgemeldet oder hat sein Limit erreicht, wechselt die Sitzung, die du verzweigst, zuerst zu einem anderen Konto). Oben steht eine Zeile „Verzweigt von …“ mit **Öffnen** (ein Codex-Zweig zeigt nur, was danach kam; die frühere Unterhaltung befindet sich im Original). Verzweigen funktioniert für Claude Code, Codex und Custom, nicht aber für eine Sitzung, die in einer anderen App geöffnet ist. Auch eine Claude-Code-Antwort aus der Zeit vor dem Verdichten der Unterhaltung kann verzweigt werden: Der Zweig beginnt mit der gesamten Unterhaltung bis zu dieser Antwort, so wie sie vor dem Verdichten war. Der Zweig bekommt außerdem eine Kopie des [Plans](#the-plan) dieser Sitzung und erfährt mit seiner ersten Nachricht davon.
 
 ## Von hier aus bearbeiten
 
@@ -434,7 +448,7 @@ Die Unterhaltung bleibt in derselben Sitzung und unter derselben URL; der bisher
 
 ## Die Unterhaltung verdichten
 
-Beim Verdichten wird der bisherige Verlauf durch eine Zusammenfassung ersetzt, wodurch im Kontext des Modells wieder Platz für das Kommende frei wird. Verwende das Menü der Sitzung (⋯) → **Mehr** → **Unterhaltung verdichten** oder klicke auf die Kontextanzeige im Nachrichtenfeld und bestätige mit **Verdichten**. Das funktioniert für Claude Code und Codex, zwischen zwei Durchgängen. Custom verdichtet eine lange Unterhaltung selbstständig.
+Beim Verdichten wird der bisherige Verlauf durch eine Zusammenfassung ersetzt, wodurch im Kontext des Modells wieder Platz für das Kommende frei wird. Verwende das Menü der Sitzung (⋯) → **Mehr** → **Unterhaltung verdichten** oder klicke auf die Kontextanzeige im Nachrichtenfeld und bestätige mit **Verdichten**. Das funktioniert für Claude Code und Codex, zwischen zwei Durchgängen. Custom verdichtet eine lange Unterhaltung selbstständig. Der [Plan](#the-plan) der Sitzung bleibt erhalten: Der Agent bekommt ihn in einer kurzen Notiz erneut.
 
 ## Umbenennen, anheften, zurückstellen, abschließen, archivieren oder löschen
 
@@ -545,6 +559,7 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Manche Ein
 - **Verzweigen**: Eine neue Sitzung aus dieser Unterhaltung (Claude Code, Codex, Custom).
 - **Fortsetzen in** (oder **Weiter in Codex**, **Weiter in Claude Code**, …): Überträgt die Unterhaltung an einen anderen Agent (Claude Code, Codex, Custom, Antigravity CLI, Grok Build oder einen anderen hinzugefügten Agent).
 - **Ziel setzen**: Der Agent und du einigt euch auf Prüfungen, und er arbeitet Runde für Runde, bis sie erfüllt sind; für jeden Agenten; solange noch kein Ziel gesetzt ist. Siehe [Ziele](/guide/goals).
+- **Plan hinzufügen**, oder **Plan anzeigen** / **Plan einklappen**, sobald die Sitzung einen hat: der [Plan](#the-plan) über der Unterhaltung.
 - **Zweitmeinung**: Das Modell eines anderen Unternehmens prüft die Arbeit eines Zugs anhand dessen, was du verlangt hast, und seine Ergebnisse erscheinen unter diesem Zug. Siehe [Tiefgehende Recherche, Zweitmeinungen und mehrere Agenten](/guide/research).
 - **Schreibgeschützten Link teilen**.
 - **Exportieren** (ein Untermenü): **Als Markdown exportieren**, **Als Markdown kopieren** und **Als Dokument behalten**. Siehe [Eine Unterhaltung exportieren](#export-a-conversation).
@@ -585,6 +600,9 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Manche Ein
 - „Verschiebe diese Sitzung in mein Projekt Abschlussarbeit und archiviere die Sitzungen, die sie gestartet hat, sobald sie fertig sind.“
 - „Setze das Verkaufsdiagramm und die Kennzahlen, die du mir gerade gezeigt hast, auf mein Board Shop.“
 - „Verzweige die Sitzung mit den Release Notes und probiere eine kürzere Version aus.“
+- „Mach einen Plan für diesen Umbau und hake jeden Schritt ab, sobald er fertig ist.“
+- „Was ist im Plan dieser Sitzung noch offen, und welcher Schritt braucht mich?“
+- „Zeig die früheren Versionen des Plans dieser Sitzung und geh zu der vor meiner letzten Änderung zurück.“
 - „Stell die Sitzung ‚Datenbereinigung‘ auf „Änderungen akzeptieren“ um und sende: Mach mit der nächsten Datei weiter.“
 - „Welche Berechtigungen verwendet Codex, wenn ich diese Unterhaltung dort fortsetze?“
 - „Sende diese Korrektur in meine laufende Custom-Sitzung; falls sie vor dem Update liegt, reihe sie ein, bis die Runde zu Ende ist.“

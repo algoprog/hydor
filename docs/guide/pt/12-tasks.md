@@ -234,7 +234,7 @@ O resultado é o que o agente informou no fim. Quando ele não informou nada, o 
 
 ## Notas que uma tarefa guarda entre as execuções
 
-Abaixo do histórico fica o bloco de notas da tarefa, **Notas guardadas pelas execuções**: o que a próxima execução deve saber, como o que já foi relatado, um total acumulado ou onde parou. Cada execução o lê no início, e o agente acrescenta algo a ele ou o reescreve. Selecione **Editar** para alterá-lo você mesmo, depois **Salvar** (ou **Cancelar**). Ele comporta até 8.000 caracteres; acima disso, as linhas mais antigas saem.
+Abaixo do histórico fica o bloco de notas da tarefa, **Notas guardadas pelas execuções**: o que a próxima execução deve saber, como o que já foi relatado, um total acumulado ou onde parou. Cada execução o lê no início, e o agente acrescenta algo a ele ou o reescreve. Selecione **Editar** para alterá-lo você mesmo, depois **Salvar** (ou **Cancelar**). Ele comporta até 8.000 caracteres; acima disso, as linhas mais antigas saem. Uma execução também recebe o [plano](/guide/sessions#the-plan) da última (suas etapas e notas, da sessão da última execução que fez um), para continuar de onde aquela parou; o agente escreve o seu com `plan_set` ou com a lista de tarefas dele, e ele é repassado por sua vez.
 
 ## Notificações de uma tarefa
 

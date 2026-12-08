@@ -35,6 +35,7 @@ import { memoryFeature } from './memory/feature';
 import { opinionFeature } from './opinion/feature';
 import { outboxFeature } from './outbox/feature';
 import { pagesFeature } from './pages/feature';
+import { planFeature } from './plan/feature';
 import { researchFeature } from './research/feature';
 import { searchFeature } from './search/feature';
 import { shotsFeature } from './shots/feature';
@@ -128,6 +129,8 @@ export interface WebFeature {
   sessionMenuPart?: SessionMenuPart;
   /** Above a session's message box: a live browser, a spending notice… */
   SessionDock?: ComponentType<{ s: SessionSummary }>;
+  /** Above a session's conversation, under its header: a plan folded to one line. */
+  SessionTop?: ComponentType<{ s: SessionSummary }>;
   /** A view of the sessions it started, in place of their conversation until you switch. */
   sessionPane?: SessionPane;
   /** Beside a session's conversation on a wide screen (a page being written or changed), while `useOpen` says so. */
@@ -166,6 +169,7 @@ export const features = (): WebFeature[] =>
     budgetFeature,
     swarmFeature,
     goalFeature,
+    planFeature,
     researchFeature,
     arenaFeature,
     commitsFeature,
@@ -245,6 +249,15 @@ export function FeatureMenuItems({ s, close, part }: { s: SessionSummary; close:
   return (
     <>
       {features().map((f) => (f.SessionMenu && (f.sessionMenuPart ?? 'more') === part ? <f.SessionMenu key={f.id} s={s} close={close} /> : null))}
+    </>
+  );
+}
+
+/** What the capabilities show above a session's conversation. */
+export function FeatureTop({ s }: { s: SessionSummary }) {
+  return (
+    <>
+      {features().map((f) => (f.SessionTop ? <f.SessionTop key={f.id} s={s} /> : null))}
     </>
   );
 }

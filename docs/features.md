@@ -85,6 +85,16 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   only what is signed in, and with Custom picked and no model, the start page says what to set up and sends nothing.
 - Fork a session from the button under a reply (any reply of Claude Code, one from before a compaction too, with the
   conversation as it was then; the last reply of a finished turn for Codex and Custom), or edit an earlier message and go on from there, with the files put back as they were. Compact a long session, stop a turn, resume an old one.
+- **The plan**: every session can have a plan kept by the app in its own database, outside the conversation: steps, each
+  To do, Working, Done, Needs you or Failed, with a note where one helps, notes on the plan itself, and its last 60
+  versions (what changed, who changed it, **Go back to it**). It shows folded to one line above the conversation ("Plan ·
+  3 of 7 done" with the step the agent is on) and opens to its steps, which you add, reword, move, set a state on, note or
+  remove (the session's menu → Add a plan). Claude Code's to-do list and Codex's plan updates are copied into it as they
+  are written, and every agent has `plan_get`, `plan_set`, `plan_step` and `plan_note`; a write made from an older read
+  than your last change keeps your change and shows the agent your version first. What you change reaches the agent with
+  your next message as a short note; after a compaction, and when a stopped session starts again with a step left, the
+  plan goes back to it in a note too; a fork gets a copy; a scheduled task's next run gets the last run's plan and notes;
+  a goal's rounds show among the steps (the goal keeps those); a confidential session's agent has no plan tools.
 - **Goals** (the session's menu → Set a goal, or Options → Goal on the start page), for every agent: the person and the
   agent first agree what done means as checks (a command that must pass, a measured number with a target, a score from the project's evaluation that must beat its baseline beyond the noise (it runs only once you press Start, and never the final test), a sentence a
   reviewer that did none of the work must find true, and may ask to see a file it needs, never one git ignores, something only you confirm), the paths it may not change and limits

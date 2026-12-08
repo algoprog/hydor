@@ -29,7 +29,7 @@ import { useConvZoomInput, ZoomPill } from './ZoomControls';
 import { useConvZoom } from '../../lib/convZoom';
 import { ProgramDock, ProgramStop } from '../children/program';
 import { FindBar, showSeq } from './FindBar';
-import { FeatureDock, sessionPaneOf, useSessionSide, type SessionPane } from '../registry';
+import { FeatureDock, FeatureTop, sessionPaneOf, useSessionSide, type SessionPane } from '../registry';
 import { ConfidentialLock } from '../confidential/feature';
 import { OfflineFrames } from '../pages/frame';
 import { isConfidential } from '@shared/confidential';
@@ -747,6 +747,7 @@ export function SessionView({ sessionKey }: { sessionKey: string }) {
           />
           <ForkedFrom s={summary} />
           {pane && <PaneSwitch pane={pane} show={show} onChange={(v) => useSessionShow.getState().show(sessionKey, v)} />}
+          {!(pane && show === 'pane') && <FeatureTop s={summary} />}
           <div className="relative flex min-h-0 flex-1 flex-col">
             {finding && <FindBar sessionKey={sessionKey} first={findFirst} onClose={() => (setFinding(false), setFindFirst(undefined))} />}
             {pane && show === 'pane' ? (

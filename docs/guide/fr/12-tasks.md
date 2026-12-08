@@ -234,7 +234,7 @@ Le résultat est ce que l’agent a signalé à la fin. Quand il n’a rien sign
 
 ## Notes gardées par une tâche entre ses exécutions
 
-Sous l’historique se trouve le bloc-notes de la tâche, **Notes gardées par ses exécutions** : ce que la prochaine exécution doit savoir, comme ce qui a déjà été signalé, un total courant ou l’endroit où elle s’est arrêtée. Chaque exécution le lit au début, et l’agent y ajoute des éléments ou le réécrit. Sélectionnez **Modifier** pour le changer vous-même, puis **Enregistrer** (ou **Annuler**). Il contient jusqu’à 8 000 caractères ; au-delà, les lignes les plus anciennes disparaissent.
+Sous l’historique se trouve le bloc-notes de la tâche, **Notes gardées par ses exécutions** : ce que la prochaine exécution doit savoir, comme ce qui a déjà été signalé, un total courant ou l’endroit où elle s’est arrêtée. Chaque exécution le lit au début, et l’agent y ajoute des éléments ou le réécrit. Sélectionnez **Modifier** pour le changer vous-même, puis **Enregistrer** (ou **Annuler**). Il contient jusqu’à 8 000 caractères ; au-delà, les lignes les plus anciennes disparaissent. Une exécution reçoit aussi le [plan](/guide/sessions#the-plan) de la dernière (ses étapes et ses notes, tirés de la session de la dernière exécution qui en a fait un), pour reprendre là où celle-ci s’est arrêtée ; l’agent écrit le sien avec `plan_set` ou avec sa liste de tâches, et il est transmis à son tour.
 
 ## Notifications d’une tâche
 

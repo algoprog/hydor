@@ -41,6 +41,7 @@ import { folderAtStart } from './sidebar/folders.ts';
 import { allSpaces, spaceById } from './spaces/index.ts';
 import { checkpoint, createWorktree, removeWorktree, restoreCheckpoint, worktreeState } from './worktrees.ts';
 import { pageServerUrl, runToken } from './mcp.ts';
+import { copyPlan } from './plan/store.ts';
 import { beforeSend, featureDeps, isolatedSession, messageNotes, runTools, setSessionGuards, spawnAdditions, turnEnded } from './features/registry.ts';
 import { addNote, dropNotes } from './notes.ts';
 import { parseExtra, sessionExtra, setSessionExtra } from './sessionExtra.ts';
@@ -2940,6 +2941,8 @@ export class SessionManager extends EventEmitter {
     if (cfg.account) this.db.prepare('update app_sessions set account = ? where key = ?').run(cfg.account, l.key);
     if (agent === 'acp') this.db.prepare('update app_sessions set acp_agent = ? where key = ?').run(CONSOLE_ID, l.key);
     if (extra) setSessionExtra(this.db, l.key, extra);
+    // The fork has the plan of the session it comes from, and is told of it with its first message.
+    copyPlan(this.db, key, l.key);
     await l.adapter.sendMessage(await withNotes(l.key, withFiles(o.prompt.trim(), this.saveFiles(o.files ?? [])), null, takeFirst(l, o.prompt)), this.saveImages(o.images ?? []));
     this.queueSummary(l.key);
     return l.key;
