@@ -1416,8 +1416,6 @@ Una app web enlazada a una app de agentes tiene una pestaña **Flujos**:
 
 Las apps web se muestran en palabras sencillas a menos que actives **Detalles técnicos** ([Configuración → General](/settings?s=general&find=Technical%20details), o **Más** en la página de una app). Cada navegador guarda su propia elección, y el agente habla del mismo modo.
 
-![La página de una app web en palabras sencillas: los cinco pasos arriba, la app, un cuadro para decir qué debería ser distinto, Ponerla en línea y sus comprobaciones](images/apps-webapp.webp)
-
 **En la conversación**, cinco pasos sobre el cuadro de mensaje muestran en qué punto está: **Descríbelo**, **Elige un estilo**, **Se construye**, **Pruébalo** y **Ponerla en línea**, con una frase sobre lo que está pasando.
 
 - El trabajo del agente se pliega en una línea discreta, que **Mostrar el trabajo** abre.

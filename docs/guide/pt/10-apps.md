@@ -1416,8 +1416,6 @@ Um app web vinculado a um app de agente tem uma aba **Fluxos**:
 
 Os apps web aparecem em palavras simples, a menos que você ative **Detalhes técnicos** ([Configurações → Geral](/settings?s=general&find=Technical%20details), ou **Mais** na página de um app). Cada navegador guarda a sua própria escolha, e o agente fala do mesmo jeito.
 
-![A página de um app web em palavras simples: os cinco passos no alto, o app, uma caixa para dizer o que deve ser diferente, Colocar on-line e suas verificações](images/apps-webapp.webp)
-
 **Na conversa**, cinco passos acima da caixa de mensagem mostram em que ponto está: **Descreva**, **Escolha um visual**, **Ele é montado**, **Experimentar** e **Colocar on-line**, com uma frase sobre o que está acontecendo.
 
 - O trabalho do agente é dobrado em uma linha discreta, que **Mostrar o trabalho** abre.

@@ -216,18 +216,6 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, sessio
       },
     },
     {
-      // A web app being made, on its page in plain words.
-      id: 'apps-webapp',
-      height: 860,
-      async take(p, ctx) {
-        const app = await addWebApp(ctx);
-        await ctx.go(`/apps/web/${app.id}`, { settle: 2500 });
-        await p.park();
-        await sleep(600);
-        return p.shot(ctx.file, { clip: await main(p) });
-      },
-    },
-    {
       // Your app's API & sharing tab: keys, other agents, the public page.
       id: 'apps-sharing',
       height: 1300,

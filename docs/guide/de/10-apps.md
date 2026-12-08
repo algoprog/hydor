@@ -1416,8 +1416,6 @@ Eine Web-App, die mit einer Agenten-App verknüpft ist, hat einen Tab **Abläufe
 
 Web-Apps werden in einfachen Worten gezeigt, außer du schaltest **Technische Details** ein ([Einstellungen → Allgemein](/settings?s=general&find=Technical%20details), oder **Mehr** auf der Seite einer App). Jeder Browser behält seine eigene Wahl, und der Agent spricht genauso.
 
-![Die Seite einer Web-App in einfachen Worten: die fünf Schritte oben, die App, ein Feld, in dem du sagst, was anders sein soll, Online stellen und ihre Prüfungen](images/apps-webapp.webp)
-
 **In der Unterhaltung** zeigen fünf Schritte über dem Nachrichtenfeld, wo es gerade steht: **Beschreiben**, **Look auswählen**, **Sie wird gebaut**, **Ausprobieren** und **Online stellen**, mit einem Satz dazu, was gerade passiert.
 
 - Die Arbeit des Agenten ist in eine ruhige Zeile gefaltet, die **Arbeit anzeigen** öffnet.

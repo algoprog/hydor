@@ -1416,8 +1416,6 @@ A web app linked to an agent app has a **Flows** tab:
 
 Web apps are shown in plain words unless you turn on **Technical details** ([Settings → General](/settings?s=general&find=Technical%20details), or **More** on an app's page). Each browser keeps its own choice, and the agent speaks the same way.
 
-![A web app's page in plain words: the five steps across the top, the app, a box to say what should be different, Put it online, and its checks](images/apps-webapp.webp)
-
 **In the conversation**, five steps above the message box show where it is: **Describe it**, **Pick a look**, **It gets built**, **Try it** and **Put it online**, with one sentence on what is happening.
 
 - The agent's work is folded into one quiet line, which **Show the work** opens.

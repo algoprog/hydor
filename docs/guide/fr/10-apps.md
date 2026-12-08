@@ -1416,8 +1416,6 @@ Une app web liée à une app d’agent possède un onglet **Flux** :
 
 Les apps web sont présentées en termes simples, sauf si vous activez **Détails techniques** ([Paramètres → Général](/settings?s=general&find=Technical%20details), ou **Plus** sur la page d’une app). Chaque navigateur garde son propre choix, et l’agent s’exprime de la même façon.
 
-![La page d’une app web en termes simples : les cinq étapes en haut, l’app, une zone pour dire ce qui devrait changer, Mettre en ligne, et ses vérifications](images/apps-webapp.webp)
-
 **Dans la conversation**, cinq étapes au-dessus de la zone de message indiquent où l’on en est : **Décrivez-le**, **Choisir une apparence**, **Elle est construite**, **Essayer** et **Mettre en ligne**, avec une phrase sur ce qui se passe.
 
 - Le travail de l’agent est replié en une seule ligne discrète, que **Afficher le travail** ouvre.
