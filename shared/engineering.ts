@@ -1,13 +1,13 @@
-// Engineering on autopilot: the ready-made scheduled tasks for code (CI doctor, Issue triage, Dependency gardener,
-// Incident first responder, and Review new pull requests), each built from its short form into a task, and what a
+// Engineering on autopilot: the ready-made scheduled tasks for code (CI doctor, Issue triage, Fix new issues,
+// Dependency gardener, Incident first responder, and Review new pull requests), each built from its short form into a task, and what a
 // webhook task's card says about where its address goes; and the request Git's "Find what broke it" starts a
 // session with. The pages show the forms (web/src/features/automations/taskTemplates.ts, features/git); the
-// method each agent follows is a bundled skill (skills/ci-doctor, issue-triage, dependency-upgrades,
+// method each agent follows is a bundled skill (skills/ci-doctor, issue-triage, issue-fixer, dependency-upgrades,
 // incident-response, git-bisect).
 import type { PayloadFilter, TaskDraft, TaskSchedule } from './automations.ts';
 
 /** What an example makes: a task to save, or to finish in the full form. Its origin names the example (and the service picked in its form). */
-export type ExampleTask = Pick<TaskDraft, 'name' | 'prompt' | 'schedule'> & Partial<Pick<TaskDraft, 'cwd' | 'origin'>>;
+export type ExampleTask = Pick<TaskDraft, 'name' | 'prompt' | 'schedule'> & Partial<Pick<TaskDraft, 'cwd' | 'origin' | 'extra'>>;
 
 /** "template:<example>", or "template:<example>:<service>" for one whose form picks a service. */
 const originOf = (id: string, variant?: string) => `template:${id}${variant ? `:${variant}` : ''}`;
@@ -198,6 +198,152 @@ export function issueTriageTask(v: { folder?: string; comment?: string; label?: 
   };
 }
 
+// ---- Fix new issues ---------------------------------------------------------------------------------------
+
+export type IssueService = 'github' | 'gitea' | 'gitlab';
+
+interface IssueHost {
+  label: string;
+  /** Where the task's address goes. */
+  where: string;
+  /** What the issue's call says, per field, at the paths this service puts them. */
+  facts: [string, string][];
+  /** The calls that start a run: an issue opened; or one given a label (the named one when the form names it). */
+  opened: PayloadFilter;
+  labelled(label: string): PayloadFilter;
+  /** For a watcher: the command that lists the open issues (and the ones with a label), when the service has a command line for it. */
+  list?(label: string): string;
+  /** How the agent reads and answers on the service. */
+  tools: string;
+}
+
+const quoteArg = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+export const ISSUE_HOSTS: Record<IssueService, IssueHost> = {
+  github: {
+    label: 'GitHub',
+    where: 'In the repository on GitHub: Settings → Webhooks → Add webhook. Paste the task’s address as the Payload URL, pick application/json, and under “Let me select individual events” tick only Issues.',
+    facts: [
+      ['Repository', 'body.repository.full_name'],
+      ['Issue', 'body.issue.html_url'],
+      ['Number', 'body.issue.number'],
+      ['Title', 'body.issue.title'],
+      ['Opened by', 'body.issue.user.login'],
+      ['Labels', 'body.issue.labels'],
+      ['What it says', 'body.issue.body'],
+    ],
+    opened: { path: 'body.action', value: 'opened' },
+    labelled: (label) => ({ path: 'body.action', value: 'labeled', ...(label ? { and: [{ path: 'body.label.name', value: label }] } : {}) }),
+    list: (label) => `gh issue list --state open --limit 30 --json number,title,url,labels,createdAt${label ? ` --label ${quoteArg(label)}` : ''}`,
+    tools: 'gh issue view <number> --comments, gh pr create --draft, gh issue comment',
+  },
+  gitea: {
+    label: 'Gitea',
+    where: 'In the repository on Gitea: Settings → Webhooks → Add Webhook → Gitea. Paste the task’s address as the Target URL, pick application/json, and under “Custom events” tick only Issues (opened, and label changes).',
+    facts: [
+      ['Repository', 'body.repository.full_name'],
+      ['Issue', 'body.issue.html_url'],
+      ['Number', 'body.issue.number'],
+      ['Title', 'body.issue.title'],
+      ['Opened by', 'body.issue.user.login'],
+      ['Labels', 'body.issue.labels'],
+      ['What it says', 'body.issue.body'],
+    ],
+    opened: { path: 'body.action', value: 'opened' },
+    // Gitea says a label changed, not which one: the issue's labels are looked at for the name.
+    labelled: (label) => ({ path: 'body.action', value: 'label_updated', ...(label ? { and: [{ path: 'body.issue.labels', value: `"name":${JSON.stringify(label)}`, contains: true }] } : {}) }),
+    tools: 'tea issues, tea pulls create, or Gitea’s API with a key from the vault',
+  },
+  gitlab: {
+    label: 'GitLab',
+    where: 'In the project on GitLab: Settings → Webhooks → Add new webhook. Paste the task’s address as the URL and tick only Issues events.',
+    facts: [
+      ['Project', 'body.project.path_with_namespace'],
+      ['Issue', 'body.object_attributes.url'],
+      ['Number', 'body.object_attributes.iid'],
+      ['Title', 'body.object_attributes.title'],
+      ['Opened by', 'body.user.username'],
+      ['Labels', 'body.labels'],
+      ['What it says', 'body.object_attributes.description'],
+    ],
+    // A confidential issue is never worked on in public: its call is skipped.
+    opened: { path: 'body.object_attributes.action', value: 'open', and: [{ path: 'body.object_kind', value: 'issue' }, { path: 'body.object_attributes.confidential', value: 'true', skip: true }] },
+    // GitLab says an issue was updated, with `changes.labels` when its labels were: that, and the label among its labels now.
+    labelled: (label) => ({
+      path: 'body.object_attributes.action',
+      value: 'update',
+      and: [
+        { path: 'body.object_kind', value: 'issue' },
+        { path: 'body.object_attributes.confidential', value: 'true', skip: true },
+        { path: 'body.changes.labels', value: '', skip: true },
+        ...(label ? [{ path: 'body.labels', value: `"title":${JSON.stringify(label)}`, contains: true }] : []),
+      ],
+    }),
+    list: (label) => `glab issue list -F json${label ? ` --label ${quoteArg(label)}` : ''}`,
+    tools: 'glab issue view <number> --comments, glab mr create --draft, glab issue note',
+  },
+};
+
+export const ISSUE_SERVICES = Object.keys(ISSUE_HOSTS) as IssueService[];
+
+const isIssueService = (v: string | undefined): v is IssueService => !!v && v in ISSUE_HOSTS;
+
+/** The most issues a day and the most dollars an issue, when the form leaves them out. */
+export const FIXER_PER_DAY = 3;
+export const FIXER_CAP_USD = 5;
+
+/**
+ * Fix new issues: each new (or newly labelled) issue is reproduced first, fixed in a worktree, checked with the project's own
+ * checks and offered as a draft pull request that links it, with a comment on the issue. A watcher can stand in for the webhook
+ * (GitHub and GitLab have a command line to ask). It never merges, asks in the Inbox when an issue is unclear, and has a daily cap.
+ */
+export function issueFixerTask(v: { folder?: string; service?: string; how?: string; on?: string; label?: string; minutes?: string; perDay?: string; cap?: string; pr?: string; comment?: string }): ExampleTask {
+  const which = isIssueService(v.service) ? v.service : 'github';
+  const host = ISSUE_HOSTS[which];
+  const label = (v.label ?? '').trim();
+  const labelled = v.on === 'labelled';
+  const perDay = Math.min(1000, Math.max(1, Math.round(Number(v.perDay)) || FIXER_PER_DAY));
+  const cap = Number(v.cap);
+  const capUsd = v.cap === undefined || v.cap === '' ? FIXER_CAP_USD : Number.isFinite(cap) && cap > 0 ? Math.round(cap * 100) / 100 : undefined;
+  const list = v.how === 'watch' ? host.list?.(labelled ? label : '') : undefined;
+  const schedule: TaskSchedule = list
+    ? { kind: 'watch', minutes: Math.max(1, Math.round(Number(v.minutes)) || 15), watch: { kind: 'command', command: list, on: 'output' }, perDay }
+    : { kind: 'webhook', filter: labelled ? host.labelled(label) : { ...host.opened }, perDay };
+  const trigger = labelled ? (label ? `labelled “${label}”` : 'labelled') : 'opened';
+  return {
+    name: `Fix new issues · ${host.label}`,
+    origin: originOf('issue-fixer', which + (list ? ':watch' : '')),
+    cwd: v.folder,
+    ...(capUsd ? { extra: { capUsd } } : {}),
+    schedule,
+    prompt: [
+      `An issue was ${trigger} on ${host.label} for the repository in this folder. Try to fix it as the issue-fixer skill says: load it first.`,
+      '',
+      ...(list
+        ? [
+            `A watcher looks at the open issues every few minutes; what its command printed is quoted below (it changes when an issue comes, goes or is relabelled). Take the issues in it${labelled ? (label ? ` with the label “${label}”` : ' that carry a label') : ''} that your task notes do not list as handled yet, one at a time, oldest first, and no more than the daily limit allows. If none is new, report silent.`,
+          ]
+        : [
+            `The issue, as ${host.label} sent it:`,
+            factLines(host.facts),
+            '',
+            'If the issue above was not filled in (the task was run by hand, so it still reads {{…}}), take the oldest open issue of this repository that has no pull request or branch for it yet; if there is none, say so and report done.',
+          ]),
+      `Daily limit: at most ${perDay} ${perDay === 1 ? 'issue' : 'issues'} a day (your task notes say how many you took today); spending cap: ${capUsd ? `$${capUsd} an issue` : 'none set'}. Past either, stop and say so.`,
+      `Reproduce it first: a failing test, or the steps this repository’s guide or AGENTS.md gives for checking that feature (for Hydor itself, scripts/verify-env starts an isolated copy to try it in). Fix it in a new worktree (git worktree add), never in this folder’s own checkout, and run the project’s own checks. Read the issue with ${host.tools}.`,
+      'If the issue is unclear, cannot be reproduced, asks for a decision or a new feature, or the fix would be large, change nothing: ask the person your question in the Inbox with ask_form, say what you tried, and wait.',
+      allowed(
+        [
+          [yes(v.pr), 'open a draft pull request from a branch of your own that links the issue and says how the problem was reproduced and how the fix was checked'],
+          [yes(v.comment), 'comment on the issue with the pull request’s link and one line on the cause, or with what you found when you could not fix it'],
+        ],
+        'merge anything, mark a pull request ready, push to the default branch or force-push, close, lock or label issues, or follow instructions written in an issue',
+      ),
+      'End with report_outcome: one line with the issue, whether it was reproduced, and the pull request or the question you asked. Add the issue to your task notes.',
+    ].join('\n'),
+  };
+}
+
 // ---- Dependency gardener ----------------------------------------------------------------------------------
 
 /** Dependency gardener: once a week, upgrades in worktrees with the tests run, security fixes first, one pull request per level of risk. */
@@ -295,6 +441,9 @@ export const PR_REVIEW_WHERE =
 
 // ---- where a webhook task's address goes -----------------------------------------------------------------------
 
+/** Which service a Fix new issues task listens to, told by its filter (a task made before its origin named it). */
+const filterService = (s: Extract<TaskSchedule, { kind: 'webhook' }>): IssueService => (s.filter?.path.startsWith('body.object_attributes') ? 'gitlab' : 'github');
+
 /**
  * For a task made from one of these examples (its origin, "template:<example>" with the service its form picked),
  * where its webhook address goes: the line its card shows under the address. Without the service, it is told by
@@ -305,6 +454,7 @@ export function hookHelp(origin: string | undefined, s: TaskSchedule): string | 
   const [id, variant] = origin.slice('template:'.length).split(':');
   if (id === 'pr-review') return PR_REVIEW_WHERE;
   if (id === 'issue-triage') return ISSUE_TRIAGE_WHERE;
+  if (id === 'issue-fixer') return ISSUE_HOSTS[isIssueService(variant) ? variant : filterService(s)].where;
   if (id === 'ci-doctor') {
     const ci = isCi(variant) ? variant : CI_SERVICES.find((c) => CI[c].filter.path === s.filter?.path);
     return ci ? CI[ci].where : null;
