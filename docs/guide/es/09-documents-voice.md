@@ -149,7 +149,7 @@ Los nombres y rutas de archivo en una respuesta son enlaces. Un nombre o ruta en
 
 El visor de archivos muestra documentos desde una tarjeta, desde la página Archivos o desde un enlace en una respuesta (consulta [Archivos, Git, Terminal y Vista previa](/guide/files-git)).
 
-- Los **PDF** locales se abren en el lector de Hydor en todos los dispositivos, también en el panel junto a la conversación de una sesión. Las páginas se ajustan al ancho disponible al abrirse. Usa **Rellenar y firmar** para rellenar y firmar el PDF ([Rellenar y firmar un PDF](/guide/files-git#fill-in-and-sign-a-pdf)).
+- Los **PDF** locales se abren en el lector de Hydor en todos los dispositivos, también en el panel junto a la conversación de una sesión. Al abrirse, las páginas ocupan el 50 % del ancho de lectura disponible y se muestran con desplazamiento continuo. Pulsa el porcentaje de zoom para abrir **Ver**, con las opciones **Desplazamiento continuo**, **Página única**, **Ajustar a la página** y **Ajustar al ancho**. Usa **Rellenar y firmar** para rellenar y firmar el PDF ([Rellenar y firmar un PDF](/guide/files-git#fill-in-and-sign-a-pdf)).
 - Los archivos de **PowerPoint** (.pptx, y sus variantes con macros, de presentación y de plantilla) se abren en **Diapositivas**: “Sus diapositivas, tal como las dibuja la app”. Cada diapositiva se muestra tal como se ve, igual que una presentación conservada (con sus imágenes, formas, tablas, gráficos, fondo y pie de página en su sitio), una debajo de otra con su número y sus notas del orador, también en un teléfono. Si la presentación usa una fuente que esta computadora no tiene, se sustituye por otra; cuando esa necesita más espacio, el texto de un cuadro se reduce un poco para que quepa y no se corte nada. **Texto** (“Sus palabras y notas del orador”) muestra las palabras de las diapositivas, y **Páginas** las muestra maquetadas por LibreOffice cuando está instalado. Si no se pueden dibujar las diapositivas, el visor se abre en **Texto** y explica el motivo.
 - Los archivos de **Word, Excel, PowerPoint, OpenDocument, EPUB y RTF** (también los antiguos .doc, .xls y .ppt) se muestran como vista previa. Cuando LibreOffice está instalado, un interruptor en la parte superior ofrece dos vistas:
   - **Páginas**: “Tal como las maqueta LibreOffice”, cada página como se imprimiría. La primera vez tarda un momento (“Maquetando las páginas…”); después las páginas se abren al instante hasta que el archivo cambia.
@@ -534,6 +534,7 @@ Deja de escuchar para decir esto, y luego vuelve a escuchar. Las sesiones de tus
 
 ## Pídeselo a un agente
 
+- «¿Cómo ajusto una página entera del PDF a la pantalla?»
 - «Rellena el formulario ~/Downloads/visa-application.pdf con mis datos de mi perfil, y pídeme el resto.»
 - «Escribe la fecha de hoy y mi nombre en las líneas de ~/Documents/permission-slip.pdf, y marca Sí.»
 - «Saca las páginas 3 a 5 de ~/Documents/contract.pdf a un archivo aparte.»

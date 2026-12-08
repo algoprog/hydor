@@ -149,7 +149,7 @@ Dateinamen und Pfade in einer Antwort sind Links. Ein Name oder Pfad in Code (`r
 
 Der Dateibetrachter zeigt Dokumente von einer Karte, von der Seite „Dateien“ oder von einem Link in einer Antwort (siehe [Dateien, Git, Terminal und Vorschau](/guide/files-git)).
 
-- Lokale **PDFs** öffnen sich auf jedem Gerät im PDF-Leser von Hydor, auch im Bereich neben der Unterhaltung einer Sitzung. Die Seiten passen sich beim Öffnen an die verfügbare Breite an. Mit **Ausfüllen und unterschreiben** kannst du das PDF ausfüllen und unterschreiben ([Ein PDF ausfüllen und unterschreiben](/guide/files-git#fill-in-and-sign-a-pdf)).
+- Lokale **PDFs** öffnen sich auf jedem Gerät im PDF-Leser von Hydor, auch im Bereich neben der Unterhaltung einer Sitzung. Beim Öffnen nehmen die Seiten 50 % der verfügbaren Breite des Lesebereichs ein. Du kannst fortlaufend durch das PDF scrollen. Über die Zoom-Prozentanzeige öffnest du **Ansicht** mit **Fortlaufendes Scrollen**, **Einzelseite**, **Seite einpassen** und **Auf Seitenbreite einpassen**. Mit **Ausfüllen und unterschreiben** kannst du das PDF ausfüllen und unterschreiben ([Ein PDF ausfüllen und unterschreiben](/guide/files-git#fill-in-and-sign-a-pdf)).
 - **PowerPoint**-Dateien (.pptx sowie die Varianten mit Makros, als Bildschirmpräsentation und als Vorlage) öffnen sich auf **Folien**: „Die Folien, wie die App sie zeichnet“. Jede Folie wird so angezeigt, wie sie aussieht, wie bei einer behaltenen Präsentation (mit Bildern, Formen, Tabellen, Diagrammen, Hintergrund und Fußzeile an ihrem Platz), untereinander, mit Nummer und Sprechernotizen, auch auf dem Smartphone. Eine Schriftart, die die Präsentation verwendet und die diesem Computer fehlt, wird durch eine andere ersetzt; braucht diese mehr Platz, wird der Text in einem Feld etwas kleiner gemacht, damit nichts abgeschnitten wird. **Text** („Die Wörter und Sprechernotizen“) zeigt den Text der Folien, und **Seiten** zeigt sie so, wie LibreOffice sie setzt, wenn es installiert ist. Können die Folien nicht gezeichnet werden, öffnet der Betrachter **Text** und nennt den Grund.
 - **Word-, Excel-, PowerPoint-, OpenDocument-, EPUB- und RTF**-Dateien (auch alte .doc-, .xls- und .ppt-Dateien) werden als Vorschau angezeigt. Ist LibreOffice installiert, bietet ein Schalter oben zwei Ansichten:
   - **Seiten**: „So, wie LibreOffice sie setzt“, jede Seite so, wie sie gedruckt würde. Beim ersten Mal dauert es einen Moment („Seiten werden gesetzt …“); danach öffnen sich die Seiten sofort, bis sich die Datei ändert.
@@ -534,6 +534,7 @@ Sie hört dafür auf zuzuhören, um das zu sagen, und hört danach wieder zu. Si
 
 ## Einen Agenten fragen
 
+- „Wie zeige ich eine ganze PDF-Seite auf dem Bildschirm an?“
 - „Füll das Formular ~/Downloads/visa-application.pdf mit meinen Angaben aus meinem Profil aus und frag mich nach dem Rest.“
 - „Schreib das heutige Datum und meinen Namen auf die Zeilen von ~/Documents/permission-slip.pdf und kreuz Ja an.“
 - „Nimm die Seiten 3 bis 5 aus ~/Documents/contract.pdf heraus und speichere sie in einer eigenen Datei.“

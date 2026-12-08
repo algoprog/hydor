@@ -4,16 +4,16 @@
 // figure or an equation (Select an area, or Alt and drag with a mouse), brings a small bar: four colours, Note, Ask
 // (Files' Ask beside the file, with the words or a picture of the part and its page) and Copy; a highlight clicked
 // brings it too, with Delete. Notes lists them all beside the pages (a sheet on a phone). Zoom: a pinch, Ctrl with the
-// wheel, Ctrl+= and Ctrl+−, a double tap on a phone, Fit width (Ctrl+0). The bottom bar stays in place for page jumps
-// and zoom. `view` keeps the same pages and selection actions, with the Highlight controls and Notes closed.
+// wheel, Ctrl+= and Ctrl+−, a double tap on a phone, Fit width (Ctrl+0). The bottom bar stays in place for page jumps,
+// zoom and the View menu. `view` keeps the same pages and selection actions, with the Highlight controls and Notes closed.
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Highlighter, Minus, MoveHorizontal, NotebookPen, Plus, Sparkles, SquareDashedMousePointer, StickyNote, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Highlighter, Minus, NotebookPen, Plus, Sparkles, SquareDashedMousePointer, StickyNote, Trash2, X } from 'lucide-react';
 import { HIGHLIGHT_COLORS, joinLines, type HighlightColor, type PdfHighlight, type PdfNotesView, type PdfRect, type TextRun } from '@shared/pdfnotes';
 import { api, enc } from '../../../lib/api';
 import { useFeatureEvent } from '../../../lib/featureEvents';
 import { toast, toastError, useToasts } from '../../../lib/store';
 import { tr } from '../../../i18n/runtime';
-import { Button, cx, Empty, IconButton, Popover, SheetsOnPhone, Throbber, useIsMobile } from '../../../components/ui';
+import { Button, cx, Empty, IconButton, MenuItem, MenuLabel, MenuSep, Popover, SheetsOnPhone, Throbber, useIsMobile, useSheets } from '../../../components/ui';
 import type { PdfInfo } from '../fill/model';
 import { askAbout } from '../FileAsk';
 import { NotesList, NotesMenu } from './NotesPanel';
@@ -45,10 +45,23 @@ type Pick = { kind: 'text'; pieces: PagePiece[]; text: string } | { kind: 'area'
 const NOTES_KEY = 'wa.pdf.notes';
 const PAGE_GUTTER = 8;
 const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4;
 const MAX_TEXT_REQUESTS = 3;
 type PageElements = RefObject<(HTMLDivElement | null)[]>;
 type PageAssets = RefObject<({ setNearby: (nearby: boolean) => void; setWords: (words: TextRun[]) => void } | undefined)[]>;
 type PageAnchor = { page: number; fx: number; fy: number; px: number; py: number };
+type PageDestination = { page: number; rect?: PdfRect };
+type PageSize = PdfInfo['pages'][number];
+type PaneSize = { width: number; height: number };
+type Layout = 'continuous' | 'single';
+type Zoom = 'page' | 'width' | number;
+
+/** Zoom is relative to fit width. The PDF API supplies sizes in the page's displayed orientation. */
+function zoomFactor(zoom: Zoom, pane: PaneSize, page?: PageSize) {
+  if (typeof zoom === 'number') return zoom;
+  if (zoom === 'page' && page && pane.width > 0) return Math.min(1, (pane.height * page.width) / (pane.width * page.height));
+  return 1;
+}
 
 /** The last page starting at or above the reading line, in the scroller's coordinates. */
 function pageAt(elements: PageElements['current'], count: number, line: number) {
@@ -90,7 +103,9 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
   onFileSaved: (saved: { path: string; replaced: boolean }) => void;
 }) {
   const mobile = useIsMobile();
-  const [info, setInfo] = useState<PdfInfo | null>(null);
+  const [documentInfo, setDocumentInfo] = useState<{ info: PdfInfo; mtime: number } | null>(null);
+  const info = documentInfo?.info;
+  const renderedMtime = documentInfo?.mtime ?? mtime;
   const [error, setError] = useState('');
   const [hs, setHs] = useState<PdfHighlight[]>([]);
   const [kept, setKept] = useState<PdfNotesView['kept']>(undefined);
@@ -106,22 +121,25 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
   const scroller = useRef<HTMLDivElement>(null);
   const pageEls = useRef<(HTMLDivElement | null)[]>([]);
   const pageAssets = useRef<PageAssets['current']>([]);
+  const pageObserver = useRef<IntersectionObserver | null>(null);
   const notesBtn = useRef<HTMLButtonElement>(null);
   const noteAnchor = useRef<HTMLDivElement>(null);
-  const [colW, setColW] = useState(0);
+  const [pane, setPane] = useState<PaneSize>({ width: 0, height: 0 });
+  const paneRef = useRef(pane);
   const [wideReader, setWideReader] = useState(true);
   const [compactReader, setCompactReader] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const zoomRef = useRef(1);
-  const width = Math.round(colW * zoom);
-  const renderWidth = Math.min(2400, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
-  const [imageWidth, setImageWidth] = useState(0);
+  const [layout, setLayout] = useState<Layout>('continuous');
+  const [singlePage, setSinglePage] = useState(1);
+  // Apply any pending scroll anchor even if batched gesture updates return to the previous zoom.
+  const [zoomState, setZoom] = useState<{ zoom: Zoom }>({ zoom: MIN_ZOOM });
+  const { zoom } = zoomState;
+  const zoomRef = useRef<Zoom>(MIN_ZOOM);
   const hsRef = useRef(hs);
   hsRef.current = hs;
   const showNotes = !view && notesOpen;
   const drawArea = !view && areaMode;
   const pageCount = info?.pages.length ?? 0;
-  const pagesReady = !error && colW > 0 && pageCount > 0;
+  const pagesReady = !error && pane.width > 0 && pane.height > 0 && pageCount > 0;
 
   useEffect(() => {
     if (!mobile) localStorage.setItem(NOTES_KEY, notesOpen ? '1' : '0');
@@ -135,8 +153,10 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
     api<PdfInfo>(`/api/pdf/info?path=${enc(path)}`)
       .then((r) => {
         if (!alive) return;
-        if (r.pages.length) setInfo(r);
-        else setError(tr('This PDF has no pages'));
+        if (r.pages.length) {
+          setDocumentInfo({ info: r, mtime });
+          setSinglePage((page) => Math.min(page, r.pages.length));
+        } else setError(tr('This PDF has no pages'));
       })
       .catch((e) => alive && setError((e as Error).message));
     return () => {
@@ -161,10 +181,10 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
     reload();
     return () => { ++rev.current; };
   }, [reload, mtime]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     runs.current = new Map();
     refreshScanHint((n) => n + 1);
-  }, [path, mtime]);
+  }, [path, renderedMtime]);
   // Changes made elsewhere (another tab, an agent): taken in.
   useFeatureEvent('pdfnotes', (e) => {
     const d = e.data as { path?: string; from?: string } | null;
@@ -172,18 +192,19 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
   });
 
   // Nearby pages get their pictures and keep their words for selection. Skip queued pages the reader has passed.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sc = scroller.current;
     if (!sc || !pagesReady) return;
     let alive = true;
     let active = 0;
-    const pending = new Set<number>(pageCount > 1 ? [1, 2] : [1]);
+    const pending = new Map<number, Element | null>([[1, null]]);
+    if (pageCount > 1) pending.set(2, null);
     const requested = new Set<number>();
     const load = () => {
-      for (const page of pending) {
+      for (const [page, el] of pending) {
         if (active >= MAX_TEXT_REQUESTS) break;
         pending.delete(page);
-        if (requested.has(page)) continue;
+        if (requested.has(page) || (el && pageEls.current[page - 1] !== el)) continue;
         requested.add(page);
         const cached = runs.current.get(page);
         if (cached) {
@@ -191,7 +212,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
           continue;
         }
         active++;
-        void pageRuns(path, page, mtime)
+        void pageRuns(path, page, renderedMtime)
           .then((words) => {
             if (!alive) return;
             runs.current.set(page, words);
@@ -206,49 +227,112 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
     };
     const io = new IntersectionObserver(
       (entries) => {
+        if (!alive) return;
         for (const en of entries) {
           const page = Number((en.target as HTMLElement).dataset.page);
+          if (pageEls.current[page - 1] !== en.target) continue;
           pageAssets.current[page - 1]?.setNearby(en.isIntersecting);
-          if (en.isIntersecting && !requested.has(page)) pending.add(page);
-          else if (!en.isIntersecting) pending.delete(page);
+          if (en.isIntersecting) {
+            const cached = runs.current.get(page);
+            if (cached) pageAssets.current[page - 1]?.setWords(cached);
+            else if (!requested.has(page)) pending.set(page, en.target);
+          } else pending.delete(page);
         }
         load();
       },
       { root: sc, rootMargin: '240px 0px' },
     );
+    pageObserver.current = io;
     pageEls.current.forEach((el) => el && io.observe(el));
     load();
     return () => {
       alive = false;
+      pageObserver.current = null;
       io.disconnect();
     };
-  }, [pagesReady, pageCount, path, mtime]);
+  }, [pagesReady, pageCount, path, renderedMtime]);
 
-  // ---- size and zoom (as Fill & sign's) -------------------------------------------------------------------------
+  // ---- page layout, navigation and zoom ------------------------------------------------------------------------
 
   const anchor = useRef<PageAnchor | null>(null);
+  const destination = useRef<PageDestination | null>(null);
+  const getPage = useCallback((y = PAGE_GUTTER) => {
+    if (layout === 'single') return singlePage;
+    const sc = scroller.current;
+    return sc ? pageAt(pageEls.current, pageCount, sc.scrollTop + y + 1) : 1;
+  }, [layout, singlePage, pageCount]);
+
+  const scrollToPage = useCallback(({ page, rect }: PageDestination) => {
+    const sc = scroller.current;
+    const n = Math.min(page, pageCount);
+    const el = pageEls.current[n - 1];
+    const size = info?.pages[n - 1];
+    if (!sc || !el || !size) return false;
+    const k = el.getBoundingClientRect().width / size.width;
+    sc.scrollTop = el.offsetTop + Math.max(-PAGE_GUTTER, rect ? rect.y * k - sc.clientHeight / 3 : -PAGE_GUTTER);
+    if (rect) sc.scrollLeft = el.offsetLeft + rect.x * k - sc.clientWidth / 3;
+    return true;
+  }, [info, pageCount]);
+
+  const jumpTo = (page: number, rect?: PdfRect) => {
+    const next = Math.min(pageCount || Infinity, Math.max(1, page));
+    const target = { page: next, rect };
+    anchor.current = null;
+    if (layout === 'single' && next !== singlePage) {
+      clearPagePick();
+      destination.current = target;
+      setSinglePage(next);
+    } else destination.current = scrollToPage(target) ? null : target;
+  };
+
+  const changeLayout = (next: Layout) => {
+    if (next === layout) return;
+    const page = getPage();
+    clearPagePick();
+    anchor.current = null;
+    destination.current = { page };
+    setSinglePage(page);
+    setLayout(next);
+  };
+
+  const selectZoom = useCallback((next: Zoom) => {
+    anchor.current = null;
+    const target = { page: getPage() };
+    if (next === zoomRef.current) {
+      destination.current = scrollToPage(target) ? null : target;
+      return;
+    }
+    destination.current = target;
+    zoomRef.current = next;
+    setZoom({ zoom: next });
+  }, [getPage, scrollToPage]);
+
+  const getZoom = useCallback((y?: number) => {
+    const current = zoomRef.current;
+    return zoomFactor(current, paneRef.current, current === 'page' ? info?.pages[getPage(y) - 1] : undefined);
+  }, [getPage, info]);
   const keepAnchor = useCallback((x?: number, y?: number) => {
     const sc = scroller.current;
-    if (!sc || anchor.current) return;
+    if (!sc || anchor.current || destination.current) return;
     const px = x ?? sc.clientWidth / 2;
-    const py = y ?? sc.clientHeight / 2;
-    const page = pageAt(pageEls.current, pageCount, sc.scrollTop + py + 1);
+    const py = y ?? PAGE_GUTTER;
+    const page = getPage(py);
     const el = pageEls.current[page - 1];
     if (!el?.offsetWidth || !el.offsetHeight) return;
     anchor.current = { page, fx: (sc.scrollLeft + px - el.offsetLeft) / el.offsetWidth, fy: (sc.scrollTop + py - el.offsetTop) / el.offsetHeight, px, py };
-  }, [pageCount]);
+  }, [getPage]);
 
-  const measuredWidth = useRef(0);
   useLayoutEffect(() => {
     const el = scroller.current;
     const host = root.current;
     if (!el || !host) return;
     const fit = () => {
-      const next = Math.max(0, el.clientWidth - 2 * PAGE_GUTTER);
-      if (next !== measuredWidth.current) {
-        keepAnchor(undefined, PAGE_GUTTER);
-        measuredWidth.current = next;
-        setColW(next);
+      const next = { width: Math.max(0, el.clientWidth - 2 * PAGE_GUTTER), height: Math.max(0, el.clientHeight - 2 * PAGE_GUTTER) };
+      const old = paneRef.current;
+      if (next.width !== old.width || next.height !== old.height) {
+        if (next.width !== old.width || zoomRef.current === 'page') keepAnchor();
+        paneRef.current = next;
+        setPane(next);
       }
       setWideReader(host.clientWidth >= 860);
       setCompactReader(host.clientWidth < 420);
@@ -261,13 +345,21 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
   }, [keepAnchor]);
 
   const zoomTo = useCallback((z: number, x?: number, y?: number) => {
-    const next = Math.max(MIN_ZOOM, Math.min(4, z));
-    if (next === zoomRef.current || (next !== MIN_ZOOM && next !== 1 && next !== 4 && Math.abs(next - zoomRef.current) < 0.001)) return;
+    const current = getZoom(y);
+    if (current <= MIN_ZOOM && z <= current) return;
+    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+    if (next === current || (next !== MIN_ZOOM && next !== 1 && next !== MAX_ZOOM && Math.abs(next - current) < 0.001)) return;
     keepAnchor(x, y);
-    setZoom(next);
-  }, [keepAnchor]);
+    zoomRef.current = next === 1 ? 'width' : next;
+    setZoom({ zoom: zoomRef.current });
+  }, [getZoom, keepAnchor]);
+  const stepZoom = useCallback((ratio: number) => zoomTo(getZoom() * ratio), [getZoom, zoomTo]);
   useLayoutEffect(() => {
-    zoomRef.current = zoom;
+    if (!pagesReady) return;
+    if (destination.current) {
+      if (scrollToPage(destination.current)) destination.current = null;
+      return;
+    }
     const sc = scroller.current;
     const a = anchor.current;
     anchor.current = null;
@@ -275,17 +367,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
     if (!sc || !a || !el) return;
     sc.scrollLeft = el.offsetLeft + a.fx * el.offsetWidth - a.px;
     sc.scrollTop = el.offsetTop + a.fy * el.offsetHeight - a.py;
-  }, [colW, zoom]);
-  useEffect(() => {
-    if (imageWidth === renderWidth) return;
-    if (!imageWidth) {
-      setImageWidth(renderWidth);
-      return;
-    }
-    // During a pinch or resize, stretch the current raster until the width settles.
-    const update = setTimeout(() => setImageWidth(renderWidth), 150);
-    return () => clearTimeout(update);
-  }, [imageWidth, renderWidth]);
+  }, [layout, pane, pagesReady, scrollToPage, singlePage, zoomState]);
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
@@ -303,7 +385,10 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touches.size === 1) tap = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, multi: false };
       else if (tap) tap.multi = true;
-      if (touches.size === 2) pinch = { d: spread(), z: zoomRef.current };
+      if (touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        pinch = { d: spread(), z: getZoom((a.y + b.y) / 2 - sc.getBoundingClientRect().top) };
+      }
     };
     const move = (e: PointerEvent) => {
       if (!touches.has(e.pointerId)) return;
@@ -326,7 +411,8 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       if (lastTap && e.timeStamp - lastTap.t < 320 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 30) {
         lastTap = null;
         const r = sc.getBoundingClientRect();
-        zoomTo(Math.abs(zoomRef.current - 1) > 0.01 ? 1 : 2, t.x - r.left, t.y - r.top);
+        const y = t.y - r.top;
+        zoomTo(Math.abs(getZoom(y) - 1) > 0.01 ? 1 : 2, t.x - r.left, y);
         return;
       }
       lastTap = { x: t.x, y: t.y, t: e.timeStamp };
@@ -335,7 +421,8 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const r = sc.getBoundingClientRect();
-      zoomTo(zoomRef.current * Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top);
+      const y = e.clientY - r.top;
+      zoomTo(getZoom(y) * Math.exp(-e.deltaY / 400), e.clientX - r.left, y);
     };
     sc.addEventListener('pointerdown', down);
     sc.addEventListener('pointermove', move);
@@ -349,7 +436,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       sc.removeEventListener('pointercancel', up);
       sc.removeEventListener('wheel', wheel);
     };
-  }, [zoomTo]);
+  }, [getZoom, zoomTo]);
 
   // ---- keeping the notes ------------------------------------------------------------------------------------------
 
@@ -560,7 +647,8 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
         remove(picked);
       } else if (root.current?.contains(t) && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '0')) {
         e.preventDefault();
-        zoomTo(e.key === '0' ? 1 : e.key === '-' ? zoomRef.current / 1.25 : zoomRef.current * 1.25);
+        if (e.key === '0') selectZoom('width');
+        else stepZoom(e.key === '-' ? 1 / 1.25 : 1.25);
       }
     };
     const onCopy = (e: ClipboardEvent) => {
@@ -577,12 +665,20 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       window.removeEventListener('keydown', key);
       document.removeEventListener('copy', onCopy);
     };
-  }, [pick, picked, areaMode, box, remove, zoomTo]);
+  }, [pick, picked, areaMode, box, remove, selectZoom, stepZoom]);
 
   // ---- an area dragged ------------------------------------------------------------------------------------------------
 
   const drag = useRef<{ page: number; x0: number; y0: number; k: number; size: { width: number; height: number }; box?: PdfRect } | null>(null);
   const dragEnded = useRef(0);
+  function clearPagePick() {
+    drag.current = null;
+    clearSelection();
+    setPick(null);
+    setEditing(null);
+    setHover(null);
+    setBox(null);
+  }
   const onPagePointerDown = (e: React.PointerEvent<HTMLDivElement>, n: number, k: number, size: { width: number; height: number }) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('[data-bar]')) return;
     if (!(drawArea || (e.altKey && e.pointerType === 'mouse'))) {
@@ -637,15 +733,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
 
   /** Goes to a highlight: its page scrolled so it shows a third of the way down, picked. */
   const goTo = (h: PdfHighlight) => {
-    const sc = scroller.current;
-    const el = pageEls.current[h.page - 1];
-    const p = info?.pages[h.page - 1];
-    if (sc && el && p) {
-      const k = width / p.width;
-      const r = h.rects[0];
-      sc.scrollTop = el.offsetTop + Math.max(-PAGE_GUTTER, (r ? r.y * k : 0) - sc.clientHeight / 3);
-      if (r) sc.scrollLeft = Math.max(0, el.offsetLeft + r.x * k - sc.clientWidth / 3);
-    }
+    jumpTo(h.page, h.rects[0]);
     setPick({ kind: 'mark', id: h.id });
     if (mobile || !wideReader) setNotesOpen(false);
   };
@@ -669,6 +757,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
     return { page: picked.page, rect: picked.rects[0], last: picked.rects[picked.rects.length - 1] };
   };
   const place = barPlace();
+  const selectedPage = place ? info?.pages[place.page - 1] : undefined;
   const current: HighlightColor | null = picked?.color ?? null;
 
   const bar = place && (
@@ -678,7 +767,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       mark={!!picked}
       hasNote={!!picked?.note?.trim()}
       canAsk={canAsk}
-      compact={mobile || colW < 400}
+      compact={mobile || pane.width * zoomFactor(zoom, pane, selectedPage) < 400}
       onColor={(c) => void highlight(c)}
       onNote={note}
       onAsk={() => void ask()}
@@ -710,8 +799,8 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
   const compact = mobile || compactReader;
   const lastPage = info?.pages.at(-1);
   // Leave enough room for the last page to reach the reading line, even if it is a short landscape page.
-  const tail = pageCount > 1 && lastPage
-    ? `max(0px, calc(100cqh - ${(lastPage.height * width) / lastPage.width}px))`
+  const tail = layout === 'continuous' && pageCount > 1 && lastPage
+    ? Math.max(0, pane.height - (pane.width * zoomFactor(zoom, pane, lastPage) * lastPage.height) / lastPage.width)
     : undefined;
 
   return (
@@ -762,27 +851,28 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
                   <p>{error}</p>
                   <a href={originalUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-accent hover:underline">Open the PDF</a>
                 </Empty>
-              ) : !info || !colW ? (
+              ) : !info || !pagesReady ? (
                 <div className="flex h-full items-center justify-center text-fg-3">
                   <Throbber size={34} />
                 </div>
               ) : (
-                <div className="flex w-max min-w-full flex-col items-center gap-3 px-2" style={{ paddingBottom: tail }}>
-                  {info.pages.map((p, i) => {
-                    const n = i + 1;
+                <div className={cx('flex w-max min-w-full flex-col items-center gap-3 px-2', layout === 'single' && 'justify-center')} style={{ paddingBottom: tail, minHeight: layout === 'single' ? pane.height : undefined }}>
+                  {(layout === 'single' ? info.pages.slice(singlePage - 1, singlePage) : info.pages).map((p, i) => {
+                    const n = layout === 'single' ? singlePage : i + 1;
+                    const width = pane.width * zoomFactor(zoom, pane, p);
                     const k = width / p.width;
                     const mine = hs.filter((h) => h.page === n);
                     return (
                       <Page
-                        key={`${mtime}:${n}`}
+                        key={`${renderedMtime}:${n}`}
                         n={n}
                         size={p}
                         width={width}
                         path={path}
-                        mtime={mtime}
-                        imageWidth={imageWidth}
+                        mtime={renderedMtime}
                         elements={pageEls}
                         assets={pageAssets}
+                        observer={pageObserver}
                         hs={mine}
                         picked={picked?.id ?? null}
                         areaMode={drawArea}
@@ -794,7 +884,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
                         onPointerLeave={() => setHover(null)}
                         onClick={(e) => onPageClick(e, n, k)}
                       >
-                        {place?.page === n && <BarAt k={k} rect={place.rect} last={place.last} pageWidth={width} below={onTouch}>{bar}</BarAt>}
+                        {place?.page === n && <BarAt k={k} rect={place.rect} last={place.last} pageWidth={width} paneWidth={pane.width} below={onTouch}>{bar}</BarAt>}
                         {editingH?.page === n && <div ref={noteAnchor} data-bar className="pointer-events-none absolute" style={{ left: editingH.rects[editingH.rects.length - 1].x * k, top: (editingH.rects[editingH.rects.length - 1].y + editingH.rects[editingH.rects.length - 1].h) * k + 4, width: 1, height: 1 }} />}
                         {hover && !pick && mine.some((h) => h.id === hover) && <HoverNote h={mine.find((h) => h.id === hover)!} k={k} pageWidth={width} />}
                       </Page>
@@ -803,8 +893,8 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
                 </div>
               )}
             </div>
-            {pagesReady && (
-              <ReadingControls originalUrl={originalUrl} scroller={scroller} elements={pageEls} count={pageCount} width={width} zoom={zoom} zoomTo={zoomTo} />
+            {info && pagesReady && (
+              <ReadingControls originalUrl={originalUrl} scroller={scroller} pages={info.pages} pane={pane} layout={layout} singlePage={singlePage} getPage={getPage} jumpTo={jumpTo} changeLayout={changeLayout} zoom={zoom} stepZoom={stepZoom} selectZoom={selectZoom} />
             )}
           </div>
           {!mobile && showNotes && (
@@ -841,26 +931,43 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
 }
 
 /** Keep scroll-driven updates in the toolbar so paging through a document leaves its pages alone. */
-function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, zoomTo }: {
+function ReadingControls({ originalUrl, scroller, pages, pane, layout, singlePage, getPage, jumpTo, changeLayout, zoom, stepZoom, selectZoom }: {
   originalUrl: string;
   scroller: RefObject<HTMLDivElement | null>;
-  elements: PageElements;
-  count: number;
-  width: number;
-  zoom: number;
-  zoomTo: (zoom: number) => void;
+  pages: PageSize[];
+  pane: PaneSize;
+  layout: Layout;
+  singlePage: number;
+  getPage: () => number;
+  jumpTo: (page: number) => void;
+  changeLayout: (layout: Layout) => void;
+  zoom: Zoom;
+  stepZoom: (ratio: number) => void;
+  selectZoom: (zoom: Zoom) => void;
 }) {
-  const [at, setAt] = useState(1);
+  const count = pages.length;
+  const [readingPage, setReadingPage] = useState(1);
+  const at = layout === 'single' ? singlePage : Math.min(readingPage, count);
+  const factor = zoomFactor(zoom, pane, pages[at - 1]);
   const [draft, setDraft] = useState<string | null>(null);
+  const [viewOpen, setViewOpen] = useState(false);
+  const viewButton = useRef<HTMLButtonElement>(null);
+  const viewMenu = useRef<HTMLDivElement>(null);
+  const bottomSheet = useSheets();
   const totalId = useId();
   const zoomId = useId();
+  const modeId = useId();
   useEffect(() => {
+    if (layout === 'single') {
+      setReadingPage(singlePage);
+      return;
+    }
     const sc = scroller.current;
     if (!sc) return;
     let frame = 0;
     const update = () => {
       frame = 0;
-      setAt(pageAt(elements.current, count, sc.scrollTop + PAGE_GUTTER + 1));
+      setReadingPage(getPage());
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -871,21 +978,40 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
       cancelAnimationFrame(frame);
       sc.removeEventListener('scroll', schedule);
     };
-  }, [scroller, elements, count, width]);
+  }, [scroller, pages, pane, layout, singlePage, getPage, zoom]);
 
-  const jump = (page: number) => {
-    const next = Math.min(count, Math.max(1, page));
-    const sc = scroller.current;
-    const el = elements.current[next - 1];
-    if (!sc || !el) return;
-    sc.scrollTop = el.offsetTop - PAGE_GUTTER;
-    setAt(next);
+  useLayoutEffect(() => {
+    if (viewOpen) viewMenu.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [viewOpen]);
+  const closeView = useCallback(() => {
+    if (viewMenu.current?.contains(document.activeElement)) viewButton.current?.focus({ preventScroll: true });
+    setViewOpen(false);
+  }, []);
+  const chooseLayout = (next: Layout) => {
+    changeLayout(next);
+    closeView();
+  };
+  const chooseZoom = (next: Zoom) => {
+    selectZoom(next);
+    closeView();
   };
   const buttonSize = '@max-[320px]:w-6 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-8';
   return (
-    <div role="group" aria-label="PDF" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line bg-bg px-1.5 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2 @max-[320px]:gap-x-1">
+    <div
+      role="group"
+      aria-label="PDF"
+      className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line bg-bg px-1.5 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2 @max-[320px]:gap-x-1"
+      onKeyDown={(e) => {
+        if (!viewOpen || e.key !== 'Escape') return;
+        // The View popover's portal bubbles here before FilePeek's document listener.
+        e.preventDefault();
+        e.stopPropagation();
+        viewButton.current?.focus({ preventScroll: true });
+        closeView();
+      }}
+    >
       <div className="flex items-center gap-0.5">
-        <IconButton label="Previous page" type="button" size="sm" className={buttonSize} disabled={at <= 1} onClick={() => jump(at - 1)}>
+        <IconButton label="Previous page" type="button" size="sm" className={buttonSize} disabled={at <= 1} onClick={() => jumpTo(getPage() - 1)}>
           <ChevronLeft size={15} />
         </IconButton>
         <input
@@ -903,26 +1029,38 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
             e.preventDefault();
             e.stopPropagation();
             const value = e.currentTarget.value.trim();
-            if (e.key === 'Enter' && /^\d+$/.test(value)) jump(Number(value));
+            if (e.key === 'Enter' && /^\d+$/.test(value)) jumpTo(Number(value));
             e.currentTarget.blur();
           }}
           className="tnum h-7 min-w-8 rounded-md border border-line-2 bg-bg-1 px-1 text-center text-[13px] text-fg [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:text-base"
           style={{ width: `calc(${String(count).length}ch + 12px)` }}
         />
         <span id={totalId} className="tnum whitespace-nowrap text-xs text-fg-3">/ {count}</span>
-        <IconButton label="Next page" type="button" size="sm" className={buttonSize} disabled={at >= count} onClick={() => jump(at + 1)}>
+        <IconButton label="Next page" type="button" size="sm" className={buttonSize} disabled={at >= count} onClick={() => jumpTo(getPage() + 1)}>
           <ChevronRight size={15} />
         </IconButton>
       </div>
       <div className="flex items-center gap-0.5">
-        <IconButton label="Zoom out" type="button" size="sm" className={buttonSize} disabled={zoom <= MIN_ZOOM} onClick={() => zoomTo(zoom / 1.25)}>
+        <IconButton label="Zoom out" type="button" size="sm" className={buttonSize} disabled={factor <= MIN_ZOOM} onClick={() => stepZoom(1 / 1.25)}>
           <Minus size={14} />
         </IconButton>
-        <button type="button" aria-label="Fit width" aria-describedby={zoomId} title="Fit width" onClick={() => zoomTo(1)} className="tnum flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs hover:bg-bg-2 hover:text-fg [@media(pointer:coarse)]:h-9">
-          <MoveHorizontal size={14} aria-hidden />
-          <span id={zoomId}>{Math.round(zoom * 100)}%</span>
+        <button ref={viewButton} type="button" aria-label="View" aria-describedby={`${zoomId} ${modeId}`} aria-haspopup="dialog" aria-expanded={viewOpen} title="View" onClick={() => viewOpen ? closeView() : setViewOpen(true)} className={cx('tnum flex h-7 items-center gap-1 rounded-lg px-2 text-xs hover:bg-bg-2 hover:text-fg [@media(pointer:coarse)]:h-9', viewOpen && 'bg-bg-2 text-fg')}>
+          <span id={zoomId}>{Math.round(factor * 100)}%</span>
+          <ChevronDown size={13} aria-hidden />
         </button>
-        <IconButton label="Zoom in" type="button" size="sm" className={buttonSize} disabled={zoom >= 4} onClick={() => zoomTo(zoom * 1.25)}>
+        <span id={modeId} className="sr-only">{layout === 'continuous' ? tr('Continuous scrolling') : tr('Single page')}{zoom === 'page' ? `, ${tr('Fit page')}` : zoom === 'width' ? `, ${tr('Fit width')}` : ''}</span>
+        <Popover anchor={viewButton} open={viewOpen} onClose={closeView} prefer="above" align="end" width={216} title="View">
+          <div ref={viewMenu} role="group" aria-label="View">
+            {!bottomSheet && <MenuLabel>View</MenuLabel>}
+            <MenuItem checked={layout === 'continuous'} wrap onClick={() => chooseLayout('continuous')}>Continuous scrolling</MenuItem>
+            <MenuItem checked={layout === 'single'} wrap onClick={() => chooseLayout('single')}>Single page</MenuItem>
+            <MenuSep />
+            <MenuItem checked={zoom === 'page'} wrap onClick={() => chooseZoom('page')}>Fit page</MenuItem>
+            <MenuItem checked={zoom === 'width'} wrap onClick={() => chooseZoom('width')}>Fit width</MenuItem>
+            <MenuItem checked={zoom === MIN_ZOOM} onClick={() => chooseZoom(MIN_ZOOM)}>50%</MenuItem>
+          </div>
+        </Popover>
+        <IconButton label="Zoom in" type="button" size="sm" className={buttonSize} disabled={factor >= MAX_ZOOM} onClick={() => stepZoom(1.25)}>
           <Plus size={14} />
         </IconButton>
         <a href={originalUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the PDF" title="Open the PDF" className={cx('ml-1 inline-flex h-7 w-7 items-center justify-center rounded-lg text-fg-3 hover:bg-bg-2 hover:text-fg', buttonSize)}>
@@ -940,9 +1078,9 @@ function Page({
   width,
   path,
   mtime,
-  imageWidth,
   elements,
   assets,
+  observer,
   hs,
   picked,
   areaMode,
@@ -956,9 +1094,9 @@ function Page({
   width: number;
   path: string;
   mtime: number;
-  imageWidth: number;
   elements: PageElements;
   assets: PageAssets;
+  observer: RefObject<IntersectionObserver | null>;
   hs: PdfHighlight[];
   picked: string | null;
   areaMode: boolean;
@@ -975,13 +1113,24 @@ function Page({
   const [nearby, setNearby] = useState(false);
   const [words, setWords] = useState<TextRun[]>();
   const refEl = useCallback((el: HTMLDivElement | null) => {
+    const previous = elements.current[n - 1];
+    if (previous) observer.current?.unobserve(previous);
     elements.current[n - 1] = el;
     assets.current[n - 1] = el ? { setNearby, setWords } : undefined;
-  }, [elements, assets, n]);
+    if (el) observer.current?.observe(el);
+  }, [elements, assets, observer, n]);
+  const imageWidth = Math.min(2400, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
   const [rasterWidth, setRasterWidth] = useState(0);
   useEffect(() => {
-    if (nearby && imageWidth) setRasterWidth(imageWidth);
-  }, [nearby, imageWidth]);
+    if (!nearby || imageWidth === rasterWidth) return;
+    if (!rasterWidth) {
+      setRasterWidth(imageWidth);
+      return;
+    }
+    // Stretch the current raster while a pinch or resize is in progress.
+    const update = setTimeout(() => setRasterWidth(imageWidth), 150);
+    return () => clearTimeout(update);
+  }, [nearby, imageWidth, rasterWidth]);
   const src = rasterWidth ? pageUrl(path, n, rasterWidth, mtime) : undefined;
   const [loaded, setLoaded] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -1108,23 +1257,25 @@ const Words = memo(function Words({ runs, k, off }: { runs: TextRun[]; k: number
 });
 
 /** The bar's place on its page: over what is picked (under it near the page's top, and on touch screens). */
-function BarAt({ k, rect, last, pageWidth, below, children }: { k: number; rect: PdfRect; last: PdfRect; pageWidth: number; below: boolean; children: ReactNode }) {
+function BarAt({ k, rect, last, pageWidth, paneWidth, below, children }: { k: number; rect: PdfRect; last: PdfRect; pageWidth: number; paneWidth: number; below: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (el) setSize({ width: el.offsetWidth, height: el.offsetHeight });
-  }, [children, pageWidth]);
+  }, [children, pageWidth, paneWidth]);
   const under = below || rect.y * k < size.height + 8;
   const at = under ? last : rect;
-  const left = Math.max(4, Math.min(pageWidth - size.width - 4, at.x * k));
+  const barWidth = Math.max(pageWidth, Math.min(paneWidth, 240));
+  const overhang = (barWidth - pageWidth) / 2;
+  const left = Math.max(4 - overhang, Math.min(pageWidth + overhang - size.width - 4, at.x * k));
   const top = under ? (at.y + at.h) * k + 8 : rect.y * k - size.height - 8;
   return (
     <div
       ref={ref}
       data-bar
       className="absolute z-10"
-      style={{ left, top, width: 'max-content', maxWidth: Math.max(0, pageWidth - 8) }}
+      style={{ left, top, width: 'max-content', maxWidth: Math.max(0, barWidth - 8) }}
       onPointerDown={(e) => e.stopPropagation()}
       // Keeps the selection while a button is pressed.
       onMouseDown={(e) => e.preventDefault()}

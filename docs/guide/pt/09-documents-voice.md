@@ -149,7 +149,7 @@ Nomes de arquivos e caminhos em uma resposta são links. Um nome ou caminho em c
 
 O visualizador de arquivos mostra documentos a partir de um cartão, da página Arquivos ou de um link em uma resposta (veja [Arquivos, Git, Terminal e Prévia](/guide/files-git)).
 
-- **PDFs** locais abrem no leitor do Hydor em qualquer dispositivo, inclusive no painel ao lado da conversa de uma sessão. Ao abrir, as páginas se ajustam à largura disponível. Use **Preencher e assinar** para preencher e assinar o PDF ([Preencher e assinar um PDF](/guide/files-git#fill-in-and-sign-a-pdf)).
+- **PDFs** locais abrem no leitor do Hydor em qualquer dispositivo, inclusive no painel ao lado da conversa de uma sessão. Ao abrir o PDF, as páginas ocupam 50% da largura disponível para leitura e são exibidas com rolagem contínua. Selecione a porcentagem de zoom para abrir o menu **Exibir**, com as opções **Rolagem contínua**, **Página única**, **Ajustar à página** e **Ajustar à largura**. Use **Preencher e assinar** para preencher e assinar o PDF ([Preencher e assinar um PDF](/guide/files-git#fill-in-and-sign-a-pdf)).
 - Arquivos do **PowerPoint** (.pptx, e suas variantes com macro, de apresentação e de modelo) abrem em **Slides**: “Os slides, como o app os desenha”. Cada slide aparece como ele é, como aparece uma apresentação mantida (com imagens, formas, tabelas, gráficos, plano de fundo e rodapé no lugar), um abaixo do outro, com o número e as notas do apresentador, também no celular. Uma fonte que a apresentação usa e que este computador não tem é substituída por outra; quando a substituta precisa de mais espaço, o texto de uma caixa é reduzido um pouco para caber, de modo que nada fique cortado. **Texto** (“As palavras e as notas do apresentador”) mostra o texto dos slides, e **Páginas** os mostra diagramados pelo LibreOffice, quando ele está instalado. Se não for possível desenhar os slides, o visualizador abre em **Texto** e diz o motivo.
 - Arquivos do **Word, Excel, PowerPoint, OpenDocument, EPUB e RTF** (inclusive os antigos .doc, .xls e .ppt) aparecem como uma visualização. Quando o LibreOffice está instalado, um seletor no topo oferece duas visões:
   - **Páginas**: “Como o LibreOffice diagrama”, cada página como seria impressa. Na primeira vez leva um momento (“Diagramando as páginas…”); depois disso, as páginas abrem na hora até o arquivo mudar.
@@ -534,6 +534,7 @@ Ele para de escutar para dizer isso e depois escuta de novo. Sessões em suas ou
 
 ## Peça a um agente
 
+- "Como faço para mostrar uma página inteira do PDF na tela?"
 - "Preencha o formulário ~/Downloads/visa-application.pdf com meus dados do meu perfil e me pergunte o resto."
 - "Escreva a data de hoje e meu nome nas linhas de ~/Documents/permission-slip.pdf e marque Sim."
 - "Tire as páginas 3 a 5 de ~/Documents/contract.pdf e coloque em um arquivo separado."

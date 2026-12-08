@@ -149,7 +149,7 @@ Les noms de fichiers et les chemins dans une réponse sont des liens. Un nom ou 
 
 La visionneuse de fichiers affiche les documents depuis une carte, depuis la page Fichiers ou depuis un lien dans une réponse (voir [Fichiers, Git, Terminal et Aperçu](/guide/files-git)).
 
-- Les **PDF** locaux s’ouvrent dans le lecteur de Hydor sur tous vos appareils, y compris dans le panneau à côté de la conversation d’une session. À l’ouverture, les pages s’ajustent à la largeur disponible. Utilisez **Remplir et signer** pour remplir et signer le PDF ([Remplir et signer un PDF](/guide/files-git#fill-in-and-sign-a-pdf)).
+- Les **PDF** locaux s’ouvrent dans le lecteur de Hydor sur tous vos appareils, y compris dans le panneau à côté de la conversation d’une session. À l’ouverture, les pages occupent 50 % de la largeur de lecture disponible et s’affichent en défilement continu. Sélectionnez le pourcentage de zoom pour ouvrir le menu **Affichage**, qui propose **Défilement continu**, **Page unique**, **Ajuster à la page** et **Ajuster à la largeur**. Utilisez **Remplir et signer** pour remplir et signer le PDF ([Remplir et signer un PDF](/guide/files-git#fill-in-and-sign-a-pdf)).
 - Les fichiers **PowerPoint** (.pptx, ainsi que ses variantes avec macros, diaporama et modèle) s’ouvrent sur **Diapositives** : « Ses diapositives, telles que l’app les dessine ». Chaque diapositive s’affiche telle qu’elle est, comme une présentation conservée (images, formes, tableaux, graphiques, arrière-plan et pied de page en place), les unes sous les autres avec leur numéro et leurs notes de l’orateur, y compris sur un téléphone. Une police utilisée par la présentation mais absente de cet ordinateur est remplacée par une autre ; quand celle-ci demande plus de place, le texte d’une zone est un peu réduit pour tenir, de sorte que rien ne soit coupé. **Texte** (« Ses mots et les notes de l’orateur ») affiche le texte des diapositives, et **Pages** les affiche mises en page par LibreOffice s’il est installé. Si les diapositives ne peuvent pas être dessinées, la visionneuse s’ouvre sur **Texte** et en donne la raison.
 - Les fichiers **Word, Excel, PowerPoint, OpenDocument, EPUB et RTF** (y compris les anciens .doc, .xls et .ppt) s’affichent sous forme d’aperçu. Quand LibreOffice est installé, un sélecteur en haut propose deux vues :
   - **Pages** : « Comme LibreOffice les met en page », chaque page telle qu’elle serait imprimée. La première fois demande un instant (« Mise en page des pages… ») ; ensuite, les pages s’ouvrent aussitôt tant que le fichier ne change pas.
@@ -534,6 +534,7 @@ Il cesse d’écouter pour dire ces messages, puis écoute de nouveau. Les sessi
 
 ## Demander à un agent
 
+- « Comment afficher une page entière du PDF à l’écran ? »
 - « Remplis le formulaire ~/Downloads/visa-application.pdf avec mes informations de mon profil, et demande-moi le reste. »
 - « Écris la date du jour et mon nom sur les lignes de ~/Documents/permission-slip.pdf, et coche Oui. »
 - « Extrais les pages 3 à 5 de ~/Documents/contract.pdf dans un fichier à part. »
