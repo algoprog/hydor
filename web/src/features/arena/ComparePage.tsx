@@ -90,8 +90,9 @@ function Column({
   const merged = !!e.merged;
   const kept = m.winner === e.key;
   const split = merged ? splitMerged(now.reply) : null;
-  const authorsNames = authors(m).map((x) => name(x));
-  const text = round ? round.text : merged ? nameSources(split!.body, authorsNames, { from: tr('from'), new: tr('new') }) : now.reply;
+  // A source mark names the model, not its program: "Opus 5.5", not "Claude Code · Opus 5.5".
+  const authorsNames = authors(m).map((x) => name(x).split(' · ').pop()!);
+  const text = round ? round.text : merged ? nameSources(split!.body, authorsNames, { from: tr('from'), new: tr('new'), all: tr('All').toLowerCase() }) : now.reply;
   const deb = m.debate;
   const byName = (key: string) => name(m.entries.find((x) => x.key === key) ?? e);
   return (

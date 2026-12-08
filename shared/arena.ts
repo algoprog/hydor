@@ -210,11 +210,12 @@ export function splitMerged(text: string): { body: string; disputed: string[] } 
 }
 
 /** The merged answer's source marks ("[from A, C]", "[new]") with each letter's model named: `names` in the order of the match's authors. */
-export function nameSources(text: string, names: string[], words = { from: 'from', new: 'new' }): string {
+export function nameSources(text: string, names: string[], words = { from: 'from', new: 'new', all: 'all' }): string {
   return text
     .replace(/\[from ([A-C](?:\s*(?:,|and|&)\s*[A-C])*)\]/gi, (_, list: string) => {
-      const who = (list.match(/[A-C]/gi) ?? []).map((l) => names[l.toUpperCase().charCodeAt(0) - 65]).filter(Boolean);
-      return who.length ? `\`${words.from} ${who.join(', ')}\`` : '';
+      const letters = [...new Set((list.match(/[A-C]/gi) ?? []).map((l) => l.toUpperCase().charCodeAt(0) - 65))].filter((i) => names[i]);
+      if (!letters.length) return '';
+      return `\`${words.from} ${letters.length > 2 && letters.length === names.length ? words.all : letters.map((i) => names[i]).join(', ')}\``;
     })
     .replace(/\[new\]/gi, `\`${words.new}\``);
 }

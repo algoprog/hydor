@@ -217,7 +217,8 @@ test('what changed since the round before is marked by part; the merged answerâ€
   assert.equal(s.body, 'Use B [from B].');
   assert.deepEqual(s.disputed, ['Whether C scales', 'Cost']);
   assert.deepEqual(splitMerged('All settled.\n\n## Still disputed\nNothing').disputed, []);
-  assert.equal(nameSources('X [from A, C]. Y [new].', ['Opus', 'Sonnet', 'Haiku']), 'X `from Opus, Haiku`. Y `new`.');
+  assert.equal(nameSources('X [from A, C]. Y [new]. Z [from A, B, C].', ['Opus', 'Sonnet', 'Haiku']), 'X `from Opus, Haiku`. Y `new`. Z `from all`.');
+  assert.equal(nameSources('[from A, B]', ['Opus', 'Sonnet']), '`from Opus, Sonnet`');
   assert.equal(debateOf({ arena: { with: [], debate: 2 } }), 2);
   assert.equal(debateOf({ arena: { with: [], debate: 9 } }), 3);
   assert.equal(debateOf({ arena: { with: [] } }), null);
