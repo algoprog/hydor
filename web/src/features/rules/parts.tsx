@@ -469,7 +469,8 @@ export function VerdictLine({ v, call }: { v: RuleVerdict; call: string }) {
           <span className="text-fg-3">{LAYER_WORD[v.rule.layer]}</span>
         </div>
       )}
-      {v.why && (
+      {/* The part that decided it, when it is not the whole step (one command of several, a reason the step was not clear). */}
+      {v.why && v.why.trim() !== call.trim() && (
         <div className="text-[12px] text-fg-3">
           Why: <span translate="no">{v.why}</span>
         </div>
