@@ -795,10 +795,8 @@ export function experimentExists(db: DB, name: string): boolean {
 export function checkParent(db: DB, name: string, parent: string) {
   if (parent === name) throw new HttpError(400, `An experiment cannot be built on itself (${name}).`);
   if (!experimentExists(db, parent)) throw new HttpError(400, `There is no experiment “${parent}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.`);
-  const path = [parent];
-  for (let at = getInfo(db, parent)?.parent; at && path.length < 1000; at = getInfo(db, at)?.parent) {
-    if (at === name) throw new HttpError(400, `“${parent}” is already built on “${name}”${path.length > 1 ? ` (through ${path.slice(1).map((n) => `“${n}”`).join(', ')})` : ''}: that would make a loop.`);
-    path.push(at);
+  for (let at = getInfo(db, parent)?.parent, n = 0; at && n < 1000; at = getInfo(db, at)?.parent, n++) {
+    if (at === name) throw new HttpError(400, `“${parent}” is already built on “${name}”, directly or through other experiments: that would make a loop.`);
   }
 }
 

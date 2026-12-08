@@ -36148,5 +36148,17 @@
   "Reviewed": "已审查",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "审查者发现它可能没有真正改进就拿到了分数。计入后，它可能成为最佳结果，之后的尝试也可以基于它来构建。",
   "The reviewer had a doubt:": "审查者有疑虑：",
-  "Failed or not counted": "失败或未计入"
+  "Failed or not counted": "失败或未计入",
+  "An experiment cannot be built on itself ({0}).": "实验不能建立在它自己（{0}）之上。",
+  "Built on this:": "基于此的实验：",
+  "Changes:": "改动：",
+  "Learned:": "收获：",
+  "Parent experiment": "父实验",
+  "The one thing it changes from its parent": "相对父实验唯一改动的一点",
+  "There is no experiment “{0}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.": "没有可供建立的实验“{0}”：没有任何运行属于该分组，也没有保留它的任何内容。experiment_list 会显示各个实验的名称。",
+  "What its runs showed, with the numbers": "它的运行结果及相关数据",
+  "level with its parent": "与其父实验持平",
+  "{0} over its parent": "比其父实验高 {0}",
+  "{0} under its parent": "比其父实验低 {0}",
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "“{0}”已经直接或通过其他实验建立在“{1}”之上：这样会形成循环。"
 }

@@ -33,8 +33,10 @@ export interface Entry {
   title: string;
   description: string;
   category: string;
-  /** The experiment (its group) it is built on, when it is. */
+  /** The experiment (its group) it is built on, when it is; the one thing it changes from it and what its runs showed. */
   parent?: string;
+  changes?: string;
+  learned?: string;
   /** Its runs that are loaded (this computer's and other machines'), in the order they came. */
   runs: RunRecord[];
   /** How many runs show: of the loaded ones, and of the older of this computer's that are not loaded (the group's own count). Archived runs and earlier attempts apart. */
@@ -77,6 +79,8 @@ export function entriesOf(runs: RunRecord[], groups: Map<string, ExperimentGroup
     description: info?.description?.trim() ?? '',
     category: info?.category?.trim() ?? '',
     ...(info?.parent ? { parent: info.parent } : {}),
+    ...(info?.changes ? { changes: info.changes } : {}),
+    ...(info?.learned ? { learned: info.learned } : {}),
     ...(info?.verdict ? { verdict: info.verdict } : {}),
   });
   const unloaded: Entry[] = [];
@@ -112,13 +116,13 @@ export function entriesOf(runs: RunRecord[], groups: Map<string, ExperimentGroup
 /** An entry that matched a search, and how many of its runs did when only they did. */
 export type Found = Entry & { viaRuns?: number };
 
-/** The experiments that match what was typed: by title, description, category, group name, and the names and commands of their runs (an experiment matched only by its runs says how many). */
+/** The experiments that match what was typed: by title, description, category, what it changes and learned, group name, and the names and commands of their runs (an experiment matched only by its runs says how many). */
 export function findEntries(entries: Entry[], text: string): Found[] {
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return entries;
   const out: Found[] = [];
   for (const e of entries) {
-    const own = e.group ? [e.title, e.description, e.category, e.group].join('\n').toLowerCase() : '';
+    const own = e.group ? [e.title, e.description, e.category, e.group, e.changes, e.learned].join('\n').toLowerCase() : '';
     if (own && words.every((w) => own.includes(w))) {
       out.push(e);
       continue;

@@ -57,18 +57,11 @@ function GainLine({ gain, metric }: { gain: RunGain; metric: string }) {
   const m = gain.metrics.find((x) => x.metric === metric);
   if (!m) return null;
   const level = m.diff === 0 || num(Math.abs(m.diff)) === '0';
-  const tone = level ? 'text-fg-3' : m.better ? 'text-ok' : 'text-err';
+  const words = level ? tr('level with its parent') : (m.diff > 0 ? fill(tr('{0} over its parent'), signed(m.diff, num)) : fill(tr('{0} under its parent'), num(Math.abs(m.diff))));
   return (
-    <div className="tnum px-0 pt-0.5 text-[11.5px] leading-tight">
-      {level ? (
-        <span className={tone}>level with</span>
-      ) : (
-        <>
-          <span className={tone}>{signed(m.diff, num)}</span> <span className="text-fg-3">{m.diff > 0 ? 'over' : 'under'}</span>
-        </>
-      )}{' '}
-      <button type="button" onClick={() => go(runPath({ id: gain.reference }))} title={gain.referenceName ?? gain.reference} className="text-accent hover:underline">
-        its parent
+    <div className="px-0 pt-0.5 text-[11.5px] leading-tight">
+      <button type="button" onClick={() => go(runPath({ id: gain.reference }))} title={gain.referenceName ?? gain.reference} className={cx('tnum max-w-full truncate text-left hover:underline', level ? 'text-fg-3' : m.better ? 'text-ok' : 'text-err')}>
+        {words}
       </button>
     </div>
   );

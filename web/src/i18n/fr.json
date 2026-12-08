@@ -34320,5 +34320,18 @@
   "Reviewed": "Relu",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Le relecteur a constaté qu’il pourrait obtenir son score sans amélioration réelle. S’il est compté, il peut devenir le meilleur et les essais suivants peuvent s’appuyer sur lui.",
   "The reviewer had a doubt:": "Le relecteur a eu un doute :",
-  "Failed or not counted": "Échec ou non compté"
+  "Failed or not counted": "Échec ou non compté",
+  "An experiment cannot be built on itself ({0}).": "Une expérience ne peut pas être construite sur elle-même ({0}).",
+  "Built on this:": "Construit à partir de ceci :",
+  "Changes:": "Modifications :",
+  "Learned": "Enseignements",
+  "Learned:": "Enseignements :",
+  "Parent experiment": "Expérience parente",
+  "The one thing it changes from its parent": "La seule chose qui change par rapport à son parent",
+  "There is no experiment “{0}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.": "Il n’existe aucune expérience « {0} » sur laquelle construire : aucune exécution ne porte ce groupe et rien n’en est conservé. experiment_list affiche les noms des expériences.",
+  "What its runs showed, with the numbers": "Ce que ses exécutions ont montré, chiffres à l’appui",
+  "level with its parent": "au même niveau que son parent",
+  "{0} over its parent": "{0} au-dessus de son parent",
+  "{0} under its parent": "{0} en dessous de son parent",
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "« {0} » est déjà construite sur « {1} », directement ou via d’autres expériences : cela créerait une boucle."
 }

@@ -34321,5 +34321,18 @@
   "Reviewed": "レビュー済み",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "レビュアーは、実際の改善がないままスコアを得た可能性があると判断しました。カウントすると、最良の試行になり、以後の試行のベースにできるようになります。",
   "The reviewer had a doubt:": "レビュアーが疑問を示しました：",
-  "Failed or not counted": "失敗またはカウント対象外"
+  "Failed or not counted": "失敗またはカウント対象外",
+  "An experiment cannot be built on itself ({0}).": "実験は自分自身を土台にできません（{0}）。",
+  "Built on this:": "この実験を土台にしたもの：",
+  "Changes:": "変更点：",
+  "Learned": "わかったこと",
+  "Learned:": "わかったこと：",
+  "Parent experiment": "親の実験",
+  "The one thing it changes from its parent": "親から変更する1つの点",
+  "There is no experiment “{0}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.": "土台にする実験「{0}」はありません。そのグループの実行はなく、残っているものもありません。実験の名前は experiment_list で確認できます。",
+  "What its runs showed, with the numbers": "実行で示された結果（数値つき）",
+  "level with its parent": "親と同じ水準",
+  "{0} over its parent": "親より{0}高い",
+  "{0} under its parent": "親より{0}低い",
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "「{0}」はすでに「{1}」を土台にしています（直接、または他の実験を経由して）。これではループになってしまいます。"
 }

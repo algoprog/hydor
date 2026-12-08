@@ -80,7 +80,7 @@ test('a parent must be an experiment that exists; not itself, and no loop throug
   assert.deepEqual(childrenOf(db, 'wider'), ['deeper']);
   const long = await put({ name: 'base', parent: 'deeper' });
   assert.equal(long.statusCode, 400);
-  assert.match(long.json().error, /“deeper” is already built on “base” \(through “wider”\)/);
+  assert.match(long.json().error, /“deeper” is already built on “base”, directly or through other experiments/);
   assert.equal(getInfo(db, 'base'), null, 'nothing was kept');
   // Only a name the experiment's runs (or its kept info) carry exists.
   saveInfo(db, 'planned', { title: 'Planned, no runs yet' }, 'user');

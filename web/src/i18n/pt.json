@@ -34321,5 +34321,18 @@
   "Reviewed": "Revisada",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "O revisor constatou que ela pode obter a pontuação sem uma melhoria real. Se for contada, pode se tornar a melhor e as próximas tentativas poderão ser baseadas nela.",
   "The reviewer had a doubt:": "O revisor teve uma dúvida:",
-  "Failed or not counted": "Falhou ou não contada"
+  "Failed or not counted": "Falhou ou não contada",
+  "An experiment cannot be built on itself ({0}).": "Um experimento não pode ser baseado nele mesmo ({0}).",
+  "Built on this:": "Baseado neste:",
+  "Changes:": "Mudanças:",
+  "Learned": "Aprendizados",
+  "Learned:": "Aprendizados:",
+  "Parent experiment": "Experimento pai",
+  "The one thing it changes from its parent": "A única coisa que ele muda em relação ao pai",
+  "There is no experiment “{0}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.": "Não existe um experimento “{0}” para usar como base: nenhuma execução tem esse grupo e nada dele foi mantido. experiment_list mostra os nomes dos experimentos.",
+  "What its runs showed, with the numbers": "O que as execuções mostraram, com os números",
+  "level with its parent": "no mesmo nível do experimento pai",
+  "{0} over its parent": "{0} acima do experimento pai",
+  "{0} under its parent": "{0} abaixo do experimento pai",
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "“{0}” já é baseado em “{1}”, direta ou indiretamente por meio de outros experimentos: isso criaria um ciclo."
 }
