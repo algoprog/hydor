@@ -17,6 +17,7 @@ import { automationsFeature } from './automations/feature';
 import { browserFeature } from './browser/feature';
 import { budgetFeature } from './budget/feature';
 import { childrenFeature } from './children/feature';
+import { cloudFeature } from './cloud/feature';
 import { computerFeature } from './computer/feature';
 import { confidentialFeature } from './confidential/feature';
 import { connectionsFeature } from './connections/feature';
@@ -167,6 +168,7 @@ export const features = (): WebFeature[] =>
     opinionFeature,
     outboxFeature,
     budgetFeature,
+    cloudFeature,
     swarmFeature,
     goalFeature,
     planFeature,

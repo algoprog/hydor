@@ -48,6 +48,8 @@ export function AgentPicker({
   label,
   localOnly,
   usableOnly,
+  badge,
+  more,
 }: {
   agent: Agent;
   acpId: string | null;
@@ -57,6 +59,10 @@ export function AgentPicker({
   localOnly?: boolean;
   /** A program not signed in here is left out (but the one picked now, which says so): an app's own program. */
   usableOnly?: boolean;
+  /** Shown after the program's name on the chip (In the cloud, on the start page). */
+  badge?: ReactNode;
+  /** More rows before the menu's links, given a way to close it (where the session runs, on the start page). */
+  more?: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
@@ -92,6 +98,7 @@ export function AgentPicker({
             <span className="inline-flex items-center gap-1.5">
               <AgentIcon agent={agent} name={acp?.name} size={13} className="shrink-0" />
               {name}
+              {badge}
               {/* A dot, not words: the chip keeps its width (the line under the box says why and how to set it up). */}
               {unusable && (
                 <span className="inline-flex items-center" title="Not set up">
@@ -133,6 +140,7 @@ export function AgentPicker({
             />
           );
         })}
+        {more?.(() => setOpen(false))}
         <MenuSep />
         {!localOnly && (
           <MenuItem icon={<KeyRound size={14} />} onClick={() => (setOpen(false), go('/settings?s=accounts'))}>

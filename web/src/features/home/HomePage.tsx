@@ -20,7 +20,7 @@ import { go, openSession } from '../../lib/nav';
 import { startSession, warmMemory } from '../../lib/starting';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 import { agentKey, lastAgent, parseAgentKey, picksAt, placePicks, placeRecord, saveStart, startSettings } from '../../lib/start';
-import { isAdminNow, toast, toastError, useApp, useAppSettings, useSessions, useUI } from '../../lib/store';
+import { isAdminNow, toast, toastError, useApp, useAppSettings, useIsAdmin, useSessions, useUI } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { EffortPicker, findModel, ModelPicker, ModePicker, nextMode, useCatalog } from '../../components/AgentPickers';
 import { AttachmentList } from '../../components/Attachments';
@@ -50,6 +50,7 @@ import type { Space } from '@shared/spaces';
 import { doneStartFiles, startSessionWith, waitingStartFiles } from '../../lib/startFiles';
 import { boxOf, SHARE_TROUBLE, type Shared } from '@shared/share-target';
 import { useConfidentialInfo } from '../confidential/state';
+import { useCloudStart } from '../cloud/CloudStart';
 
 /** Custom, the app's own agent (its ACP id is still "console"): the one a confidential session runs on. */
 const CUSTOM = 'console';
@@ -426,8 +427,32 @@ function StartComposer({
   const noModel = agent === 'acp' && acpId === CUSTOM && !isConfidential(extra) && !!cat && !cat.models.length;
   // The session's page opens at once, with your message, while the server starts the agent (lib/starting.ts).
   const starting = useRef(false);
+  // Runs on → In the cloud: on this machine's own pages, for its owner, never for a confidential session.
+  const admin = useIsAdmin();
+  const cloud = useCloudStart(!machineId && !confidential && admin);
   const start = () => {
     if (starting.current || !cwd || notSetUp || noModel || (confidential && local && !local.models.length)) return;
+    // A cloud box: the dialog shows its price, what goes there and how it comes back, and starts nothing until asked.
+    if (cloud.on) {
+      const prompt = text.trim();
+      if (!prompt) return;
+      cloud.begin({
+        agent,
+        ...(agent === 'acp' && acpId ? { acpAgent: acpId } : {}),
+        prompt,
+        ...(model ? { model } : {}),
+        ...(sentEffort ? { effort: sentEffort } : {}),
+        ...(mode ? { mode } : {}),
+        ...(!task && cwd ? { cwd } : {}),
+        attachments: atts.length,
+        onStarted: () => {
+          sent.current = true;
+          keepStartDraft(null, false);
+          setText('');
+        },
+      });
+      return;
+    }
     starting.current = true;
     // Kept as it was used, the whole of it, for the next start, and as the picks of the place it starts in.
     saveStart(
@@ -621,6 +646,7 @@ function StartComposer({
   return (
     <div>
       <NewSpaceDialog open={newSpace} onClose={() => setNewSpace(false)} onMade={pickSpace} />
+      {cloud.dialogs}
       {accountAgent && <LimitBanner agent={accountAgent} account={acct} className="mb-3" />}
       <div
         data-tour="composer"
@@ -733,7 +759,7 @@ function StartComposer({
         <SettingLayout.Provider value="bare">
           <SheetsOnPhone.Provider value>
             <div data-tour="start-bar" className="flex flex-wrap items-center gap-0.5 rounded-b-[21px] border-t border-line bg-bg-1/70 px-2 py-1.5">
-              <AgentPicker label="Runs on" agent={agent} acpId={acpId} acpList={acpList ?? []} onPick={(a, id) => (touch(), chooseAgent(a, id))} localOnly={confidential} />
+              <AgentPicker label="Runs on" agent={agent} acpId={acpId} acpList={acpList ?? []} onPick={(a, id) => (touch(), chooseAgent(a, id))} localOnly={confidential} badge={cloud.badge} more={cloud.more} />
               <ModelPicker label="Model" agent={agent} acp={acpId ?? undefined} value={model} onChange={(v) => (touch(), setModel(v), keepRun({ model: v }))} localOnly={confidential} auto={autoHint} />
               <WorkFolderChip
                 value={cwd}
