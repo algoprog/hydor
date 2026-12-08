@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.148.0 · 8 December 2026
+
+Agents that work behind a proxy: environment variables for each account, a proxy for each endpoint, and one for the whole app.
+
+- **Environment variables for each account.** In Settings → Agents → Accounts, every account of Claude Code, Codex, Grok Build and Antigravity CLI, the program's own sign-in included, now has **Environment variables**: one NAME=value per line, given to that account's program each time it starts. Set `https_proxy`, `http_proxy` and `all_proxy` there to run Codex behind a proxy without changing your shell. They apply to sessions started after you save.
+- **This computer stays off the proxy.** When an account names a proxy, the app adds localhost, 127.0.0.1 and ::1 to `no_proxy`, so the agent still reaches the app's own tools.
+- **The app's own requests for an account go the same way.** Custom's answers through your Codex plan, Claude's usage-limit resets and the API key check go through the account's proxy too.
+- **A proxy for each endpoint.** An OpenAI-compatible endpoint in Settings → Agents → Models has an optional **Proxy**, used to list its models and to chat with them. An endpoint you added before can now be changed with its pencil.
+- **A proxy for the whole app.** `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` in `~/.config/hydor.env` now take the app's own requests (OpenRouter, web search, reading pages) through that proxy; an account's or an endpoint's proxy comes first. SOCKS proxies reach the agent programs but not the app's own requests.
+
 ## 0.147.0 · 8 December 2026
 
 Tips for what came in the last two weeks: the app now points out its newer parts the first time you come to them.
