@@ -37,6 +37,8 @@ import { modelName, seenModels, teamOf, tierPick } from '../assistants/tiers.ts'
 import { leadTier, stepUpSelf, teamNote } from './team.ts';
 import { sendToInbox, standingKey } from '../assistants/inbox.ts';
 import { mayRunOn, otherProgramRefusal, programName, sameProgram, type RunsOn } from './asked.ts';
+import { jobsRunOf } from '../jobs/auth.ts';
+import type { CreateOpts } from '../sessions.ts';
 
 export { childKeys, parentOf } from './family.ts';
 
@@ -521,6 +523,29 @@ async function startChild(
   ].join('\n');
 }
 
+/**
+ * A session `hydor run` (or `hydor`) starts from inside an agent's session, which the command names by its run's signed
+ * token (HYDOR_JOBS_TOKEN in the agent's commands): made that session's Hydor subagent, as start_child_session makes one. It
+ * shows under its lead and goes with it (archived, deleted), works in its lead's mode (create and propagateMode see to that),
+ * gets a share of its lead's spending cap (or its own, when lower), and leaves the remembered start settings alone. The
+ * command prints its first reply, so that one is not sent to the lead again (reportNow), and no card of it goes in the
+ * lead's conversation, where the command shows already (a card owes its reply to whoever follows the lead, as the terminal
+ * does). The lead, or null when the token names no session here, or a confidential one (its subagents stay confidential).
+ * Throws when the lead's spending cap is reached.
+ */
+export function commandSubagent(d: Pick<Deps, 'db' | 'sessions'>, token: unknown, o: CreateOpts): string | null {
+  const runId = typeof token === 'string' ? jobsRunOf(token) : null;
+  const lead = runId ? d.sessions.liveByRun(runId)?.key : undefined;
+  if (!lead || !d.sessions.summary(lead) || confidentialKey(d.db, lead)) return null;
+  const share = childShare(d.db, lead, maxFor(d.db, { key: lead }));
+  const own = o.extra?.capUsd;
+  const capUsd = share == null ? own : own == null ? share : Math.min(own, share);
+  o.extra = { ...o.extra, parent: lead, command: true, ...(capUsd != null ? { capUsd } : {}) };
+  o.remember = false;
+  o.subagent = true;
+  return lead;
+}
+
 function statusOf(s: SessionSummary | null): string {
   if (!s) return 'removed';
   const st = s.live?.status;
@@ -783,6 +808,11 @@ async function reportNow(d: Deps, t: Pick<TurnInfo, 'key' | 'startedAt' | 'exter
   const latest = lastTurn(tl.parser.items);
   const id = `${t.key}|${turn.prompt.id}`;
   if (reported.has(id) || reportedTurn(d, t.key) === turn.prompt.id) return;
+  // Started by `hydor run` in its lead's session: the command printed this first reply (commandSubagent).
+  if (sessionExtra(d.db, t.key).command && turnsOf(tl.parser.items).find((x) => x.prompt)?.prompt?.id === turn.prompt.id) {
+    setSessionExtra(d.db, t.key, { reported: turn.prompt.id });
+    return;
+  }
   reported.add(id);
   if (reported.size > 2000) reported.delete(reported.values().next().value!);
   // A turn its plan's usage limit stopped: first, how the child carries on is settled (with another account, on API

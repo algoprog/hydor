@@ -5,6 +5,7 @@
 // program's, its models' and its modes'.
 import path from 'node:path';
 import { agentMode, assistantExtra, type Assistant, type AssistantMode } from '../../shared/assistants.ts';
+import { JOBS_ENV } from '../../shared/jobs.ts';
 import { agentToOpen, type ProgramStatus } from '../../shared/programs.ts';
 import { accountAgentOf, OWN_ACCOUNT } from '../../shared/account-agents.ts';
 import type { AcpAgentDef, Agent, AgentAccount, AgentCatalog, StartSettings } from '../../shared/types.ts';
@@ -38,6 +39,11 @@ export interface Plan {
   title?: string;
   /** The account the program's new sessions start with, as the start page picked it ('own', an added id); none is Automatic. */
   account?: string;
+  /**
+   * Run inside an agent's session of this computer's Hydor: that run's signed token (HYDOR_JOBS_TOKEN), by which the server
+   * makes the new session its Hydor subagent. Never sent to another computer's Hydor, which could not read it.
+   */
+  from?: string;
 }
 
 /** The tiers as the server keeps them, and the team settings when it has them (newer servers). */
@@ -137,6 +143,7 @@ export async function planStart(conn: Conn, o: Opts, boot: Boot, tiers: TiersSta
     memory: o.noMemory ? false : start.memory !== false,
     title: o.title,
     account,
+    from: conn.local ? process.env[JOBS_ENV.token] || undefined : undefined,
   };
 }
 
@@ -159,6 +166,7 @@ export function startBody(plan: Plan, prompt: string, startId: string) {
     ...(plan.title ? { title: plan.title } : {}),
     ...(plan.account ? { account: plan.account } : {}),
     ...(Object.keys(extra).length ? { extra } : {}),
+    ...(plan.from ? { from: plan.from } : {}),
     startId,
   };
 }

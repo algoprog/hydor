@@ -136,6 +136,7 @@ import { cleanReport, type DeviceReport } from '../shared/device.ts';
 import { sessionExtraRoutes } from './sessions-extra.ts';
 import { deleteSession, setSessionFlags } from './sidebar/bulk.ts';
 import { copyAsked, noteAsked } from './children/asked.ts';
+import { commandSubagent } from './children/index.ts';
 import { useMachines } from './experiments/remote.ts';
 import { BROWSING_KEY } from '../shared/browser.ts';
 import { desktopSealer, startVaultKey, vaultKeyAnswers } from './connections/vault-key.ts';
@@ -607,6 +608,14 @@ app.post('/api/sessions', async (req) => {
     const space = (extra as { space?: unknown } | undefined)?.space;
     opts.extra = typeof space === 'string' && space && hasLevel(projectPermission(db, user, space), 'edit') ? ({ space } as SessionExtra) : undefined;
     opts.remember = false;
+  }
+  // `hydor run` in an agent's session, which it names by its run's signed token: that session's Hydor subagent, an agent's start.
+  if (!policy && b.from !== undefined) {
+    try {
+      if (commandSubagent({ db, sessions }, b.from, opts)) opts.person = false;
+    } catch (e) {
+      throw new HttpError(409, (e as Error).message);
+    }
   }
   // The page's own id for this press of Start: sent again (its answer lost on the way), it makes no second session.
   const startId = typeof b.startId === 'string' && START_ID.test(b.startId) ? b.startId : undefined;

@@ -73,7 +73,7 @@ export const CMD_TABLE: CommandDef[] = [
     group: 'talk',
     args: '<message>',
     desc: 'One request: prints the answer, then ends',
-    help: 'Sends one request to an agent without questions and prints its answer when it is done (-p is short for run). Without a message, what is piped in is the request. Exit code 3 means it needs an answer from you, 124 that --timeout passed.',
+    help: 'Sends one request to an agent without questions and prints its answer when it is done (-p is short for run). Without a message, what is piped in is the request. Run by an agent in one of this Hydor’s sessions, the new session is that session’s Hydor subagent. Exit code 3 means it needs an answer from you, 124 that --timeout passed.',
     examples: ['hydor run "summarize README.md"', 'hydor -p "list the TODOs" --json', 'hydor run "fix the tests" --yes --cap 2', 'cat notes.txt | hydor run'],
     options: [...SESSION_OPTIONS, 'json', 'stream-json', 'timeout', 'quiet', 'verbose', 'thinking'],
   },
