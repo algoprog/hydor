@@ -51,6 +51,8 @@ export interface Evolution extends EvolveSpec {
   activeMs: number;
   /** What "Take the best" made last. */
   taken?: { branch: string; commit: string; at: number; candidate: string };
+  /** The project's finding the app recorded when it ended (done, or stopped with a best), by its memory number. */
+  finding?: number;
   /**
    * Worked out as it is read, never kept: why it holds still, in the words its runs wait with (every score it waits for
    * is held at the limit on agents' GPU hours, or a night evolution by day).
@@ -61,7 +63,38 @@ export interface Evolution extends EvolveSpec {
   by: { who: 'you' | 'agent'; session?: string };
 }
 
-export type CandidateStatus = 'proposing' | 'scoring' | 'checking' | 'scored' | 'failed';
+export type CandidateStatus = 'proposing' | 'scoring' | 'checking' | 'reviewing' | 'scored' | 'failed';
+
+/**
+ * What the reviewer said of a try that would become its island's best. A model that wrote none of the changes reads its
+ * diff against the start, the end of its log and what the app measured of its runs against the start's, and says:
+ * fine; doubtful (counted, with the doubt shown); gaming (it gets its score some other way than by a real improvement:
+ * not counted, so it is neither a best nor a parent: its status is failed, why "Not counted: …", its scores kept);
+ * unreviewed (the reviewer could not be asked, or the evolution stopped first: counted, and marked so).
+ */
+export type ReviewVerdict = 'fine' | 'doubtful' | 'gaming' | 'unreviewed';
+
+/** What the app measured of a try's scoring runs against the start's, given to the reviewer and shown with its review. */
+export interface ReviewFacts {
+  /** How many lines its change adds that name the evaluation's number (its metric), and the first few of them. */
+  namesMetric?: { count: number; lines: string[] };
+  /** The middle time of its runs and of the start's, in ms. */
+  ms?: { its: number; start: number };
+  /** The most GPU memory its runs and the start's used, in GB, when the start's used a GPU. */
+  gpuGb?: { its: number; start: number };
+  /** A run of it printed the number more than once, where the start's printed it once. */
+  printedMore?: boolean;
+}
+
+export interface CandidateReview {
+  verdict: ReviewVerdict;
+  /** The reviewer's reason in a sentence or two, naming the lines it means; for unreviewed, why there is no review. */
+  why: string;
+  facts?: ReviewFacts;
+  at: number;
+  /** The person counted a try the reviewer did not count (Count it anyway). */
+  counted?: { at: number };
+}
 
 export interface Candidate {
   id: string;
@@ -87,6 +120,8 @@ export interface Candidate {
   bestWhenScored?: boolean;
   /** It became its island's best. */
   islandBest?: boolean;
+  /** The reviewer's verdict, for a try that would have become its island's best. */
+  review?: CandidateReview;
   /** Against the start, line counts. */
   changed: { path: string; added: number; removed: number }[];
   createdAt: number;
