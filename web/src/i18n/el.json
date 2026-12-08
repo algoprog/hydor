@@ -35661,6 +35661,7 @@
   "{0} The first box of a version takes several minutes while Hydor is installed. You can close this: the box keeps starting, and Settings → Cloud shows it.": "{0} Το πρώτο κουτί μιας έκδοσης χρειάζεται αρκετά λεπτά όσο εγκαθίσταται το Hydor. Μπορείτε να το κλείσετε: το κουτί συνεχίζει να ξεκινά και οι Ρυθμίσεις → Cloud το δείχνουν.",
   "{0} an hour": "{0} την ώρα",
   "{0} at its last commit {1}": "{0} στο τελευταίο του commit {1}",
+  "1 change not committed stays here: commit it first to send it": "1 αλλαγή χωρίς commit μένει εδώ: κάντε πρώτα commit για να σταλεί",
   "{0} changes not committed stay here: commit them first to send them": "{0} αλλαγές χωρίς commit μένουν εδώ: κάντε πρώτα commit για να σταλούν",
   "{0} has no size {1}": "Το {0} δεν έχει μέγεθος {1}",
   "{0} key": "Κλειδί {0}",

@@ -2528,6 +2528,7 @@
 "1 card":"web/src/features/pages/board/BoardEditor.tsx",
 "1 cell changed":"web/src/features/pages/sheets/Compare.tsx",
 "1 change":"web/src/components/answer/uis/code-changelog.tsx",
+"1 change not committed stays here: commit it first to send it":"web/src/features/cloud/CloudStart.tsx",
 "1 check":"web/src/features/assistants/AgentExamples.tsx",
 "1 check failed":"web/src/features/assistants/AgentExamples.tsx",
 "1 check failed.":"web/src/components/answer/uis/code-pull-requests.tsx",

@@ -33831,6 +33831,7 @@
   "{0} The first box of a version takes several minutes while Hydor is installed. You can close this: the box keeps starting, and Settings → Cloud shows it.": "{0} A primeira caixa de uma versão leva vários minutos enquanto o Hydor é instalado. Você pode fechar isto: a caixa continua iniciando, e Configurações → Nuvem mostra o andamento.",
   "{0} an hour": "{0} por hora",
   "{0} at its last commit {1}": "{0} no último commit {1}",
+  "1 change not committed stays here: commit it first to send it": "1 alteração sem commit fica aqui: faça commit dela primeiro para enviá-la",
   "{0} changes not committed stay here: commit them first to send them": "{0} alterações sem commit ficam aqui: faça commit delas primeiro para enviá-las",
   "{0} has no size {1}": "{0} não tem o tamanho {1}",
   "{0} key": "Chave de {0}",

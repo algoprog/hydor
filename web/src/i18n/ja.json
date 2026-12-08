@@ -33831,6 +33831,7 @@
   "{0} The first box of a version takes several minutes while Hydor is installed. You can close this: the box keeps starting, and Settings → Cloud shows it.": "{0}バージョン初回のボックスは、Hydorをインストールするため数分かかります。この画面は閉じても、ボックスは起動を続けます。進行状況は設定 → クラウドで確認できます。",
   "{0} an hour": "1時間あたり{0}",
   "{0} at its last commit {1}": "{0}の最新コミット{1}",
+  "1 change not committed stays here: commit it first to send it": "コミットされていない1件の変更はここに残ります。送るには先にコミットしてください",
   "{0} changes not committed stay here: commit them first to send them": "コミットされていない{0}件の変更はここに残ります。送るには先にコミットしてください",
   "{0} has no size {1}": "{0}にサイズ{1}はありません",
   "{0} key": "{0}のキー",

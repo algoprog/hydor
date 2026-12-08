@@ -126,7 +126,7 @@ function PickDialog({ open, pick, onPick, onClose }: { open: boolean; pick: Clou
             </p>
             <div className="space-y-1.5" role="radiogroup" aria-label="Provider">
               {v.providers.map((p) => (
-                <div key={p.id} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 ring-1 ring-line', cur?.id === p.id && 'bg-bg-2 ring-accent/50')} data-provider={p.id}>
+                <div key={p.id} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 ring-1', cur?.id === p.id ? 'bg-bg-2 ring-accent' : 'ring-line')} data-provider={p.id}>
                   <button type="button" role="radio" aria-checked={cur?.id === p.id} disabled={!p.hasKey} onClick={() => choose(p)} className="min-w-[min(100%,14rem)] flex-1 text-left disabled:cursor-default">
                     <span className="block text-[13.5px] font-medium text-fg">{p.name}</span>
                     <span className="block text-[12px] leading-snug text-fg-3">{p.about}</span>
@@ -160,7 +160,7 @@ function PickDialog({ open, pick, onPick, onClose }: { open: boolean; pick: Clou
                       role="radio"
                       aria-checked={sz?.id === s.id}
                       onClick={() => setSize(s.id)}
-                      className={cx('flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-left ring-1 ring-line transition-colors hover:bg-bg-2', sz?.id === s.id && 'bg-bg-2 ring-accent/60')}
+                      className={cx('flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-left ring-1 transition-colors hover:bg-bg-2', sz?.id === s.id ? 'bg-bg-2 ring-accent' : 'ring-line')}
                     >
                       <span className="min-w-0">
                         <span className="block text-[13px] text-fg">{s.label}</span>
@@ -317,7 +317,7 @@ function StartDialog({ start, pick, onClose }: { start: Start | null; pick: Clou
             <Fact label="Removed">{quote.maxHours ? tr(`When its session has been idle for ${quote.idleMinutes} minutes, or after ${quote.maxHours} hours at most`) : tr(`When its session has been idle for ${quote.idleMinutes} minutes, or when you remove it`)}</Fact>
             <Fact label="Sends">
               {!f ? 'No folder: an empty one there' : f.git ? tr(`${f.branch ?? 'This repository'} at its last commit ${f.commit ?? ''}`) : f.tooBig ? 'This folder is more than 300 MB: pick a smaller one' : tr(`This folder (${f.mb ?? 0} MB, without node_modules and the like)`)}
-              {f?.git && !!f.uncommitted && <span className="block text-warn">{tr(`${f.uncommitted} changes not committed stay here: commit them first to send them`)}</span>}
+              {f?.git && !!f.uncommitted && <span className="block text-warn">{f.uncommitted === 1 ? tr('1 change not committed stays here: commit it first to send it') : tr(`${f.uncommitted} changes not committed stay here: commit them first to send them`)}</span>}
               {start.attachments > 0 && <span className="block text-warn">Attached files stay here: the box gets your message only.</span>}
             </Fact>
             <Fact label="Comes back">{back}</Fact>

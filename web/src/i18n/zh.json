@@ -35658,6 +35658,7 @@
   "{0} The first box of a version takes several minutes while Hydor is installed. You can close this: the box keeps starting, and Settings → Cloud shows it.": "{0} 某个版本的第一台云主机需要几分钟来安装 Hydor。你可以关闭此窗口：云主机会继续启动，设置 → Cloud 中可以查看。",
   "{0} an hour": "每小时 {0}",
   "{0} at its last commit {1}": "{0} 的最近一次提交 {1}",
+  "1 change not committed stays here: commit it first to send it": "1 个未提交的更改会留在这里：请先提交才能发送",
   "{0} changes not committed stay here: commit them first to send them": "{0} 个未提交的更改会留在这里：请先提交才能发送",
   "{0} has no size {1}": "{0} 没有规格 {1}",
   "{0} key": "{0} 密钥",
