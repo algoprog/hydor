@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.146.0 · 8 December 2026
+
+Sessions that write to each other on any program, and subagents that run on the program you name.
+
+- **Sessions can tell each other things.** An agent of Claude Code, Codex, Custom or another ACP agent can now send another of your sessions a message: to warn it of a change under its work, or to ask it something. You approve each one on a card (Full access asks nothing). The message waits while that session is busy, shows there as **From** the sending session with **Open it**, and its agent knows it did not come from you; it can answer the same way. Messages never go to subagents, archived sessions, sessions open elsewhere, or into a project that keeps itself to itself; at most 20 an hour.
+- **Subagents on the program you name.** Saying "Custom subagents", "Codex agents" (plurals too) or Custom with a capital inside a sentence now picks that program. A goal typed in the goal form, with its answers and rules, is read for these names as well, and goal, swarm and campaign leads put each subagent or member on the program you meant.
+
 ## 0.145.0 · 8 December 2026
 
 Help and the docs in short parts, with a picture of each part of the app and diagrams of how things work, in all eight languages.
