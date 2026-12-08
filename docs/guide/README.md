@@ -39,4 +39,27 @@ The guide is also in [German (Deutsch)](de/), [Spanish (Español)](es/), [French
 
 Each topic shows a picture of its part of the app, from [images](images/) (a dark and a light one), taken from a demo copy of the app with made-up data by [scripts/guide-shots](../../scripts/guide-shots/).
 
+## How a topic is written
+
+People skim the guide for the one thing they want to do, often on a phone. Write each topic so it can be read that way:
+
+- **A picture for each part of the app a section describes.** A `##` section about something on screen shows it: one
+  picture, after the section's first paragraph, as `![What the picture shows, in a sentence](images/<topic>-<part>.webp)`
+  on a line of its own (the words under it are its caption). Each picture has a dark and a light version
+  (`<name>.webp`, `<name>-light.webp`), taken by [scripts/guide-shots](../../scripts/guide-shots/) from the demo app,
+  cut to the part the section is about rather than the whole window. Not every `###` needs one.
+- **A diagram for a process.** Where a section explains how something moves along (what happens when a usage limit
+  is hit, the stages of a goal, which rule wins), draw it as a ```mermaid diagram (Help, hydor.app and GitHub all draw
+  them): short labels, no colours or theme of its own, `flowchart TD` once it has more than five steps. One or two a
+  topic, where they explain more than words.
+- **Short paragraphs.** At most three or four sentences (about 80 words). A paragraph that runs longer becomes a short
+  lead sentence and a list, or two paragraphs.
+- **Steps as numbers, choices as bullets, comparisons as tables.** Anything done in order is a numbered list; options
+  and buttons are bullets that start with the label in bold; things compared on the same points (modes, plans,
+  providers) are a small table.
+- **Short bullets.** A bullet holds one point in one or two sentences. One that runs on gets its detail as sub-bullets
+  or a sentence after the list.
+- **The headings stay.** Other topics, the app and the translations link to a section by its heading, so a heading is
+  not renamed or removed when a topic is rewritten; a new `###` may be added to split a long section.
+
 To change the guide, see "Docs" in [CLAUDE.md](../../CLAUDE.md).

@@ -142,6 +142,8 @@ export const codeBlock =
   (T) =>
   ({ node, children, ...rest }) => {
     const lang = /language-([\w-]+)/.exec(node.children?.[0]?.properties?.className?.join(' ') ?? '')?.[1];
+    // A diagram: its code until docs/mermaid/mermaid.js (website/mermaid.ts) draws it, on the pages that have one.
+    if (lang === 'mermaid') return h('div', { className: 'diagram', 'data-mermaid': '' }, h('pre', rest, children));
     return h(
       'div',
       { className: 'code', 'data-copy-wrap': '' },
@@ -300,7 +302,7 @@ function page(shell, { lang, langs, T, title, description, enPath, alternates, b
   const nav = shell.nav.replace('<!--LANG_SWITCH-->', switcher({ lang, langs, enPath: alternates ? enPath : null, T }));
   return `${head({ lang, langs, title, description, enPath, alternates, data })}  ${shell.script}
   <script src="/main.js" defer></script>
-  <script src="/docs/search.js" defer></script>
+  <script src="/docs/search.js" defer></script>${body.includes('data-mermaid') ? '\n  <script type="module" src="/docs/mermaid/mermaid.js"></script>' : ''}
 </head>
 <body class="${bodyClass}">
   ${shell.sprite}
@@ -361,6 +363,19 @@ export async function bundleSearch(root, out) {
     format: 'iife',
     target: 'es2020',
     alias: { '@shared': path.join(root, 'shared') },
+    logLevel: 'warning',
+  });
+  // The diagrams' drawing, loaded only by pages with a ```mermaid block.
+  await esbuild({
+    entryPoints: { mermaid: path.join(root, 'website/mermaid.ts') },
+    outdir: path.join(out, 'docs/mermaid'),
+    bundle: true,
+    minify: true,
+    // In pieces: Mermaid fetches each kind of diagram's code only when a page draws one.
+    format: 'esm',
+    splitting: true,
+    chunkNames: 'm-[hash]',
+    target: 'es2020',
     logLevel: 'warning',
   });
 }

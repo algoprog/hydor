@@ -1,9 +1,11 @@
 // Every screenshot in the guide: which page, what to open on it, and which part to keep. `take` returns the file's
 // size; `ctx.go` opens a page of the demo app, `ctx.file` is where the picture goes.
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { sleep } from './cdp.mjs';
-import { projectsWork } from './demo.mjs';
+import { guideSubagents, projectsWork } from './demo.mjs';
 
 /**
  * The part of the window right of the rail and of the sessions sidebar (on the start page and in sessions), down to
@@ -126,6 +128,226 @@ const startMenu = (id, label, o = {}) => ({
     return p.shot(ctx.file, { clip: o.alone ? await around(p, [last('[role="dialog"]')], 0) : await around(p, ['[data-tour="composer"]', last('[role="dialog"]')], 24) });
   },
 });
+
+
+// ---- the Sessions topic (docs/guide/02-sessions.md): one picture for each part of a session, taken from the demo's sessions ----
+
+/** The header's session menu (⋯): the sidebar rows have one of their own, so the last of them. */
+const sessionMenuButton = `js:[...document.querySelectorAll('[aria-label="Session menu"], [title="Session menu"]')].pop()`;
+/** The open menu or dialog on top. */
+const popup = last('[role="menu"], [role="dialog"]');
+
+/** The demo's database, for what a shot adds to it (a handle opened and closed around the work). */
+async function withDb(ctx, work) {
+  const Database = createRequire(import.meta.url)('better-sqlite3');
+  const db = new Database(path.join(ctx.home, '.hydor', 'hydor.db'));
+  db.pragma('busy_timeout = 5000');
+  try {
+    return await work({ ...ctx, db });
+  } finally {
+    db.close();
+  }
+}
+
+/** A session open, with what a shot does to it (`prepare`) before it is cropped (`clip`, a function of the page and the context). */
+const sessionPart = (id, name, o = {}) => ({
+  id,
+  height: o.height ?? 800,
+  ...(o.setup ? { setup: o.setup } : {}),
+  async take(p, ctx) {
+    await ctx.go(typeof name === 'function' ? name(ctx) : session(ctx, name), { settle: 2500 });
+    if (o.prepare) await o.prepare(p, ctx);
+    await p.park();
+    await sleep(o.wait ?? 500);
+    return p.shot(ctx.file, { clip: await o.clip(p, ctx) });
+  },
+});
+
+/** A session that is working, as the page is told (no agent runs in the demo), with `summary` added to what the app says of it. */
+const working = (since, summary) => ({
+  live: { status: 'working', startedAt: since - 60_000, turnStartedAt: since, pendingApprovals: 0, model: 'opus', effort: 'high', mode: 'default', contextTokens: 61_000, contextWindow: 200_000 },
+  overlay: { items: [], patches: {}, approvals: [] },
+  ...(summary ? { summary } : {}),
+});
+
+// The Hydor subagents' lead, made once for both themes.
+let subagentsMade = null;
+// The plan of the Apple Pay session, made once.
+let planMade = false;
+// Alex's rules, made once.
+let rulesMade = false;
+
+/** A card waiting on you (an approval or a question) in the conversation. */
+const waitingCard = `js:document.querySelector('.anim-pop.rounded-xl')`;
+
+const QUESTION = (now) => ({
+  id: 'demo-question',
+  kind: 'question',
+  title: 'A question',
+  questions: [
+    {
+      id: 'area',
+      header: 'Hotel',
+      question: 'Where would you like to stay?',
+      options: [
+        { label: 'Alfama', description: 'Old town, steep and quiet in the evening' },
+        { label: 'Chiado', description: 'Central, shops and cafés, easy trams' },
+        { label: 'Príncipe Real', description: 'Leafy and calm, ten minutes up from the centre' },
+      ],
+    },
+  ],
+  options: [
+    { id: 'answer', label: 'Send answers', style: 'primary' },
+    { id: 'deny', label: 'Skip', style: 'default' },
+  ],
+  createdAt: now - 40_000,
+});
+
+const SESSIONS_SHOTS = [
+  {
+    // The start page's message box with its row of choices.
+    id: 'sessions-start',
+    async take(p, ctx) {
+      await ctx.go('/', { settle: 1500 });
+      await p.click('textarea');
+      await p.type('Add an RSS feed to the blog and open a pull request when the tests pass.');
+      await p.park();
+      await sleep(400);
+      return p.shot(ctx.file, { clip: await around(p, ['[data-tour="composer"]'], 24) });
+    },
+  },
+  startMenu('sessions-options', 'Options', { alone: true }),
+  // The header of a finished session: status with its files, folder, branch, model, Resume, Details with its lines and the menu.
+  sessionPart('sessions-header', 'invoices', { clip: (p) => main(p, 84) }),
+  // A finished turn: its outline of parts, then the reply and the chips under it.
+  sessionPart('sessions-turn', 'invoices', {
+    height: 900,
+    prepare: async (p) => {
+      await p.click(button('Worked for'), { wait: 700 });
+      await p.click(button('2 files changed'), { wait: 700 });
+    },
+    clip: async (p) => {
+      const m = await main(p);
+      const bottom = await bottomOf(p, button('2 files changed'), 84);
+      return { ...m, y: 86, height: bottom - 86 };
+    },
+  }),
+  // The cost on the turn's line, opened.
+  sessionPart('sessions-cost', 'invoices', {
+    height: 900,
+    prepare: async (p) => {
+      await p.click(button('≈'), { wait: 900 });
+    },
+    clip: (p) => around(p, [button('≈'), popup], 14),
+  }),
+  // The card a command waits on.
+  sessionPart('sessions-approval', 'checkout', { clip: (p) => around(p, [waitingCard], 14) }),
+  // A question the agent asks, as a card (the Lisbon session, answered by the page as if it were waiting).
+  sessionPart('sessions-question', 'lisbon', {
+    setup: (ctx) => ({
+      [ctx.sessions.lisbon.key]: {
+        live: { status: 'waiting', startedAt: Date.now() - 60_000, turnStartedAt: Date.now() - 50_000, pendingApprovals: 1, model: 'opus', effort: 'high', mode: 'default', contextTokens: 41_200, contextWindow: 200_000 },
+        overlay: { items: [], patches: {}, approvals: [QUESTION(Date.now())] },
+      },
+    }),
+    clip: (p) => around(p, [waitingCard], 14),
+  }),
+  // Two messages waiting above the message box while the agent works.
+  sessionPart('sessions-queue', 'checkout', {
+    setup: (ctx) => ({
+      [ctx.sessions.checkout.key]: working(ctx.sessions.checkout.since, {
+        queue: [
+          { id: 'q1', text: 'After that, add a test for rounding a 10% discount.', at: Date.now() - 20_000 },
+          { id: 'q2', text: 'Then add a line about it to CHANGELOG.md.', at: Date.now() - 12_000 },
+        ],
+      }),
+    }),
+    clip: async (p) => {
+      const m = await main(p);
+      const q = await p.box('[data-tip="queue"]');
+      return { ...m, y: q.y - 16, height: p.size.height - 8 - (q.y - 16) };
+    },
+  }),
+  // The details panel beside the conversation, on its Info tab.
+  sessionPart('sessions-details', 'invoices', {
+    height: 800,
+    prepare: async (p) => {
+      await p.click(`js:document.querySelector('[title^="Changes, commands"]')`, { wait: 1200 });
+      await p.click(button('Info'), { wait: 1200 });
+    },
+    clip: async (p) => {
+      const tab = await p.box(button('Changes'));
+      const x = Math.round(tab.x - 26);
+      return { x, y: 0, width: p.size.width - x, height: 532 };
+    },
+  }),
+  // Settings → Capabilities → Rules, with three rules of Alex's.
+  {
+    id: 'sessions-rules',
+    height: 800,
+    async take(p, ctx) {
+      if (!rulesMade) {
+        rulesMade = true;
+        const rule = (action, words, targets) => ctx.api('POST', '/api/rules', { layer: 'everyone', action, words, targets });
+        await rule('block', 'Never push to main in alex/shop-api', [{ kind: 'command', program: 'git', sub: ['push'], branch: ['main'], repo: ['alex/shop-api'] }]);
+        await rule('ask', 'Ask before sending any email', [{ kind: 'tool', app: 'gmail', tools: ['send_*'] }]);
+        await rule('block', 'Never delete files outside the session’s folder', [{ kind: 'command', program: 'rm', where: 'outside' }, { kind: 'file', ops: ['delete'], where: 'outside' }]);
+      }
+      await ctx.go('/settings?s=rules', { settle: 1800 });
+      await p.park();
+      await sleep(400);
+      // The page's own column of sections stays out: this part is about the rules and the box to write one.
+      return p.shot(ctx.file, { clip: { x: 372, y: 16, width: p.size.width - 372 - 8, height: 650 } });
+    },
+  },
+  // The plan above the conversation, opened: the Apple Pay session's steps.
+  sessionPart('sessions-plan', 'applepay', {
+    setup: async (ctx) => {
+      if (!planMade) {
+        planMade = true;
+        const key = encodeURIComponent(ctx.sessions.applepay.key);
+        const step = (text, state) => ctx.api('POST', `/api/sessions/${key}/plan/steps`, { text, state });
+        await step('Add the Apple Pay button to the payment sheet', 'done');
+        await step('Send the payment token to the payment provider', 'done');
+        await step('Show the button only on devices that support it', 'working');
+        await step('Write tests for the new payment flow', 'todo');
+        await step('Update the checkout page of the docs', 'todo');
+      }
+      return {};
+    },
+    prepare: async (p) => {
+      await p.click(button('Plan'), { wait: 900 });
+    },
+    clip: (p) => around(p, [`js:document.querySelector('input[placeholder="Add a step"], textarea[placeholder="Add a step"]')?.closest('.rounded-xl, .rounded-2xl')`], 12),
+  }),
+  // The session's menu, opened (the header's ⋯).
+  sessionPart('sessions-menu', 'invoices', {
+    height: 1100,
+    prepare: async (p) => {
+      await p.click(sessionMenuButton, { wait: 900 });
+    },
+    clip: (p) => around(p, [popup], 0),
+  }),
+  // A lead with three Hydor subagents: their card in its conversation.
+  sessionPart('sessions-subagents', (ctx) => `/s/${encodeURIComponent(subagentsMade.key)}`, {
+    setup: async (ctx) => {
+      subagentsMade ??= await withDb(ctx, guideSubagents);
+      return subagentsMade.live;
+    },
+    clip: (p) => around(p, [`js:[...document.querySelectorAll('body *')].filter((e) => e.textContent.trim().startsWith('3 Hydor subagents') && ![...e.children].some((c) => c.textContent.trim().startsWith('3 Hydor subagents'))).pop()?.closest('.rounded-xl, .rounded-2xl')`], 14),
+  }),
+];
+
+/**
+ * The pictures inside a topic's sections, beyond its own first one: `topics/<topic>.mjs` each, whose default export
+ * takes these helpers and returns that topic's shots (ids `<topic>-<part>`). Topics rewritten side by side then never
+ * change this file. A shot's `setup(ctx)` (with `withDb`) adds what only its picture needs to the demo.
+ */
+const HELPERS = { sleep, main, bottomOf, around, last, button, anyButton, cardWith, cardWithAny, chip, session, sessionShot, settingsShot, startMenu, sessionMenuButton, popup, withDb, sessionPart, working, waitingCard };
+const TOPICS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'topics');
+const TOPIC_SHOTS = [];
+for (const f of fs.existsSync(TOPICS_DIR) ? fs.readdirSync(TOPICS_DIR).filter((x) => x.endsWith('.mjs')).sort() : [])
+  TOPIC_SHOTS.push(...(await import(pathToFileURL(path.join(TOPICS_DIR, f)).href)).default(HELPERS));
 
 export const SHOTS = [
   {
@@ -342,6 +564,8 @@ export const SHOTS = [
   },
   settingsShot('custom', 'models', { height: 1101 }),
   settingsShot('app', 'general', { until: button('Import') }),
+  ...SESSIONS_SHOTS,
+  ...TOPIC_SHOTS,
 ];
 
 export { around, main };
