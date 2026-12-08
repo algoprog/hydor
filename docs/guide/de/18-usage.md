@@ -167,6 +167,40 @@ Ein Ausgabenlimit stoppt eine Sitzung, sobald sie einen festgelegten Betrag zu A
 
 Solange ein Limit gesetzt ist, zeigt eine Leiste über dem Nachrichtenfeld „1,20 $ von 5,00 $“, mit **Veränderung**. Wenn das Limit erreicht ist, stoppt der Agent direkt nach dem Modellaufruf, der es erreicht hat, unter der Runde steht der Hinweis „Am Ausgabenlimit gestoppt“, und neue Nachrichten warten, bis du das Limit erhöhst (**Limit erhöhen …**) oder entfernst. Mehr dazu findest du unter [Sitzungen](/guide/sessions).
 
+### Mich bei Checkpoints fragen
+
+Ein Limit, das erst am Ende stoppt, ist ein grobes Werkzeug. Deshalb fragt eine Sitzung mit Limit dich auch unterwegs. Der Dialog **Ausgabenlimit** der Sitzung hat **Mich fragen bei**: die Punkte, an denen der Durchgang anhält und fragt, standardmäßig bei 50 % und 80 % des Limits. Klicke auf einen Punkt, um ihn zu entfernen, oder füge einen eigenen hinzu: einen Anteil („30%“) oder einen Betrag („$2.50“). Du kannst bis zu acht haben, oder gar keinen, wenn du nicht gefragt werden willst. **Checkpoints speichern** übernimmt sie.
+
+Wenn die Sitzung einen Checkpoint erreicht, hält sie an (ihre laufenden Hydor-Subagenten auch), und eine Karte nennt die Sitzung und sagt „Ausgegeben: 3,00 $ von 5,00 $“, mit vier Antworten:
+
+- **Weiterlaufen**: Der Agent macht dort weiter, wo er angehalten hat.
+- **Limit erhöhen auf 10,00 $**: verdoppelt das Limit und macht dann weiter.
+- **Auf Standard (…) wechseln**: stellt die Sitzung auf die nächstgünstigere [Leistungsstufe](/guide/agents-models#tiers-a-model-for-each-kind-of-job) um und macht weiter. Sie fehlt, wenn es keine gibt oder der Agent sein eigenes Modell behält.
+- **Stoppen**: Die Sitzung bleibt gestoppt, und neue Nachrichten warten, bis du das Limit erhöhst oder entfernst.
+
+Antworte auf der Karte in der Unterhaltung, im [Posteingang](/guide/inbox), mit den Buttons der Benachrichtigung oder in einer verknüpften Chat-App (Telegram, Discord und Slack zeigen alle vier Buttons; die Push-Benachrichtigung eines Smartphones zeigt **Weiterlaufen** und **Stoppen**, der Rest wartet in der App). Eine Nachricht, die du stattdessen an die Sitzung schickst, zählt als **Weiterlaufen**, und die Karte verschwindet.
+
+Jeder Checkpoint fragt nur einmal. Überspringt ein Sprung zwei Checkpoints, bekommst du eine Karte. Änderst du das Limit oder die Checkpoints später, fragen die, die schon hinter dem Ausgegebenen liegen, nicht erneut. Die Leiste über dem Nachrichtenfeld zeigt die Checkpoints als Striche und „Pausiert: fragt nach“, solange eine Karte wartet.
+
+Sitzungen, die von selbst laufen (Hydor-Subagenten, geplante Aufgaben, Apps), haben keine Checkpoints, solange du keine festlegst, weil niemand da wäre, der antwortet; sie stoppen wie bisher am Limit selbst.
+
+**Ein Anteil am Fenster deines Plans.** Bei einem Plan (Claude, ChatGPT, Grok oder Google) kann ein Checkpoint auch ein Anteil am Nutzungsfenster des Plans sein: Gib „w30“ ein, und die Sitzung fragt, sobald sie 30 % von zum Beispiel deinem 5-Stunden-Fenster verbraucht hat. Der Dialog sagt, wie viel davon diese Sitzung verbraucht hat und wie hoch das ganze Fenster steht. Hydor zählt den Anstieg, während die Sitzung arbeitet, aber das Fenster ist eine einzige Zahl für dein ganzes Konto, also zählen andere Sitzungen, die gleichzeitig laufen, mit. Lässt sich die Nutzung des Plans nicht lesen, erscheint der Checkpoint als nicht messbar und fragt nie.
+
+## Tages- und Monatsbudgets
+
+Ein Budget ist ein Limit über alle deine Sitzungen: Unter [Einstellungen → Nutzung → Budgets](/settings?s=usage) gibt es ein **Tagesbudget** (es beginnt um Mitternacht neu) und ein **Monatsbudget** (es beginnt am Ersten des Monats neu), beide in der Zeitzone deines Computers und zu API-Preisen, mit allen Sitzungen und Subagenten gezählt. Lass eines leer, wenn du kein Budget willst.
+
+Jedes Budget hat:
+
+- **Checkpoints** (**Tägliche Checkpoints**, **Monatliche Checkpoints**): Anteile oder Beträge des Budgets, standardmäßig 50 % und 80 %. Ein Checkpoint legt eine Karte in den [Posteingang](/guide/inbox) und sendet eine Benachrichtigung; er stoppt nie einen laufenden Durchgang. Die Antworten der Karte sind **Weiterlaufen**, **Tagesbudget erhöhen auf …** (nur für diesen Zeitraum: es verdoppelt sich), **Sitzungen auf günstigere Modelle umstellen** (oder auf die Stufe, die du gewählt hast) und **Neue Durchgänge stoppen**.
+- **Am Tageslimit** / **Am Monatslimit**: Was geschieht, wenn das Budget aufgebraucht ist.
+  - **Neue Durchgänge stoppen**: Laufende Durchgänge werden beendet; neue Nachrichten warten, bis der Zeitraum endet oder du das Budget erhöhst.
+  - **Fragen**: Eine Karte im Posteingang fragt, was zu tun ist, und neue Nachrichten warten auf deine Antwort.
+  - **Zu einem günstigeren Modell wechseln**: Jede Sitzung läuft bei ihrer nächsten Nachricht auf einer günstigeren Stufe weiter. **Günstigeres Modell für das Tageslimit** (und für das Monatslimit) wählt die Stufe: standardmäßig Schnell.
+- Die Seite zeigt, was im Zeitraum bisher ausgegeben wurde und was übrig ist.
+
+**Weiterlaufen** lässt alle Sitzungen für den Rest des Zeitraums weiterlaufen. Beginnt ein neuer Tag oder Monat, zählt die Ausgabe wieder bei null und das Budget ist wieder offen. Auch wer den Betrag, die Checkpoints oder die Aktion eines Budgets ändert, öffnet es für den laufenden Zeitraum wieder.
+
 ## Der Tab Arena
 
 Der Tab **Arena** (`/arena`) zeigt, welche Modelle bei deinen eigenen Aufgaben gewinnen. Auf der Startseite schickt **Optionen** → **Arena** deinen Prompt zusätzlich an ein oder zwei weitere Modelle; du behältst die beste Antwort. Der Tab ordnet die Modelle nach einer Wertung (einer Elo-Zahl, die bei 1000 beginnt) über die von dir entschiedenen Duelle, mit der Angabe, wie oft jedes behalten wurde und wie hoch seine Gewinnquote ist, und listet die letzten Duelle auf, ob entschieden oder noch offen. Siehe [Tiefe Recherche, Zweitmeinungen und mehrere Agents](/guide/research).
@@ -190,3 +224,8 @@ Es gibt keine Schaltfläche, um die Aktivität zu leeren. Wenn du eine Sitzung s
 - „Wie viel hat Custom diesen Monat geleistet, und mit welchen Modellen?“
 - „Lösche Sitzungen nach zwei Jahren Inaktivität statt nach einem.“
 - „Zeig mir meine OpenRouter-Nutzung und -Kosten, ohne Modellpreise einzugeben.“
+- „Setze ein Ausgabenlimit von 5 $ auf diese Sitzung und frag mich bei 30 %, 60 % und 90 %.“
+- „Frag mich, wenn diese Sitzung 30 % meines 5-Stunden-Fensters bei Claude verbraucht hat.“
+- „Lege ein Tagesbudget von 20 $ für alle meine Sitzungen fest und stelle sie auf Schnell um, wenn es aufgebraucht ist.“
+- „Lege ein Monatsbudget von 300 $ fest, das mich bei 50 % und 80 % fragt.“
+- „Wie viel vom heutigen Budget habe ich schon ausgegeben?“

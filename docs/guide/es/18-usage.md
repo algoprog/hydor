@@ -167,6 +167,40 @@ Un límite de gasto detiene una sesión cuando ha gastado una cantidad determina
 
 Mientras hay un límite fijado, una barra sobre el cuadro de mensajes muestra «$1.20 de $5.00», con **Cambio**. Cuando se alcanza el límite, el agente se detiene justo después de la llamada al modelo que lo alcanzó, una nota bajo el turno dice «Detenido en el límite de gasto», y los mensajes nuevos esperan hasta que subas el límite (**Subir el límite…**) o lo quites. Consulta [Sesiones](/guide/sessions) para más información.
 
+### Preguntarme en puntos de control
+
+Un límite que solo detiene al final es una herramienta torpe, así que una sesión con límite también te pregunta por el camino. El diálogo **Límite de gasto** de la sesión tiene **Preguntarme en**: los puntos en los que el turno se detiene y pregunta, por defecto al 50 % y al 80 % del límite. Haz clic en un punto para quitarlo, o añade el tuyo: una parte («30%») o una cantidad («$2.50»). Puedes tener hasta ocho, o ninguno si no quieres que te pregunte. **Guardar puntos de control** los conserva.
+
+Cuando la sesión pasa un punto de control, se detiene (también sus subagentes de Hydor en marcha) y una tarjeta nombra la sesión y dice «Gastado: $3.00 de $5.00», con cuatro respuestas:
+
+- **Seguir**: el agente continúa desde donde se detuvo.
+- **Subir el límite a $10.00**: duplica el límite y luego continúa.
+- **Pasar a Estándar (…)**: lleva la sesión al siguiente [nivel](/guide/agents-models#tiers-a-model-for-each-kind-of-job) más barato y continúa. No aparece si no hay ninguno o si el agente conserva su propio modelo.
+- **Detener**: la sesión queda detenida, y los mensajes nuevos esperan hasta que subas el límite o lo quites.
+
+Responde en la tarjeta de la conversación, en la [Bandeja de entrada](/guide/inbox), con los botones de la notificación o en una app de chat que hayas vinculado (Telegram, Discord y Slack muestran los cuatro botones; la notificación push del teléfono muestra **Seguir** y **Detener**, y el resto espera en la app). Un mensaje que envíes a la sesión en su lugar cuenta como **Seguir**, y la tarjeta desaparece.
+
+Cada punto de control pregunta una sola vez. Si un salto pasa dos puntos de control, recibes una tarjeta. Si más tarde cambias el límite o los puntos de control, los que ya quedan por detrás de lo gastado no vuelven a preguntar. La barra sobre el cuadro de mensaje muestra los puntos de control como marcas, y «En pausa: preguntando» mientras espera una tarjeta.
+
+Las sesiones que funcionan por sí solas (subagentes de Hydor, tareas programadas, apps) no tienen puntos de control salvo que los fijes, porque no habría nadie para responder; se detienen en el propio límite, como antes.
+
+**Una parte de la ventana de tu plan.** Con un plan (Claude, ChatGPT, Grok o Google), un punto de control también puede ser una parte de la ventana de uso del plan: escribe «w30» y la sesión pregunta cuando haya usado el 30 % de, por ejemplo, tu ventana de 5 horas. El diálogo dice cuánto de ella ha usado esta sesión y en cuánto está la ventana entera. Hydor cuenta el aumento mientras la sesión trabaja, pero la ventana es un único número para toda tu cuenta, así que otras sesiones que funcionan al mismo tiempo también suman. Si no se puede leer el uso del plan, el punto de control aparece como no medible y nunca pregunta.
+
+## Presupuestos diarios y mensuales
+
+Un presupuesto es un límite para todas tus sesiones: en [Configuración → Uso → Presupuestos](/settings?s=usage) hay un **Presupuesto diario** (vuelve a empezar a medianoche) y un **Presupuesto mensual** (vuelve a empezar el día uno del mes), ambos en la zona horaria de tu equipo y a precios de API, contando todas las sesiones y subagentes. Deja uno vacío si no quieres presupuesto.
+
+Cada presupuesto tiene:
+
+- **Puntos de control** (**Puntos de control diarios**, **Puntos de control mensuales**): partes o cantidades del presupuesto, por defecto 50 % y 80 %. Un punto de control pone una tarjeta en la [Bandeja de entrada](/guide/inbox) y envía una notificación; nunca detiene un turno en marcha. Las respuestas de la tarjeta son **Seguir**, **Subir el presupuesto de hoy a …** (solo para este periodo: se duplica), **Pasar las sesiones a modelos más baratos** (o al nivel que elegiste) y **Detener los turnos nuevos**.
+- **Al llegar al límite diario** / **Al llegar al límite mensual**: qué ocurre cuando el presupuesto se agota.
+  - **Detener los turnos nuevos**: los turnos en marcha terminan; los mensajes nuevos esperan hasta que acabe el periodo o subas el presupuesto.
+  - **Preguntar**: una tarjeta en la Bandeja de entrada pregunta qué hacer, y los mensajes nuevos esperan tu respuesta.
+  - **Pasar a un modelo más barato**: cada sesión continúa, en su siguiente mensaje, en un nivel más barato. **Modelo más barato para el límite diario** (y para el mensual) elige el nivel: Rápido por defecto.
+- La página muestra lo gastado hasta ahora en el periodo y lo que queda.
+
+**Seguir** deja que todas las sesiones continúen durante el resto del periodo. Cuando empieza un día o un mes nuevo, el gasto vuelve a contar desde cero y el presupuesto se abre de nuevo. Cambiar la cantidad, los puntos de control o la acción de un presupuesto también lo abre de nuevo para el periodo en curso.
+
 ## La pestaña Arena
 
 La pestaña **Arena** (`/arena`) muestra qué modelos ganan en tus propias tareas. En la página de inicio, **Opciones** → **Arena** envía tu prompt también a uno o dos modelos más; tú te quedas con la mejor respuesta. La pestaña clasifica los modelos según una puntuación (una puntuación Elo, que empieza en 1000) sobre los enfrentamientos que decidiste, con la frecuencia con la que se conservó cada uno y su porcentaje de victorias, y enumera los enfrentamientos recientes, decididos o aún abiertos. Consulta [Investigación profunda, segundas opiniones y varios agentes](/guide/research).
@@ -190,3 +224,8 @@ No hay ningún botón para borrar Actividad. Eliminar tú mismo una sesión (su 
 - “¿Cuánto hizo Custom este mes y con qué modelos?”
 - “Elimina las sesiones tras dos años de inactividad en lugar de uno.”
 - “Muestra mi uso y mis costos de OpenRouter sin introducir precios de modelos.”
+- “Pon un límite de gasto de $5 a esta sesión y pregúntame al 30 %, 60 % y 90 %.”
+- “Pregúntame cuando esta sesión haya usado el 30 % de mi ventana de 5 horas de Claude.”
+- “Fija un presupuesto diario de $20 para todas mis sesiones y pásalas a Rápido cuando se agote.”
+- “Fija un presupuesto mensual de $300 que me pregunte al 50 % y al 80 %.”
+- “¿Cuánto del presupuesto de hoy he gastado?”

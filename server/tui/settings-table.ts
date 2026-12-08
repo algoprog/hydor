@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { OPTIONS, SECTIONS } from '../../shared/find-catalog.ts';
 import { slackManifest } from '../../shared/chat-apps.ts';
+import { parseCheckAt } from '../../shared/budget.ts';
 import { config } from '../config.ts';
 import { UsageError } from './args.ts';
 import type { Conn } from './client.ts';
@@ -1014,6 +1015,44 @@ row('goals', 'Goes on with its own pick after', 'number', {
   write: put('/api/goal-settings', (v) => ({ noAnswerMin: v })),
   note: 'Minutes; 0 waits for you.',
 });
+
+// ---- Capabilities › Usage ---------------------------------------------------------------------------------------------
+for (const [period, word] of [['daily', 'daily'], ['monthly', 'monthly']] as const) {
+  const W = word[0].toUpperCase() + word.slice(1);
+  row('usage', `${W} budget`, 'text', {
+    read: rd('/api/budget/limits', `settings.${period}.usd`),
+    write: put('/api/budget/limits', (v) => ({ [period]: { usd: /^(none|off|-)?$/i.test(String(v).trim()) ? null : String(v) } })),
+    note: 'An amount in dollars, or none; every session counts, at API prices.',
+  });
+  row('usage', `${W} checkpoints`, 'list', {
+    items: '50%, $4',
+    check: (v) => {
+      const list = v as string[];
+      return list.some((i) => /^w/i.test(i.trim())) || !parseCheckAt(list) ? 'Checkpoints are up to 8 shares of the budget (50%) or amounts ($4)' : null;
+    },
+    read: { endpoint: '/api/budget/limits', pick: (d) => d?.settings?.[period]?.checkAt },
+    write: put('/api/budget/limits', (v) => ({ [period]: { checkAt: v } })),
+    note: 'Shares of the budget (50%) or amounts ($4): the Inbox, notifications and chat apps ask there.',
+  });
+  row('usage', `At the ${word} limit`, 'choice', {
+    choices: [
+      { value: 'stop', label: 'Stop new turns' },
+      { value: 'ask', label: 'Ask' },
+      { value: 'cheaper', label: 'Move to a cheaper model' },
+    ],
+    read: rd('/api/budget/limits', `settings.${period}.action`),
+    write: put('/api/budget/limits', (v) => ({ [period]: { action: v } })),
+  });
+  row('usage', `Cheaper model for the ${word} limit`, 'choice', {
+    choices: [
+      { value: 'quick', label: 'Quick' },
+      { value: 'standard', label: 'Standard' },
+      { value: 'best', label: 'Best' },
+    ],
+    read: rd('/api/budget/limits', `settings.${period}.tier`),
+    write: put('/api/budget/limits', (v) => ({ [period]: { tier: v } })),
+  });
+}
 
 /** Every option, in the order of the catalog (the order the page shows them). */
 export const ROWS: Row[] = (() => {

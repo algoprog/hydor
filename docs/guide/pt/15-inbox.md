@@ -19,6 +19,7 @@ A página inicial também mostra o que espera por você, primeiro em **Enquanto 
 Tudo pelo que um agente está esperando você, de todas as sessões desta máquina, incluindo as sessões iniciadas por tarefas agendadas e por apps, e de suas outras máquinas:
 
 - **Aprovações**: um comando que o agente quer executar, um arquivo que ele quer alterar, uma ferramenta que ele quer usar.
+- **Pontos de controle de gastos**: “Gasto: US$ 3,00 de US$ 5,00 em …”, de uma sessão que parou em um dos pontos de controle do seu limite, e um cartão para o seu orçamento diário ou mensal (“Gasto: US$ 10,00 do orçamento diário de US$ 20,00”, “O orçamento diário de US$ 20,00 acabou”). Veja [Uso, limites e custos](/guide/usage#ask-me-at-checkpoints).
 - **Perguntas** que o agente faz a você e **planos** aguardando a sua aprovação.
 - **Formulários** que um serviço pede para você preencher no meio do trabalho ("O Notion pede que você preencha um formulário"), ou uma página que ele pede para você abrir.
 - **Um navegador que precisa de você**: "Precisa de você no navegador: …" (para fazer login ou passar por uma verificação), "Parou antes de pagar ou fazer um pedido: …" ou "Quer abrir …, nesta máquina ou na rede dela".
@@ -37,6 +38,7 @@ Cada item mostra em qual sessão ele espera (com o ícone do agente) e há quant
 Aprovações, perguntas e formulários aparecem no mesmo cartão que você vê na sessão, então você pode responder sem abri-la. Acima de cada cartão fica o nome da sessão; clique nele para abrir a sessão. A linha de cima do cartão diz o que está sendo pedido e há quanto tempo espera.
 
 - **Uma aprovação** mostra o que o agente quer fazer: o comando, a alteração em um arquivo (como um diff) ou a entrada da ferramenta. Clique em um dos botões: **Permitir**, uma opção de "sempre" quando o agente a oferece (como **Permitir todas as edições nesta sessão** ou **Permitir nesta sessão**) ou **Recusar**. Ao clicar em **Recusar…**, abre-se primeiro uma caixa, "Opcional: diga ao agente o que fazer em vez disso"; escreva algo ao agente se quiser e clique em **Recusar**.
+- **Um ponto de controle de gastos** mostra o que foi gasto e quatro botões: **Continuar**, **Aumentar o limite para …**, **Mudar para …** (o próximo modelo mais barato) e **Parar**. O cartão de um orçamento diário ou mensal tem os mesmos quatro, escritos para o orçamento (**Aumentar o orçamento de hoje para …**, **Mover as sessões para modelos mais baratos**, **Parar novas interações**).
 - **Um plano** (do Claude Code) mostra o plano com **Aprovar, aceitar edições automaticamente**, **Aprovar, perguntar antes de editar** e **Continuar planejando**.
 - **Uma pergunta** mostra as opções: escolha uma (ou várias, quando permitido) ou digite a sua em **Outro — digite sua própria resposta**; você pode anexar um arquivo a uma resposta. Depois clique em **Enviar respostas** ou em **Pular**.
 - **Um formulário de um serviço** mostra a mensagem do serviço e os campos dele. Preencha-os e clique em **Enviar**, em **Recusar** ou em **Agora não**. Um formulário sem nada para preencher pergunta **Permitir** em vez de **Enviar**. Quando o serviço pede que você abra uma página, **Abrir** a abre em uma nova aba.
@@ -191,6 +193,7 @@ Para parar de recebê-las, desative **Notificar este dispositivo** nesse disposi
 
 Quando uma sessão espera uma aprovação simples de sim ou não (um comando, uma alteração de arquivo ou uma ferramenta; não uma pergunta, um formulário ou um plano), a notificação traz dois botões com as palavras do próprio cartão, como **Permitir** e **Recusar**, nos lugares em que o navegador mostra botões nas notificações.
 
+- A notificação de um ponto de controle de gastos traz **Continuar** e **Parar**; em um app de chat que você vinculou, ela mostra os quatro botões.
 - Toque em um deles para responder sem abrir o app. Uma notificação discreta confirma, como “Permitir: Executar um comando”.
 - Se a resposta não puder ser enviada (o navegador estava desconectado ou você já respondeu em outro lugar), a sessão abre para você responder lá.
 - Toque na própria notificação para abrir a sessão, em uma janela do app que já esteja aberta, quando houver.
@@ -210,3 +213,4 @@ Os agentes podem ler o que está esperando por você e enviar uma notificação 
 - “Envie uma notificação de teste para eu conferir se meu celular as recebe.”
 - “Ative as sugestões na minha Caixa de entrada e faça uma rodada agora.”
 - “Que tipos de cartões de sugestão eu realmente uso? Desligue os que eu nunca uso.”
+- “Alguma sessão está pausada em um ponto de controle de gastos?”

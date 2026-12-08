@@ -11,7 +11,7 @@ export function TierLine({ note }: { note: SessionNote }) {
     <div className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-[12.5px] leading-snug text-fg-2">
       <ChevronsUp size={14} className="mt-px shrink-0 text-accent" />
       <span className="min-w-0">
-        <span className="text-fg">{d.event === 'auto' ? 'Automatic picked' : 'Stepped up to'}</span>{' '}
+        <span className="text-fg">{d.event === 'auto' ? 'Automatic picked' : d.event === 'cheaper' ? 'Moved to a cheaper model:' : 'Stepped up to'}</span>{' '}
         {/* The tier by its name among the agents' words ("Max" is also a column's largest value elsewhere). */}
         <span data-i18n="agents" className="font-medium text-fg">
           {tierLabel(d.tier)}

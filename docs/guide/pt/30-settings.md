@@ -308,6 +308,19 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Quanto um objetivo pergunta a você**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you): Se um novo objetivo trabalha por conta própria, pergunta nos pontos de virada ou pergunta a cada rodada.
 - [**Segue com a própria escolha após**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after): Quanto tempo um novo objetivo espera pela sua resposta a uma pergunta antes de seguir com a própria escolha; 0 espera por você.
 
+### Uso
+
+[Configurações → Uso](/settings?s=usage): orçamentos diário e mensal para todas as suas sessões, e o que acontece nos limites. Mais em [Uso, limites e custos](/guide/usage).
+
+- [**Orçamento diário**](/settings?s=usage&find=Daily%20budget): O máximo que todas as suas sessões juntas podem gastar em um dia, a preços de API; recomeça à meia-noite.
+- [**Pontos de controle diários**](/settings?s=usage&find=Daily%20checkpoints): Onde o orçamento diário pergunta a você antes do limite: porcentagens dele ou valores.
+- [**No limite diário**](/settings?s=usage&find=At%20the%20daily%20limit): O que acontece quando o orçamento do dia acaba: as novas interações param, você é consultado ou as sessões mudam para um modelo mais barato.
+- [**Modelo mais barato para o limite diário**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit): O nível para o qual as sessões mudam no limite diário, quando elas passam para um modelo mais barato.
+- [**Orçamento mensal**](/settings?s=usage&find=Monthly%20budget): O máximo que todas as suas sessões juntas podem gastar em um mês, a preços de API; recomeça no dia primeiro.
+- [**Pontos de controle mensais**](/settings?s=usage&find=Monthly%20checkpoints): Onde o orçamento mensal pergunta a você antes do limite: porcentagens dele ou valores.
+- [**No limite mensal**](/settings?s=usage&find=At%20the%20monthly%20limit): O que acontece quando o orçamento do mês acaba: as novas interações param, você é consultado ou as sessões mudam para um modelo mais barato.
+- [**Modelo mais barato para o limite mensal**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): O nível para o qual as sessões mudam no limite mensal, quando elas passam para um modelo mais barato.
+
 ### Imagens, vídeo e áudio
 
 [Configurações → Imagens, vídeo e áudio](/settings?s=images): imagens, vídeos, músicas e vozes que os agentes criam para você pelo OpenRouter, e quem escreve as legendas. Mais em [Documentos, imagens, vídeos e voz](/guide/documents-voice).

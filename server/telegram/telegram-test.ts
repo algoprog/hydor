@@ -239,6 +239,34 @@ test('what an agent asks comes with buttons; a press answers it once', async () 
   assert.equal(sent.length, own);
 });
 
+test('a spending checkpoint comes with its four answers; a budget’s card is answered by its key and links no chat', async () => {
+  const n: NotifyEvent = {
+    key: 'budget:daily',
+    kind: 'waiting',
+    title: 'Daily budget',
+    body: 'Spent $5.20 of the $10.00 daily budget',
+    agent: 'claude',
+    at: Date.now(),
+    url: '/inbox',
+    approval: {
+      id: 'bd1',
+      title: 'Spent $5.20 of the $10.00 daily budget',
+      approve: { id: 'keep', label: 'Keep going' },
+      deny: { id: 'stop', label: 'Stop new turns' },
+      more: [
+        { id: 'raise', label: 'Raise the budget' },
+        { id: 'cheaper', label: 'Cheaper models' },
+      ],
+    },
+  };
+  await notice(d, n);
+  const rows = lastSent().body.reply_markup.inline_keyboard as { text: string; callback_data: string }[][];
+  assert.deepEqual(rows[0].map((b) => b.text), ['Keep going', 'Stop new turns']);
+  assert.deepEqual(rows[1].map((b) => b.text), ['Raise the budget', 'Cheaper models']);
+  await handleUpdate(d, TOKEN, { update_id: uid++, callback_query: { id: `q${uid}`, from, data: rows[1][0].callback_data, message: { message_id: 8, chat: { id: CHAT, type: 'private' } } } });
+  assert.deepEqual(did.at(-1), { what: 'answer', key: 'budget:daily', text: 'bd1', a: { decision: 'raise' } });
+});
+
 test('commands: /sessions to go on with another, /status, /stop, /new', async () => {
   summaries.set('codex:other', { key: 'codex:other', agent: 'codex', title: 'Fix the login page', live: { status: 'working' } } as unknown as SessionSummary);
   await handleUpdate(d, TOKEN, msg('/sessions'));

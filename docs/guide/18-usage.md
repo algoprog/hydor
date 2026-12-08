@@ -167,6 +167,40 @@ A spending cap stops a session once it has spent a set amount at API prices, wha
 
 While a cap is set, a bar above the message box shows "$1.20 of $5.00", with **Change**. When the cap is reached, the agent stops right after the model call that reached it, a note under the turn says "Stopped at the spending cap", and new messages wait until you raise the cap (**Raise the cap…**) or remove it. See [Sessions](/guide/sessions) for more.
 
+### Ask me at checkpoints
+
+A cap that only stops at the end is a blunt tool, so a session with a cap also asks you on the way. The session's **Spending cap** dialog has **Ask me at**: the points where the turn pauses and asks, by default at 50% and 80% of the cap. Click a point to take it off, or add your own: a share ("30%") or an amount ("$2.50"). You can have up to eight, and none at all if you don't want to be asked. **Save checkpoints** keeps them.
+
+When the session passes a checkpoint, it pauses (its running Hydor subagents too) and a card names the session and says "Spent $3.00 of $5.00", with four answers:
+
+- **Keep going**: the agent carries on from where it stopped.
+- **Raise the cap to $10.00**: doubles the cap, then carries on.
+- **Switch to Standard (…)**: moves the session to the next cheaper [tier](/guide/agents-models#tiers-a-model-for-each-kind-of-job) and carries on. It is left out when there is none, or the agent keeps its own model.
+- **Stop**: the session stays stopped, and new messages wait until you raise the cap or remove it.
+
+Answer on the card in the conversation, in the [Inbox](/guide/inbox), on the notification's buttons, or in a chat app you have linked (Telegram, Discord and Slack show all four buttons; a phone's push notification shows **Keep going** and **Stop**, and the rest wait in the app). A message you send to the session instead counts as **Keep going**, and the card goes away.
+
+Each checkpoint asks once. If one jump passes two checkpoints, you get one card. If you change the cap or the checkpoints later, the ones already behind what was spent do not ask again. The bar above the message box shows the checkpoints as ticks, and "Paused: asking" while a card waits.
+
+Sessions that run by themselves (Hydor subagents, scheduled tasks, apps) have no checkpoints unless you set them, because nobody would be there to answer; they stop at the cap itself, as before.
+
+**A share of your plan's window.** On a plan (Claude, ChatGPT, Grok or Google) a checkpoint can also be a share of the plan's usage window: type "w30" and the session asks once it has used 30% of, for example, your 5-hour window. The dialog says how much of it this session has used, and what the whole window is at. Hydor counts the rise while the session works, but the window is one number for your whole account, so other sessions that run at the same time add to it. When the plan's usage can't be read, the checkpoint shows as unmeasured and never asks.
+
+## Daily and monthly budgets
+
+A budget is a cap across all your sessions: [Settings → Usage → Budgets](/settings?s=usage) has a **Daily budget** (it starts over at midnight) and a **Monthly budget** (it starts over on the first of the month), both in your computer's time zone and at API prices, counting every session and subagent. Leave one empty for no budget.
+
+Each budget has:
+
+- **Checkpoints** (**Daily checkpoints**, **Monthly checkpoints**): shares or amounts of the budget, by default 50% and 80%. A checkpoint puts a card in the [Inbox](/guide/inbox) and sends a notification; it never stops a turn that is running. The card's answers are **Keep going**, **Raise today's budget to …** (for this period only: it doubles), **Move sessions to Quick models** (or the tier you picked) and **Stop new turns**.
+- **At the daily limit** / **At the monthly limit**: what happens once the budget is used up.
+  - **Stop new turns**: turns already running finish; new messages wait until the period ends, or you raise the budget.
+  - **Ask**: a card in the Inbox asks what to do, and new messages wait for your answer.
+  - **Move to a cheaper model**: each session goes on, at its next message, on a cheaper tier. **Cheaper model for the daily limit** (and **…monthly limit**) picks the tier: Quick by default.
+- The page shows what has been spent so far in the period, and what is left.
+
+**Keep going** lets every session go on for the rest of the period. When a new day or month begins, the spending counts from zero and the budget is open again. Changing a budget's amount, checkpoints or action also opens it again for the current period.
+
 ## The Arena tab
 
 The **Arena** tab (`/arena`) shows which models win on your own tasks. On the start page, **Options** → **Arena** sends your prompt to one or two more models as well; you keep the best answer. The tab ranks the models by a rating (an Elo rating, starting at 1000) over the matches you decided, with how often each was kept and its win rate, and lists recent matches, decided or still open. See [Deep research, second opinions and several agents](/guide/research).
@@ -190,3 +224,8 @@ There is no button to clear Activity. Deleting a session yourself (its menu → 
 - "How much did Custom do this month, and with which models?"
 - "Delete sessions after two years of inactivity instead of one."
 - "Show my OpenRouter usage and costs without entering model prices."
+- "Put a $5 spending cap on this session, and ask me at 30%, 60% and 90%."
+- "Ask me when this session has used 30% of my Claude 5-hour window."
+- "Set a daily budget of $20 across all my sessions, and move them to Quick when it is used up."
+- "Set a monthly budget of $300 that asks me at 50% and 80%."
+- "How much of today's budget have I spent?"

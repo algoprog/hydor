@@ -287,6 +287,8 @@ export function chatApp(spec: ChatAppSpec) {
       return { ok: false, text: 'Already answered, or the session moved on.' };
     }
     actions.delete(p.id);
+    // A budget's card is no session's: nothing works on after it.
+    if (a.key.startsWith('budget:')) return { ok: true, kind: 'answer', label: a.label };
     setChatOfSession(d.db, a.key, p.chat);
     w.busy(p.chat, true);
     return { ok: true, kind: 'answer', label: a.label };
@@ -331,6 +333,8 @@ export function chatApp(spec: ChatAppSpec) {
           button(a.approve.label, { kind: 'answer', key: n.key, id: a.id, decision: a.approve.id, label: a.approve.label }, 'primary'),
           button(a.deny.label, { kind: 'answer', key: n.key, id: a.id, decision: a.deny.id, label: a.deny.label }),
         ]);
+        // The answers between them (a spending checkpoint's Raise the cap and Switch to a cheaper model).
+        if (a.more?.length) rows.push(a.more.map((o) => button(o.label, { kind: 'answer', key: n.key, id: a.id, decision: o.id, label: o.label })));
       }
       rows.push(openButton(d, path));
       await w.notice(c.id, { title: shortTitle(n.title || 'Hydor'), status, detail: detail.slice(0, 1500) }, rows);

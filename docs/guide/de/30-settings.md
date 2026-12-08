@@ -308,6 +308,19 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Wie viel ein Ziel dich fragt**](/settings?s=goals&find=How%20much%20a%20goal%20asks%20you): Ob ein neues Ziel eigenständig arbeitet, an Wendepunkten nachfragt oder in jeder Runde nachfragt.
 - [**Macht mit der eigenen Wahl weiter nach**](/settings?s=goals&find=Goes%20on%20with%20its%20own%20pick%20after): Wie lange ein neues Ziel auf deine Antwort auf eine Frage wartet, bevor es mit der eigenen Wahl weitermacht; 0 wartet auf dich.
 
+### Nutzung
+
+[Einstellungen → Nutzung](/settings?s=usage): Tages- und Monatsbudgets für alle deine Sitzungen und was an ihren Limits passiert. Mehr dazu unter [Nutzung, Limits und Kosten](/guide/usage).
+
+- [**Tagesbudget**](/settings?s=usage&find=Daily%20budget): Der Höchstbetrag, den alle deine Sitzungen zusammen an einem Tag ausgeben dürfen, zu API-Preisen; er beginnt um Mitternacht neu.
+- [**Tägliche Checkpoints**](/settings?s=usage&find=Daily%20checkpoints): Wo das Tagesbudget dich vor seinem Limit fragt: Anteile davon oder Beträge.
+- [**Am Tageslimit**](/settings?s=usage&find=At%20the%20daily%20limit): Was passiert, wenn das Tagesbudget aufgebraucht ist: Neue Durchgänge werden gestoppt, du wirst gefragt oder Sitzungen wechseln zu einem günstigeren Modell.
+- [**Günstigeres Modell für das Tageslimit**](/settings?s=usage&find=Cheaper%20model%20for%20the%20daily%20limit): Die Leistungsstufe, auf die Sitzungen am Tageslimit wechseln, wenn sie zu einem günstigeren Modell wechseln.
+- [**Monatsbudget**](/settings?s=usage&find=Monthly%20budget): Der Höchstbetrag, den alle deine Sitzungen zusammen in einem Monat ausgeben dürfen, zu API-Preisen; er beginnt am Ersten neu.
+- [**Monatliche Checkpoints**](/settings?s=usage&find=Monthly%20checkpoints): Wo das Monatsbudget dich vor seinem Limit fragt: Anteile davon oder Beträge.
+- [**Am Monatslimit**](/settings?s=usage&find=At%20the%20monthly%20limit): Was passiert, wenn das Monatsbudget aufgebraucht ist: Neue Durchgänge werden gestoppt, du wirst gefragt oder Sitzungen wechseln zu einem günstigeren Modell.
+- [**Günstigeres Modell für das Monatslimit**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): Die Leistungsstufe, auf die Sitzungen am Monatslimit wechseln, wenn sie zu einem günstigeren Modell wechseln.
+
 ### Bilder, Video und Audio
 
 [Einstellungen → Bilder, Video und Audio](/settings?s=images): Bilder, Videos, Musik und Stimmen, die Agenten über OpenRouter für dich erstellen, und wer ihre Beschriftungen schreibt. Mehr dazu unter [Dokumente, Bilder, Videos und Sprache](/guide/documents-voice).

@@ -3,6 +3,9 @@
 // this machine costs nothing. A session's cap covers the Hydor subagents it started too. While a turn
 // runs, the model calls its agent reports come in ahead of the indexer: see setLiveSpend.
 import type { BudgetState } from '../../shared/budget.ts';
+
+/** What the cap alone says of a session: stateOf (checkpoints.ts) adds its checkpoints. */
+export type CapState = Omit<BudgetState, 'checkAt' | 'checkpoints' | 'plan' | 'asking'>;
 import type { Agent, SessionStats } from '../../shared/types.ts';
 import type { DB } from '../db.ts';
 import { CALL_BUCKET_MS, claudeCost } from '../history/claude.ts';
@@ -152,10 +155,10 @@ export function capReached(db: DB, key: string): { key: string; capUsd: number; 
 }
 
 /** Where a session stands against its cap (and its parent's), for the pages. */
-export function budgetState(db: DB, key: string, titleOf: (key: string) => string): BudgetState {
+export function budgetState(db: DB, key: string, titleOf: (key: string) => string): CapState {
   const sp = spending(db, key);
   const cap = capOf(db, key);
-  const out: BudgetState = { key, capUsd: cap, spentUsd: sp.spentUsd, ownUsd: sp.ownUsd, childrenUsd: sp.childrenUsd, unpriced: sp.unpriced || undefined, reached: cap != null && sp.spentUsd >= cap };
+  const out: CapState = { key, capUsd: cap, spentUsd: sp.spentUsd, ownUsd: sp.ownUsd, childrenUsd: sp.childrenUsd, unpriced: sp.unpriced || undefined, reached: cap != null && sp.spentUsd >= cap };
   const p = parentOf(db, key);
   const pcap = p ? capOf(db, p) : undefined;
   if (p && pcap != null) {

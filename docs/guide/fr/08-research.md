@@ -295,6 +295,10 @@ Un plafond peut aller de 0,01 $ à 100 000 $. S’il n’est pas supérieur à c
 
 Tant qu’une session a un plafond, une barre au-dessus de sa zone de message indique ce qu’elle en a dépensé (« 1,20 $ sur 5,00 $ ») avec une ligne qui se remplit : orange à partir de 80 %, rouge au plafond, où elle indique **Plafond atteint**. Quand des sous-agents Hydor en ont dépensé une partie, elle ajoute « avec les sous-agents » (sur un écran plus large) ; pointez les montants pour voir la répartition. **Variation** (ou **Relever**, une fois le plafond atteint) ouvre la boîte de dialogue du plafond.
 
+### Points de contrôle : vous demander en chemin
+
+Une session dotée d’un plafond vous interroge aussi avant de l’atteindre : **Me demander à**, dans la boîte de dialogue du plafond, liste les points (par défaut à 50 % et 80 % du plafond ; ajoutez les vôtres sous forme de part, comme « 30% », de montant, comme « $2.50 », ou de part de la fenêtre d’utilisation de votre forfait, comme « w30 », puis cliquez sur **Enregistrer les points de contrôle**). À un point de contrôle, le tour se met en pause, ses sous-agents Hydor en cours aussi, et une carte dit « Dépensé : 3,00 $ sur 5,00 $ » avec **Continuer**, **Relever le plafond à …**, **Passer à un modèle moins cher** et **Arrêter**. La barre au-dessus de la zone de message montre les points de contrôle sous forme de repères, et « En pause : demande en cours » tant que la carte attend. Chaque point de contrôle ne demande qu’une fois. Les sessions qui tournent seules (sous-agents Hydor, tâches planifiées, apps) n’en ont pas, sauf si vous en fixez. [Utilisation, limites et coûts](/guide/usage#ask-me-at-checkpoints) dit tout, y compris les budgets quotidiens et mensuels de l’ensemble des sessions.
+
 ### Ce qui se passe au plafond
 
 Le plafond est vérifié après chaque appel au modèle : un tour s’arrête donc juste après l’appel qui l’atteint (le total peut finir un peu au-dessus du plafond) :
@@ -323,6 +327,7 @@ Chaque nouveau sous-agent Hydor reçoit son propre plafond : une part égale de 
 - « Dans ma session “Bornes de recharge comparées”, active la recherche approfondie avec 6 chercheurs et un rapport Word, à partir de mon prochain message. »
 - « Passe ma session “Tests instables” en essaim, puis remets un seul agent quand je te le dirai. »
 - « Mets un plafond de dépenses de 5 $ sur cette session, et dis-moi ce qu’elle a dépensé jusqu’ici. »
+- "Demande-moi à 2 $ et 4 $ dans cette session, avec un plafond de 5 $."
 - « Autorise jusqu’à 6 sous-agents à travailler en même temps par session, et fixe les essaims à 8 agents. »
 - « Parmi ces sous-agents, lesquels Hydor a-t-il démarrés, et lesquels Claude Code ? »
 - « Demande un deuxième avis sur le dernier tour de ma session “Refonte de la facturation”, et dis-moi ce qu’il a trouvé. »

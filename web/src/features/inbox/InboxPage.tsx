@@ -2,9 +2,10 @@
 // first. Approvals, questions and forms are answered right here; the rest open where they wait. On top, the
 // Outbox: calls to connected accounts held for your OK, each a draft to change and send, or drop.
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, BellRing, Globe, Inbox, KeyRound, Library, MessageSquare, MonitorSmartphone, Send, Server } from 'lucide-react';
+import { ArrowUpRight, BellRing, Gauge, Globe, Inbox, KeyRound, Library, MessageSquare, MonitorSmartphone, Send, Server } from 'lucide-react';
 import type { InboxItem } from '@shared/inbox';
 import { AgentIcon } from '../../components/AgentIcon';
+import { Markdown } from '../../components/Markdown';
 import { Button, Empty, Throbber } from '../../components/ui';
 import { api } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
@@ -39,6 +40,8 @@ const ICONS: Partial<Record<InboxItem['kind'], React.ReactNode>> = {
   comment: <MessageSquare size={16} />,
   // A page you watch changed the way you asked.
   watch: <BellRing size={16} />,
+  // A daily or monthly budget asks (Settings → Usage → Budgets).
+  budget: <Gauge size={16} />,
 };
 
 async function listOf(base: string): Promise<InboxItem[] | null> {
@@ -151,7 +154,46 @@ function Outbox({ items, base, reload }: { items: InboxItem[]; base: string; rel
   );
 }
 
+/** A budget's card: what is asked in the Inbox, with the answers a session's checkpoint has. */
+function BudgetCard({ it, base, reload }: { it: InboxItem; base: string; reload: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const { period, card } = it.budget!;
+  const answer = async (decision: string) => {
+    setBusy(true);
+    try {
+      await api(`/api/budget/limits/${period}/answer`, { method: 'POST', base, body: { id: card.id, decision } });
+      reload();
+    } catch (e) {
+      toastError(e);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-xl border border-warn/45 bg-panel">
+      <div className="flex items-center gap-2 border-b border-line bg-warn/8 px-3 py-2">
+        <Gauge size={15} className="shrink-0 text-warn" />
+        <div className="min-w-0 flex-1 truncate text-[13px] font-medium">{card.title}</div>
+        <span className="shrink-0 text-[11px] text-fg-3">{timeAgo(it.at)}</span>
+      </div>
+      <div className="space-y-3 px-3 py-3">
+        {card.detail && <Markdown text={card.detail} className="!text-[13.5px] !leading-relaxed" />}
+        <div className="flex flex-wrap items-center gap-2">
+          {card.options.map((o) => (
+            <Button key={o.id} size="sm" variant={o.style === 'primary' ? 'primary' : 'secondary'} disabled={busy} onClick={() => void answer(o.id)}>
+              {o.label}
+            </Button>
+          ))}
+          <Button size="sm" variant="ghost" icon={<ArrowUpRight size={14} />} onClick={() => goFull(base + it.path)}>
+            Budgets
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Item({ it, base, reload }: { it: InboxItem; base: string; reload: () => void }) {
+  if (it.budget) return <BudgetCard it={it} base={base} reload={reload} />;
   if (!it.approval || !it.key || !it.agent) return <Row it={it} base={base} reload={reload} />;
   return (
     <div>

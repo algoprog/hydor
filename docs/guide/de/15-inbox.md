@@ -19,6 +19,7 @@ Auch die Startseite zeigt, was auf dich wartet, zuerst unter **Während du weg w
 Alles, worauf ein Agent von dir wartet, aus jeder Sitzung auf diesem Computer, einschließlich der Sitzungen, die Geplante Aufgaben und Apps starten, und von deinen anderen Computern:
 
 - **Genehmigungen**: ein Befehl, den der Agent ausführen will, eine Datei, die er ändern will, ein Tool, das er verwenden will.
+- **Ausgabe-Checkpoints**: „Ausgegeben: 3,00 $ von 5,00 $ in …“, von einer Sitzung, die an einem Checkpoint ihres Limits angehalten hat, und eine Karte für dein Tages- oder Monatsbudget („Ausgegeben: 10,00 $ vom Tagesbudget von 20,00 $“, „Das Tagesbudget von 20,00 $ ist aufgebraucht“). Siehe [Nutzung, Limits und Kosten](/guide/usage#ask-me-at-checkpoints).
 - **Fragen**, die der Agent dir stellt, und **Pläne**, die auf deine Genehmigung warten.
 - **Formulare**, die ein Dienst dich mittendrin ausfüllen lässt („Notion bittet dich, ein Formular auszufüllen“), oder eine Seite, die du öffnen sollst.
 - **Ein Browser, der dich braucht**: „Braucht dich im Browser: …“ (zum Anmelden oder um eine Prüfung zu bestehen), „Vor dem Bezahlen oder Bestellen angehalten: …“ oder „Will … öffnen, auf diesem Computer oder in seinem Netzwerk“.
@@ -37,6 +38,7 @@ Jeder Eintrag zeigt, in welcher Sitzung er wartet (mit dem Symbol des Agenten) u
 Genehmigungen, Fragen und Formulare erscheinen als dieselbe Karte, die du auch in der Sitzung siehst, sodass du sie beantworten kannst, ohne die Sitzung zu öffnen. Über jeder Karte steht der Name der Sitzung; mit einem Klick darauf öffnest du die Sitzung. Die oberste Zeile der Karte sagt, was gefragt wird und wie lange es schon wartet.
 
 - **Eine Genehmigung** zeigt, was der Agent tun will: den Befehl, die Änderung an einer Datei (als Diff) oder die Eingabe des Tools. Klicke auf eine der Schaltflächen: **Erlauben**, eine „Immer“-Auswahl, wenn der Agent eine anbietet (etwa **Alle Änderungen in dieser Sitzung erlauben** oder **Für diese Sitzung erlauben**), oder **Ablehnen**. Ein Klick auf **Ablehnen…** öffnet zuerst ein Feld, „Optional: Sag dem Agenten, was er stattdessen tun soll“; schreibe dem Agenten gern ein paar Worte und klicke dann auf **Ablehnen**.
+- **Ein Ausgabe-Checkpoint** zeigt, was ausgegeben wurde, und vier Buttons: **Weiterlaufen**, **Limit erhöhen auf …**, **Auf … wechseln** (das nächstgünstigere Modell) und **Stoppen**. Die Karte eines Tages- oder Monatsbudgets hat dieselben vier, auf das Budget zugeschnitten (**Tagesbudget erhöhen auf …**, **Sitzungen auf günstigere Modelle umstellen**, **Neue Durchgänge stoppen**).
 - **Ein Plan** (von Claude Code) zeigt den Plan mit **Änderungen genehmigen und automatisch akzeptieren**, **Genehmigen, vor Änderungen fragen** und **Weiter planen**.
 - **Eine Frage** zeigt ihre Auswahlmöglichkeiten: Wähle eine aus (oder mehrere, wo erlaubt) oder gib unter **Andere – eigene Antwort eingeben** deine eigene ein; du kannst einer Antwort eine Datei anhängen. Klicke dann auf **Antworten senden** oder auf **Überspringen**.
 - **Ein Formular von einem Dienst** zeigt die Nachricht des Dienstes und seine Felder. Fülle sie aus und klicke auf **Senden**, auf **Ablehnen** oder auf **Nicht jetzt**. Ein Formular ohne etwas zum Ausfüllen fragt stattdessen **Erlauben** statt **Senden**. Wenn der Dienst dich bittet, eine Seite zu öffnen, öffnet **Öffnen** sie in einem neuen Tab.
@@ -191,6 +193,7 @@ Um sie zu beenden, schalte **Dieses Gerät benachrichtigen** auf diesem Gerät a
 
 Wenn eine Sitzung auf eine einfache Ja-oder-Nein-Genehmigung wartet (ein Befehl, eine Dateiänderung oder ein Tool; keine Frage, kein Formular und kein Plan), hat ihre Benachrichtigung zwei Buttons mit den Worten der Karte selbst, etwa **Erlauben** und **Ablehnen**, sofern der Browser Buttons in Benachrichtigungen anzeigt.
 
+- Die Benachrichtigung zu einem Ausgabe-Checkpoint hat **Weiterlaufen** und **Stoppen**; in einer verknüpften Chat-App zeigt sie alle vier Buttons.
 - Tippe auf einen, um zu antworten, ohne die App zu öffnen. Eine leise Benachrichtigung bestätigt es, etwa „Erlauben: Befehl ausführen“.
 - Wenn die Antwort nicht durchgeht (der Browser wurde abgemeldet oder du hast schon anderswo geantwortet), öffnet sich die Sitzung, damit du dort antworten kannst.
 - Tippe auf die Benachrichtigung selbst, um die Sitzung zu öffnen, und zwar in einem bereits geöffneten Fenster der App, falls es eines gibt.
@@ -210,3 +213,4 @@ Agents können lesen, was auf dich wartet, und eine Testbenachrichtigung senden.
 - „Sende eine Testbenachrichtigung, damit ich prüfen kann, ob mein Smartphone sie erhält.“
 - „Schalte die Vorschläge in meinem Posteingang ein und lass jetzt einen Durchlauf laufen.“
 - „Welche Arten von Vorschlagskarten nutze ich wirklich? Schalte die aus, die ich nie nutze.“
+- „Ist eine Sitzung an einem Ausgabe-Checkpoint angehalten?“

@@ -23,7 +23,7 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   without scrolling. Pick the model, how hard it
   thinks, and what it may do without asking you. The start page keeps what you pick for each
   project, each folder and the new task folder separately, on any device: the program with its model, effort and
-  permissions, the agent, memory, a spending cap, Confidential and the worktree switch; a place you have not used
+  permissions, the agent, memory, a spending cap (it asks you at 50% and 80% of it unless you change that), Confidential and the worktree switch; a place you have not used
   opens with the defaults (the project's own agent, else General). What you
   write in a message box, with the files you attach, waits there while you look at other pages. Pressing
   Start opens the session's page at once with your message and the agent at work on it (Working), as the
@@ -2196,6 +2196,13 @@ agents that speak ACP and take MCP servers.
   press Keep this one.
 - **A second opinion, and caps**: one click has another company's model check a turn's work against what you
   asked (Claude and Codex offered only when signed in, else a Custom model from another maker); a spending cap stops a session, or a scheduled task's run, at its limit, checked after each model call.
+- **Spending checkpoints and budgets**: a session's spending cap asks you on the way: at 50% and 80% of the cap, or
+  wherever you set it (shares of the cap, amounts, or on a plan a share of its usage window), the turn pauses with a
+  card, "Spent $3.00 of $5.00 on …", and four answers: Keep going, Raise the cap, Switch to a cheaper model (the next
+  tier down) or Stop. It is answered in the conversation, in the Inbox, on a notification's buttons or in a chat app,
+  and each checkpoint asks once. Settings → Usage → Budgets sets a daily and a monthly budget across all sessions, in
+  local time, with checkpoints of their own and a limit action: stop new turns, ask, or move sessions to a cheaper
+  model. Sessions that run by themselves ask nowhere unless you set it.
 
 ## For researchers
 

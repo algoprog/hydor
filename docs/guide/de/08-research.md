@@ -295,6 +295,10 @@ Möglich sind 0,01 bis 100.000 $. Liegt das Limit nicht über dem bisherigen Ver
 
 Solange eine Sitzung ein Limit hat, zeigt eine Leiste über ihrem Nachrichtenfeld, wie viel davon sie ausgegeben hat („1,20 $ von 5,00 $“), mit einer Linie, die sich füllt: gelb ab 80 %, rot am Limit, wo **Ausgabenlimit erreicht** steht. Haben Hydor-Subagenten einen Teil davon ausgegeben, steht dort zusätzlich „mit Subagenten“ (auf einem breiteren Bildschirm); zeige auf die Beträge, um die Aufteilung zu sehen. **Veränderung** (oder **Erhöhen**, sobald es erreicht ist) öffnet den Dialog zum Limit.
 
+### Checkpoints: unterwegs nachfragen
+
+Eine Sitzung mit Limit fragt dich auch schon vor dem Limit: Unter **Mich fragen bei** im Limit-Dialog stehen die Punkte (standardmäßig bei 50 % und 80 % des Limits; füge eigene hinzu, als Anteil wie „30%“, als Betrag wie „$2.50“ oder als Anteil des Nutzungsfensters deines Plans wie „w30“, und klicke dann auf **Checkpoints speichern**). An einem Checkpoint hält der Durchgang an, auch seine laufenden Hydor-Subagenten, und eine Karte sagt „Ausgegeben: 3,00 $ von 5,00 $“ mit **Weiterlaufen**, **Limit erhöhen auf …**, **Auf ein günstigeres Modell wechseln** und **Stoppen**. Die Leiste über dem Nachrichtenfeld zeigt die Checkpoints als Striche und „Pausiert: fragt nach“, solange die Karte wartet. Jeder Checkpoint fragt nur einmal. Sitzungen, die von selbst laufen (Hydor-Subagenten, geplante Aufgaben, Apps), haben keine, solange du keine festlegst. [Nutzung, Limits und Kosten](/guide/usage#ask-me-at-checkpoints) beschreibt alles genauer, auch die Tages- und Monatsbudgets für alle Sitzungen.
+
 ### Was am Limit passiert
 
 Geprüft wird nach jedem Modellaufruf. Der Durchlauf stoppt nach dem Aufruf, der das Limit erreicht, sodass die Summe leicht darüber liegen kann:
@@ -323,6 +327,7 @@ Jeder neue Hydor-Subagent erhält einen gleichen Anteil des verbleibenden überg
 - „Aktiviere dort ab meiner nächsten Nachricht Tiefgehende Recherche mit sechs Recherche-Agenten und Word-Bericht.“
 - „Schalte meine Sitzung ‚Unzuverlässige Tests‘ auf Schwarm und auf mein Zeichen wieder auf einen Agenten zurück.“
 - „Setze für diese Sitzung ein Limit von 5 $ und nenne den bisherigen Verbrauch.“
+- "Frag mich bei 2 $ und 4 $ in dieser Sitzung, bei einem Limit von 5 $."
 - „Erlaube sechs gleichzeitige Subagenten je Sitzung und acht Mitglieder pro Schwarm.“
 - „Welche Subagenten hat Hydor gestartet und welche Claude Code?“
 - „Hole eine Zweitmeinung zum letzten Durchlauf der Sitzung ‚Abrechnungsumbau‘ ein und erkläre die Ergebnisse.“

@@ -295,6 +295,10 @@ Um limite pode ir de US$ 0,01 a US$ 100.000. Se ele não for maior do que a sess
 
 Enquanto uma sessão tem um limite, uma barra acima da caixa de mensagem mostra quanto já foi gasto dele ("US$ 1,20 de US$ 5,00"), com uma linha que vai se preenchendo: âmbar a partir de 80%, vermelha no limite, onde aparece **Limite atingido**. Quando subagentes do Hydor gastaram parte dele, aparece também "com subagentes" (em telas mais largas); aponte para os valores para ver a divisão. **Variação** (ou **Aumentar**, depois que o limite é atingido) abre a caixa de diálogo do limite.
 
+### Pontos de controle: perguntar pelo caminho
+
+Uma sessão com limite também pergunta a você antes de chegar a ele: **Perguntar em**, na caixa de diálogo do limite, lista os pontos (por padrão em 50% e 80% do limite; adicione os seus como uma parte, como “30%”, um valor, como “$2.50”, ou uma parte da janela de uso do seu plano, como “w30”, e clique em **Salvar pontos de controle**). Em um ponto de controle, o turno pausa, junto com seus subagentes do Hydor em andamento, e um cartão diz “Gasto: US$ 3,00 de US$ 5,00” com **Continuar**, **Aumentar o limite para …**, **Mudar para um modelo mais barato** e **Parar**. A barra acima da caixa de mensagem mostra os pontos de controle como marcas, e “Pausada: perguntando” enquanto o cartão espera. Cada ponto de controle pergunta uma única vez. As sessões que rodam sozinhas (subagentes do Hydor, tarefas agendadas, apps) não têm nenhum, a menos que você defina. [Uso, limites e custos](/guide/usage#ask-me-at-checkpoints) traz tudo, inclusive os orçamentos diário e mensal de todas as sessões.
+
 ### O que acontece no limite
 
 O limite é verificado depois de cada chamada de modelo, então um turno para logo após a chamada que o atinge (o total pode terminar um pouco acima do limite):
@@ -323,6 +327,7 @@ Cada novo subagente do Hydor recebe um limite próprio: uma parte igual do que r
 - "Na minha sessão 'Comparativo de carregadores de carros elétricos', ative a pesquisa profunda com 6 pesquisadores e um relatório em Word, a partir da minha próxima mensagem."
 - "Mude minha sessão 'Testes instáveis' para um enxame e volte para um só agente quando eu disser."
 - "Defina um limite de gastos de US$ 5 nesta sessão e me diga quanto ela já gastou."
+- "Pergunte-me em US$ 2 e US$ 4 nesta sessão, com um limite de US$ 5."
 - "Deixe até 6 subagentes trabalharem ao mesmo tempo por sessão e coloque os enxames com 8 agentes."
 - "Quais destes subagentes o Hydor iniciou e quais o Claude Code iniciou?"
 - "Peça uma segunda opinião sobre o último turno da minha sessão 'Refatoração de cobrança' e me diga o que ela encontrou."
