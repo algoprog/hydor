@@ -909,6 +909,53 @@ row('suggest', 'Forget what it learned', 'action', {
     },
   },
 });
+row('inbox', 'Suggestions', 'switch', {
+  read: rd('/api/suggestions/settings', 'on'),
+  write: put('/api/suggestions/settings', (v) => ({ on: v })),
+  note: 'Off until you turn it on (the Inbox offers it once). A pass is one question to the model, never more than the cost cap.',
+});
+row('inbox', 'Morning pass', 'choice', {
+  choices: ['06:00', '07:00', '08:00', '09:00', '10:00'].map((v) => ({ value: v, label: v })),
+  free: true,
+  check: (v) => (/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(v).trim()) ? null : 'Give a time of day like 08:00'),
+  read: rd('/api/suggestions/settings', 'time'),
+  write: put('/api/suggestions/settings', (v) => ({ time: String(v).trim() })),
+  note: 'Local time, weekdays; a pass also runs when you come back after more than a day away.',
+});
+row('inbox', 'Suggestion model', 'choice', {
+  choices: [{ value: 'helper', label: 'The helper model' }],
+  load: async (api) => [{ value: 'helper', label: 'The helper model' }, ...(await api<{ options: { value: string; label: string }[] }>('GET', '/api/helper')).options.filter((o) => o.value !== 'auto').map((o) => ({ value: o.value, label: o.label }))],
+  free: true,
+  read: rd('/api/suggestions/settings', 'model'),
+  write: put('/api/suggestions/settings', (v) => ({ model: v })),
+  note: 'The helper model (Settings → Models), or the id of one of Custom’s models.',
+});
+row('inbox', 'Most a pass may cost', 'choice', {
+  choices: ['0.05', '0.10', '0.25', '0.50', '1', '2'].map((v) => ({ value: v, label: `$${v}` })),
+  free: true,
+  check: (v) => (Number(v) >= 0.01 && Number(v) <= 20 ? null : 'Pick an amount in US dollars from 0.01 to 20'),
+  read: { endpoint: '/api/suggestions/settings', pick: (d) => (d.capUsd == null ? undefined : String(d.capUsd)) },
+  write: put('/api/suggestions/settings', (v) => ({ capUsd: Number(v) })),
+});
+row('inbox', 'Run now', 'action', {
+  act: {
+    run: async (api) => {
+      const r = await api<{ info: { made: number; costUsd: number; note?: string } }>('POST', '/api/suggestions/run', {});
+      return [r.info.made ? `Made ${r.info.made} suggestion${r.info.made === 1 ? '' : 's'}${r.info.costUsd ? `, cost $${r.info.costUsd.toFixed(4)}` : ''}. They are in the Inbox.` : (r.info.note ?? 'Nothing new to suggest.')];
+    },
+    slow: true,
+  },
+});
+for (const [label, kind] of [['Pick up suggestions', 'pickup'], ['Heads-up suggestions', 'heads-up'], ['Related suggestions', 'related'], ['Reminder suggestions', 'reminder']] as const)
+  row('inbox', label, 'switch', {
+    read: { endpoint: '/api/suggestions/settings', pick: (d) => (d.kinds ?? []).includes(kind) },
+    write: { method: 'PUT', endpoint: '/api/suggestions/settings', cur: true, body: (v, cur) => ({ kinds: (v ? [...new Set([...(cur.kinds ?? []), kind])] : (cur.kinds ?? []).filter((k: string) => k !== kind)) }) },
+  });
+row('inbox', 'Acted on', 'text', {
+  readonly: true,
+  read: { endpoint: '/api/suggestions/stats', pick: (d) => (d.stats as { kind: string; shown: number; acted: number; rate: number | null }[]).map((k) => `${k.kind}: ${k.rate === null ? 'none shown' : `${k.acted} of ${k.shown} (${Math.round(k.rate * 100)}%)`}`).join(', ') },
+  note: 'Read only: how often each kind of card was used (Do it or Open) out of those shown.',
+});
 row('assistants', 'Your agents', 'command', { command: 'hydor agents' });
 row('assistants', 'Clean up after a task', 'switch', { read: rd('/api/assistants', 'cleanUp'), write: put('/api/assistants/settings', (v) => ({ cleanUp: v })) });
 row('assistants', 'Task folders', 'text', {

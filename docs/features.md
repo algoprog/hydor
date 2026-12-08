@@ -2660,6 +2660,26 @@ programs shows each program's version and what is out, with Check now, Update no
   each, as a draft you can change (an email as To, Cc, Subject and Body; a chat message; a post; else the tool's
   fields): Send (Hydor makes the call, the session shows its answer and its agent hears it with your next message),
   Drop, or Send all for one session; they notify you like approvals, wait over restarts and are kept 30 days.
+- Suggestions in the Inbox (Settings → Capabilities → Inbox, `GET/PUT /api/suggestions/…`, `hydor settings`): a few cards a day under
+  Suggestions on the Inbox page, off until you turn them on (the Inbox offers them once, with Turn on and Not now). A card is
+  a Pick up (a session that ended on a question or failed, a to-do left undone, a branch with changes and no pull request), a
+  Heads-up (a run in Experiments or a job that ended, a scheduled task that failed twice, a pull request whose checks fail, a
+  usage limit that resets), a Related (a new page that bears on a project, found with the app's own search, with its link and
+  why it matters) or a Reminder (what you said you would do, and plans with a date in your memory notes). Each has Do it (the
+  start page in the right folder with a message ready to read and change; nothing is sent until you send it), Open (the
+  session, run, job or page, or the web page in a new tab; the card stays), Snooze (until tomorrow morning or next Monday)
+  and Not useful (with a reason, if you like); a card left alone fades after a week. A pass runs on weekday mornings at the
+  time you set (08:00 at first) and again when you come back after more than a day away, or with Run now. Code builds a
+  digest first, with no model: recent sessions (how their last turn ended, questions and to-dos left, branches without a pull
+  request, what you said you would do), runs in Experiments, jobs, scheduled tasks that failed twice, pull requests, memory
+  notes about plans and dates, and the projects with recent work. One question to the helper model (or a Custom model you
+  pick) turns it into at most five cards, with the cards you used and those you marked not useful (with your reasons) as
+  examples; for Related it may run up to three searches. A card can only point at something in the digest, never at a path
+  or link the model made up. A day with nothing to say asks no model; each pass has a cost cap ($0.25 at first) that the digest
+  is cut to fit, shown with the cost beside the switch; confidential sessions, what they started and the browser are never
+  read, and nothing suggested within 30 days is suggested again. Suggestions wait on nobody, so they are not Inbox items:
+  they stay out of the Inbox's count, of notifications and of what agents read with `GET /api/inbox`. Settings shows how often
+  each kind was used (Do it or Open, out of those shown).
 - Use on your phone (Settings → App → Use on your phone, and `hydor machines phone`): the app on your own phone, privately,
   with Tailscale. It says whether Tailscale is installed (looked for on PATH and where its installers put it on macOS,
   Windows and Linux), running and signed in, and this computer's name on the tailnet; Serve it on my devices publishes

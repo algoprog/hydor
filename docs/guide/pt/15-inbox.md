@@ -1,6 +1,6 @@
 # Caixa de entrada e notificações
 
-Os agentes trabalham por conta própria, mas de vez em quando precisam de você: uma aprovação, uma resposta, um formulário, uma chave ou o seu OK antes de algo ser enviado. Este tópico trata da Caixa de entrada, que reúne tudo o que está esperando por você, de todas as sessões e máquinas, para você responder em um só lugar; da Caixa de saída, com as chamadas aguardando o seu OK; e das notificações que avisam quando uma sessão termina, falha ou precisa de você, no app, no computador ou no celular com o app fechado.
+Os agentes trabalham por conta própria, mas de vez em quando precisam de você: uma aprovação, uma resposta, um formulário, uma chave ou o seu OK antes de algo ser enviado. Este tópico trata da Caixa de entrada, que reúne tudo o que está esperando por você, de todas as sessões e máquinas, para você responder em um só lugar; da Caixa de saída, com as chamadas aguardando o seu OK; e das notificações que avisam quando uma sessão termina, falha ou precisa de você, no app, no computador ou no celular com o app fechado. Ela também pode mostrar a você, a cada dia, algumas **Sugestões** opcionais sobre o que fazer a seguir, tiradas do seu próprio trabalho.
 
 ![A Caixa de entrada: o que espera por você, de todas as sessões](images/inbox.webp)
 
@@ -81,6 +81,40 @@ Os outros itens são respondidos onde esperam. Cada um tem um ícone, o que est�
 Se você adicionou outras máquinas com o Hydor ([Usar outras máquinas em um só app](/guide/devices#use-other-machines-from-one-app)), a Caixa de entrada consulta cada uma que estiver online e lista também o que espera lá. A lista fica então agrupada por máquina, sob o nome de cada uma; **exibida agora** marca a máquina que o app está mostrando no momento. Você responde a aprovações, perguntas e formulários de outra máquina aqui mesmo, como faria com esta.
 
 Uma máquina que não consegue enviar a lista (uma com versão mais antiga, por exemplo) aparece como uma só linha, "2 sessões esperam por você lá", com **Abrir** para ir até essa máquina.
+
+## Sugestões: o que fazer a seguir
+
+Além do que está esperando por você, a Caixa de entrada pode mostrar algumas **Sugestões** por dia: cartões sobre o que você talvez queira fazer a seguir, tirados do seu próprio trabalho. Elas não esperam ninguém, então nunca entram na contagem do botão da Caixa de entrada, nas notificações nem no que os agentes leem da Caixa de entrada. Ficam desligadas até você ligá-las: a Caixa de entrada as oferece uma vez, com **Ativar** e **Agora não**, e [Configurações → Recursos → Caixa de entrada](/settings?s=inbox) tem o interruptor.
+
+Cada cartão é de um destes quatro tipos:
+
+- **Retomar**: trabalho inacabado, como uma sessão que terminou com uma pergunta ou falhou, uma tarefa que ficou por fazer ou uma branch com mudanças e sem pull request.
+- **Aviso**: algo mudou em um trabalho em andamento: uma execução de Experimentos ou um job falhou ou terminou, uma tarefa agendada falhou duas vezes, as verificações de um pull request falham, um limite de uso é reiniciado.
+- **Relacionados**: algo novo que afeta um projeto, encontrado com a busca própria do app, com o link e uma linha sobre por que importa.
+- **Lembrete**: o que você disse que faria (“me lembre na sexta”, “vou conferir depois do prazo”) e os planos com data nas suas notas de memória.
+
+Um cartão tem um título, uma linha dizendo por que ele está ali agora e estes botões:
+
+- **Fazer isso** abre a página inicial na pasta certa com uma mensagem pronta, que você pode ler e alterar. Nada é enviado até você enviar.
+- **Abrir** vai ao assunto do cartão: a sessão, a execução, o job ou a página; em **Relacionados**, a página da web em uma nova aba. O cartão continua lá, então depois de olhar você ainda pode **Fazer isso**.
+- **Adiar** o esconde até amanhã de manhã ou até a próxima segunda-feira.
+- **Não é útil** o descarta e pergunta o motivo, se você quiser dizer.
+
+Um cartão que você deixa de lado some depois de uma semana.
+
+Uma rodada acontece nas manhãs de dias úteis no horário que você definir (08:00 no início) e de novo quando você volta depois de mais de um dia fora. A maior parte é código comum de programa que lê o que o app já guarda: suas sessões, execuções, jobs, tarefas agendadas, pull requests e notas de memória recentes. Depois uma única pergunta vai ao modelo auxiliar, ou a outro modelo que você escolher, que faz no máximo cinco cartões a partir disso; para **Relacionados** ele pode fazer até três buscas. Um dia sem nada a dizer não consulta nenhum modelo. As [sessões confidenciais](/guide/sessions#keep-a-session-confidential) nunca são lidas, o navegador não é lido de jeito nenhum, e o que já foi sugerido não é sugerido de novo. O que você usa e o que marca como **Não é útil** (com o seu motivo) é mostrado ao modelo na rodada seguinte, então os cartões ficam mais a seu jeito com o tempo.
+
+Uma rodada tem um limite de custo, de US$ 0,25 no início. Ela reduz o que envia para ficar abaixo dele e pula a pergunta quando nem uma curta caberia. Ao lado do interruptor, a seção diz quanto uma rodada custa com o seu modelo: nada para um modelo neste computador e o uso do seu plano para um modelo que funciona por um plano.
+
+[Configurações → Recursos → Caixa de entrada](/settings?s=inbox) tem:
+
+- [**Sugestões**](/settings?s=inbox&find=Suggestions): ligadas ou desligadas.
+- [**Rodada da manhã**](/settings?s=inbox&find=Morning%20pass): o horário do dia.
+- [**Modelo das sugestões**](/settings?s=inbox&find=Suggestion%20model): o modelo auxiliar ou um dos modelos do Custom ([Escolher o modelo auxiliar](/guide/agents-models#choose-the-helper-model)).
+- [**Máximo por rodada**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): o limite.
+- [**Executar agora**](/settings?s=inbox&find=Run%20now): faz os cartões agora e diz o que a última rodada achou e quanto custou.
+- **Tipos**: um interruptor para cada um dos quatro tipos.
+- [**Com ação**](/settings?s=inbox&find=Acted%20on): com que frequência você usou um cartão de cada tipo (**Fazer isso** ou **Abrir**, do total mostrado) e quantos marcou como não úteis.
 
 ## O número no botão da Caixa de entrada
 
@@ -174,3 +208,5 @@ Os agentes podem ler o que está esperando por você e enviar uma notificação 
 - “O que está esperando na minha Caixa de saída? Leia os e-mails para mim antes de eu enviar.”
 - “Resuma o que cada sessão em espera precisa de mim, em uma linha cada.”
 - “Envie uma notificação de teste para eu conferir se meu celular as recebe.”
+- “Ative as sugestões na minha Caixa de entrada e faça uma rodada agora.”
+- “Que tipos de cartões de sugestão eu realmente uso? Desligue os que eu nunca uso.”

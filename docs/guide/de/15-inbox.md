@@ -1,6 +1,6 @@
 # Posteingang und Benachrichtigungen
 
-Agenten arbeiten selbstständig, aber hin und wieder brauchen sie dich: eine Genehmigung, eine Antwort, ein Formular, einen Key oder dein OK, bevor etwas rausgeht. Dieses Thema behandelt den Posteingang, der alles sammelt, was auf dich wartet, aus jeder Sitzung und von jedem Computer, damit du es an einer Stelle beantworten kannst, seinen Postausgang mit Aufrufen, die auf deine Freigabe warten, und die Benachrichtigungen, die dir sagen, wann eine Sitzung fertig ist, fehlschlägt oder dich braucht, in der App, auf deinem Computer oder auf einem Handy bei geschlossener App.
+Agenten arbeiten selbstständig, aber hin und wieder brauchen sie dich: eine Genehmigung, eine Antwort, ein Formular, einen Key oder dein OK, bevor etwas rausgeht. Dieses Thema behandelt den Posteingang, der alles sammelt, was auf dich wartet, aus jeder Sitzung und von jedem Computer, damit du es an einer Stelle beantworten kannst, seinen Postausgang mit Aufrufen, die auf deine Freigabe warten, und die Benachrichtigungen, die dir sagen, wann eine Sitzung fertig ist, fehlschlägt oder dich braucht, in der App, auf deinem Computer oder auf einem Handy bei geschlossener App. Er kann dir außerdem täglich ein paar optionale **Vorschläge** zeigen, was du als Nächstes tun könntest, abgeleitet aus deiner eigenen Arbeit.
 
 ![Der Posteingang: was auf dich wartet, aus jeder Sitzung](images/inbox.webp)
 
@@ -81,6 +81,40 @@ Die übrigen Einträge beantwortest du dort, wo sie warten. Jeder hat ein Symbol
 Wenn du weitere Computer mit Hydor hinzugefügt hast ([Andere Computer aus einer App nutzen](/guide/devices#use-other-machines-from-one-app)), fragt der Posteingang jeden, der online ist, und listet auch auf, was dort wartet. Die Liste ist dann nach Computer gruppiert, unter dem Namen des jeweiligen Computers; **jetzt angezeigt** markiert den Computer, den die App gerade zeigt. Genehmigungen, Fragen und Formulare von einem anderen Computer beantwortest du direkt hier, so wie bei diesem.
 
 Ein Computer, der seine Liste nicht senden kann (zum Beispiel einer mit einer älteren Version), erscheint stattdessen als eine Zeile, „2 Sitzungen warten dort auf dich“, mit **Öffnen**, um zu diesem Computer zu wechseln.
+
+## Vorschläge: Was als Nächstes ansteht
+
+Neben dem, was auf dich wartet, kann der Posteingang täglich ein paar **Vorschläge** zeigen: Karten dazu, was du als Nächstes tun möchtest, abgeleitet aus deiner eigenen Arbeit. Sie warten auf niemanden, deshalb zählen sie nie in der Zahl an der Posteingang-Schaltfläche, in Benachrichtigungen oder in dem, was Agents vom Posteingang lesen. Sie sind aus, bis du sie einschaltest: Der Posteingang bietet sie einmal an, mit **Aktivieren** und **Nicht jetzt**, und [Einstellungen → Funktionen → Posteingang](/settings?s=inbox) hat den Schalter.
+
+Jede Karte gehört zu einer von vier Arten:
+
+- **Weitermachen**: unfertige Arbeit, etwa eine Sitzung, die mit einer Frage endete oder fehlschlug, eine offen gebliebene Aufgabe oder ein Branch mit Änderungen und ohne Pull Request.
+- **Hinweis**: Etwas hat sich für laufende Arbeit geändert: Ein Lauf in Experimente oder ein Job ist fehlgeschlagen oder fertig, eine geplante Aufgabe ist zweimal fehlgeschlagen, die Prüfungen eines Pull Requests schlagen fehl, ein Nutzungslimit wird zurückgesetzt.
+- **Verwandte**: etwas Neues, das ein Projekt betrifft, gefunden mit der eigenen Suche der App, mit dem Link und einer Zeile dazu, warum es wichtig ist.
+- **Erinnerung**: was du tun wolltest („erinnere mich am Freitag“, „ich prüfe das nach der Deadline“), und Pläne mit einem Datum in deinen Memory-Notizen.
+
+Eine Karte hat einen Titel, eine Zeile dazu, warum sie jetzt da ist, und diese Schaltflächen:
+
+- **Erledigen lassen** öffnet die Startseite im passenden Ordner mit einer fertigen Nachricht, die du lesen und ändern kannst. Gesendet wird erst, wenn du sie sendest.
+- **Öffnen** führt zu dem, worum es auf der Karte geht: der Sitzung, dem Lauf, dem Job oder der Seite, bei **Verwandte** der Webseite in einem neuen Tab. Die Karte bleibt, du kannst also nach dem Ansehen noch **Erledigen lassen**.
+- **Zurückstellen** blendet sie bis morgen früh oder bis nächsten Montag aus.
+- **Nicht nützlich** wirft sie weg und fragt nach dem Grund, wenn du ihn nennen willst.
+
+Eine Karte, die du liegen lässt, verblasst nach einer Woche.
+
+Ein Durchlauf läuft werktags morgens zu der Zeit, die du einstellst (zuerst 08:00), und noch einmal, wenn du nach mehr als einem Tag Abwesenheit zurückkommst. Das meiste ist gewöhnlicher Programmcode, der liest, was die App schon speichert: deine letzten Sitzungen, Läufe, Jobs, geplanten Aufgaben, Pull Requests und Memory-Notizen. Dann geht eine einzige Frage an das Hilfsmodell oder ein anderes Modell deiner Wahl, das daraus höchstens fünf Karten macht; für **Verwandte** darf es bis zu drei Suchen ausführen. Ein Tag ohne etwas zu sagen fragt kein Modell. [Vertrauliche Sitzungen](/guide/sessions#keep-a-session-confidential) werden nie gelesen, der Browser wird gar nicht gelesen, und was schon vorgeschlagen wurde, wird nicht noch einmal vorgeschlagen. Was du nutzt und was du mit **Nicht nützlich** markierst (mit deinem Grund), sieht das Modell beim nächsten Durchlauf, damit die Karten mit der Zeit besser zu dir passen.
+
+Ein Durchlauf hat eine Kostenobergrenze, zuerst 0,25 $. Er kürzt, was er sendet, um darunter zu bleiben, und lässt die Frage aus, wenn selbst eine kurze nicht hineinpasst. Neben dem Schalter steht, was ein Durchlauf mit deinem Modell kostet: nichts bei einem Modell auf diesem Computer, und das Nutzungskontingent deines Tarifs bei einem Modell, das über einen Tarif läuft.
+
+[Einstellungen → Funktionen → Posteingang](/settings?s=inbox) hat:
+
+- [**Vorschläge**](/settings?s=inbox&find=Suggestions): an oder aus.
+- [**Morgendurchlauf**](/settings?s=inbox&find=Morning%20pass): die Uhrzeit.
+- [**Vorschlagsmodell**](/settings?s=inbox&find=Suggestion%20model): das Hilfsmodell oder eines der Modelle von Custom ([Hilfsmodell wählen](/guide/agents-models#choose-the-helper-model)).
+- [**Höchstkosten pro Durchlauf**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): die Obergrenze.
+- [**Jetzt ausführen**](/settings?s=inbox&find=Run%20now): macht die Karten sofort und sagt, was der letzte Durchlauf gefunden hat und was er kostete.
+- **Arten**: ein Schalter für jede der vier Arten.
+- [**Umgesetzt**](/settings?s=inbox&find=Acted%20on): wie oft du eine Karte jeder Art genutzt hast (**Erledigen lassen** oder **Öffnen**, von allen gezeigten), und wie viele du als nicht nützlich markiert hast.
 
 ## Die Zahl an der Posteingang-Schaltfläche
 
@@ -174,3 +208,5 @@ Agents können lesen, was auf dich wartet, und eine Testbenachrichtigung senden.
 - „Was wartet in meinem Postausgang? Lies mir die E-Mails vor, bevor ich sie sende.“
 - „Fasse in je einer Zeile zusammen, was jede wartende Sitzung von mir braucht.“
 - „Sende eine Testbenachrichtigung, damit ich prüfen kann, ob mein Smartphone sie erhält.“
+- „Schalte die Vorschläge in meinem Posteingang ein und lass jetzt einen Durchlauf laufen.“
+- „Welche Arten von Vorschlagskarten nutze ich wirklich? Schalte die aus, die ich nie nutze.“

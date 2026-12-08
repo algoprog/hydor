@@ -367,6 +367,21 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Jetzt neu trainieren**](/settings?s=suggest&find=Retrain%20now): Lernt jetzt im Hintergrund aus allem, was du geschrieben hast, und beginnt dabei beim kleinen Modell, das mit der App geliefert wurde.
 - [**Gelerntes vergessen**](/settings?s=suggest&find=Forget%20what%20it%20learned): Löscht das Modell, das von dir gelernt hat; das mit der App gelieferte wird wieder verwendet.
 
+### Posteingang
+
+[Einstellungen → Posteingang](/settings?s=inbox): Vorschläge im Posteingang: was du weitermachen kannst, was sich geändert hat und was du dir vorgenommen hast, jeweils mit einer fertigen Nachricht zum Senden. Mehr dazu unter [Posteingang und Benachrichtigungen](/guide/inbox).
+
+- [**Vorschläge**](/settings?s=inbox&find=Suggestions): Ein paar Karten pro Tag im Posteingang: was du weitermachen kannst, was sich geändert hat, was neu und für deine Arbeit relevant ist und was du dir vorgenommen hast.
+- [**Morgendurchlauf**](/settings?s=inbox&find=Morning%20pass): Die Uhrzeit, zu der der Wochentagsdurchlauf deine Arbeit durchsieht; er läuft auch, wenn du nach mehr als einem Tag Abwesenheit zurückkommst.
+- [**Vorschlagsmodell**](/settings?s=inbox&find=Suggestion%20model): Das Modell, das die Karten schreibt: das Hilfsmodell oder eines der Modelle von Custom.
+- [**Höchstkosten pro Durchlauf**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): Der höchste Betrag, den ein Durchlauf kosten darf; er kürzt, was er sendet, um darunter zu bleiben.
+- [**Jetzt ausführen**](/settings?s=inbox&find=Run%20now): Sieht deine letzte Arbeit durch und erstellt die Karten jetzt.
+- [**Weitermachen-Vorschläge**](/settings?s=inbox&find=Pick%20up%20suggestions): Karten zu unfertiger Arbeit: eine Sitzung, die mit einer Frage endete oder fehlgeschlagen ist, eine offene Aufgabe, ein Branch ohne Pull-Request.
+- [**Hinweis-Vorschläge**](/settings?s=inbox&find=Heads-up%20suggestions): Karten zu Änderungen bei laufender Arbeit.
+- [**Verwandte Vorschläge**](/settings?s=inbox&find=Related%20suggestions): Karten zu Neuem im Web, das für ein Projekt relevant ist, gefunden mit der App-eigenen Suche.
+- [**Erinnerungs-Vorschläge**](/settings?s=inbox&find=Reminder%20suggestions): Karten zu dem, was du dir vorgenommen hast, und zu Plänen mit Datum in deinen Memory-Notizen.
+- [**Umgesetzt**](/settings?s=inbox&find=Acted%20on): Wie oft du eine Karte genutzt hast, nach Art: „Los“ oder „Öffnen“ von allen angezeigten; der nächste Durchlauf lernt daraus.
+
 ### Deine Agenten
 
 [Einstellungen → Deine Agenten](/settings?s=assistants): Wo Aufgabenordner abgelegt und wie sie nach einer Aufgabe bereinigt werden; deine Agenten findest du auf der Agentenseite. Mehr dazu unter [Agenten](/guide/agents).

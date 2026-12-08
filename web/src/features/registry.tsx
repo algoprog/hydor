@@ -42,6 +42,7 @@ import { signaturesFeature } from './signatures/feature';
 import { skillpackFeature } from './skillpack/feature';
 import { spacesFeature } from './spaces/feature';
 import { suggestFeature } from './suggest/feature';
+import { suggestionsFeature } from './suggestions/feature';
 import { swarmFeature } from './swarm/feature';
 import { voiceFeature } from './voice/feature';
 
@@ -178,6 +179,7 @@ export const features = (): WebFeature[] =>
     jobsFeature,
     voiceFeature,
     suggestFeature,
+    suggestionsFeature,
     assistantsFeature,
     appsFeature,
     answersFeature,

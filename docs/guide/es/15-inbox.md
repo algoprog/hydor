@@ -1,6 +1,6 @@
 # Bandeja de entrada y notificaciones
 
-Los agentes trabajan por su cuenta, pero de vez en cuando te necesitan: una aprobación, una respuesta, un formulario, una clave o tu visto bueno antes de que algo salga. Este tema trata de la bandeja de entrada, que reúne en un solo lugar todo lo que espera tu respuesta de todas las sesiones y máquinas; de su Bandeja de salida, con las llamadas en espera de tu visto bueno; y de las notificaciones que te avisan cuando una sesión termina, falla o te necesita, en la app, en tu computadora o en un teléfono con la app cerrada.
+Los agentes trabajan por su cuenta, pero de vez en cuando te necesitan: una aprobación, una respuesta, un formulario, una clave o tu visto bueno antes de que algo salga. Este tema trata de la bandeja de entrada, que reúne en un solo lugar todo lo que espera tu respuesta de todas las sesiones y máquinas; de su Bandeja de salida, con las llamadas en espera de tu visto bueno; y de las notificaciones que te avisan cuando una sesión termina, falla o te necesita, en la app, en tu computadora o en un teléfono con la app cerrada. También puede mostrarte cada día unas pocas **Sugerencias** opcionales sobre qué hacer a continuación, sacadas de tu propio trabajo.
 
 ![La bandeja de entrada: lo que espera tu respuesta, de todas las sesiones](images/inbox.webp)
 
@@ -81,6 +81,40 @@ Los demás elementos se responden donde esperan. Cada uno tiene un icono, lo que
 Si agregaste otras máquinas que ejecutan Hydor ([Usar otras máquinas desde una sola app](/guide/devices#use-other-machines-from-one-app)), la bandeja de entrada consulta a cada una que esté en línea y también muestra lo que espera allí. La lista se agrupa entonces por máquina, bajo el nombre de cada una; **se muestra ahora** marca la máquina que la app muestra en ese momento. Aquí mismo respondes las aprobaciones, preguntas y formularios de otra máquina, igual que los de esta.
 
 Una máquina que no puede enviar su lista (una con una versión anterior, por ejemplo) aparece como una sola línea, "2 sesiones te esperan allí", con **Abrir** para ir a esa máquina.
+
+## Sugerencias: qué hacer a continuación
+
+Además de lo que espera tu respuesta, la bandeja de entrada puede mostrar unas pocas **Sugerencias** al día: tarjetas sobre lo que quizá quieras hacer a continuación, sacadas de tu propio trabajo. No esperan a nadie, así que nunca cuentan en el número del botón de la bandeja de entrada, en las notificaciones ni en lo que los agentes leen de la bandeja. Están desactivadas hasta que las actives: la bandeja las ofrece una vez, con **Activar** y **Ahora no**, y [Configuración → Capacidades → Bandeja de entrada](/settings?s=inbox) tiene el interruptor.
+
+Cada tarjeta es de uno de cuatro tipos:
+
+- **Retomar**: trabajo sin terminar, como una sesión que acabó con una pregunta o falló, una tarea pendiente o una rama con cambios y sin pull request.
+- **Aviso**: algo cambió en un trabajo en curso: una ejecución de Experimentos o un trabajo falló o terminó, una tarea programada falló dos veces, las comprobaciones de un pull request fallan, se restablece un límite de uso.
+- **Relacionado**: algo nuevo que afecta a un proyecto, encontrado con la búsqueda propia de la app, con el enlace y una línea sobre por qué importa.
+- **Recordatorio**: lo que dijiste que harías («recuérdame el viernes», «lo reviso después de la fecha límite») y los planes con fecha en tus notas de memoria.
+
+Una tarjeta tiene un título, una línea que dice por qué aparece ahora y estos botones:
+
+- **Hazlo** abre la página de inicio en la carpeta correcta con un mensaje preparado, que puedes leer y cambiar. No se envía nada hasta que tú lo envías.
+- **Abrir** va a aquello de lo que trata la tarjeta: la sesión, la ejecución, el trabajo o la página; en **Relacionado**, la página web en una pestaña nueva. La tarjeta se queda, así que después de mirar aún puedes pulsar **Hazlo**.
+- **Posponer** la oculta hasta mañana por la mañana o hasta el próximo lunes.
+- **No es útil** la descarta y, si quieres, te pregunta por qué.
+
+Una tarjeta que dejas sin tocar se desvanece al cabo de una semana.
+
+Una pasada se ejecuta por las mañanas de los días laborables a la hora que fijes (las 08:00 al principio) y otra vez cuando vuelves tras más de un día fuera. La mayor parte es código de programa corriente que lee lo que la app ya guarda: tus sesiones, ejecuciones, trabajos, tareas programadas, pull requests y notas de memoria recientes. Después va una sola pregunta al modelo auxiliar, o a otro modelo que elijas, que saca de ahí como máximo cinco tarjetas; para **Relacionado** puede hacer hasta tres búsquedas. Un día sin nada que decir no consulta a ningún modelo. Las [sesiones confidenciales](/guide/sessions#keep-a-session-confidential) no se leen nunca, el navegador no se lee en absoluto y lo que ya se sugirió no se vuelve a sugerir. Lo que usas y lo que marcas como **No es útil** (con tu motivo) lo ve el modelo en la pasada siguiente, así que las tarjetas se ajustan mejor a ti con el tiempo.
+
+Una pasada tiene un tope de coste, de 0,25 $ al principio. Recorta lo que envía para quedar por debajo y omite la pregunta cuando ni una corta cabría. Junto al interruptor, la sección dice cuánto cuesta una pasada con tu modelo: nada con un modelo de este computador, y el uso de tu plan con un modelo que funciona con un plan.
+
+[Configuración → Capacidades → Bandeja de entrada](/settings?s=inbox) tiene:
+
+- [**Sugerencias**](/settings?s=inbox&find=Suggestions): activadas o no.
+- [**Pasada de la mañana**](/settings?s=inbox&find=Morning%20pass): la hora del día.
+- [**Modelo de sugerencias**](/settings?s=inbox&find=Suggestion%20model): el modelo auxiliar o uno de los modelos de Custom ([Elegir el modelo auxiliar](/guide/agents-models#choose-the-helper-model)).
+- [**Máximo por pasada**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost): el tope.
+- [**Ejecutar ahora**](/settings?s=inbox&find=Run%20now): hace las tarjetas ahora y dice qué encontró y cuánto costó la última pasada.
+- **Tipos**: un interruptor para cada uno de los cuatro tipos.
+- [**Usadas**](/settings?s=inbox&find=Acted%20on): con qué frecuencia usaste una tarjeta de cada tipo (**Hazlo** o **Abrir**, sobre todas las mostradas) y cuántas marcaste como no útiles.
 
 ## El número en el botón de la bandeja de entrada
 
@@ -174,3 +208,5 @@ Los agentes pueden leer lo que está esperándote y enviar una notificación de 
 - “¿Qué hay esperando en mi Bandeja de salida? Léeme los correos antes de que los envíe.”
 - “Resume lo que necesita de mí cada sesión que espera, en una línea cada una.”
 - “Envía una notificación de prueba para comprobar que mi teléfono las recibe.”
+- “Activa las sugerencias en mi bandeja de entrada y haz una pasada ahora.”
+- “¿Qué tipos de tarjetas de sugerencias uso de verdad? Desactiva los que nunca uso.”

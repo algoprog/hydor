@@ -367,6 +367,21 @@
 - [**立即重新训练**](/settings?s=suggest&find=Retrain%20now)：从应用自带的小模型开始，在后台立即学习你写过的全部内容。
 - [**忘记已学内容**](/settings?s=suggest&find=Forget%20what%20it%20learned)：删除从你的写作中学习的模型；改回使用应用自带的模型。
 
+### 收件箱
+
+[设置 → 收件箱](/settings?s=inbox)：收件箱中的建议：该接着做什么、有什么变化、你说过要做的事，每条都附带一条可直接发送的消息。详见[收件箱与通知](/guide/inbox)。
+
+- [**建议**](/settings?s=inbox&find=Suggestions)：收件箱里每天几张卡片，告诉你该接着做什么、有什么变化、有哪些与你的工作相关的新内容，以及你说过要做的事。
+- [**早间运行**](/settings?s=inbox&find=Morning%20pass)：工作日这一轮查看你工作的时间点；你离开超过一天后回来时也会运行。
+- [**建议模型**](/settings?s=inbox&find=Suggestion%20model)：生成卡片所用的模型：辅助模型，或 Custom 的某个模型。
+- [**每轮最多花费**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost)：每轮最多可花费的金额；它会削减发送的内容以保持在此上限之内。
+- [**立即运行**](/settings?s=inbox&find=Run%20now)：立即查看你最近的工作并生成卡片。
+- [**接着做建议**](/settings?s=inbox&find=Pick%20up%20suggestions)：关于未完成工作的卡片：以提问结束或失败的会话、遗留的待办事项、没有拉取请求的分支。
+- [**变动通知建议**](/settings?s=inbox&find=Heads-up%20suggestions)：关于进行中工作发生变化的卡片。
+- [**相关建议**](/settings?s=inbox&find=Related%20suggestions)：关于网上与某个项目相关的新内容的卡片，通过应用自带的搜索找到。
+- [**提醒建议**](/settings?s=inbox&find=Reminder%20suggestions)：关于你说过要做的事，以及记忆备注中带日期的计划的卡片。
+- [**已采纳**](/settings?s=inbox&find=Acted%20on)：你使用卡片的频率（按类型）：在所有显示的卡片中点了“去做”或“打开”的比例；下一轮会据此学习。
+
 ### 你的智能体
 
 [设置 → 你的智能体](/settings?s=assistants)：任务文件夹的位置，以及任务完成后的清理；你的智能体本身在“智能体”页面上。详见[智能体](/guide/agents)。

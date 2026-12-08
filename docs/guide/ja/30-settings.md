@@ -367,6 +367,21 @@
 - [**今すぐ再学習**](/settings?s=suggest&find=Retrain%20now)：アプリに付属の小型モデルから始めて、これまでに書いた内容すべてを、バックグラウンドで今すぐ学習します。
 - [**学習内容を消去**](/settings?s=suggest&find=Forget%20what%20it%20learned)：入力内容から学習したモデルを削除し、アプリに付属のモデルに戻します。
 
+### 受信トレイ
+
+[設定 → 受信トレイ](/settings?s=inbox)：受信トレイの提案：再開すること、変更されたこと、やると言っていたこと。それぞれ送信できるメッセージが用意されています。詳しくは[受信トレイと通知](/guide/inbox)。
+
+- [**候補**](/settings?s=inbox&find=Suggestions)：受信トレイに1日数枚のカードを表示します。再開すること、変更されたこと、作業に関係する新しい情報、やると言っていたことをお知らせします。
+- [**朝の実行**](/settings?s=inbox&find=Morning%20pass)：平日に作業を確認する時刻です。1日以上空けて戻ってきたときにも実行されます。
+- [**提案モデル**](/settings?s=inbox&find=Suggestion%20model)：カードを作成するモデルです。補助モデル、またはCustomのモデルから選べます。
+- [**1回の実行の上限額**](/settings?s=inbox&find=Most%20a%20pass%20may%20cost)：1回の実行にかかる上限額です。上限に収まるよう、送信する内容を減らします。
+- [**今すぐ実行**](/settings?s=inbox&find=Run%20now)：最近の作業を確認して、今すぐカードを作成します。
+- [**再開の提案**](/settings?s=inbox&find=Pick%20up%20suggestions)：未完了の作業についてのカードです。質問で終わったセッションや失敗したセッション、残っているToDo、プルリクエストのないブランチが対象です。
+- [**お知らせの提案**](/settings?s=inbox&find=Heads-up%20suggestions)：進行中の作業で変更があったことについてのカードです。
+- [**関連の提案**](/settings?s=inbox&find=Related%20suggestions)：プロジェクトに関係するウェブ上の新しい情報についてのカードです。アプリ自身の検索で見つけます。
+- [**リマインダーの提案**](/settings?s=inbox&find=Reminder%20suggestions)：やると言っていたことや、メモリのメモにある日付付きの予定についてのカードです。
+- [**利用**](/settings?s=inbox&find=Acted%20on)：カードの種類ごとの利用頻度です。表示されたカードのうち「実行」や「開く」を使った割合で、次回の実行に反映されます。
+
 ### 自分のエージェント
 
 [設定 → 自分のエージェント](/settings?s=assistants)：タスクフォルダの保存先とタスク後の片付け。エージェント自体はエージェントページにあります。詳しくは[エージェント](/guide/agents)。
