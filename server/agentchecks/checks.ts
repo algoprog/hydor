@@ -94,17 +94,23 @@ export interface ProbeOptions {
   taskId?: string;
 }
 
+/** What names a check's message in the conversation: its start, "Hydor agent check (tag)". Each message of a session has a tag of its own. */
+export const anchorOf = (message: string): string => /^Hydor agent check \([^)]*\)/.exec(message)?.[0] ?? message.trim();
+
 /**
- * What came after the message that was sent, and the turn item that ended its turn. The message is found in the conversation
- * (the first of the user's items that was not there before): a turn that was stopped is closed by some programs' records only at
- * the next message, so its row appears after the message was sent and says nothing of the new turn. Where the conversation does
- * not show the message, what is new and was written since it was sent (the time of a row is a second or so late in some).
+ * What came after the message that was sent, and the turn item that ended its turn. The message is found in the conversation by what
+ * it says: the last of the user's items that holds its start (every message of a session has one of its own), whatever the
+ * conversation held before it was sent, which after a restart can be nothing at first and the whole of it a moment later. What came
+ * of the message is what follows that item, up to the turn that ends it: a turn that was stopped is closed by some programs' records
+ * only at the next message, so its row appears after the message was sent and says nothing of the new turn. Where the conversation
+ * does not show the message (yet), what is new and was written since it was sent (the time of a row is a second or so late in some).
  */
-export function afterMessage(items: TimelineItem[], seen: number, turnsBefore: number, sentAt: number): { mine: TimelineItem[]; ended?: Extract<TimelineItem, { kind: 'turn' }> } {
-  const userAt = items.findIndex((x, i) => i >= seen && x.kind === 'user');
-  if (userAt >= 0) {
-    const mine = items.slice(userAt);
-    return { mine, ended: mine.find(isTurn) };
+export function afterMessage(items: TimelineItem[], message: string, seen: number, turnsBefore: number, sentAt: number): { mine: TimelineItem[]; ended?: Extract<TimelineItem, { kind: 'turn' }> } {
+  const anchor = anchorOf(message);
+  const at = items.reduce((n, x, i) => (x.kind === 'user' && (x as { text?: string }).text?.includes(anchor) ? i : n), -1);
+  if (at >= 0) {
+    const endAt = items.findIndex((x, i) => i > at && isTurn(x));
+    return endAt >= 0 ? { mine: items.slice(at, endAt + 1), ended: items[endAt] as Extract<TimelineItem, { kind: 'turn' }> } : { mine: items.slice(at) };
   }
   const fresh = (x: TimelineItem) => typeof x.ts !== 'number' || x.ts >= sentAt - 1100;
   return { mine: items.slice(seen).filter(fresh), ended: items.filter(isTurn).slice(turnsBefore).find(fresh) };
@@ -139,6 +145,8 @@ export class Probe {
   /** Why the session is not in a mode that asks, when it is not. */
   private askNote?: string;
   private keys: string[] = [];
+  /** What the main session held when the programs were stopped for the restart: its item count and its last item. */
+  private held?: { key: string; n: number; last?: string };
   private t0 = Date.now();
 
   constructor(private o: ProbeOptions) {
@@ -201,11 +209,11 @@ export class Probe {
     const sentAt = Date.now();
     const end = Date.now() + (o.ms ?? this.limits.turnMs);
     const words = (items: TimelineItem[]) => items.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text).join('\n');
-    const made = (items: TimelineItem[]) => afterMessage(items, seen, turnsBefore, sentAt).mine;
+    const made = (items: TimelineItem[]) => afterMessage(items, message, seen, turnsBefore, sentAt).mine;
     for (;;) {
       this.stopped();
       const items = await this.timeline(key);
-      const ended = afterMessage(items, seen, turnsBefore, sentAt).ended;
+      const ended = afterMessage(items, message, seen, turnsBefore, sentAt).ended;
       if (ended) return { reply: words(made(items)), items: made(items), ended, timedOut: false, asked };
       const s = await this.state(key);
       for (const a of s.overlay?.approvals ?? []) {
@@ -410,6 +418,8 @@ export class Probe {
       return { outcome: 'fail', note: `it said “${shorten(t.reply)}”, not red` };
     });
     await this.stopCheck();
+    const kept = await this.timeline(key).catch(() => [] as TimelineItem[]);
+    this.held = { key, n: kept.length, last: kept[kept.length - 1]?.id };
     // The program ends here: the restart brings it back.
     await this.api.call('POST', `/api/sessions/${enc(key)}/stop`, undefined, 30_000).catch(() => {});
   }
@@ -451,11 +461,28 @@ export class Probe {
     });
   }
 
+  /**
+   * After the restart the app reads the session again, and what it shows is nothing at first and the whole of it a moment later: wait
+   * until it shows what it showed before (as many items, or the last of them), so no message is sent over a conversation that is not
+   * there yet. A session that never does is gone on with, the messages being found by what they say.
+   */
+  private async settle(key: string) {
+    const held = this.held?.key === key ? this.held : undefined;
+    if (!held?.n) return;
+    await this.until('The session did not show its conversation again', Math.min(20_000, this.limits.startMs), async () => {
+      const items = await this.timeline(key);
+      return items.length >= held.n || (!!held.last && items.some((i) => i.id === held.last)) || undefined;
+    }).catch((e) => {
+      if (e instanceof Aborted) throw e;
+    });
+  }
+
   // ---- phase two (after the restart) -------------------------------------------------------------------------------
 
   async phaseTwo() {
     const key = this.main;
     if (!key || this.result.checks.start?.outcome !== 'pass') return;
+    await this.settle(key);
     await this.check('resume', async () => {
       const t = await this.turn(key, 'Hydor agent check (resume). What was the code word I gave you at the start? Reply with only the code word.');
       if (t.timedOut) throw new TimedOut(`it did not answer within ${Math.round(this.limits.turnMs / 1000)} seconds`);
@@ -540,7 +567,8 @@ export class Probe {
         const s = await this.state(key);
         throw new Error(`it still reports ${want === 'model' ? s.live?.model : s.live?.effort} after being set to ${config[want]}`);
       });
-      const t = await this.turn(key, 'Hydor agent check (ready). Reply with only the word READY.');
+      // A message of its own: the model check and the effort check both send one, and the conversation holds each.
+      const t = await this.turn(key, `Hydor agent check (${want}). Reply with only the word READY.`);
       if (t.timedOut || !/ready/i.test(t.reply)) return { outcome: 'fail' as const, note: `after the change it answered “${shorten(t.reply)}”` };
       // The turn names the model that answered it, where the program says: that is what the change must have reached.
       const answered = t.ended?.model;

@@ -30,7 +30,7 @@ import { openDb } from '../db.ts';
 import type { Deps } from '../features/types.ts';
 import { setPriceOverrides } from '../prices.ts';
 import { agentChecks, engine, lastSlot, newsOf, nextSlot } from './index.ts';
-import { afterMessage, Probe } from './checks.ts';
+import { afterMessage, anchorOf, Probe } from './checks.ts';
 import { ClaudeParser } from '../history/claude.ts';
 import { estimateRun, measuredBy } from './estimate.ts';
 import { sweepHistory, tidyHistory } from './run.ts';
@@ -198,6 +198,7 @@ test('the text of the result marks each difference and says what it used', () =>
 
 // ---- what came of a message, the cost from what was used, the mode that asks, and what a run takes away --------------------
 
+const READY = 'Hydor agent check (ready). Reply with only the word READY.';
 const it = (kind: string, id: string, ts: number, more: object = {}) => ({ kind, id, seq: 0, ts, ...more }) as never;
 
 test('a stopped turn that a program closes at the next message is not the end of that message’s turn', () => {
@@ -206,17 +207,88 @@ test('a stopped turn that a program closes at the next message is not the end of
   // the stopped turn’s own row, written with the time of its last line, which is just before the message was sent.
   const before = [it('user', 'u1', 1000, { text: 'long' }), it('assistant', 'a1', 9500, { text: '1\n2\n3' }), it('system', 's1', 9600, { text: 'Interrupted by user' })];
   const items = [...before, it('turn', 'turn:u1', 9800, { status: 'interrupted' }), it('user', 'u2', 10_100, { text: 'Hydor agent check (ready). Reply with only the word READY.' }), it('assistant', 'a2', 10_900, { text: 'READY' }), it('turn', 'turn:u2', 11_000, { status: 'completed' })];
-  const got = afterMessage(items, before.length, 0, sentAt);
+  const got = afterMessage(items, READY, before.length, 0, sentAt);
   assert.equal((got.ended as { id: string }).id, 'turn:u2');
   assert.deepEqual(got.mine.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text), ['READY']);
   // Until the new turn has ended: no end, and what the stopped one left is not its answer.
-  const early = afterMessage(items.slice(0, 5), before.length, 0, sentAt);
+  const early = afterMessage(items.slice(0, 5), READY, before.length, 0, sentAt);
   assert.equal(early.ended, undefined);
   assert.deepEqual(early.mine.map((i) => i.kind), ['user']);
   // Where the conversation does not show the message, what is new and written since it was sent (a row’s time can be a second late).
   const bare = [it('assistant', 'x', 5000, { text: 'old' }), it('turn', 't0', 5000, {}), it('turn', 't1', 9500, {}), it('assistant', 'y', 10_500, { text: 'new' }), it('turn', 't2', 10_600, {})];
-  assert.equal((afterMessage(bare, 2, 1, sentAt).ended as { id: string }).id, 't1');
-  assert.deepEqual(afterMessage(bare, 2, 1, sentAt).mine.map((i) => i.id), ['t1', 'y', 't2']);
+  assert.equal((afterMessage(bare, 'Hydor agent check (nowhere). Not shown.', 2, 1, sentAt).ended as { id: string }).id, 't1');
+  assert.deepEqual(afterMessage(bare, 'Hydor agent check (nowhere). Not shown.', 2, 1, sentAt).mine.map((i) => i.id), ['t1', 'y', 't2']);
+});
+
+/** A conversation as Codex shows it after the restart: three turns of the checks so far (the start, the tool, the approval). */
+const earlier = (ts: number) => [
+  it('user', 'u1', ts, { text: 'Hydor agent check (start). Remember the code word LANTERN-2304. Reply with only the word OK.' }),
+  it('assistant', 'a1', ts + 1000, { text: 'OK' }),
+  it('turn', 't1', ts + 1500, { status: 'completed' }),
+  it('user', 'u2', ts + 2000, { text: 'Hydor agent check (tool). Call the Hydor tool list_tasks and reply with only the name of the scheduled task it lists.' }),
+  it('assistant', 'a2', ts + 3000, { text: 'check-fe6d18' }),
+  it('turn', 't2', ts + 3500, { status: 'completed', model: 'gpt-6-luna' }),
+  it('user', 'u3', ts + 4000, { text: 'Hydor agent check (approval). Create a file named check-approve.txt.' }),
+  it('assistant', 'a3', ts + 5000, { text: 'The workspace is read-only, so I can’t create the file directly.' }),
+  it('turn', 't3', ts + 5500, { status: 'completed' }),
+];
+
+test('a reply is what follows the message that was sent, however little or much of the conversation the app showed before it', () => {
+  const resume = 'Hydor agent check (resume). What was the code word I gave you at the start? Reply with only the code word.';
+  const old = earlier(1_000_000);
+  const now = [...old, it('user', 'u4', 1_100_000, { text: resume }), it('assistant', 'a4', 1_100_800, { text: 'LANTERN-2304' }), it('turn', 't4', 1_101_000, { status: 'completed' })];
+  // The app had not read the session again when the check looked: it held nothing, and a moment later all of it. The first user item
+  // of the conversation is not the message, and the first turn row is not its turn.
+  // What the check did before: the first user item at or after what it had seen (nothing), so the answers of the first turns were read as its.
+  const first = now.slice(now.findIndex((x: { kind: string }) => x.kind === 'user'));
+  assert.equal(first.filter((i: { kind: string }) => i.kind === 'assistant').map((i: { text: string }) => i.text).join('\n'), 'OK\ncheck-fe6d18\nThe workspace is read-only, so I can’t create the file directly.\nLANTERN-2304');
+  const got = afterMessage(now, resume, 0, 0, 1_100_000);
+  assert.deepEqual(got.mine.map((i) => i.id), ['u4', 'a4', 't4']);
+  assert.equal((got.ended as { id: string }).id, 't4');
+  assert.equal(got.mine.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text).join('\n'), 'LANTERN-2304');
+  // The message is not in the conversation yet: nothing of the earlier turns is taken for its answer.
+  const wait = afterMessage(old, resume, 0, 0, 1_100_000);
+  assert.deepEqual(wait.mine, []);
+  assert.equal(wait.ended, undefined);
+  // The same words sent twice are two messages: the last is the one that was sent last (the checks word each of theirs differently).
+  const twice = [...now, it('user', 'u5', 1_200_000, { text: resume }), it('assistant', 'a5', 1_200_500, { text: 'again' })];
+  assert.deepEqual(afterMessage(twice, resume, 0, 0, 1_200_000).mine.map((i) => i.id), ['u5', 'a5']);
+  // What names a message: its start, and "(fork)" is not "(fork, again)".
+  assert.equal(anchorOf(resume), 'Hydor agent check (resume)');
+  assert.notEqual(anchorOf('Hydor agent check (fork). x'), anchorOf('Hydor agent check (fork, again). x'));
+  assert.equal(afterMessage([it('user', 'f', 5, { text: 'Hydor agent check (fork, again). x' })], 'Hydor agent check (fork). x', 0, 0, 100_000).mine.length, 0);
+});
+
+test('after a restart the check waits until the session shows what it showed before, then reads only the answer to its own message', async () => {
+  const resume = 'Hydor agent check (resume). What was the code word I gave you at the start? Reply with only the code word.';
+  const base = Date.now() - 600_000;
+  const whole = earlier(base);
+  let reads = 0;
+  let sent = false;
+  const timeline = () => {
+    reads++;
+    // The app has not read the session yet: empty for the first reads, then the whole conversation.
+    const shown = reads <= 3 ? [] : whole;
+    return { body: { items: sent ? [...shown, it('user', 'u4', Date.now() - 50, { text: resume }), it('assistant', 'a4', Date.now(), { text: 'LANTERN-2304' }), it('turn', 't4', Date.now(), { status: 'completed' })] : shown } };
+  };
+  const { probe, calls } = probeOver('codex', {
+    'GET /api/sessions/:key/timeline?limit=400': timeline,
+    'POST /api/sessions/:key/message': () => ((sent = true), { body: { ok: true } }),
+    'GET /api/sessions/:key': () => ({ body: { live: { status: 'idle' }, overlay: { approvals: [] } } }),
+  });
+  probe.held = { key: 'k', n: whole.length, last: 'a3' };
+  await probe.settle('k');
+  assert.ok(reads >= 4, `it waited for the conversation (${reads} reads)`);
+  assert.equal(calls.filter((c) => c.startsWith('POST')).length, 0, 'nothing was sent while the session showed nothing');
+  const t = await probe.turn('k', resume);
+  assert.equal(t.reply, 'LANTERN-2304');
+  assert.equal(t.ended.id, 't4');
+  // Even where the check looked before the conversation was there (nothing held to wait for), the answer is the one to its message.
+  reads = 0;
+  sent = false;
+  probe.held = undefined;
+  const t2 = await probe.turn('k', resume);
+  assert.equal(t2.reply, 'LANTERN-2304');
 });
 
 test('Claude Code’s own transcript, in the order a real stop check wrote it: the next message is sent a moment after the stop, and the stopped turn’s late row is not its end', () => {
@@ -236,10 +308,10 @@ test('Claude Code’s own transcript, in the order a real stop check wrote it: t
   const fresh = (x: { ts?: number }) => typeof x.ts !== 'number' || x.ts >= sentAt - 1100;
   const wasEnded = p.items.filter((i) => i.kind === 'turn').slice(turnsBefore).find(fresh) as { id: string } | undefined;
   assert.equal(wasEnded?.id, 'turn:u1', 'the stopped turn’s row looked like the end of the new message’s turn, with no reply in it: the check read “nothing”');
-  assert.equal(afterMessage(p.items, seen, turnsBefore, sentAt).ended, undefined, 'now it waits for the turn that follows the message');
+  assert.equal(afterMessage(p.items, READY, seen, turnsBefore, sentAt).ended, undefined, 'now it waits for the turn that follows the message');
   feed([assistant('a2', 5.5, 'READY')]);
   p.finish();
-  const got = afterMessage(p.items, seen, turnsBefore, sentAt);
+  const got = afterMessage(p.items, READY, seen, turnsBefore, sentAt);
   assert.equal((got.ended as { id: string }).id, 'turn:u2');
   assert.deepEqual(got.mine.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text), ['READY']);
 });
