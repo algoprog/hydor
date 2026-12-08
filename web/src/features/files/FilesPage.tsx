@@ -7,8 +7,9 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearch } from 'wouter';
-import { ChevronDown, Clock, FileText, Folder, House, NotebookText, Search, Sheet, Sigma, Trash2, X } from 'lucide-react';
+import { ChevronDown, Clock, FileText, Folder, House, NotebookText, Search, Sheet, Sigma, Table2, Trash2, X } from 'lucide-react';
 import { editorKindOf } from '@shared/documents';
+import { tableFormatOf } from '@shared/tables';
 import { api } from '../../lib/api';
 import { basename } from '../../lib/format';
 import { filePath, go, showInFiles } from '../../lib/nav';
@@ -32,6 +33,28 @@ import { searchFromUrl, searchUrl, SearchView } from './SearchView';
 import { RecentView, TrashView } from './TrashView';
 
 const NotebookView = lazy(() => import('../notebook/NotebookView'));
+// The table view brings its own code: loaded when a data file is first opened.
+const TableView = lazy(() => import('./table/TableView').then((m) => ({ default: m.TableView })));
+
+/** A CSV or TSV up to this size opens in the spreadsheet editor, as before; a bigger one opens as a table. */
+const EDITOR_BYTES = 1024 * 1024;
+
+/** The size of a file (undefined while it is asked for). */
+function useFileBytes(path: string, ask: boolean): number | undefined {
+  const [got, setGot] = useState<{ path: string; size: number } | null>(null);
+  useEffect(() => {
+    if (!ask) return;
+    let alive = true;
+    api<{ exists: boolean; size?: number }>(`/api/fs/stat?path=${encodeURIComponent(path)}`).then(
+      (st) => alive && setGot({ path, size: st.size ?? 0 }),
+      () => alive && setGot({ path, size: 0 }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [path, ask]);
+  return got?.path === path ? got.size : undefined;
+}
 
 /** The editors files open in, by kind: what the button back to one says, and its icon. */
 const IN_EDITOR = {
@@ -41,8 +64,10 @@ const IN_EDITOR = {
 };
 
 /**
- * A file: notebooks open as notebooks (with their JSON a click away); Word, Excel, CSV and LaTeX files in the editor of
- * their kind (their text or preview a click away); everything else in the text editor, or as a preview or a picture.
+ * A file: notebooks open as notebooks (with their JSON a click away); Word, Excel and LaTeX files in the editor of
+ * their kind (their text or preview a click away); data files (Parquet, Arrow, JSON Lines, CSV, TSV) as tables, a CSV or
+ * TSV of up to a megabyte in the spreadsheet editor first (each a click from the other, and from its text); everything
+ * else in the text editor, or as a preview or a picture.
  * `embedded`: in a dialog over another page (FilePeek), showing documents as they look first. A file opened at a line
  * (a search's match) shows as text, at that line.
  */
@@ -90,7 +115,39 @@ function FileBody({
   const [source, setSource] = useState(false);
   const kind = editorKindOf(path);
   const [asText, setAsText] = useState(() => !!line);
-  if (kind && !asText) return <FileInEditor path={path} embedded={embedded} narrow={narrow} onDirty={onDirty} fileMenu={!embedded} onText={() => setAsText(true)} actions={askButton} saveFirst={saveFirst} />;
+  // A data file: shown as a table, in the spreadsheet editor (a small CSV or TSV), or as its text.
+  const table = tableFormatOf(path);
+  const delimited = table === 'csv' || table === 'tsv';
+  const [chosen, setChosen] = useState<'table' | 'editor' | null>(null);
+  const bytes = useFileBytes(path, delimited && !asText && !chosen);
+  const way = !table || asText ? null : (chosen ?? (delimited ? (bytes === undefined ? 'wait' : bytes <= EDITOR_BYTES ? 'editor' : 'table') : 'table'));
+  if (way === 'wait')
+    return (
+      <div className="flex h-full items-center justify-center text-fg-3">
+        <Throbber size={34} />
+      </div>
+    );
+  if (way === 'table') {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex h-full items-center justify-center text-fg-3">
+            <Throbber size={34} />
+          </div>
+        }
+      >
+        <TableView
+          path={path}
+          embedded={embedded}
+          narrow={narrow}
+          fileMenu={!embedded}
+          onEditor={delimited && (bytes === undefined || bytes <= 60 * EDITOR_BYTES) ? () => setChosen('editor') : undefined}
+          onText={table === 'parquet' || table === 'arrow' ? undefined : () => setAsText(true)}
+        />
+      </Suspense>
+    );
+  }
+  if (kind && !asText) return <FileInEditor path={path} embedded={embedded} narrow={narrow} onDirty={onDirty} fileMenu={!embedded} onText={() => setAsText(true)} onTable={delimited ? () => setChosen('table') : undefined} actions={askButton} saveFirst={saveFirst} />;
   if (notebook && !source) {
     return (
       <Suspense
@@ -122,10 +179,15 @@ function FileBody({
             </IconButton>
           ) : (
             kind && (
-              <IconButton label={IN_EDITOR[kind].label} size="sm" onClick={() => setAsText(false)}>
+              <IconButton label={IN_EDITOR[kind].label} size="sm" onClick={() => (setAsText(false), setChosen(delimited ? 'editor' : null))}>
                 {IN_EDITOR[kind].icon}
               </IconButton>
             )
+          )}
+          {table && (
+            <IconButton label="Open as a table" size="sm" onClick={() => (setAsText(false), setChosen('table'))}>
+              <Table2 size={14} />
+            </IconButton>
           )}
           {askButton}
         </>

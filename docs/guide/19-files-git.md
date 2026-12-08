@@ -319,17 +319,17 @@ Saving never writes over a newer version without this question.
 
 - Files over 10 MB: "File is too large to edit here". Download it, or open it in a terminal. (Notebooks may be up to 40 MB.)
 - Binary files (anything that isn't text): "Binary file". Download it to open it on your device.
-- Word, Excel, CSV and LaTeX files open in editors of their own (the next section); images, PDFs, video, audio and other Office documents show as previews (the one after).
+- Word, Excel, CSV and LaTeX files open in editors of their own (the next section); Parquet, Arrow, Feather and JSON Lines files, and CSV and TSV files over 1 MB, open as tables ([Look at data files as tables](#look-at-data-files-as-tables)); images, PDFs, video, audio and other Office documents show as previews ([See images, PDFs, documents and web pages](#see-images-pdfs-documents-and-web-pages)).
 
 ## Edit Word, Excel, CSV and LaTeX files
 
 These files open in the app's own editors for them (the [document editor](/guide/library#documents) and its kin), and saving writes the same file again, in its own format:
 
 - **Word documents** (.docx) open in the document editor, as in Word or Google Docs, on a sheet of their paper.
-- **Excel files** (.xlsx), **CSV** and **TSV** files open in the spreadsheet editor, with their sheets and working formulas (and an Excel file's filters, conditional formatting, dropdowns and checkboxes, merged cells, notes and charts).
+- **Excel files** (.xlsx), **CSV** and **TSV** files open in the spreadsheet editor, with their sheets and working formulas (and an Excel file's filters, conditional formatting, dropdowns and checkboxes, merged cells, notes and charts). A CSV or TSV file over 1 MB opens as a [table](#look-at-data-files-as-tables) instead.
 - **LaTeX files** (.tex) open in the LaTeX editor, the source beside its typeset pages. The files the document reads (chapters it puts in with `\input`, its bibliography) open with it, and it is typeset among the rest of its folder (its pictures, styles and data), which TeX reads but never changes. A chapter opens the document it belongs to (the one it names with `% !TEX root = …` or as a subfile's, else the one in its folder, or a folder or two up, that reads it), with the chapter open and the document's files in the [files tree](/guide/library#the-files-tree): the files it reads, in their folders, and, greyed, what TeX takes from the folder as it is (its pictures, styles and classes, data), to look at; change those in Files. On a narrow screen, **Files** over the source opens the tree. Comments work as in [LaTeX documents](/guide/library#latex-documents): a file keeps only its text, so the app keeps its comments beside it, by the file's path, saved with **Save**; they go along when you rename or move the file (or its folder) here, and an agent [asked about the file](#ask-an-agent-about-the-file) reads them, answers and resolves them, its answers showing as they come. **Resolve with AI**, on a comment or at the top of **Comments**, sends them to that agent at once ([Resolve comments with AI](/guide/library#resolve-comments-with-ai)). **Compare versions** is for LaTeX documents the app keeps (made with **New** → **LaTeX**, or by an agent), not for a .tex file in a folder.
 
-Change it as in [the document editor](/guide/library#documents), then click **Save** in the bar at the bottom, or press Ctrl+S (⌘S on a Mac); **Discard** goes back to the file as it was. The bar above has the file's path, **Ask** ([ask an agent](#ask-an-agent-about-the-file)), **Download** and **More** (⋯): **Edit as text** (CSV, TSV and LaTeX files) or **Show as a preview** (Word and Excel files) shows the file as before, with a button in the bar to come back to the editor, and the Files page's **Start a session with it**, **Add to a project**, **Show in its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) and **Copy path**. A file opened at a line, from a search, opens as text.
+Change it as in [the document editor](/guide/library#documents), then click **Save** in the bar at the bottom, or press Ctrl+S (⌘S on a Mac); **Discard** goes back to the file as it was. The bar above has the file's path, **Ask** ([ask an agent](#ask-an-agent-about-the-file)), **Download** and **More** (⋯): **Edit as text** (CSV, TSV and LaTeX files), **Show as a table** (CSV and TSV files) or **Show as a preview** (Word and Excel files) shows the file that way instead, with a button in the bar to come back to the editor, and the Files page's **Start a session with it**, **Add to a project**, **Show in its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) and **Copy path**. A file opened at a line, from a search, opens as text.
 
 What saving keeps of the file:
 
@@ -341,6 +341,19 @@ What saving keeps of the file:
 When an agent or a terminal changes the file while it is open, the editor takes the new version if you changed nothing, or asks, as the text editor does: **Reload (discard mine)** or **Overwrite with mine**.
 
 PowerPoint files, older Office files (.doc, .xls, .ppt), OpenDocument files, RTF and EPUB show as a preview, as the next section explains.
+
+## Look at data files as tables
+
+Parquet, Arrow and Feather, JSON Lines and CSV and TSV files open as a table in the file viewer, on the Files page and in the window a file opens in over a session: files ending in .parquet, .arrow, .arrows, .feather, .jsonl, .ndjson, .csv or .tsv. The data files of Hugging Face datasets open the same way. A CSV or TSV file of up to 1 MB opens in the [spreadsheet editor](#edit-word-excel-csv-and-latex-files) first, with **Show as a table** in **More** (⋯); a bigger one opens as a table, with **Edit as a spreadsheet** and **Edit as text** in **More** (⋯).
+
+- **A big file opens at once.** Hydor reads one page of rows at a time, and only the columns shown, never the whole file: a 1 GB Parquet file shows its first rows in a fraction of a second. A JSON Lines, CSV or TSV file shows its first rows at once too, and is counted in the background ("about 5,000,000 rows · counting…"). The line above the table says what the file is: its kind, how it is compressed, its rows and columns and its size. Pick 50, 100 or 250 rows to a page; the arrows below go to the first, previous, next and last page, and **Go to row** jumps to a row.
+- **Sort** by clicking a column's name: ascending, then descending, then off again. The ⋯ in a column's heading has the same, and **Hide this column**.
+- **Filter** with the search box, which keeps the rows where any column holds your words, and with **Filter**: pick a column, what to ask of it (for numbers "≥", for dates "is on or after", for text "contains") and a value. Each filter shows as a chip above the table, with an ✕ to remove it, and a row has to pass all of them. Sorting and filtering read the file through in the background: a thin bar above the table and "Reading the file… 42%" say how far it has got, and a filter shows its rows as they are found ("≥ 1,203 rows match" until it is done). A table of more than a million rows shows only its first 10,000 rows in the sorted order, and says so.
+- **Columns** opens a panel with each column's type, how many of its values are empty, how many are different, and a small histogram of its numbers or dates, or its commonest values when it holds words. Open a column for its smallest, largest and mean. A file of more than 3,000,000 rows is read in part (spread through a Parquet or Arrow file, the first rows of a text file), and the column says so. **Shown columns** picks the columns the table has; one with more than 40 starts with the first 40.
+- **Nested values**, the lists and records in Parquet, Arrow and JSON Lines files, show folded to one line: `{3}` or `[5]` for how many parts, then the first of them. Click a cell to read it in full: a nested value opens as a tree you fold and unfold, **Copy** copies it, and **Show only this value** or **Hide this value** adds a filter. Text over 1,000 characters is cut in the table.
+- **Ask about this data** (above the table) starts a session with the file attached. Its message box starts with the file's rows and columns, and the filters you had on, for you to go on from.
+
+The table follows the file: when an agent or a program writes it, it is read again. A JSON Lines file's columns come from lines taken at its start and through it (a key that first appears later is not a column), and a CSV's names from its first line and its types from its first 500 rows. Feather version 1 files, an Arrow file kept as one record batch of more than 768 MB, compressed text files (.gz, .zst) and a .json file that is one array do not open as tables: the file opens as it did before, or the table says why it cannot.
 
 ## See images, PDFs, documents and web pages
 
@@ -811,6 +824,8 @@ It takes a reading every 2 seconds while the page is open and keeps the last 10 
 - "Merge the PDFs in ~/Documents/Scans into one file, the cover first, and turn the sideways pages upright."
 - "Which files in ~/code/shop mention the checkout, and what does each do with it?"
 - "Add a column to ~/Documents/people.csv with each person's share of the total."
+- "How many orders in ~/data/orders.parquet have no discount, and what do they have in common?"
+- "Look through ~/data/events.jsonl and tell me why the errors went up on Friday."
 - "Make a notebook in ~/code/ml that trains a small image classifier, run it, and set up an environment I can run it in."
 - "Open a pull request for this session's branch, with a title and description written from the commits."
 - "Link https://github.com/acme/site/pull/42 to this session."

@@ -2792,6 +2792,16 @@ programs shows each program's version and what is out, with Check now, Update no
   brings the chapters and bibliography it reads and typesets among its folder's pictures (read only to TeX),
   writing only the files that changed; a Word or Excel file says first what the editor doesn't keep (headers and
   footers, comments, charts…), offers to save a copy instead, and its first save keeps the old file in the trash.
+  Data files open as tables: Parquet (Snappy, Zstandard, gzip, Brotli or LZ4), Arrow and Feather (LZ4 or Zstandard, files
+  and streams), JSON Lines and CSV and TSV files over 1 MB (a smaller one opens in the spreadsheet editor, one click
+  from its table), also the data files of Hugging Face datasets. A file is read a page of rows at a time and only the
+  columns shown, never whole, so one of a gigabyte opens in a fraction of a second (a text file is counted in the
+  background). Click a heading to sort, add filters by column and operator or search every column, with a bar and a
+  percentage while the server reads the file through for it (a filter shows rows as they are found; a table of more
+  than a million rows is sorted for its first 10,000 rows, and says so); a Columns panel gives each column's type,
+  empty and different values and a small histogram (or its commonest values), sampled from parts spread through a
+  file of more than 3,000,000 rows; lists and records show folded to a line and open as a tree of folds; **Ask about
+  this data** starts a session with the file attached and its shape in the message box.
   A PDF's Fill & sign: its form's fields to type in, tick and pick over its pages, text, ticks, crosses, dates and
   signatures (saved ones, or drawn there) put anywhere with a click and dragged into place, saved as a copy beside it
   or over it.

@@ -22,6 +22,7 @@ import { ClaudeControl, CodexControl, ensureProbeDir, newerUsage, publicFlow } f
 import * as files from './files.ts';
 import { viewRoutes } from './view.ts';
 import { fileThumbRoutes } from './file-thumbs.ts';
+import { tableRoutes } from './tables/routes.ts';
 import { zipPlan, zipStream } from './zip.ts';
 import { previewItem } from './history/common.ts';
 import { findSessions, Indexer } from './indexer/index.ts';
@@ -1661,6 +1662,8 @@ app.get('/api/fs/raw', async (req, reply) => {
 });
 // The small picture of a file (a picture scaled, a video's frame, a PDF's first page, a document's first page…).
 fileThumbRoutes(app, db);
+// A data file (Parquet, Arrow, JSON Lines, CSV, TSV) as a table: its shape, a page of rows, a column's stats (server/tables/).
+tableRoutes(app, (req, p) => requirePathPerm(req, p, 'view'));
 // An HTML file shown as a page, with a link that lets it load the files next to it (server/view.ts).
 viewRoutes(app, db);
 app.put('/api/fs/write', async (req) => {
