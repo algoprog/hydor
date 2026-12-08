@@ -154,6 +154,7 @@ async function main(): Promise<number> {
     },
   });
   if (process.stderr.isTTY) process.stderr.write('\r\x1b[K');
+  if (run.tidied) out(`Removed ${run.tidied} ${run.tidied === 1 ? 'file or folder' : 'files and folders'} the programs kept of the checks in their own histories (this run’s, and what earlier runs left).`);
   // What it really used is what the next run's cost is worked out from (not a demo's, whose programs are stand-ins).
   if (!demoName && !run.stopped) addRun(db, run);
   out([renderTable(run), '', renderDifferences(run), '', renderCost(run), summary(run)].filter((l) => l !== undefined).join('\n'));

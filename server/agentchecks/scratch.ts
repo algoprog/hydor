@@ -67,10 +67,10 @@ export interface Scratch {
   pid: () => number | undefined;
   /** Ends the server and starts it again on the same data and port. */
   restart(): Promise<void>;
-  /** Ends the server. The folder stays until `remove`. */
-  stop(): Promise<void>;
-  /** Ends the server and deletes the folder. */
-  remove(): Promise<void>;
+  /** Ends the server and every program of the run, waiting until each has gone; how many were left after the time is the answer. The folder stays until `remove`. */
+  stop(): Promise<number>;
+  /** As `stop`, and deletes the folder. */
+  remove(): Promise<number>;
 }
 
 const freePort = (): Promise<number> =>
@@ -99,6 +99,8 @@ export interface ScratchOptions {
   log?: (line: string) => void;
   /** Called with the data folder before the server starts (Custom's models are put there). */
   prepare?: (dataDir: string) => void;
+  /** How long the programs of the run may take to end when asked, in ms, before they are ended by force. */
+  endMs?: number;
 }
 
 export async function startScratch(o: ScratchOptions = {}): Promise<Scratch> {
@@ -166,35 +168,91 @@ export async function startScratch(o: ScratchOptions = {}): Promise<Scratch> {
       p.kill('SIGTERM');
     });
   };
-  /** What of this folder is still alive: the runners (a process whose command names a folder under the data folder's runs) and whatever else names the data folder. */
-  const runners = (): number[] => {
+  /**
+   * What of this run is still alive, with when each started (a number can be used again by another program): the runners (a process
+   * whose command names the data folder), any process working in the run's folder, and everything those started, which the
+   * programs are: a runner ends first and the program it ran may go on a while after, still writing its history.
+   */
+  const alive = (): Map<number, string> => {
+    const found = new Map<number, string>();
     try {
-      const out = execFileSync('ps', ['-axo', 'pid=,args='], { encoding: 'utf8', timeout: 10_000, maxBuffer: 256 * 1024 * 1024 });
-      const mark = path.join(dataDir, 'runs') + path.sep;
-      return out
+      const table = execFileSync('ps', ['-axo', 'pid=,ppid=,args='], { encoding: 'utf8', timeout: 10_000, maxBuffer: 256 * 1024 * 1024 })
         .split('\n')
-        .filter((l) => l.includes(mark) || l.includes(dataDir + path.sep))
-        .map((l) => Number(l.trim().split(/\s+/)[0]))
-        .filter((n) => n > 1 && n !== process.pid);
+        .map((l) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l))
+        .filter((m): m is RegExpExecArray => !!m)
+        .map((m) => ({ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] }))
+        .filter((r) => r.pid > 1 && r.pid !== process.pid && r.pid !== process.ppid);
+      const mine = new Set(table.filter((r) => r.args.includes(dataDir + path.sep) || inside(cwdOf(r.pid))).map((r) => r.pid));
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const r of table) if (!mine.has(r.pid) && mine.has(r.ppid)) (mine.add(r.pid), (grew = true));
+      }
+      for (const pid of mine) found.set(pid, startOf(pid));
+    } catch {}
+    return found;
+  };
+  const inside = (cwd: string) => cwd === root || cwd.startsWith(root + path.sep);
+  const cwdOf = (pid: number) => {
+    try {
+      return fs.readlinkSync(`/proc/${pid}/cwd`);
+    } catch {
+      return '';
+    }
+  };
+  /** When a process started (the field after its name in /proc/<pid>/stat), and '' where there is no /proc. */
+  const statOf = (pid: number): string[] => {
+    try {
+      const s = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      return s.slice(s.lastIndexOf(')') + 2).split(' ');
     } catch {
       return [];
     }
   };
-  const ending = async () => {
+  const startOf = (pid: number) => statOf(pid)[19] ?? '';
+  const isUp = (pid: number, start: string) => {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+    const st = statOf(pid);
+    return st[0] !== 'Z' && (!start || !st.length || st[19] === start);
+  };
+  /**
+   * Ends the server and every process of the run, and waits until each has really gone: a program asked to end can take a while and
+   * write its history once more as it goes, so what it leaves is taken away only after. Returns how many were still there after the
+   * time given (they are ended by force first).
+   */
+  const ending = async (): Promise<number> => {
     await down();
-    const signal = (sig: NodeJS.Signals) => {
-      const left = runners();
-      for (const pid of left) {
+    const known = new Map<number, string>();
+    const termed = new Set<number>();
+    const refresh = () => {
+      for (const [pid, start] of alive()) known.set(pid, start);
+      return [...known].filter(([pid, start]) => isUp(pid, start)).map(([pid]) => pid);
+    };
+    const signal = (sig: NodeJS.Signals, only?: Set<number>) => {
+      for (const pid of refresh()) {
+        if (only?.has(pid)) continue;
         try {
           process.kill(pid, sig);
+          if (sig === 'SIGTERM') termed.add(pid);
         } catch {}
       }
-      return left.length;
     };
-    // They end themselves when asked, in a moment; what is still there after a few seconds is ended.
-    if (!signal('SIGTERM')) return;
-    for (let i = 0; i < 25 && runners().length; i++) await new Promise((r) => setTimeout(r, 200));
+    const gone = async (ms: number) => {
+      for (const end = Date.now() + ms; Date.now() < end; ) {
+        signal('SIGTERM', termed);
+        if (!refresh().length) return true;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return !refresh().length;
+    };
+    signal('SIGTERM');
+    if (await gone(o.endMs ?? 10_000)) return 0;
     signal('SIGKILL');
+    await gone(3000);
+    return refresh().length;
   };
   await up();
   return {
@@ -209,9 +267,9 @@ export async function startScratch(o: ScratchOptions = {}): Promise<Scratch> {
     },
     stop: ending,
     remove: async () => {
-      await ending();
-      // A program the server started and left running ends within a minute of its data folder going (docs/development.md).
+      const left = await ending();
       fs.rmSync(root, { recursive: true, force: true });
+      return left;
     },
   };
 }

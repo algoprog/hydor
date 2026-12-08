@@ -227,6 +227,8 @@ export interface CheckRun {
   stopped?: boolean;
   /** The app’s version, and what each program’s version was, so a later run can say what updated. */
   app?: string;
+  /** How many files and folders of the programs' own histories the run took away: its own, and the leftovers of earlier runs. */
+  tidied?: number;
   programs: ProgramResult[];
   differences: Difference[];
 }
