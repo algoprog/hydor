@@ -3,6 +3,30 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 
+/** Correct the fixed-layer position of Grayling's suggestion chips while the visual viewport pans. */
+function graylingChipViewport(): Plugin {
+  return {
+    name: 'hydor-grayling-chip-viewport',
+    enforce: 'pre',
+    // Vite's development optimizer would prebundle the unpatched code before this hook sees it.
+    config: () => ({ optimizeDeps: { exclude: ['grayling'] } }),
+    transform(code, id) {
+      if (!id.split('?', 1)[0].endsWith('/grayling/dist/web/dom.js')) return;
+      const placement = '    let top = a.top - r.height - GAP;';
+      if (!code.includes(placement)) this.error('Review the Grayling chip viewport patch for this version of Grayling.');
+      // WebKit can report client rects relative to the panned visual viewport while fixed CSS insets use the layout
+      // viewport. Measure the difference on the chip itself. Do this after testing the anchor against its editor's clip,
+      // which is also measured in client coordinates, and before fitting the chip to the visible area.
+      return code.replace(placement, [
+        '    const offsetX = Number.parseFloat(el.style.left) - r.left;',
+        '    const offsetY = Number.parseFloat(el.style.top) - r.top;',
+        '    a = { left: a.left + offsetX, top: a.top + offsetY, bottom: a.bottom + offsetY };',
+        placement,
+      ].join('\n'));
+    },
+  };
+}
+
 /**
  * The app's own files (features/layout/Shell, loaded apart so that the sign-in screens need little), named in the page
  * so the browser fetches them beside its first file rather than after it has run: low in priority, so a sign-in screen
@@ -59,7 +83,7 @@ function buildProgress(): Plugin {
 
 export default defineConfig({
   root: 'web',
-  plugins: [react(), tailwindcss(), preloadShell(), ...(process.env.HYDOR_BUILD_PROGRESS === '1' ? [buildProgress()] : [])],
+  plugins: [react(), tailwindcss(), graylingChipViewport(), preloadShell(), ...(process.env.HYDOR_BUILD_PROGRESS === '1' ? [buildProgress()] : [])],
   resolve: { alias: { '@shared': fileURLToPath(new URL('./shared', import.meta.url)) } },
   build: {
     outDir: '../dist/web',
