@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
-import { afterTasks, callTool, memory, plan, scenario, sleep } from './brain.mjs';
+import { afterTasks, callTool, endsLate, memory, plan, scenario, sleep } from './brain.mjs';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--version')) {
@@ -118,7 +118,7 @@ async function run(t, p, turnId) {
       note('item/started', { threadId: t.id, turnId, item: { ...item, status: 'inProgress', result: null } });
       note('item/completed', { threadId: t.id, turnId, item });
       line(t, 'event_msg', { type: 'item_completed', item: { ...item, type: 'McpToolCall' } });
-      say(t, turnId, afterTasks(out));
+      say(t, turnId, afterTasks(out, sc));
     }
     if (step.write) {
       const file = path.join(t.cwd, step.write);
@@ -243,6 +243,15 @@ if (argv[0] !== 'app-server') {
   console.error('The stand-in has only app-server');
   process.exit(2);
 }
+// Asked to end, it can take its time and write its rollouts once more, whole if they were taken away.
+endsLate(sc, () => {
+  for (const t of threads.values()) {
+    fs.mkdirSync(path.dirname(t.file), { recursive: true });
+    if (!fs.existsSync(t.file)) line(t, 'session_meta', { id: t.id, cwd: t.cwd, cli_version: '0.99.0', source: 'vscode', timestamp: iso() });
+    line(t, 'event_msg', { type: 'shutdown_complete' });
+  }
+});
+
 readline.createInterface({ input: process.stdin }).on('line', (l) => {
   try {
     handle(JSON.parse(l));

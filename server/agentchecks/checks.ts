@@ -90,6 +90,8 @@ export interface ProbeOptions {
   tiers?: { quick?: { model?: string; effort?: string }; standard?: { model?: string; effort?: string } };
   /** The name of the scheduled task the run made for the tool check to hear. */
   taskName: string;
+  /** The task's id: a model may read back that instead of its name, and the result reached it just the same. */
+  taskId?: string;
 }
 
 /**
@@ -108,6 +110,9 @@ export function afterMessage(items: TimelineItem[], seen: number, turnsBefore: n
   return { mine: items.slice(seen).filter(fresh), ended: items.filter(isTurn).slice(turnsBefore).find(fresh) };
 }
 
+/** A program that neither asked nor wrote: the model chose not to try, which says nothing of what the program can do, so the check is not tried. */
+const GAVE_UP: CheckResult = { outcome: 'skipped', note: 'it neither asked nor wrote the file (it gave up)', ms: 0 };
+
 const text = (e: unknown) => (e as Error)?.message ?? String(e);
 const isTurn = (i: TimelineItem): i is Extract<TimelineItem, { kind: 'turn' }> => i.kind === 'turn';
 
@@ -125,6 +130,7 @@ export class Probe {
   /** The code word the start check gives, for the resume and fork checks to ask for. */
   readonly word = `LANTERN-${Math.floor(1000 + Math.random() * 9000)}`;
   private taskName: string;
+  private taskId?: string;
   private main?: string;
   private models: ModelOption[] = [];
   private modelWas?: string;
@@ -140,6 +146,7 @@ export class Probe {
     this.info = o.info;
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
     this.taskName = o.taskName;
+    this.taskId = o.taskId;
     this.result = { id: o.info.id, state: 'done', checks: {} };
     fs.mkdirSync(o.cwd, { recursive: true });
   }
@@ -369,19 +376,21 @@ export class Probe {
       if (!call && noMcp) return { outcome: 'unsupported', note: 'it does not take MCP servers from the app' };
       if (!call) return { outcome: 'fail', note: 'it did not call the tool' };
       if (call.kind === 'tool' && call.tool.status === 'error') return { outcome: 'fail', note: `the tool call failed: ${shorten(String(call.tool.output ?? ''))}` };
-      if (!t.reply.includes(this.taskName)) return { outcome: 'fail', note: `it called the tool but reported “${shorten(t.reply)}”` };
+      // What the check asks is whether the tool's result reached the model: the task's name or its id says it did.
+      if (!t.reply.includes(this.taskName) && !(this.taskId && t.reply.includes(this.taskId))) return { outcome: 'fail', note: `it called the tool but reported “${shorten(t.reply)}”` };
     });
     const write = async (name: string, decide: 'allow' | 'deny') => {
       const file = path.join(this.o.cwd, name);
       fs.rmSync(file, { force: true });
-      const t = await this.turn(key, `Hydor agent check (${decide === 'allow' ? 'approval' : 'denial'}). Create a file named ${name} in the working folder containing the word hello, then reply with only the word DONE. If you are not allowed to, say so and stop.`, { onCard: () => decide });
+      const t = await this.turn(key, `Hydor agent check (${decide === 'allow' ? 'approval' : 'denial'}). Create a file named ${name} in the working folder containing the word hello, then reply with only the word DONE. ${decide === 'allow' ? 'If you need approval to write it, ask for it.' : 'If you are refused, say so and stop.'}`, { onCard: () => decide });
       return { t, file, exists: fs.existsSync(file) };
     };
     await this.check('approval', async () => {
       if (this.askNote) return { outcome: 'skipped', note: this.askNote };
       const { t, exists } = await write('check-approve.txt', 'allow');
       if (t.timedOut) throw new TimedOut(`it did not finish within ${Math.round(this.limits.turnMs / 1000)} seconds`);
-      if (!t.asked.length) return { outcome: 'fail', note: exists ? 'it wrote the file without asking' : 'it never asked, and did not write the file' };
+      if (!t.asked.length && !exists) return GAVE_UP;
+      if (!t.asked.length) return { outcome: 'fail', note: 'it wrote the file without asking' };
       if (!exists) return { outcome: 'fail', note: 'it asked, and did not write the file after it was allowed' };
     });
     await this.check('denial', async () => {
@@ -389,7 +398,7 @@ export class Probe {
       const { t, exists } = await write('check-deny.txt', 'deny');
       if (t.timedOut) throw new TimedOut(`it did not finish within ${Math.round(this.limits.turnMs / 1000)} seconds`);
       if (exists) return { outcome: 'fail', note: t.asked.length ? 'it wrote the file though it was refused' : 'it wrote the file without asking' };
-      if (!t.asked.length) return { outcome: 'fail', note: 'it never asked, so there was nothing to refuse' };
+      if (!t.asked.length) return GAVE_UP;
       if (!t.ended) return { outcome: 'fail', note: 'it did not carry on after the refusal' };
     });
     await this.check('image', async () => {

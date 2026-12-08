@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
-import { afterTasks, callTool, memory, plan, scenario, sleep } from './brain.mjs';
+import { afterTasks, callTool, endsLate, memory, plan, scenario, sleep } from './brain.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : undefined);
@@ -114,7 +114,7 @@ async function turn(msg) {
       await say([{ type: 'tool_use', id: tid, name, input: step.args }], { stream: false });
       const out = server ? await callTool(server, step.tool, step.args) : 'no server';
       await toolResult(tid, out);
-      await say([{ type: 'text', text: afterTasks(out) }]);
+      await say([{ type: 'text', text: afterTasks(out, sc) }]);
     }
     if (step.write) {
       const tid = `toolu_${++seq}`;
@@ -192,6 +192,12 @@ function control(m) {
       return respond(id, {});
   }
 }
+
+// Asked to end, it can take its time and write its transcript once more: the folder and the file are made again if they were taken away.
+endsLate(sc, () => {
+  fs.mkdirSync(dir, { recursive: true });
+  note({ type: 'last-prompt', lastPrompt: 'ended' });
+});
 
 readline.createInterface({ input: process.stdin }).on('line', (l) => {
   let m;
