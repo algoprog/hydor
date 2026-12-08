@@ -192,7 +192,8 @@ span.swap { display: inline-grid; }
 .memory-flow { position: relative; isolation: isolate; max-width: 1240px; margin: 36px auto 0; padding: 136px var(--pad) 0; }
 .memory-flow canvas { position: absolute; left: 0; width: 100%; pointer-events: none; }
 #hw-cs { top: 0; height: 100%; }
-#hw-cw { bottom: 0; z-index: 3; height: clamp(54px, 9vw, 104px); }
+/* The water runs the window's whole width, past the flow's own box (the hero clips the scrollbar's share of 100vw). */
+#hw-cw { bottom: 0; left: calc(50% - 50vw); z-index: 3; width: 100vw; max-width: none; height: clamp(54px, 9vw, 104px); }
 .flow-window { position: relative; z-index: 1; width: min(100%, 520px); margin: 0 auto; overflow: hidden; border: 1px solid #36586a; border-radius: 14px 14px 0 0; background: #0b1820; box-shadow: 0 0 60px rgba(73, 156, 183, .2), 0 30px 80px -30px rgba(0, 0, 0, .9); }
 .flow-chrome { display: flex; gap: 6px; padding: 7px 10px; background: #0e1d26; }
 .flow-chrome i { width: 8px; height: 8px; border-radius: 50%; background: #2c3d48; }

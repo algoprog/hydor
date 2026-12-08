@@ -24,6 +24,7 @@
   let paths = [];
   let width = 0;
   let height = 0;
+  let waveWidth = 0;
   let waveHeight = 0;
   let elapsed = 0;
   let frame = 0;
@@ -44,7 +45,9 @@
     const base = size(canvas, streams);
     width = base.width;
     height = base.height;
-    waveHeight = size(water, waves).height;
+    const pool = size(water, waves);
+    waveWidth = pool.width;
+    waveHeight = pool.height;
     horizontal = wide.matches;
     const win = panel.getBoundingClientRect();
     const shown = agents.filter(agent => agent.offsetWidth);
@@ -145,6 +148,7 @@
 
   function drawWater(time) {
     const h = waveHeight;
+    const width = waveWidth;
     if (!width || !h) return;
     waves.clearRect(0, 0, width, h);
     waveLayers.forEach(([color, alpha, frequency, speed], i) => {
@@ -201,7 +205,7 @@
   wide.addEventListener?.('change', measure);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(stage);
   const resize = new ResizeObserver(measure);
-  [stage, panel].forEach(element => resize.observe(element));
+  [stage, panel, water].forEach(element => resize.observe(element));
   document.fonts?.ready.then(measure);
   measure();
 })();
