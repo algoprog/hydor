@@ -28,6 +28,7 @@
 - [**限制每个会话**](/settings?s=general&find=Limit%20each%20session)：一个会话的程序最多可用的内存和处理器。
 - [**开机时启动**](/settings?s=general&find=Start%20when%20this%20computer%20starts)：电脑启动时自动启动本应用。
 - [**让电脑保持唤醒**](/settings?s=general&find=Keep%20the%20computer%20awake)：在桌面应用中，智能体工作时和定时任务运行前，电脑不会自行进入睡眠。
+- [**快速提问快捷键**](/settings?s=general&find=Quick%20ask%20shortcut)：在桌面应用中，一个能在任何应用里打开小窗口向智能体提问的快捷键，可附带剪贴板、截图或所选文件。
 - [**自动更新**](/settings?s=general&find=Update%20automatically)：自动安装新版本：桌面应用在新版本一发布时安装，并提前一分钟告诉你；从 git 安装的副本则在你一段时间没有使用时安装。
 - [**Lean（证明检查器）**](/settings?s=general&find=Lean%20%28proof%20checker%29)：让智能体可以检查数学证明：Lean 接受的证明就是正确的。
 - [**添加 Mathlib**](/settings?s=general&find=Add%20Mathlib)：为 Lean 添加大多数数学内容所需的库。

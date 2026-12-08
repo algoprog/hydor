@@ -28,6 +28,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Jede Sitzung begrenzen**](/settings?s=general&find=Limit%20each%20session): Maximaler Arbeitsspeicher und CPU-Umfang für Programme einer Sitzung.
 - [**Beim Start dieses Computers starten**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Startet die App, wenn der Computer startet.
 - [**Computer wach halten**](/settings?s=general&find=Keep%20the%20computer%20awake): In den Desktop-Apps geht der Computer nicht automatisch in den Ruhezustand, während Agenten arbeiten und vor geplanten Aufgaben.
+- [**Shortcut für die schnelle Frage**](/settings?s=general&find=Quick%20ask%20shortcut): In den Desktop-Apps ein Shortcut, der ein kleines Fenster öffnet, um aus jeder App einen Agenten zu fragen, mit der Zwischenablage, einem Screenshot oder der ausgewählten Datei.
 - [**Automatisch aktualisieren**](/settings?s=general&find=Update%20automatically): Installiert neue Versionen selbst: Desktop-Apps kurz nach ihrer Veröffentlichung mit einer Minute Vorankündigung; eine Git-Kopie, wenn du sie eine Weile nicht verwendet hast.
 - [**Lean (Beweisprüfer)**](/settings?s=general&find=Lean%20%28proof%20checker%29): Lässt Agenten mathematische Beweise prüfen: Ein Beweis, den Lean akzeptiert, ist korrekt.
 - [**Mathlib hinzufügen**](/settings?s=general&find=Add%20Mathlib): Die Bibliothek zu Lean hinzufügen, die die meiste Mathematik braucht.

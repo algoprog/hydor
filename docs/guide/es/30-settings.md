@@ -28,6 +28,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Limitar cada sesión**](/settings?s=general&find=Limit%20each%20session): La mayor cantidad de memoria y procesadores que pueden usar los programas de una sesión.
 - [**Iniciar cuando arranque esta computadora**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Inicia la app cuando se enciende la computadora.
 - [**Mantener la computadora activa**](/settings?s=general&find=Keep%20the%20computer%20awake): En las apps de escritorio, la computadora no se suspende sola mientras los agentes trabajan ni antes de las tareas programadas.
+- [**Atajo de Pregunta rápida**](/settings?s=general&find=Quick%20ask%20shortcut): En las apps de escritorio, un atajo que abre una ventana pequeña para preguntar a un agente desde cualquier app, con el portapapeles, una captura de pantalla o el archivo seleccionado.
 - [**Actualizar automáticamente**](/settings?s=general&find=Update%20automatically): Instala versiones nuevas por sí sola: las apps de escritorio en cuanto salen, con un minuto de aviso; una copia desde git cuando llevas un tiempo sin usarla.
 - [**Lean (verificador de demostraciones)**](/settings?s=general&find=Lean%20%28proof%20checker%29): Permite que los agentes comprueben demostraciones matemáticas: una demostración que Lean acepta es correcta.
 - [**Añadir Mathlib**](/settings?s=general&find=Add%20Mathlib): Añade a Lean la biblioteca que necesita casi toda la matemática.

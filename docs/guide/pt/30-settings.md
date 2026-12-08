@@ -28,6 +28,7 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Limitar cada sessão**](/settings?s=general&find=Limit%20each%20session): O máximo de memória e de processadores que os programas de uma sessão podem usar.
 - [**Iniciar quando este computador ligar**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Inicia o app quando o computador liga.
 - [**Manter o computador ativo**](/settings?s=general&find=Keep%20the%20computer%20awake): Nos apps de computador, o computador não entra em suspensão sozinho enquanto os agentes trabalham e antes das tarefas agendadas.
+- [**Atalho da Pergunta rápida**](/settings?s=general&find=Quick%20ask%20shortcut): Nos apps para desktop, um atalho que abre uma janela pequena para perguntar a um agente de qualquer app, com a área de transferência, uma captura de tela ou o arquivo selecionado.
 - [**Atualizar automaticamente**](/settings?s=general&find=Update%20automatically): Instala novas versões sozinho: os apps de computador assim que saem, com um minuto de aviso; uma cópia do git quando você não a usa há algum tempo.
 - [**Lean (verificador de demonstrações)**](/settings?s=general&find=Lean%20%28proof%20checker%29): Permite que os agentes verifiquem demonstrações matemáticas: uma demonstração que o Lean aceita está correta.
 - [**Adicionar Mathlib**](/settings?s=general&find=Add%20Mathlib): Adicionar ao Lean a biblioteca de que a maior parte da matemática precisa.
