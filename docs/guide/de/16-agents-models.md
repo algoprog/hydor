@@ -336,6 +336,45 @@ Die App öffnet eine Sitzung im Ordner, den du wählst, zeigt die Nachrichten un
 - Antigravity CLI läuft nur in Sitzungen, die du startest, und als Subagent, mit einer Anmeldung (siehe [Antigravity CLI](#antigravity-cli)).
 - Die Tools der App (Seiten, Suche, Memory …) erreichen einen Agenten als MCP-Server: per Adresse, wenn der Agent das akzeptiert, sonst über ein kleines Programm, das die App für ihn startet. Ein Agent, der sie so benennt, wie die App sie kennt (Grok Build und Antigravity CLI tun das), nutzt sie ohne Nachfrage. Ein Agent, der keines davon annimmt, arbeitet nur mit seinen eigenen Tools, bekommt aber trotzdem die Richtlinien, Memory-Notizen und Skills.
 
+## Prüfen, ob deine Agenten so arbeiten, wie Hydor es erwartet
+
+Agent-Programme werden oft aktualisiert, und ein Update kann etwas wegnehmen, worauf sich Hydor verlässt (vor dem Schreiben einer Datei nachfragen, ein Bild lesen, eine Sitzung wieder aufnehmen), oder etwas hinzufügen, das Hydor noch nicht nutzt. [Einstellungen → Agenten → Agenten prüfen](/settings?s=agentchecks) lässt jedes hier installierte Agent-Programm dieselben kurzen Prüfungen durchlaufen und markiert jede Stelle, an der eines von dem abweicht, was Hydor von ihm erwartet.
+
+Jedes Programm durchläuft diese Prüfungen in einer eigenen Scratch-Kopie von Hydor, in der keine deiner Sitzungen, Projekte oder Memory-Notizen liegen, mit seinem günstigsten Modell und dem niedrigsten Aufwand:
+
+- **Startet und antwortet**: Es startet eine Sitzung und antwortet auf eine kurze Nachricht.
+- **Tool von Hydor**: Es nutzt eines von Hydors eigenen Tools und meldet, was es zurückgab.
+- **Fragt um Genehmigung**: Es fragt nach, bevor es eine Datei schreibt, und schreibt sie, sobald du erlaubst.
+- **Respektiert eine Ablehnung**: Es lässt die Datei ungeschrieben, wenn du Nein sagst, und macht weiter.
+- **Liest ein Bild**: Es betrachtet ein kleines Bild und nennt seine Farbe.
+- **Stoppt mitten in der Runde**: Es bricht eine lange Antwort auf Wunsch ab und nimmt die nächste Nachricht an.
+- **Macht nach einem Neustart weiter**: Nach einem Neustart von Hydor und dem Programm weiß es noch, was ihm gesagt wurde.
+- **Forks**: Eine Kopie der Unterhaltung kennt das, was davor kam.
+- **Meldet die Nutzung**: Es sagt, was seine Runden verbraucht haben.
+- **Wechselt das Modell** und **Wechselt den Aufwand**: Es wechselt mitten in einer Sitzung zu einem anderen Modell oder einem anderen Aufwand und antwortet weiterhin.
+
+Jede Prüfung wird danach beurteilt, was geschehen ist, nie danach, was das Programm über sich sagt: Die Datei ist da oder nicht, die Antwort nennt die Farbe, das Tool erscheint in der Unterhaltung.
+
+### Sehen, was ein Lauf kostet, und ihn starten
+
+1. Öffne [Einstellungen → Agenten → Agenten prüfen](/settings?s=agentchecks). **Was dieser Lauf kostet, vor dem Start** zeigt, wie viele Modellaufrufe der Lauf macht, wie viele Tokens er liest und schreibt, was das etwa zu API-Preisen ergibt und wie lange er höchstens dauern darf (ein Lauf dauert ein paar Minuten). Claude Code, Codex, Grok Build und Antigravity CLI laufen über ihre Abos; bei ihnen sind die Dollarbeträge das, was dieselben Tokens zu API-Preisen kosten würden.
+2. Entferne bei einem Programm den Haken, um es aus dem Lauf zu nehmen; die Zahlen passen sich an.
+3. Klicke auf **Prüfungen ausführen**. Die Seite sagt, bei welchem Programm und welcher Prüfung sie gerade ist. **Stoppen** beendet den Lauf und alle Programme, die er gestartet hat. Nichts vom Lauf bleibt in deinen Sitzungen oder im eigenen Verlauf der Programme zurück.
+
+### Das Ergebnis lesen
+
+**Ergebnis** ist eine Tabelle mit einer Zeile für jedes Programm und einer Spalte für jede Prüfung: ✓ es funktioniert, ✗ es funktioniert nicht, – das Programm kann es nicht (oder Hydor bietet es für dieses Programm nicht an) und · nicht versucht (eine frühere Prüfung, die es braucht, wurde nicht bestanden). Eine Zelle mit einem Ring weicht von dem ab, was Hydors Code über dieses Programm sagt. Klicke auf eine Zelle, um zu sehen, was geschehen ist und was Hydor sagt. Die Abweichungen stehen unter der Tabelle, jede von einer von drei Arten:
+
+- **Funktioniert nicht**: Hydor erwartet es, und es hat nicht funktioniert.
+- **Nicht vorhanden**: Hydor erwartet es, und das Programm sagt, dass es es nicht kann.
+- **Funktioniert über das hinaus, was Hydor anbietet**: Es funktioniert, obwohl Hydor es für dieses Programm nicht anbietet (etwa ein Fork von Gemini CLI).
+
+Ein Programm, das nicht installiert, nicht angemeldet oder nicht eingerichtet ist, sagt das in seiner Zeile. Unter der Tabelle steht, was der Lauf verbraucht hat. **Frühere Läufe** behält die letzten zwölf, jeden als Tabelle zu öffnen.
+
+### Jede Woche laufen lassen
+
+Schalte **Jede Woche prüfen** ein, damit die Prüfungen am gewählten **Tag und Uhrzeit** von selbst laufen. Ist **Nur nach einem Update eines Programms** an, wird eine Woche übersprungen, in der weder Hydor noch ein Programm eine neue Version hat. Findet ein wöchentlicher Lauf eine Abweichung, die der Lauf davor nicht hatte, oder eine, die verschwunden ist, oder ein Programm, das sich aktualisiert hat, legt er dazu eine Notiz in deinen [Posteingang](/inbox), die sie auflistet; **Schließen** legt die Notiz weg. **Weglassen** überspringt Programme, die du nicht prüfen willst. Der wöchentliche Lauf nutzt deine Abos, deshalb ist er aus, bis du ihn einschaltest.
+
 ## Woher die Modelle von Custom kommen
 
 Custom führt die Modelle deiner Claude-, ChatGPT- und Grok-Tarife aus, Modelle auf diesem Computer und Modelle in der Cloud, mit denselben Tools, Skills und MCP-Servern wie die anderen Agenten. Wähle Custom auf der Startseite, dann das Modell. Sie kommen aus drei Quellen:
@@ -559,3 +598,7 @@ Mit einem [Hugging-Face-Token](/settings?s=models&find=Hugging%20Face%20token) k
 - „Mein Claude-Code-Konto ist abgemeldet: Welche meiner Sitzungen warten darauf, und können sie mit einem anderen Konto weitermachen?“
 - „Claude Code hat mit einem Abrechnungsfehler abgebrochen. Kann diese Sitzung über ein anderes meiner Claude-Abos weiterlaufen?“
 - „Stelle meine Antigravity-CLI-Sitzung auf Bypass.“
+- „Prüfe, ob jeder installierte Agent noch so arbeitet, wie Hydor es erwartet, und sag mir vorher, was es kostet.“
+- „Welches meiner Agent-Programme weicht laut der letzten Prüfung von dem ab, was Hydor erwartet?“
+- „Führe die Agentenprüfung jeden Montag um 3 Uhr morgens aus, aber nur, wenn etwas aktualisiert wurde.“
+- „Lass Goose bei der Agentenprüfung weg.“

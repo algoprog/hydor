@@ -336,6 +336,45 @@ La app abre una sesión en la carpeta que eliges, muestra los mensajes y los pas
 - Antigravity CLI se ejecuta solo en sesiones que empiezas y como subagente, con un único inicio de sesión (consulta [Antigravity CLI](#antigravity-cli)).
 - Las herramientas de la app (páginas, búsqueda, memoria…) llegan a un agente como un servidor MCP: por dirección cuando el agente lo acepta, y si no, mediante un pequeño programa que la app inicia para él. Un agente que las nombra como las conoce la app (Grok Build y Antigravity CLI lo hacen) las usa sin preguntar. Un agente que no acepta ninguna funciona solo con sus propias herramientas, pero aun así recibe las pautas, las notas de memoria y las habilidades.
 
+## Comprobar que tus agentes funcionan como Hydor espera
+
+Los programas de agentes se actualizan a menudo, y una actualización puede quitar algo en lo que Hydor se apoya (preguntar antes de escribir un archivo, leer una imagen, retomar una sesión) o añadir algo que Hydor aún no usa. [Configuración → Agentes → Comprobar agentes](/settings?s=agentchecks) pasa cada programa de agente instalado aquí por las mismas comprobaciones breves y marca cada punto en el que uno difiere de lo que Hydor espera de él.
+
+Cada programa pasa por estas comprobaciones en una copia de prueba de Hydor propia, donde no están ninguna de tus sesiones, proyectos ni la memoria, con su modelo más barato y con el menor esfuerzo:
+
+- **Inicia y responde**: inicia una sesión y responde a un mensaje corto.
+- **Herramienta de Hydor**: usa una de las herramientas propias de Hydor e informa de lo que devolvió.
+- **Pide aprobación**: pregunta antes de escribir un archivo y lo escribe cuando lo permites.
+- **Respeta un rechazo**: deja el archivo sin escribir cuando dices que no, y sigue adelante.
+- **Lee una imagen**: mira una imagen pequeña y dice de qué color es.
+- **Se detiene a mitad de un turno**: detiene una respuesta larga cuando se lo pides y acepta el mensaje siguiente.
+- **Se reanuda tras un reinicio**: después de reiniciar Hydor y el programa, sigue sabiendo lo que se le dijo.
+- **Forks**: una copia de la conversación sabe lo que había antes.
+- **Informa del uso**: dice lo que gastaron sus turnos.
+- **Cambia de modelo** y **Cambia de esfuerzo**: pasa a otro modelo, o a otro esfuerzo, en medio de una sesión y sigue respondiendo.
+
+Cada una se juzga por lo que ocurrió, nunca por lo que el programa dice de sí mismo: el archivo está o no está, la respuesta nombra el color, la herramienta aparece en la conversación.
+
+### Ver lo que cuesta una ejecución y lanzarla
+
+1. Abre [Configuración → Agentes → Comprobar agentes](/settings?s=agentchecks). **Lo que cuesta esta ejecución, antes de que empiece** muestra cuántas llamadas al modelo hace la ejecución, los tokens que lee y escribe, a cuánto equivale aproximadamente a precios de API y lo máximo que puede tardar (una ejecución dura unos minutos). Claude Code, Codex, Grok Build y Antigravity CLI usan sus planes, así que para ellos los dólares son lo que costarían los mismos tokens a precios de API.
+2. Desmarca un programa para dejarlo fuera de la ejecución; las cifras se ajustan.
+3. Haz clic en **Ejecutar las comprobaciones**. La página dice en qué programa y en qué comprobación va. **Detener** termina la ejecución y todos los programas que inició. Nada de la ejecución queda en tus sesiones ni en los historiales propios de los programas.
+
+### Leer el resultado
+
+**Resultado** es una tabla con una fila por programa y una columna por comprobación: ✓ funciona, ✗ no funciona, – el programa no puede hacerlo (o Hydor no lo ofrece para ese programa) y · no se probó (una comprobación anterior que necesita no se superó). Una celda con un círculo difiere de lo que dice el código de Hydor sobre ese programa. Haz clic en una celda para ver qué ocurrió y qué dice Hydor. Las diferencias aparecen bajo la tabla, cada una de uno de tres tipos:
+
+- **No funciona**: Hydor lo espera y no funcionó.
+- **No está**: Hydor lo espera y el programa dice que no puede.
+- **Funciona más allá de lo que Hydor ofrece**: funciona, aunque Hydor no lo ofrece para ese programa (un fork de Gemini CLI, por ejemplo).
+
+Un programa que no está instalado, sin sesión iniciada o sin configurar lo dice en su fila. Después de la tabla, la página indica lo que gastó la ejecución. **Ejecuciones anteriores** conserva las últimas doce, cada una abierta como su tabla.
+
+### Ejecutarlo cada semana
+
+Activa **Comprobar cada semana** para que las comprobaciones se ejecuten solas el **Día y hora** que elijas. Con **Solo después de que se actualice un programa** activado, se omite una semana en la que ni Hydor ni ningún programa tienen una versión nueva. Cuando una ejecución semanal encuentra una diferencia que la anterior no tenía, o una que ha desaparecido, o un programa que se actualizó, deja una nota en tu [Bandeja de entrada](/inbox) que las enumera, y **Descartar** retira la nota. **Dejar fuera** omite los programas que no quieres probar. La ejecución semanal usa tus planes, por eso está desactivada hasta que la actives.
+
 ## De dónde vienen los modelos de Custom
 
 Custom ejecuta los modelos de tus planes de Claude, ChatGPT y Grok, modelos en esta computadora y modelos en la nube, con las mismas herramientas, habilidades y servidores MCP que los demás agentes. Elige Custom en la página de inicio y luego el modelo. Vienen de tres lugares:
@@ -559,3 +598,7 @@ Un [token de Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permi
 - "Mi cuenta de Claude Code tiene la sesión cerrada: ¿qué sesiones mías la están esperando y pueden seguir con otra cuenta?"
 - "Claude Code se detuvo por un error de facturación. ¿Puede continuar esta sesión con otra de mis suscripciones a Claude?"
 - "Pon mi sesión de Antigravity CLI en Omitir."
+- "Comprueba que cada agente que tengo instalado sigue funcionando como Hydor espera, y dime antes lo que cuesta."
+- "¿Qué programa de mis agentes difiere de lo que Hydor espera, según la última comprobación?"
+- "Ejecuta las comprobaciones de agentes cada lunes a las 3 de la madrugada, solo cuando algo se haya actualizado."
+- "Deja fuera a Goose de las comprobaciones de agentes."

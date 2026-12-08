@@ -195,6 +195,19 @@ Everything Hydor does, by area. [Back to the README](../README.md).
   sends it no message you did not send: when it only finds the account working (a check on the Usage page, a sign-in it
   only notices), the prompt goes and the session says "Antigravity CLI works again. Send a message to continue."
   For unattended work, a Gemini API key with Gemini CLI is the way.
+- Check agents (Settings → Agents → Check agents, and `npm run bench:agents`): every agent program installed here (Claude
+  Code, Codex, Gemini CLI, OpenCode, Grok Build, Antigravity CLI, Qwen Code, Goose, Kimi, Auggie and Custom) goes through the
+  same eleven short checks in a scratch copy of Hydor of its own, on its cheapest model at its lowest effort: it starts and
+  answers, uses one of Hydor's tools, asks for approval, respects a denial, reads a picture, stops mid-turn, resumes after a
+  restart, forks, reports usage, switches model and switches effort. Each is judged by what happened (the file is there, the
+  answer names the colour, the tool shows in the conversation), never by what the program says of itself, and the table is
+  compared with what Hydor's code says each program supports: every difference is ringed and listed as one of three kinds
+  (does not work, not there, works beyond what Hydor offers). The page shows what a run costs (calls, tokens and the dollars
+  at API prices, a plan's programs marked as such) before it starts; Stop ends the run and every program it started, and
+  nothing of it stays in your sessions. A weekly run, off until you turn it on (the day and time, only after a program or
+  Hydor updated, programs to leave out), puts a note in the Inbox when a difference is new or gone or a program updated; the
+  last twelve runs are kept. The bench also runs from a terminal against scripted stand-ins with `--demo`, with `--only`,
+  `--skip` and `--json`, and exits 1 on a difference.
 - Several accounts per agent: the program's own (the one the program in a terminal is signed in to) and the Claude
   Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal. The start page's Options →
   **Account**, shown with two or more to pick from, opens on **Automatic** ("Whichever has the most usage left"): each

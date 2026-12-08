@@ -139,6 +139,18 @@ does the work as well as one agent alone, and what each costs, is a question for
 runner and a report; its README says how, and `docs/plans/tiers-and-the-team.md` has the first numbers). It uses
 your plan, so nothing runs it by itself.
 
+Whether each agent program still does what Hydor's code says it does (`shared/agent-checks.ts` holds that table, the
+eleven checks and how the two are compared) is `server/agentchecks/`, run by `npm run bench:agents` and by Settings →
+Agents → Check agents: a scratch Hydor of its own per run (its own data folder, port and token, restarted between the two
+phases of the checks, with its leftover runners stopped), driven over the app's own routes and judged by what happened.
+`npm run bench:agents -- --demo mixed --yes` runs the whole thing against scripted stand-ins in about half a minute, with
+no program, account or model call (`server/agentchecks/standins/` speaks each protocol: ACP, Claude Code's stream-json,
+Codex's app server and an OpenAI-style model server for Custom); `--only`, `--skip`, `--json` and `--keep` narrow and
+keep it, and it exits 1 on a difference and 2 when it could not run. A real run uses the plans and the models of the
+programs, shows its estimate first and asks before it goes on (`--yes` answers it), so nothing runs it by itself except
+the weekly run a person turns on. `agentchecks-test.ts` and `bench-test.ts` check it all on the stand-ins; change the table
+in `shared/agent-checks.ts` when a program's support really changes.
+
 Built-in skills are folders in `skills/` (a SKILL.md each, with `category:` for its group on the Skills page);
 `server/skillpack/tests.ts` checks them. Built-in plugins are folders in `plugins/`, in the Agent Plugins 1.0
 format (`plugin.json`, `skills/`, `mcp.json`) with the app's own extension, `com.naget.agent`, for what they need.

@@ -139,6 +139,21 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Add your own**](/settings?s=agents&find=Add%20your%20own): Any agent that speaks ACP, by its command.
 - [**Agents that speak ACP**](/settings?s=agents&find=Agents%20that%20speak%20ACP): Gemini CLI, Antigravity CLI, OpenCode, Qwen Code, Goose and Grok Build, ready to add.
 
+### Check agents
+
+[Settings → Check agents](/settings?s=agentchecks): run every agent program through the same short checks and see where one differs from what Hydor expects, weekly if you like. More in [Agents, accounts and models](/guide/agents-models).
+
+- [**Check your agents**](/settings?s=agentchecks&find=Check%20your%20agents): Run every agent program through the same short checks and compare what works with what Hydor expects.
+- [**What this run costs, before it starts**](/settings?s=agentchecks&find=What%20this%20run%20costs%2C%20before%20it%20starts): Model calls, tokens and dollars of a run, shown before it starts, for each program on its cheapest model.
+- [**Run the checks**](/settings?s=agentchecks&find=Run%20the%20checks): Starts the checks on the programs ticked above, and stops them when you ask.
+- [**Result**](/settings?s=agentchecks&find=Result): A table of what each program did in each check, with every difference from what Hydor expects marked.
+- [**Every week**](/settings?s=agentchecks&find=Every%20week): Run the checks by itself each week and tell the Inbox what changed.
+- [**Check every week**](/settings?s=agentchecks&find=Check%20every%20week): Runs the checks by itself once a week.
+- [**Day and time**](/settings?s=agentchecks&find=Day%20and%20time): When the weekly run starts.
+- [**Only after a program updates**](/settings?s=agentchecks&find=Only%20after%20a%20program%20updates): Skips a week when no program and not Hydor has a new version.
+- [**Leave out**](/settings?s=agentchecks&find=Leave%20out): Programs that the weekly run and the button leave out.
+- [**Earlier runs**](/settings?s=agentchecks&find=Earlier%20runs): The runs before the last one, each opened as its table.
+
 ### Models
 
 [Settings → Models](/settings?s=models): models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud. More in [Agents, accounts and models](/guide/agents-models).

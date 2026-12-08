@@ -336,6 +336,45 @@ The app opens a session in the folder you pick, shows the agent's messages and s
 - Antigravity CLI runs only in sessions you start and as a subagent, with one sign-in (see [Antigravity CLI](#antigravity-cli)).
 - The app's tools (pages, search, memory…) reach an agent as an MCP server: by address when the agent accepts that, otherwise through a small program the app starts for it. An agent that names them as the app knows (Grok Build and Antigravity CLI do) uses them without asking. An agent that takes none of them works with its own tools alone, but still gets the guidelines, memory notes and skills.
 
+## Check that your agents work as Hydor expects
+
+Agent programs update often, and an update can take away something Hydor relies on (asking before it writes a file, reading a picture, picking a session up again) or add something Hydor does not use yet. [Settings → Agents → Check agents](/settings?s=agentchecks) tries every agent program installed here with the same short checks and marks each place where one differs from what Hydor expects of it.
+
+Every program goes through these checks in a scratch copy of Hydor of its own, where none of your sessions, projects or memory are, on its cheapest model and at its lowest effort:
+
+- **Starts and answers**: it starts a session and answers a short message.
+- **Hydor’s tool**: it uses one of Hydor's own tools and reports what it returned.
+- **Asks for approval**: it asks before it writes a file, and writes it once you allow it.
+- **Respects a denial**: it leaves the file unwritten when you say no, and carries on.
+- **Reads a picture**: it looks at a small picture and names its colour.
+- **Stops mid-turn**: it stops a long answer when asked, and takes the next message.
+- **Resumes after a restart**: after Hydor and the program restart, it still knows what it was told.
+- **Forks**: a copy of the conversation knows what came before.
+- **Reports usage**: it says what its turns used.
+- **Switches model** and **Switches effort**: it moves to another model, or another effort, in the middle of a session and still answers.
+
+Each one is judged by what happened, never by what the program says about itself: the file is there or it is not, the answer names the colour, the tool shows in the conversation.
+
+### See what a run costs, then run it
+
+1. Open [Settings → Agents → Check agents](/settings?s=agentchecks). **What this run costs, before it starts** shows how many model calls the run makes, the tokens it reads and writes, about what that comes to at API prices, and the longest it may take (a run takes a few minutes). Claude Code, Codex, Grok Build and Antigravity CLI draw on their plans, so for them the dollars are what the same tokens would cost at API prices.
+2. Untick a program to leave it out of the run; the figures follow.
+3. Click **Run the checks**. The page says which program and which check it is at. **Stop** ends the run and every program it started. Nothing of the run stays in your sessions or in the programs' own histories.
+
+### Read the result
+
+**Result** is a table with a row for each program and a column for each check: ✓ it works, ✗ it does not, – the program cannot do it (or Hydor does not offer it for that program), and · not tried (an earlier check it needs did not pass). A cell with a ring around it differs from what Hydor's code says that program does. Click a cell to see what happened and what Hydor says. The differences are listed under the table, each one of three kinds:
+
+- **Does not work**: Hydor expects it, and it did not work.
+- **Not there**: Hydor expects it, and the program says it cannot.
+- **Works beyond what Hydor offers**: it works, though Hydor does not offer it for that program (a fork of Gemini CLI, say).
+
+A program that is not installed, not signed in or not set up says so in its row. After the table, the page says what the run used. **Earlier runs** keeps the last dozen, each opened as its table.
+
+### Run it every week
+
+Turn on **Check every week** to run the checks by themselves on the **Day and time** you pick. With **Only after a program updates** on, a week in which neither Hydor nor a program has a new version is skipped. When a weekly run finds a difference the run before did not have, or one that has gone, or a program that updated, it puts a note in your [Inbox](/inbox) that lists them, and **Dismiss** puts the note away. **Leave out** skips programs you do not want tried. The weekly run uses your plans, so it is off until you turn it on.
+
 ## Where Custom's models come from
 
 Custom runs the models of your Claude, ChatGPT and Grok plans, models on this computer and models in the cloud, with the same tools, skills and MCP servers as the other agents. Pick Custom on the start page, then the model. They come from three places:
@@ -559,3 +598,7 @@ A [Hugging Face token](/settings?s=models&find=Hugging%20Face%20token) lets the 
 - "My Claude Code account is signed out: which of my sessions are waiting for it, and can they carry on with another account?"
 - "Claude Code stopped with a billing error. Can this session continue on another of my Claude subscriptions?"
 - "Put my Antigravity CLI session in Bypass."
+- "Check that every agent I have installed still works the way Hydor expects, and tell me what it costs first."
+- "Which of my agent programs differs from what Hydor expects, according to the last check?"
+- "Run the agent checks every Monday at 3 in the morning, only when something updated."
+- "Leave Goose out of the agent checks."

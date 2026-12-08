@@ -51,6 +51,8 @@ Six reasons to move your work here:
    Antigravity CLI on your Google AI plan link in Settings too, and Gemini CLI, OpenCode and more run beside them.
    Hydor's own agent takes any model: one in the cloud, or a local model that runs on your own computer with Ollama,
    vLLM or llama.cpp, with the same memory, tools and subagents as the rest.
+   A weekly check runs every program you have through the same short tests and tells you in the Inbox where an update
+   changed what Hydor relies on.
 2. **[A usage limit doesn't stop the work.](docs/guide/16-agents-models.md#use-all-your-accounts-switch-at-a-limit)**
    Sign in more than one Claude, ChatGPT or Grok account, a work and a personal one say. Each session starts on the one
    with the most usage left, and when one hits its limit, the session moves to another by itself, with its history, and

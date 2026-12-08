@@ -139,6 +139,21 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Adicionar o seu**](/settings?s=agents&find=Add%20your%20own): Qualquer agente que fale ACP, pelo comando dele.
 - [**Agentes que falam ACP**](/settings?s=agents&find=Agents%20that%20speak%20ACP): Gemini CLI, Antigravity CLI, OpenCode, Qwen Code, Goose e Grok Build, prontos para adicionar.
 
+### Verificar agentes
+
+[Configurações → Verificar agentes](/settings?s=agentchecks): execute todos os programas de agentes pelas mesmas verificações curtas e veja onde um difere do que o Hydor espera, toda semana se quiser. Mais em [Agentes, contas e modelos](/guide/agents-models).
+
+- [**Verificar seus agentes**](/settings?s=agentchecks&find=Check%20your%20agents): Execute todos os programas de agentes pelas mesmas verificações curtas e compare o que funciona com o que o Hydor espera.
+- [**Quanto esta execução custa, antes de começar**](/settings?s=agentchecks&find=What%20this%20run%20costs%2C%20before%20it%20starts): Chamadas ao modelo, tokens e dólares de uma execução, mostrados antes de começar, para cada programa em seu modelo mais barato.
+- [**Executar as verificações**](/settings?s=agentchecks&find=Run%20the%20checks): Inicia as verificações nos programas marcados acima e as interrompe quando você pedir.
+- [**Resultado**](/settings?s=agentchecks&find=Result): Uma tabela do que cada programa fez em cada verificação, com toda diferença em relação ao que o Hydor espera destacada.
+- [**Toda semana**](/settings?s=agentchecks&find=Every%20week): Executar as verificações sozinho toda semana e avisar a Caixa de entrada sobre o que mudou.
+- [**Verificar toda semana**](/settings?s=agentchecks&find=Check%20every%20week): Executa as verificações sozinho uma vez por semana.
+- [**Dia e hora**](/settings?s=agentchecks&find=Day%20and%20time): Quando a execução semanal começa.
+- [**Somente depois que um programa for atualizado**](/settings?s=agentchecks&find=Only%20after%20a%20program%20updates): Pula uma semana quando nem os programas nem o Hydor têm versão nova.
+- [**Deixar de fora**](/settings?s=agentchecks&find=Leave%20out): Programas que a execução semanal e o botão deixam de fora.
+- [**Execuções anteriores**](/settings?s=agentchecks&find=Earlier%20runs): As execuções antes da última, cada uma aberta como sua tabela.
+
 ### Modelos
 
 [Configurações → Modelos](/settings?s=models): modelos para o Custom, o agente do próprio app: seus planos Claude, ChatGPT e Grok, modelos neste computador, e OpenRouter ou outros provedores na nuvem. Mais em [Agentes, contas e modelos](/guide/agents-models).
