@@ -1094,7 +1094,15 @@ app.put('/api/sessions/:key/notify', async (req) => {
   return { ok: true, notify: sessions.summary(K(req))?.notify ?? null };
 });
 /** A goal the app's own loop drives towards (server/goals): set it, agree its checks, answer it, steer it, pause or stop it. */
-app.post('/api/sessions/:key/goal', async (req) => ({ goal: await sessions.goal(K(req), parseGoalAction(req.body)) }));
+app.post('/api/sessions/:key/goal', async (req) => {
+  const action = parseGoalAction(req.body);
+  // A goal the person typed (and their answers and rules for it) names programs for its Hydor subagents, a swarm's members too.
+  if (!isInternal(req)) {
+    const said = action.action === 'set' ? [action.objective] : action.action === 'answer' ? [action.other, action.note] : action.action === 'rule' ? [action.text] : [];
+    for (const t of said) noteAsked(db, K(req), t);
+  }
+  return { goal: await sessions.goal(K(req), action) };
+});
 /** What a new goal starts from (Settings → Capabilities → Goals): rounds, how much it asks, minutes before it goes on with its own pick. */
 app.get('/api/goal-settings', async () => goalDefaults(db));
 app.put('/api/goal-settings', async (req) => setGoalDefaults(db, req.body ?? {}));

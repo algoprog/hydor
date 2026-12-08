@@ -143,6 +143,7 @@ test('roles: a lead, its members, and everyone else; noted by run before the set
   const lead = swarm.spawn!({ agent: 'claude', key: LEAD, cwd: tmp, runId: 'lead-run', resume: false, extra: { swarm: true } }, deps) as { instructions: string[] };
   assert.match(lead.instructions[0], /^Swarm mode: you lead a swarm/);
   assert.match(lead.instructions[0], /up to 5 genuinely different angles/);
+  assert.match(lead.instructions[0], /when the user named another for them \("Codex members", "Custom subagents with Sol"\), set agent \(and model\) to it/);
   assert.equal(swarm.spawn!({ agent: 'claude', cwd: tmp, runId: 'x', resume: false, extra: {} }, deps), undefined);
 });
 
@@ -334,6 +335,7 @@ test('a campaign: its lead and members are told their own instructions, with the
   assert.deepEqual(roleOf(db, { key: CAMP }), { role: 'lead', mode: 'campaign' });
   const lead = swarm.spawn!({ agent: 'claude', key: CAMP, cwd: tmp, runId: 'camp-run', resume: false, extra: { swarm: 'campaign' } }, deps) as { instructions: string[] };
   assert.match(lead.instructions[0], /^Campaign mode: you lead a campaign, one big change made in many parts/);
+  assert.match(lead.instructions[0], /Members run on your program; when the user named another for them, set agent \(and model\) to it/);
   assert.match(lead.instructions[0], /at most 8 at once/);
   assert.match(lead.instructions[0], /kind "plan", parts set to their names/);
   assert.match(lead.instructions[0], /one more try/);

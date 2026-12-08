@@ -1780,7 +1780,7 @@ flowchart TD
 
 - **Subagents**: an agent hands parts of a job to subagents and gets their results back.
   - A Hydor subagent is a session of its own that Hydor starts, on the program of the session that started it:
-    - Another, such as Codex in a Claude Code session or one of Custom's models, only when the person names it in that conversation: what they typed, never the app's notes or an agent's words.
+    - Another, such as Codex in a Claude Code session or one of Custom's models, only when the person names it in that conversation: what they typed (a message, the start page, a goal they set, a chat app or voice), never the app's notes or an agent's words. "Codex subagents", "Custom subagents" and plurals count; the lead then sets that program on each subagent the person meant, a swarm's or campaign's members included.
     - It is never another program because a usage limit stopped the session's own program, whose subagents wait for the limit to lift.
   - It shows under its parent in the sidebar while it works or waits for you (and while you have it open), and in the work tray above the prompt bar, it opens to its reply, and you can talk to it.
   - It goes with its lead when you archive, unarchive, delete or move the lead to another project.

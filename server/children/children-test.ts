@@ -524,6 +524,12 @@ test('what a message names: a program, one of Custom’s models or an agent, as 
     ['compare with gpt-5', 'codex'],
     ['ask Claude to review', 'claude'],
     ['use a Custom model', 'custom'],
+    ['run the searches with custom subagents', 'custom'],
+    ['Custom subagents for the tests', 'custom'],
+    ['Use Claude Code for the hard part, and Custom for the rest.', 'custom'],
+    ['run codex subagents for the tests', 'codex'],
+    ['two Codexes and one Claude', 'codex'],
+    ['use custom models', 'custom'],
     ['qwen3', 'custom:openrouter/qwen/qwen3-coder'],
     ['use llama', 'custom:ollama/llama3'],
   ];
@@ -532,6 +538,11 @@ test('what a message names: a program, one of Custom’s models or an agent, as 
     ['update CLAUDE.md', 'claude'],
     ['see ~/.codex/config.toml', 'codex'],
     ['write a custom parser', 'custom'],
+    ['Custom work is fine here.', 'custom'],
+    ['Done. Custom builds next.', 'custom'],
+    ['Write A Custom Parser', 'custom'],
+    ['pay the Customs fee', 'custom'],
+    ['update CLAUDES.md', 'claude'],
     ['a helper', 'custom:endpoint/lab/helper'],
   ];
   for (const [text, id] of yes) assert.ok(namedIn(db, text).includes(id), `“${text}” names ${id}`);
@@ -543,6 +554,7 @@ test('the start_child_session tool says that a Claude Code session’s subagents
   const t = tool('claude:same', 'start_child_session');
   assert.match(t.description, /It runs on Claude Code, the program the user picked for this session/);
   assert.match(t.description, /only when the user asks for it by name in this conversation/);
+  assert.match(t.description, /set agent .* on every subagent they meant it for, a swarm's or campaign's members included/);
 });
 
 test('a step up keeps the program its first try ran on, without asking again', async () => {
@@ -1588,7 +1600,7 @@ test('a Hydor subagent is never started on a Claude Code or Codex not signed in:
     const t = tool(k, 'start_child_session');
     assert.match(t.description, /Another program \(Codex or another agent of this app\) only when the user asks for it by name in this conversation/);
     assert.match(t.description, /Claude Code is not signed in here: do not ask for it\./);
-    assert.match((t.inputSchema as any).properties.agent.description, /custom \(the app’s own agent: name the model\), codex, or/);
+    assert.match((t.inputSchema as any).properties.agent.description, /custom \(the app’s own agent: name the model, or let its tier pick\), codex, or/);
     // Codex signed out too: it is left out of the other programs offered, and the description says so.
     signedIn = [];
     await programStatus({ fresh: true });

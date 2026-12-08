@@ -9,8 +9,10 @@
 // what the app or an agent sent (a subagent's reply, "Continue where you left off.", a card's question). Each message is
 // read for the names it holds as it comes in, and only those are kept, per session (kv asked:<key>, gone with the
 // session), not its words. A
-// name is matched as a word of its own, so a path or a file (~/.codex, CLAUDE.md) and GPT Image (a picture model) name
-// no program; a word that is common in other senses ("custom", "opus") names none either: the agent then asks.
+// name is matched as a word of its own (a plural too: "Codex agents", "Qwens"), so a path or a file (~/.codex, CLAUDE.md)
+// and GPT Image (a picture model) name no program; a word that is common in other senses ("custom", "opus") names none
+// either: the agent then asks. Custom is named with what makes it the app's agent ("Custom subagents", "a custom model"),
+// or with a capital C inside a sentence ("and Custom for the rest"), never by "a custom parser".
 import fs from 'node:fs';
 import { type Assistant } from '../../shared/assistants.ts';
 import { PROGRAM_LABEL } from '../../shared/programs.ts';
@@ -44,6 +46,8 @@ interface Name {
   text: string;
   /** A word that, right after it, makes it name something else. */
   not?: string;
+  /** Matched as written, case and all, instead of from text. */
+  re?: RegExp;
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -54,16 +58,18 @@ const scriptOf = (ch: string): string | undefined => SCRIPTS.find((s) => new Reg
 
 /**
  * A name as the person would write it: case aside, its words apart by a space, -, _ or /, not inside a longer word of
- * its script nor in a path or a file name (~/.codex, /claude/, CLAUDE.md); a number may follow it (gpt5, qwen3).
+ * its script nor in a path or a file name (~/.codex, /claude/, CLAUDE.md); a number may follow it (gpt5, qwen3), and a
+ * plural ending one in Latin letters ("Codex subagents", "codexes", "Qwens").
  */
 function pattern(n: Name): RegExp | null {
+  if (n.re) return n.re;
   const words = n.text.toLowerCase().match(/[\p{L}\p{N}]+/gu);
   if (!words?.length) return null;
   const body = words.map(escape).join('[\\s_/-]*');
   const first = scriptOf(body[0]);
   const last = scriptOf(body[body.length - 1]);
   const before = `(?<![${first ? `\\p{Script=${first}}` : ''}\\p{N}./\\\\~_-])`;
-  const after = last ? `(?!\\p{Script=${last}})` : '';
+  const after = last ? `${last === 'Latin' && /\p{L}$/u.test(body) ? '(?:e?s)?' : ''}(?!\\p{Script=${last}})` : '';
   return new RegExp(`${before}${body}${after}(?!\\.md\\b)${n.not ? `(?![\\s_-]*${escape(n.not)})` : ''}`, 'iu');
 }
 
@@ -102,8 +108,15 @@ function vocabulary(db: DB): { id: string; names: Name[] }[] {
   const out: { id: string; names: Name[] }[] = [
     { id: 'claude', names: CLAUDE_NAMES },
     { id: 'codex', names: CODEX_NAMES },
-    // "custom" alone is an everyday word ("a custom parser"): Custom is named with what makes it the app's agent.
-    { id: 'custom', names: [{ text: 'custom agent' }, { text: 'custom model' }, { text: 'custom models' }, { text: 'custom session' }] },
+    // "custom" alone is an everyday word ("a custom parser"): Custom is named with what makes it the app's agent, or
+    // with its capital inside a sentence, not after its start (". Custom"), nor before a word that is (Custom Parser).
+    {
+      id: 'custom',
+      names: [
+        ...['custom agent', 'custom model', 'custom session', 'custom subagent', 'custom member', 'custom worker', 'custom helper'].map((text) => ({ text })),
+        { text: 'Custom', re: /(?<![.!?:;\n]\s*|^\s*|[\p{L}\p{N}./\\~_-])Custom(?!\p{L})(?![\s_-]+\p{Lu})/u },
+      ],
+    },
   ];
   for (const m of customModels()) out.push({ id: `custom:${m.id}`, names: modelNames(m) });
   for (const a of acpAgents(db)) {

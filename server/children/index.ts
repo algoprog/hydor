@@ -293,7 +293,7 @@ function startTool(d: Deps, max: number, local = false, named: Assistant[] = [],
       'Hand a self-contained part of the job to a Hydor subagent: a new session of its own that works on it in parallel.',
       local
         ? 'This session is confidential, so a Hydor subagent runs here too: on custom, with one of the models on this computer, and confidential like this one.'
-        : `It runs on ${own}, the program the user picked for this session, with its tier’s model. Another program (${orList(others)}) only when the user asks for it by name in this conversation ("let Codex write the tests"): never by your own choice, and never because a usage limit stops ${own} (wait for it to lift: ${lifts}).`,
+        : `It runs on ${own}, the program the user picked for this session, with its tier’s model. Another program (${orList(others)}) only when the user asks for it by name in this conversation ("let Codex write the tests", "use Custom subagents"): never by your own choice, and never because a usage limit stops ${own} (wait for it to lift: ${lifts}). When they have, set agent (for custom, also model, or let its tier pick) on every subagent they meant it for, a swarm's or campaign's members included, and keep the rest on ${own}.`,
       !local && out.length ? `${out.join(' and ')} ${out.length > 1 ? 'are' : 'is'} not signed in here: do not ask for ${out.length > 1 ? 'them' : 'it'}.` : '',
       `It starts at once and returns its key; when its turn ends, its reply comes to you as a message by itself, ${comesAs(d.db, lead)} (so never wait for it with a command, nor by asking child_sessions again and again).`,
       'A Hydor subagent sees nothing of this conversation: put everything it needs in the brief (the goal, the facts and files it needs, what to hand back).',
@@ -320,7 +320,7 @@ function startTool(d: Deps, max: number, local = false, named: Assistant[] = [],
         brief: { type: 'string', description: 'Everything the Hydor subagent needs: the goal, context, files, limits, and what its reply should contain.' },
         agent: {
           type: 'string',
-          description: `Leave it out: a Hydor subagent runs on your program (${own}). Another only when the user asked for it by name in this conversation: custom (the app’s own agent: name the model), ${programs.map((p) => `${p}, `).join('')}or another agent’s id.`,
+          description: `Leave it out to run on your program (${own}). Set it when the user asked for another by name in this conversation, and only then: custom (the app’s own agent: name the model, or let its tier pick), ${programs.map((p) => `${p}, `).join('')}or another agent’s id.`,
         },
         model: {
           type: 'string',
