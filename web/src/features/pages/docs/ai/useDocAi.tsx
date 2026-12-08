@@ -4,7 +4,7 @@
 // a translation also as a copy); suggestions as you type, grey after the caret (Tab takes them, Esc
 // drops them); and the panel that answers questions about the document (AskPanel.tsx). What it costs is said where
 // the helper model says (one paid by the word).
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Languages, Square, Sparkles } from 'lucide-react';
 import { WRITE_LANGS, cleanLang } from '@shared/write';
 import { type Doc } from '@shared/docs';
@@ -14,6 +14,7 @@ import { toast, toastError } from '../../../../lib/store';
 import { tr } from '../../../../i18n/runtime';
 import { Button, Dialog, inputCls, Segmented, Throbber } from '../../../../components/ui';
 import { Select } from '../../studio/fields';
+import { DocCompletion } from '../DocCompletion';
 import type { DocEngine, SelState } from '../engine';
 import * as ops from '../ops';
 import { applyFixes, complete, costWords, itemsOf, partsOf, proofread, rewriteAll, withWords, type Fix } from './ai';
@@ -47,7 +48,6 @@ export function useDocAi(o: {
   width: number;
   readOnly: boolean;
   ghostOn: boolean;
-  tick: string;
 }) {
   const { engine: e, st } = o;
   const [box, setBox] = useState<{ x: number; top: number; bottom: number; words: string } | null>(null);
@@ -56,7 +56,7 @@ export function useDocAi(o: {
   const [run, setRun] = useState<Run | null>(null);
   const [ask, setAsk] = useState(false);
   const [dialog, setDialog] = useState<'tone' | 'translate' | null>(null);
-  const [ghost, setGhost] = useState<{ text: string; at: ops.Pos; left: number; top: number; width: number; indent: number; font: string; key: string } | null>(null);
+  const [ghost, setGhost] = useState<{ text: string; key: string } | null>(null);
 
   /** Write with AI, at the caret (or for the words picked). */
   const write = () => {
@@ -189,15 +189,7 @@ export function useDocAi(o: {
           if (ac.signal.aborted || !r.text.trim()) return;
           const [now] = e.range();
           if (!ops.samePos(now, s) || ops.lenOf(ops.boxRuns(e.doc, s.b) ?? []) !== s.o) return;
-          const el = e.elementOf(s.b);
-          const caret = e.caretRect();
-          const h = o.host.current?.getBoundingClientRect();
-          if (!el || !caret || !h) return;
-          const r0 = el.getBoundingClientRect();
-          const cs = getComputedStyle(el);
-          const pl = parseFloat(cs.paddingLeft) || 0;
-          const left = r0.left - h.left + pl;
-          setGhost({ text: r.text, at: s, left, top: caret.top - h.top, width: r0.width - pl - (parseFloat(cs.paddingRight) || 0), indent: caret.left - h.left - left, font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily}`, key });
+          if (e.caretRect()) setGhost({ text: r.text, key });
         },
         () => {},
       );
@@ -208,10 +200,6 @@ export function useDocAi(o: {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st, o.ghostOn, o.readOnly, !!run, !!box]);
-  useLayoutEffect(() => {
-    if (ghost) setGhost((g) => g && { ...g });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o.tick]);
 
   /** The editor's keys, first: Tab takes a suggestion, Esc drops it; Ctrl+J and Space on an empty line write with AI. True when one was. */
   const onKey = (ev: KeyboardEvent): boolean => {
@@ -276,17 +264,13 @@ export function useDocAi(o: {
           onTint={setTint}
         />
       )}
-      {ghost && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute z-10 whitespace-pre-wrap"
-          style={{ left: ghost.left, top: ghost.top, width: ghost.width, textIndent: ghost.indent, font: ghost.font, color: '#9aa0a6' }}
-        >
+      {ghost && e && (
+        <DocCompletion engine={e}>
           {ghost.text}
           <span className="ml-1.5 rounded border border-[#dadce0] px-1 align-middle text-[10px] leading-none text-[#80868b]" style={{ textIndent: 0 }}>
             Tab
           </span>
-        </div>
+        </DocCompletion>
       )}
     </>
   );

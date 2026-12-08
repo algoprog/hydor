@@ -769,8 +769,8 @@ export function DocEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave,
 
   // The AI that writes with you: its box at the caret, its runs over the whole document, its suggestions as you type, its panel.
   // Word suggestions: the grey rest of the word at the caret; while one shows, the AI's suggestion as you type waits.
-  const grey = useDocSuggest({ engine: engine.current, st, host, readOnly: !!readOnly || liveOn || !!compare, tick });
-  const ai = useDocAi({ engine: engine.current, st, doc: model, title: doc?.title ?? '', host, width, readOnly: !!readOnly || liveOn || !!compare, ghostOn: view.ghost && !grey.shown, tick });
+  const grey = useDocSuggest({ engine: engine.current, st, readOnly: !!readOnly || liveOn || !!compare, tick });
+  const ai = useDocAi({ engine: engine.current, st, doc: model, title: doc?.title ?? '', host, width, readOnly: !!readOnly || liveOn || !!compare, ghostOn: view.ghost && !grey.shown });
   useEffect(() => setAskOpen(ai.ask), [ai.ask]);
   // Voice typing and Read aloud.
   const voice = useDocVoice(engine.current, !!readOnly || liveOn || !!compare);

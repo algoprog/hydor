@@ -4,9 +4,10 @@
 // is the context. The keys come from the editor's own chain, before its Tab handling; what is taken goes in through
 // the editor's own typing (so Undo takes it out). A word suggested inside a paragraph, and the right word for one typed
 // wrong, show on a chip over the page (Chip.tsx); the words typed wrong are marked with a CSS highlight (`nd-typo`).
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { allowed, chipsOf, keepBoxClass, tail, type Field, type Spot, type View } from 'grayling/web';
 import type { Run } from '@shared/docs';
+import { DocCompletion } from '../pages/docs/DocCompletion';
 import type { DocEngine, SelState } from '../pages/docs/engine';
 import * as ops from '../pages/docs/ops';
 import { useUI } from '../../lib/store';
@@ -54,18 +55,9 @@ export function docBefore(doc: { blocks: Parameters<typeof ops.isText>[0][] }, i
   return tail(parts.join('\n\n')) ?? '';
 }
 
-interface Place {
-  left: number;
-  top: number;
-  width: number;
-  indent: number;
-  font: string;
-}
-
-export function useDocSuggest(o: { engine: DocEngine | null; st: SelState | null; host: RefObject<HTMLDivElement | null>; readOnly: boolean; tick: string }): { onKey: (ev: KeyboardEvent) => boolean; overlay: ReactNode; shown: boolean } {
+export function useDocSuggest(o: { engine: DocEngine | null; st: SelState | null; readOnly: boolean; tick: string }): { onKey: (ev: KeyboardEvent) => boolean; overlay: ReactNode; shown: boolean } {
   const [view, setView] = useState<View | null>(null);
   const grey = view?.grey && !view.mid ? view.grey : null;
-  const [spot, setSpot] = useState<Place | null>(null);
   const opts = useRef(o);
   opts.current = o;
   const composing = useRef(false);
@@ -170,24 +162,6 @@ export function useDocSuggest(o: { engine: DocEngine | null; st: SelState | null
     return () => (a(), b());
   }, [ctl]);
 
-  // Where it goes: at the caret, in the paragraph's own font, wrapping to the paragraph's left edge.
-  const place = () => {
-    const { engine: e, st, host } = opts.current;
-    if (!grey || !e || !st) return setSpot(null);
-    const [s] = e.range();
-    const el = e.elementOf(s.b);
-    const caret = e.caretRect();
-    const h = host.current?.getBoundingClientRect();
-    if (!el || !caret || !h) return setSpot(null);
-    const r0 = el.getBoundingClientRect();
-    const cs = getComputedStyle(el);
-    const pl = parseFloat(cs.paddingLeft) || 0;
-    const left = r0.left - h.left + pl;
-    const next: Place = { left, top: caret.top - h.top, width: r0.width - pl - (parseFloat(cs.paddingRight) || 0), indent: caret.left - h.left - left, font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily}` };
-    setSpot((p) => (p && p.left === next.left && p.top === next.top && p.width === next.width && p.indent === next.indent && p.font === next.font ? p : next));
-  };
-  useLayoutEffect(place, [grey, o.tick, o.st]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // The words typed wrong, marked in the page (the CSS Custom Highlight API; where a browser has none, no mark is drawn, and the chip still shows).
   const marks = view?.marks;
   useEffect(() => {
@@ -231,12 +205,12 @@ export function useDocSuggest(o: { engine: DocEngine | null; st: SelState | null
     shown: !!view?.grey || !!view?.fix,
     overlay: (
       <>
-        {grey && spot ? (
-          <div aria-hidden="true" translate="no" className="pointer-events-none absolute z-10 whitespace-pre-wrap" style={{ left: spot.left, top: spot.top, width: spot.width, textIndent: spot.indent, font: spot.font }}>
-            <span style={{ color: '#9aa0a6' }}>{grey.word}</span>
-            {grey.next && <span style={{ color: '#9aa0a6', opacity: 0.55 }}>{grey.next}</span>}
-          </div>
-        ) : null}
+        {grey && o.engine && (
+          <DocCompletion engine={o.engine}>
+            <span>{grey.word}</span>
+            {grey.next && <span style={{ opacity: 0.55 }}>{grey.next}</span>}
+          </DocCompletion>
+        )}
         {fix && <FixChip fix={fix} anchor={markRect} within={within} onAccept={() => ctl.accept()} onKeep={() => ctl.keep()} />}
         {midGrey && <MidChip typed={typedNow()} word={midGrey.word} anchor={() => opts.current.engine?.caretRect() ?? null} within={within} onTake={() => ctl.tab()} />}
       </>
