@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, Copy, FolderOpen, Gauge, Lock, MoreHorizontal, Play, RotateCcw, Search, Sparkles, Square, Star, Trash2 } from 'lucide-react';
 import { whyRequest } from '@shared/ask-why';
 import type { EvalScore, EvaluationListed } from '@shared/evaluations';
-import { isTrialRun, trySecondsOf, type ExperimentGroup, type FirstError, type MetricSeries, type RunChain, type RunFiles, type RunRecord } from '@shared/experiments';
+import { isTrialRun, trySecondsOf, type RunGain, type ExperimentGroup, type FirstError, type MetricSeries, type RunChain, type RunFiles, type RunRecord } from '@shared/experiments';
 import { evalUrl, scoredBy } from './evalApi';
 import { pathWords } from './evalWords';
 import { api, ApiError } from '../../lib/api';
@@ -34,19 +34,44 @@ import { askDelete } from './DeleteRuns';
 import { HeldRun } from './HeldRun';
 import { ChainLine, NoteLine } from './RunMarks';
 import { markRun } from './marksApi';
-import { baseOf, copy, gpuWords, isActive, keyMetrics, leftWords, num, progressOf, rankMetrics, rankValues, statusTone, statusWords, took, type RunTab } from './api';
+import { baseOf, copy, gpuWords, runPath, isActive, keyMetrics, leftWords, num, progressOf, rankMetrics, rankValues, statusTone, statusWords, took, type RunTab } from './api';
 import { paramsOf, paramText, runKey } from './analysis';
 import { Sparkline } from './Charts';
+import { signed } from './lineage';
 import { ChartsPanel } from './ChartsPanel';
 
 interface View {
   run: RunRecord;
   chain?: RunChain;
+  /** A finished run of an experiment built on another, against that experiment's best run. */
+  gain?: RunGain;
   series: MetricSeries;
   log: string;
   logSize: number;
   system?: MetricSeries;
   folderFiles?: RunFiles;
+}
+
+/** "+0.012 over its parent", under a key metric's number: green when better, red when worse, and a link to the parent's run it is set against. */
+function GainLine({ gain, metric }: { gain: RunGain; metric: string }) {
+  const m = gain.metrics.find((x) => x.metric === metric);
+  if (!m) return null;
+  const level = m.diff === 0 || num(Math.abs(m.diff)) === '0';
+  const tone = level ? 'text-fg-3' : m.better ? 'text-ok' : 'text-err';
+  return (
+    <div className="tnum px-0 pt-0.5 text-[11.5px] leading-tight">
+      {level ? (
+        <span className={tone}>level with</span>
+      ) : (
+        <>
+          <span className={tone}>{signed(m.diff, num)}</span> <span className="text-fg-3">{m.diff > 0 ? 'over' : 'under'}</span>
+        </>
+      )}{' '}
+      <button type="button" onClick={() => go(runPath({ id: gain.reference }))} title={gain.referenceName ?? gain.reference} className="text-accent hover:underline">
+        its parent
+      </button>
+    </div>
+  );
 }
 
 const EVENT_WORDS: Record<string, string> = {
@@ -802,6 +827,7 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
     );
   else {
     const tiles = keyMetrics(r, 6);
+    const gain = v.gain;
     const ended = r.status === 'failed' || r.status === 'lost' || (r.status === 'stopped' && r.exitCode !== undefined && r.exitCode !== null && r.exitCode !== 0 && !isTrialRun(r));
     const tail = v.log.trimEnd().split('\n').slice(-15).join('\n');
     const wrong = (r.status === 'failed' || r.status === 'lost') && r.firstError ? r.firstError : null;
@@ -856,21 +882,23 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
                 </>
               );
               const cls = 'min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-left';
-              return curve ? (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => {
-                    setFocus(k);
-                    onTab('charts');
-                  }}
-                  className={cx(cls, 'transition-colors hover:border-line-2 hover:bg-bg-1')}
-                >
-                  {inner}
-                </button>
-              ) : (
-                <div key={k} className={cls}>
-                  {inner}
+              return (
+                <div key={k} className={cx(cls, curve && 'transition-colors hover:border-line-2 hover:bg-bg-1')}>
+                  {curve ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFocus(k);
+                        onTab('charts');
+                      }}
+                      className="block w-full min-w-0 text-left"
+                    >
+                      {inner}
+                    </button>
+                  ) : (
+                    inner
+                  )}
+                  {gain && <GainLine gain={gain} metric={k} />}
                 </div>
               );
             })}

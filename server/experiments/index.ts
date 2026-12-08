@@ -22,7 +22,7 @@ import { getScore, resumeScores, runsOfEvaluation } from './evaluations.ts';
 import { resumeEvolutions, runsOfEvolution } from './evolve.ts';
 import { evolveRoutes } from './evolve-routes.ts';
 import { archiveGroup, BULK_MAX, markRuns, patchRun } from './marks.ts';
-import { archivedGroups, awayIds, deleteInfo, deleteRun, deleteTable, getInfo, getRun, getSweep, getTable, isFinalRun, keepRunFiles, listInfo, listRuns, listTables, marked, okId, recomputeTable, runFiles, saveInfo, saveTable, workOut } from './records.ts';
+import { archivedGroups, awayIds, deleteInfo, deleteRun, deleteTable, getInfo, getRun, getSweep, getTable, isFinalRun, keepRunFiles, listInfo, listRuns, listTables, marked, okId, recomputeTable, runFiles, saveInfo, saveTable, workOut, type InfoPatch } from './records.ts';
 import { remoteMachine } from './remote.ts';
 import { findingsByExperiment } from './shown-findings.ts';
 import { experimentTools, SPAWN_NOTE } from './tools.ts';
@@ -232,6 +232,9 @@ function routes(d: Deps) {
         ...(i?.title ? { title: i.title } : {}),
         ...(i?.description ? { description: i.description } : {}),
         ...(i?.category ? { category: i.category } : {}),
+        ...(i?.parent ? { parent: i.parent } : {}),
+        ...(i?.changes ? { changes: i.changes } : {}),
+        ...(i?.learned ? { learned: i.learned } : {}),
         ...(i?.by ? { by: i.by } : {}),
         ...(i?.at ? { at: i.at } : {}),
       };
@@ -244,13 +247,13 @@ function routes(d: Deps) {
     if (!group) throw new HttpError(400, 'Which experiment: group');
     return { findings: findingsByExperiment(d.db).get(group) ?? [], memory: memoryOn(d.db) };
   });
-  /** Changes an experiment's title, description or category (the fields given replace the old ones, '' clears one); kept as the user's. */
+  /** Changes an experiment's title, description, category, parent, changes or learned (the fields given replace the old ones, '' clears one); kept as the user's. A parent must be another experiment that exists and not lead back to this one (400). */
   app.put('/api/experiments/groups', async (req) => {
     const b = B(req);
     const name = typeof b.name === 'string' ? b.name.trim().slice(0, 120) : '';
     if (!name) throw new HttpError(400, 'Which experiment: name (its group)');
-    const p: { title?: string; description?: string; category?: string } = {};
-    for (const k of ['title', 'description', 'category'] as const) {
+    const p: InfoPatch = {};
+    for (const k of ['title', 'description', 'category', 'parent', 'changes', 'learned'] as const) {
       if (b[k] === undefined || b[k] === null) continue;
       if (typeof b[k] !== 'string') throw new HttpError(400, `${k} is text`);
       p[k] = b[k];

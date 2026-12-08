@@ -552,9 +552,40 @@ export interface ExperimentInfo {
   title?: string;
   description?: string;
   category?: string;
+  /** The experiment (its group's name) this one is built on, the one thing it changes from it, and what its runs showed. */
+  parent?: string;
+  changes?: string;
+  learned?: string;
   /** Who wrote them last. */
   by?: 'helper' | 'agent' | 'user';
   at?: number;
+}
+
+/** The longest an experiment's `changes` and `learned` may be, in characters. */
+export const LINEAGE_MAX = { changes: 200, learned: 400 } as const;
+
+/** One of a run's key metrics against the same metric of the reference run of its experiment's parent. */
+export interface MetricGain {
+  metric: string;
+  value: number;
+  /** The reference run's value. */
+  parent: number;
+  /** value − parent. */
+  diff: number;
+  /** Which way is better for this metric. */
+  direction: 'max' | 'min';
+  /** Whether the run is better than the reference (false: worse, or the same). */
+  better: boolean;
+}
+
+/** A run against its experiment's parent: the parent's best finished run on the run's first key metric is the reference. */
+export interface RunGain {
+  /** The parent experiment (its group), its title when it has one, and the reference run in it (and its name). */
+  parent: string;
+  parentTitle?: string;
+  reference: string;
+  referenceName?: string;
+  metrics: MetricGain[];
 }
 
 /** A run as the page of another attempt names it. */

@@ -4,7 +4,7 @@
 // the saved pages), and the runs of every machine for the list.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ACTIVE, betterOf, type MetricSeries, type ResultsColumn, type ResultsTable, type ResultsTableSpec, type RunChain, type RunFiles, type RunRecord, type RunRef, type SweepSpec } from '../../shared/experiments.ts';
+import { ACTIVE, betterOf, type MetricSeries, type RunGain, type ResultsColumn, type ResultsTable, type ResultsTableSpec, type RunChain, type RunFiles, type RunRecord, type RunRef, type SweepSpec } from '../../shared/experiments.ts';
 import type { TexDoc } from '../../shared/latex.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
@@ -14,7 +14,8 @@ import { files } from './local.ts';
 import { readFrom, tailLines, tidyLog } from './metrics.ts';
 import { agentBaseEnv } from '../env.ts';
 import { codeReader, differences, enough, makeCopy, manifestOf, NoCopy, repoOf } from './code.ts';
-import { cleanJob, metricsNow, seriesNow, submit, takesCode, type Place, placeOf } from './queue.ts';
+import { gainOf } from './lineage.ts';
+import { cleanJob, metricsNow, numbersOf, seriesNow, submit, takesCode, type Place, placeOf } from './queue.ts';
 import { getRun, getRunWithEvents, getTable, listRuns, newId, runFiles, runFolder, saveSweep, saveTable, systemSeriesOf, withAttempts, updateRun, workOut, type RunQuery, type RunInfo } from './records.ts';
 import { machinesRuns, remoteMachine } from './remote.ts';
 import { expandSweep, fillCommand, placeholders, settingsLine, type Value } from './sweeps.ts';
@@ -32,6 +33,8 @@ export interface RunView {
   folderFiles?: RunFiles;
   /** Where it stands among the attempts at the same thing: the one before it and the one that took its place. */
   chain?: RunChain;
+  /** A finished run of an experiment built on another: its key metrics against the parent's best run. */
+  gain?: RunGain;
 }
 
 const mustRun = (d: Deps, id: string): RunRecord => {
@@ -53,6 +56,12 @@ function chainOf(d: Deps, r: RunRecord): { chain?: RunChain } {
   return { chain: { attempt: r.attempt ?? 1, ...(previous ? { previous } : {}), ...(next ? { next } : {}) } };
 }
 
+/** A finished run's gain over its experiment's parent (`seen`: the record whose metrics count: a copy of another machine's run is read there). */
+function gainField(d: Deps, r: RunRecord, seen: RunRecord): { gain?: RunGain } {
+  const gain = gainOf(d.db, { ...r, status: seen.status, ...(seen.metrics ? { metrics: seen.metrics } : {}), ...(seen.better ? { better: seen.better } : {}) }, numbersOf(d.db, seen, 6));
+  return gain ? { gain } : {};
+}
+
 /** One run as the page shows it; a copy of another machine's run is read there. */
 export async function runView(d: Deps, id: string, lines = 300): Promise<RunView> {
   const r = withAttempts(d.db, [mustRun(d, id)])[0];
@@ -67,14 +76,14 @@ export async function runView(d: Deps, id: string, lines = 300): Promise<RunView
     // What was said of it here (its note, star, archiving) and its place among the attempts are this computer's.
     const { note: _n, noteBy: _nb, starredAt: _s, archivedAt: _a, retryOf: _ro, replacedBy: _rb, attempt: _at, from: _f, ...run } = there.run;
     const mine = Object.fromEntries((['note', 'noteBy', 'starredAt', 'archivedAt', 'retryOf', 'replacedBy', 'attempt', 'from'] as const).flatMap((k) => (r[k] === undefined ? [] : [[k, r[k]]])));
-    return { ...view, run: { ...run, ...mine, id: r.id, where: r.where, remote: r.remote, name: r.name, group: r.group }, ...chainOf(d, r) };
+    return { ...view, run: { ...run, ...mine, id: r.id, where: r.where, remote: r.remote, name: r.name, group: r.group }, ...gainField(d, r, there.run), ...chainOf(d, r) };
   }
   const t = lines > 0 ? tailLines(files(r.folder ?? runFolder(r.id)).log, Math.min(lines, 5000)) : { text: '', size: 0 };
   const system = systemSeriesOf(d.db, r.id);
   const folderFiles = ACTIVE.includes(r.status) ? undefined : await runFiles([r.id]);
   // Read after the log, so that they are no further behind than it.
   const metrics = metricsNow(d, r);
-  return { run: { ...r, ...(metrics ? { metrics } : {}) }, series: seriesNow(d, r.id), log: t.text, logSize: t.size, ...(Object.keys(system).length ? { system } : {}), ...(folderFiles ? { folderFiles } : {}), ...chainOf(d, r) };
+  return { run: { ...r, ...(metrics ? { metrics } : {}) }, series: seriesNow(d, r.id), log: t.text, logSize: t.size, ...(Object.keys(system).length ? { system } : {}), ...(folderFiles ? { folderFiles } : {}), ...gainField(d, r, r), ...chainOf(d, r) };
 }
 
 /**

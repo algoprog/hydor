@@ -7,7 +7,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { attemptsOf, standingsOf } from '../../shared/experiment-attempts.ts';
-import { isTrialRun, type ExperimentInfo, type JobSpec, type MetricSeries, type ResultsTable, type ResultsTableSpec, type RunEvent, type RunFiles, type RunRecord, type RunStatus, type SweepSpec } from '../../shared/experiments.ts';
+import { isTrialRun, LINEAGE_MAX, type ExperimentInfo, type JobSpec, type MetricSeries, type ResultsTable, type ResultsTableSpec, type RunEvent, type RunFiles, type RunRecord, type RunStatus, type SweepSpec } from '../../shared/experiments.ts';
+import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { makeTable, readScores } from './tables.ts';
@@ -86,6 +87,9 @@ export function tables(db: DB) {
     create index if not exists exp_scores_eval on exp_scores(eval, created_at desc);
     create index if not exists exp_scores_status on exp_scores(status);
   `);
+  // Lineage: the experiment each is built on, what it changes and what it showed (added after the table first was).
+  const cols = (db.prepare('pragma table_info(exp_groups)').all() as { name: string }[]).map((c) => c.name);
+  for (const c of ['parent', 'changes', 'learned']) if (!cols.includes(c)) db.exec(`alter table exp_groups add column ${c} text`);
   made.add(db);
 }
 
@@ -722,7 +726,10 @@ export function waitDone(db: DB, key: string) {
 // ---- what an experiment is: its title, description and category ---------------------------------------------------
 
 /** The longest each part of an experiment's info may be, in characters. */
-export const INFO_MAX = { title: 80, description: 500, category: 40 } as const;
+export const INFO_MAX = { title: 80, description: 500, category: 40, changes: LINEAGE_MAX.changes, learned: LINEAGE_MAX.learned } as const;
+
+/** The longest an experiment's name (its group) may be. */
+export const NAME_MAX = 120;
 
 /** An experiment's info as kept: also how many runs it had when the helper wrote it (what growth is measured from). */
 export interface StoredInfo extends ExperimentInfo {
@@ -734,6 +741,9 @@ interface InfoRow {
   title: string | null;
   description: string | null;
   category: string | null;
+  parent: string | null;
+  changes: string | null;
+  learned: string | null;
   by: string | null;
   runs: number | null;
   at: number | null;
@@ -744,12 +754,15 @@ const toInfo = (r: InfoRow): StoredInfo => ({
   ...(r.title ? { title: r.title } : {}),
   ...(r.description ? { description: r.description } : {}),
   ...(r.category ? { category: r.category } : {}),
+  ...(r.parent ? { parent: r.parent } : {}),
+  ...(r.changes ? { changes: r.changes } : {}),
+  ...(r.learned ? { learned: r.learned } : {}),
   ...(r.by === 'helper' || r.by === 'agent' || r.by === 'user' ? { by: r.by } : {}),
   ...(r.at ? { at: r.at } : {}),
   runs: r.runs ?? 0,
 });
 
-/** Text for one of the three fields: tidy (quotes and markdown marks around it gone, spaces and a one-line title and category) and cut to its limit. */
+/** Text for one of the text fields: tidy (quotes and markdown marks around it gone, spaces and a one-line title and category) and cut to its limit. */
 export function cleanInfoField(field: keyof typeof INFO_MAX, v: unknown): string {
   let t = typeof v === 'string' ? v.replace(/\r/g, '') : '';
   t = field === 'description' ? t.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n') : t.replace(/\s+/g, ' ');
@@ -770,22 +783,55 @@ export function listInfo(db: DB): Map<string, StoredInfo> {
   return new Map((db.prepare('select * from exp_groups').all() as InfoRow[]).map((r) => [r.name, toInfo(r)]));
 }
 
+/** Whether an experiment exists: it has runs, or something is kept of it. */
+export function experimentExists(db: DB, name: string): boolean {
+  return !!getInfo(db, name) || listRuns(db, { group: name, limit: 1, plain: true }).length > 0;
+}
+
+/**
+ * Checks that `parent` may be the experiment `name` is built on: another experiment that exists, whose own chain of
+ * parents does not lead back to `name`. Throws why not (400).
+ */
+export function checkParent(db: DB, name: string, parent: string) {
+  if (parent === name) throw new HttpError(400, `An experiment cannot be built on itself (${name}).`);
+  if (!experimentExists(db, parent)) throw new HttpError(400, `There is no experiment “${parent}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.`);
+  const path = [parent];
+  for (let at = getInfo(db, parent)?.parent; at && path.length < 1000; at = getInfo(db, at)?.parent) {
+    if (at === name) throw new HttpError(400, `“${parent}” is already built on “${name}”${path.length > 1 ? ` (through ${path.slice(1).map((n) => `“${n}”`).join(', ')})` : ''}: that would make a loop.`);
+    path.push(at);
+  }
+}
+
+/** What `saveInfo` takes: the fields to change. */
+export interface InfoPatch {
+  title?: string;
+  description?: string;
+  category?: string;
+  parent?: string;
+  changes?: string;
+  learned?: string;
+}
+
 /**
  * Keeps what `by` wrote of an experiment: the fields given replace the old ones ('' clears one, undefined leaves it);
- * `runs` is how many runs it has now when the helper wrote it. The info as kept.
+ * `runs` is how many runs it has now when the helper wrote it. The info as kept. A `parent` must be another experiment
+ * that exists and whose parents do not lead back to this one (else it throws, 400).
  */
-export function saveInfo(db: DB, name: string, p: { title?: string; description?: string; category?: string }, by: 'helper' | 'agent' | 'user', o: { runs?: number; at?: number } = {}): StoredInfo {
+export function saveInfo(db: DB, name: string, p: InfoPatch, by: 'helper' | 'agent' | 'user', o: { runs?: number; at?: number } = {}): StoredInfo {
   tables(db);
   const old = getInfo(db, name);
   const pick = (k: keyof typeof INFO_MAX) => (p[k] === undefined ? old?.[k] ?? null : cleanInfoField(k, p[k]) || null);
-  // A person who cleared all three: nothing is kept (an empty row would keep the helper from writing them again).
-  if (by === 'user' && !pick('title') && !pick('description') && !pick('category')) {
+  const parent = p.parent === undefined ? (old?.parent ?? null) : p.parent.trim().slice(0, NAME_MAX) || null;
+  if (parent && parent !== old?.parent) checkParent(db, name, parent);
+  const text = { title: pick('title'), description: pick('description'), category: pick('category'), changes: pick('changes'), learned: pick('learned') };
+  // A person who cleared all of them: nothing is kept (an empty row would keep the helper from writing them again).
+  if (by === 'user' && !parent && !Object.values(text).some(Boolean)) {
     deleteInfo(db, name);
     return { name, runs: old?.runs ?? 0 };
   }
   db.prepare(
-    'insert into exp_groups (name, title, description, category, by, runs, at) values (?, ?, ?, ?, ?, ?, ?) on conflict(name) do update set title = excluded.title, description = excluded.description, category = excluded.category, by = excluded.by, runs = excluded.runs, at = excluded.at',
-  ).run(name, pick('title'), pick('description'), pick('category'), by, o.runs ?? old?.runs ?? 0, o.at ?? Date.now());
+    'insert into exp_groups (name, title, description, category, parent, changes, learned, by, runs, at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict(name) do update set title = excluded.title, description = excluded.description, category = excluded.category, parent = excluded.parent, changes = excluded.changes, learned = excluded.learned, by = excluded.by, runs = excluded.runs, at = excluded.at',
+  ).run(name, text.title, text.description, text.category, parent, text.changes, text.learned, by, o.runs ?? old?.runs ?? 0, o.at ?? Date.now());
   return getInfo(db, name)!;
 }
 

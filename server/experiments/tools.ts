@@ -21,14 +21,15 @@ import { budgetNow, claimBudget, costLine, giveBudget, gpuHoursOf, heldNow, over
 import { allowedFolder, ChangedError, check, cleanSpec, createEvaluation, evaluationsFor, getEvaluation, getScore, listed, listScores, measure, mustEvaluation, rootFor, startScore, testReadable, waitScore } from './evaluations.ts';
 import type { Candidate, Evolution } from '../../shared/evolve.ts';
 import { candidateDetail, candidatesOf, checkEvolveSpec, EVOLVE, listEvolutions, mustEvolution, startEvolution } from './evolve.ts';
-import { catchUp, cleanJob, codeTaken, lookedAt, onCallSession, placeOf, placesLine, runAgain, sentToCluster, settingsOf, stopRun, submit, waitRuns, whereWords } from './queue.ts';
+import { catchUp, cleanJob, codeTaken, lookedAt, numbersOf, onCallSession, placeOf, placesLine, runAgain, sentToCluster, settingsOf, stopRun, submit, waitRuns, whereWords } from './queue.ts';
 import { NIGHT_CLUSTER, nightZone, tonightMore, tonightWords, type NightCode } from './night.ts';
 import { CODE_ENDINGS, codeWords } from './code.ts';
 import { KEEP_ALL, KEEP_FILE, keepUntracked, keptWords, localShell } from './capture.ts';
 import { agentBaseEnv } from '../env.ts';
 import { sawEnded } from './notices.ts';
 import { cleanNote, patchRun } from './marks.ts';
-import { getRun, getRunWithEvents, isFinalRun, isScoringRun, listInfo, listRuns, putAway, saveInfo, specOf, withAttempts } from './records.ts';
+import { gainOf, lineageOf, lineagesOf, type Finished } from './lineage.ts';
+import { getRun, getRunWithEvents, isFinalRun, isScoringRun, listInfo, listRuns, putAway, saveInfo, specOf, withAttempts, type InfoPatch } from './records.ts';
 import { connectedMachines, remoteMachine } from './remote.ts';
 import { lastPeak, peakNote, readTrial, startTrial, waitTrial } from './trial.ts';
 
@@ -559,7 +560,7 @@ function sweepTool(ctx: RunCtx): RunTool {
 const LIST: RunTool = {
   name: 'experiment_list',
   annotations: { readOnlyHint: true },
-  description: 'List runs of Experiments, newest first: their id, name, experiment (group) and its title when it has one (experiment_title), status (and why it waits or failed), error (a failed or lost run’s first error line), where, settings, seed, metrics ({ last, best, step, repeated: the metrics printed more than once, which have curves (the others it printed once: settings, results), progress?: { done, total } while a phase is under way }) and when they started and ended. Also note (and noteBy: the user’s or an agent’s: what to know about the run), starred (the ones that count), and, for attempts at the same thing, attempt, retryOf (the failed or stopped run it follows) and replacedBy (the later attempt that took its place); restartedAs (the run the app started to carry on from this one). These are named as in experiment_get’s record. againOf: the run it was started again from, when it is no other attempt at it (a rerun of one that finished). code: its commit in short and how many files had changes not committed ("5f4b941 + 1 changed"). For a waiting run, startsAbout (an ISO time with its zone) and startsIn. Runs the user archived (put aside, themselves or their whole experiment) are left out unless archived is true.',
+  description: 'List runs of Experiments, newest first: their id, name, experiment (group) and its title when it has one (experiment_title), status (and why it waits or failed), error (a failed or lost run’s first error line), where, settings, seed, metrics ({ last, best, step, repeated: the metrics printed more than once, which have curves (the others it printed once: settings, results), progress?: { done, total } while a phase is under way }) and when they started and ended. Also note (and noteBy: the user’s or an agent’s: what to know about the run), starred (the ones that count), and, for attempts at the same thing, attempt, retryOf (the failed or stopped run it follows) and replacedBy (the later attempt that took its place); restartedAs (the run the app started to carry on from this one). These are named as in experiment_get’s record. againOf: the run it was started again from, when it is no other attempt at it (a rerun of one that finished). code: its commit in short and how many files had changes not committed ("5f4b941 + 1 changed"). For a waiting run, startsAbout (an ISO time with its zone) and startsIn. Runs the user archived (put aside, themselves or their whole experiment) are left out unless archived is true. experiments: for each experiment in the answer that is built on another, or that others are built on, its parent (and parentTitle), changes, learned and builtOnThis. gainOverParent: on a finished run of an experiment with a parent, its key metrics against the parent’s best finished run (reference): value, parent (the reference’s value), diff, direction and whether it is better.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -581,17 +582,28 @@ const LIST: RunTool = {
     const runs = withAttempts(ctx.deps.db, found.filter((r) => a.archived === true || !away.has(r.id)).slice(0, limit));
     const titles = new Map([...listInfo(ctx.deps.db)].flatMap(([name, i]) => (i.title ? [[name, i.title] as const] : [])));
     const left = a.archived === true ? 0 : away.size;
+    // What the experiments in the answer are built on, and how each finished run stands against its parent.
+    const shown = runs.filter((r) => !isFinalRun(r));
+    const cache: Finished = new Map();
+    const experiments = lineagesOf(ctx.deps.db, shown.flatMap((r) => (r.group ? [r.group] : [])));
     return json({
-      runs: runs.filter((r) => !isFinalRun(r)).map((r) => ({ ...brief(ctx.deps.db, r, titles), ...(away.has(r.id) ? { archived: true } : {}) })),
+      ...(Object.keys(experiments).length ? { experiments } : {}),
+      runs: shown.map((r) => ({ ...brief(ctx.deps.db, r, titles), ...(away.has(r.id) ? { archived: true } : {}), ...gainField(ctx, r, cache) })),
       ...(left ? { note: `${left} archived run${left === 1 ? ' is' : 's are'} left out: archived: true lists ${left === 1 ? 'it' : 'them'} too.` } : {}),
     });
   },
 };
 
+/** A finished run's gain over its experiment's parent, as a field of an answer (nothing when it has none). */
+function gainField(ctx: RunCtx, r: RunRecord, cache?: Finished): { gainOverParent?: ReturnType<typeof gainOf> } {
+  const gain = gainOf(ctx.deps.db, r, numbersOf(ctx.deps.db, r, 6), cache);
+  return gain ? { gainOverParent: gain } : {};
+}
+
 const DESCRIBE: RunTool = {
   name: 'experiment_describe',
   description:
-    'Give an experiment (the group its runs share) a clear title, a short description (what it tests or compares, the model and data, the metrics that matter) and a category (one to three words naming the area or task, reusing one already in use when it fits), so people see at a glance what it is and find it by searching. Use it when you start the first runs of a new experiment, and again when what it tests changes. The fields you give replace the old ones (an empty string clears one); the ones you leave out stay. Returns the experiment’s info as JSON.',
+    'Give an experiment (the group its runs share) a clear title, a short description (what it tests or compares, the model and data, the metrics that matter) and a category (one to three words naming the area or task, reusing one already in use when it fits), so people see at a glance what it is and find it by searching. Use it when you start the first runs of a new experiment, and again when what it tests changes. A research effort reads as a tree of experiments, each built on another and changing one thing: when you start the first runs of an experiment that builds on another, give parent (that experiment’s name) and changes (the one thing it changes from it); once its runs have answered its question, give learned (one or two sentences, with the numbers). Runs of an experiment with a parent are shown against the parent’s best run, in the run-end messages and in experiment_get and experiment_list. The fields you give replace the old ones (an empty string clears one); the ones you leave out stay. Returns the experiment’s info as JSON.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -599,19 +611,22 @@ const DESCRIBE: RunTool = {
       title: { type: 'string', description: 'At most 8 words or so (80 characters at most), plain and specific: what is trained or evaluated, on what, and what is varied. Keep a short code the runs use (E7, v2) in parentheses at the end.' },
       description: { type: 'string', description: 'One to three sentences (500 characters at most).' },
       category: { type: 'string', description: 'One to three words (40 characters at most): the area or task, like “Language modelling”.' },
+      parent: { type: 'string', description: 'The name (group) of an existing experiment that this one is built on. Give it, with changes, when you start the first runs of an experiment that builds on another. It must not lead back to this one. Empty clears it.' },
+      changes: { type: 'string', description: 'The one thing this experiment changes from its parent (200 characters at most), such as “reranker depth 100 → 200”. Give it with parent.' },
+      learned: { type: 'string', description: 'What its runs showed (400 characters at most): one or two sentences with the numbers, such as “nDCG@10 0.431 against 0.419 for the parent; the gain is on long queries”. Give it once its runs have answered its question, not before.' },
     },
     required: ['group'],
   },
   async run(a, ctx) {
     const name = typeof a.group === 'string' ? a.group.trim().slice(0, 120) : '';
     if (!name) return failed('Which experiment: group (the name its runs carry).');
-    const p: { title?: string; description?: string; category?: string } = {};
-    for (const k of ['title', 'description', 'category'] as const) {
+    const p: InfoPatch = {};
+    for (const k of ['title', 'description', 'category', 'parent', 'changes', 'learned'] as const) {
       if (a[k] === undefined || a[k] === null) continue;
       if (typeof a[k] !== 'string') return failed(`${k} is text.`);
       p[k] = a[k] as string;
     }
-    if (!Object.keys(p).length) return failed('Give at least one of title, description and category.');
+    if (!Object.keys(p).length) return failed('Give at least one of title, description, category, parent, changes and learned.');
     try {
       const { runs: _runs, ...info } = saveInfo(ctx.deps.db, name, p, 'agent');
       ctx.deps.broadcast({ t: 'feature', id: 'experiments', data: { groups: [name] } });
@@ -645,7 +660,7 @@ const NOTE: RunTool = {
 const GET: RunTool = {
   name: 'experiment_get',
   annotations: { readOnlyHint: true },
-  description: 'Read one run of Experiments: its whole record (command, folder, where, GPUs, commit, branch, changes, settings, seed, environment, metrics, exit code, its events: what the agent on call saw and did) and the end of its log (a run here is read up to now, and closed first when it has just ended). For a waiting run, startsAbout (an ISO time with its zone) and startsIn. For a failed or lost run, firstError (after its id, name, status and why): where its log first went wrong (line, text and the lines around it). Also what was said of it (note and noteBy, starredAt, archivedAt) and, when it is one of several attempts at the same thing, retryOf, replacedBy, attempt and chain (previous: the run before it, next: the one that took its place, each with its status, why and, when it failed, error: chain.previous.error is what went wrong the time before). sealed: the run started in the folder of an evaluation, and whether that evaluation’s sealed files were as sealed then (ok, changed; sealChanged when one was not); it does not mean the run was scored. For its code: commit, branch, dirty; queuedCode (what was kept when it was queued); codeAt ("queued": it ran that; "start": the folder as it was when it started), codeChanged (the files that differed from what was queued when it started), codeDir (the copy it ran from, when it did; once it has ended the copy is slimmed down to what stayed in it, and when nothing did it is gone: codeRemoved true instead, and Open its code on the run’s page makes it again), ranAs (the command as it ran there, with the paths pointed at the copy, when that differs from command) and leftInCopy (what stayed in that copy, because the folder had its own; the rest of the copy is removed when it ends); codeFrom (the run whose code it runs); kept and notKept (the files not in git copied with it, and those too large to), also said in a sentence in kept at the top level. For stopping and carrying on: resume and grace as given, ranResume (it ran resume, from a checkpoint) with ran (the command it really ran), carriesOn (its next start will; not on one that has ended), restartedAs (the run the app started to carry on from this one, lost or preempted) and autoResumes (how often it has done so in this chain).',
+  description: 'Read one run of Experiments: its whole record (command, folder, where, GPUs, commit, branch, changes, settings, seed, environment, metrics, exit code, its events: what the agent on call saw and did) and the end of its log (a run here is read up to now, and closed first when it has just ended). For a waiting run, startsAbout (an ISO time with its zone) and startsIn. For a failed or lost run, firstError (after its id, name, status and why): where its log first went wrong (line, text and the lines around it). Also experiment (what its experiment is built on, changes and learned, and what is built on it) and gainOverParent (a finished run’s key metrics against the best finished run of its experiment’s parent: value, parent, diff, whether it is better, and that reference run’s id), when it has them; what was said of it (note and noteBy, starredAt, archivedAt) and, when it is one of several attempts at the same thing, retryOf, replacedBy, attempt and chain (previous: the run before it, next: the one that took its place, each with its status, why and, when it failed, error: chain.previous.error is what went wrong the time before). sealed: the run started in the folder of an evaluation, and whether that evaluation’s sealed files were as sealed then (ok, changed; sealChanged when one was not); it does not mean the run was scored. For its code: commit, branch, dirty; queuedCode (what was kept when it was queued); codeAt ("queued": it ran that; "start": the folder as it was when it started), codeChanged (the files that differed from what was queued when it started), codeDir (the copy it ran from, when it did; once it has ended the copy is slimmed down to what stayed in it, and when nothing did it is gone: codeRemoved true instead, and Open its code on the run’s page makes it again), ranAs (the command as it ran there, with the paths pointed at the copy, when that differs from command) and leftInCopy (what stayed in that copy, because the folder had its own; the rest of the copy is removed when it ends); codeFrom (the run whose code it runs); kept and notKept (the files not in git copied with it, and those too large to), also said in a sentence in kept at the top level. For stopping and carrying on: resume and grace as given, ranResume (it ran resume, from a checkpoint) with ran (the command it really ran), carriesOn (its next start will; not on one that has ended), restartedAs (the run the app started to carry on from this one, lost or preempted) and autoResumes (how often it has done so in this chain).',
   inputSchema: { type: 'object', properties: { id: { type: 'string' }, lines: { type: 'number', description: 'Lines of the log’s end (default 100, at most 2000).' } }, required: ['id'] },
   async run(a, ctx) {
     try {
@@ -682,7 +697,8 @@ const GET: RunTool = {
         where: whereWords(ctx.deps.db, v.run),
         ...sealChanged(v.run),
       };
-      return json({ run, ...(v.chain ? { chain: v.chain } : {}), ...(keptSaid ? { kept: keptSaid } : {}), log: v.log });
+      const lineage = v.run.group ? lineageOf(ctx.deps.db, v.run.group) : undefined;
+      return json({ run, ...(v.chain ? { chain: v.chain } : {}), ...(lineage ? { experiment: lineage } : {}), ...(v.gain ? { gainOverParent: v.gain } : {}), ...(keptSaid ? { kept: keptSaid } : {}), log: v.log });
     } catch (e) {
       return failed(e);
     }
