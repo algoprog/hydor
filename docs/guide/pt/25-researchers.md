@@ -303,6 +303,7 @@ O **Relatório semanal de progresso** transforma a sua semana em uma atualizaç�
 
 - **Copiar como Markdown** e **Copiar como e-mail** (uma linha de assunto, depois uma nota curta que abre e fecha como a sua faria) o colocam na sua área de transferência; **Salvar como documento** o guarda como um documento, para alterar e exportar como Word ou PDF.
 - **Atualizar** escreve agora o relatório desta semana. **Anteriores**, embaixo dele, lista as semanas anteriores, cada uma a um clique de distância.
+- **Os números são conferidos**: todo número do relatório precisa estar no que o app leu da sua semana (um resultado de 0.4312 pode ser escrito 0.431 ou 43.1%, um ganho como a diferença entre dois números que ele leu). Quando um número não está lá, o modelo é consultado mais uma vez, e o que ainda não for encontrado aparece embaixo do cartão de status, na linha recolhida, como **1 item não pôde ser obtido**, com **2 números não encontrados no que ela leu: 0.83, 12%**: confira esses números com suas execuções antes de enviar o relatório. Anos, datas e contagens até doze não são verificados.
 - **Configurações**, os controles deslizantes no alto: **Atualizar automaticamente** (desligado até você ligar) escreve um novo toda sexta-feira às 16:00; embaixo do interruptor, escolha outros dias (**Todos os dias**, **Em dias úteis**, **Uma vez por semana** em um dia) e o horário. É uma [tarefa agendada](/guide/tasks), então [Configurações → Tarefas agendadas](/settings?s=tasks) também a lista. Abaixo dela: **Para quem é** (seu orientador, sua equipe ou um gestor: ele escreve para eles), **Projetos** (todos, ou alguns, pelo nome) e **O que incluir** (“só pesquisa, sem custos”).
 
 ### Caderno de laboratório
@@ -313,6 +314,7 @@ O **Caderno de laboratório** guarda uma entrada datada para cada dia em que voc
 - **Copiar o link dele**, embaixo de cada entrada, copia o endereço da página própria dela, que mostra a entrada como foi escrita: para citar em um artigo, em um relatório ou em uma nota.
 - **Atualizar** escreve agora a entrada de hoje, e **Escrever um dia anterior** um dia que você perdeu. Um dia escrito de novo toma o lugar da entrada dele; um dia em que você não fez nada não ganha nenhuma.
 - **Configurações**: **Atualizar automaticamente** (desligado até você ligar) escreve a entrada do dia toda noite às 21:00, nos dias e no horário que você escolher; **Projetos** a limita a alguns projetos.
+- **Os números são conferidos**, como no relatório semanal: um número que não está no log daquele dia é consultado mais uma vez, e um que ainda não for encontrado é anotado na linha recolhida embaixo do cartão de status da execução que escreveu a entrada.
 - **Seu idioma**: as entradas são suas próprias notas, então são escritas no idioma em que você usa o Hydor. O relatório semanal não: ele vai para seu orientador ou sua equipe, e fica no idioma do seu trabalho.
 
 ## Pedir a um agente

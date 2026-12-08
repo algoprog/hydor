@@ -303,6 +303,7 @@ Dos apps listas para usar, en **Trabajo** dentro de la página de [Apps](/apps),
 
 - **Copiar como Markdown** y **Copiar como correo** (una línea de asunto, y luego una nota breve que empieza y termina como lo harías tú) lo ponen en tu portapapeles; **Guardar como documento** lo conserva como documento, para modificarlo y exportarlo como Word o PDF.
 - **Actualizar** escribe ahora el informe de esta semana. **Antes**, debajo, enumera las semanas anteriores, a un clic cada una.
+- **Los números se comprueban**: cada número del informe debe estar en lo que la app leyó de tu semana (un resultado de 0.4312 puede escribirse 0.431 o 43.1%, una mejora como la diferencia de dos números que leyó). Cuando un número no está, se vuelve a preguntar al modelo una vez, y lo que aún no se encuentra aparece bajo la tarjeta de estado en la línea plegada, como **No se pudo obtener 1 cosa**, con **2 números no encontrados en lo que leyó: 0.83, 12%**: compáralos con tus ejecuciones antes de enviarlo. Los años, las fechas y los recuentos hasta doce no se comprueban.
 - **Configuración**, los controles deslizantes de arriba: **Actualizar automáticamente** (desactivado hasta que lo actives) escribe uno nuevo cada viernes a las 16:00; bajo el interruptor, elige otros días (**Todos los días**, **Los días laborables**, **Una vez a la semana el** día) y la hora. Es una [tarea programada](/guide/tasks), así que [Configuración → Tareas programadas](/settings?s=tasks) también la enumera. Debajo: **Para quién es** (tu director, tu equipo o un jefe: escribe para ellos), **Proyectos** (todos, o algunos, por nombre) y **Qué incluir** (“solo investigación, sin costos”).
 
 ### Cuaderno de laboratorio
@@ -313,6 +314,7 @@ Dos apps listas para usar, en **Trabajo** dentro de la página de [Apps](/apps),
 - **Copiar su enlace**, bajo cada entrada, copia la dirección de su propia página, que muestra la entrada tal como se escribió: para citarla en un artículo, un informe o una nota.
 - **Actualizar** escribe ahora la entrada de hoy, y **Escribir un día anterior** un día que te saltaste. Un día escrito de nuevo ocupa el lugar de su entrada; un día en que no hiciste nada no tiene ninguna.
 - **Configuración**: **Actualizar automáticamente** (desactivado hasta que lo actives) escribe la entrada del día cada tarde a las 21:00, en los días y a la hora que elijas; **Proyectos** la limita a algunos proyectos.
+- **Los números se comprueban**, como en el informe semanal: de un número que no está en el registro de ese día se pregunta una vez más, y el que sigue sin encontrarse se anota en la línea plegada bajo la tarjeta de estado de la ejecución que escribió la entrada.
 - **Tu idioma**: las entradas son tus propias notas, así que se escriben en el idioma en que usas Hydor. El informe semanal no: va a tu director o a tu equipo, y se queda en el idioma de tu trabajo.
 
 ## Pregúntale a un agente

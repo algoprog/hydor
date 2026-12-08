@@ -1716,6 +1716,7 @@ return { best: text(best.params), best_value: best.value, best_run: best.id, mat
         id: 'advice',
         title: 'Say what mattered and what next',
         do: 'model',
+        grounded: true,
         instructions: `A hyperparameter sweep of {{command}} has ended: {{analyse.count}} runs, {{analyse.stopped}} of them stopped early; {{metric}} ({{better}} is better). The best run: {{analyse.best}}, with {{metric}} {{analyse.best_value}}.
 
 How much each setting mattered (the share of the metric's spread its values account for), with the metric's mean for each value:
@@ -1945,6 +1946,7 @@ return { text: d.text, stats: d.stats, empty: d.count === 0, count: d.count, cos
         id: 'write',
         title: 'Write the report',
         do: 'model',
+        grounded: true,
         instructions: `Write a researcher's weekly progress report for {{digest.reader}}, as they would write it themselves, for the week of {{week.week}}. Plain and short, in the first person; the numbers from their runs where they matter; nothing that is not in the log below.
 {{#include}}Include only what they asked for: {{include}}.
 {{/include}}{{#digest.empty}}Nothing was logged this week: say so plainly in the summary, and keep next week's plan to what is still open.
@@ -2142,6 +2144,7 @@ return { text: d.text, links: d.links, count: d.count, sessions: d.sessions, com
     id: 'write',
     title: 'Write the entry',
     do: 'model',
+    grounded: true,
     if: '{{digest.count}} > 0',
     instructions: `Write the lab notebook's entry for {{day.name}}: what was tried, what was found and what was decided that day, from the researcher's log below, as they would write it in their own notebook. Dated, factual and short, in the first person; the numbers that matter; nothing that is not in the log.
 

@@ -303,6 +303,7 @@ Der **Wöchentlicher Fortschrittsbericht** macht aus deiner Woche eine Zusammenf
 
 - **Als Markdown kopieren** und **Als E-Mail kopieren** (eine Betreffzeile, dann eine kurze Nachricht, die so beginnt und endet, wie du es tun würdest) legen ihn in die Zwischenablage; **Als Dokument speichern** behält ihn als Dokument, das du ändern und als Word oder PDF exportieren kannst.
 - **Aktualisieren** schreibt jetzt den Bericht dieser Woche. **Früher** darunter listet die früheren Wochen auf, jede nur einen Klick entfernt.
+- **Zahlen werden geprüft**: Jede Zahl im Bericht muss in dem stehen, was die App von deiner Woche gelesen hat (ein Ergebnis von 0.4312 kann als 0.431 oder 43.1% geschrieben werden, ein Zuwachs als die Differenz zweier gelesener Zahlen). Steht eine Zahl nicht darin, wird das Modell noch einmal gefragt, und was trotzdem nicht gefunden wird, erscheint unter der Statuskarte in der eingeklappten Zeile, etwa **1 Ding konnte nicht abgerufen werden**, mit **2 Zahlen nicht in dem gefunden, was gelesen wurde: 0.83, 12%**: Gleiche diese mit deinen Läufen ab, bevor du ihn verschickst. Jahre, Datumsangaben und Anzahlen bis zwölf werden nicht geprüft.
 - **Einstellungen**, die Regler oben: **Automatisch aktualisieren** (aus, bis du es einschaltest) schreibt jeden Freitag um 16:00 Uhr einen neuen; unter dem Schalter wählst du andere Tage (**Jeden Tag**, **An Wochentagen**, **Einmal pro Woche am** einem Tag) und die Uhrzeit. Es ist eine [Geplante Aufgabe](/guide/tasks), daher listet sie auch [Einstellungen → Geplante Aufgaben](/settings?s=tasks) auf. Darunter: **Für wen es ist** (deine Betreuerin oder dein Betreuer, dein Team oder eine Führungskraft: er schreibt für sie), **Projekte** (alle oder einige, nach Namen) und **Gewünschte Inhalte** („nur Forschung, keine Kosten“).
 
 ### Laborbuch
@@ -313,6 +314,7 @@ Das **Laborbuch** führt für jeden Tag, an dem du gearbeitet hast, einen datier
 - **Link kopieren** unter jedem Eintrag kopiert die Adresse seiner eigenen Seite, die den Eintrag so zeigt, wie er geschrieben wurde: zum Zitieren in einem Paper, einem Bericht oder einer Notiz.
 - **Aktualisieren** schreibt jetzt den Eintrag von heute, und **Früheren Tag nachtragen** einen Tag, den du verpasst hast. Ein erneut geschriebener Tag ersetzt seinen Eintrag; ein Tag, an dem du nichts getan hast, bekommt keinen.
 - **Einstellungen**: **Automatisch aktualisieren** (aus, bis du es einschaltest) schreibt den Eintrag des Tages jeden Abend um 21:00 Uhr, an den Tagen und zu der Uhrzeit, die du wählst; **Projekte** beschränkt es auf einige Projekte.
+- **Zahlen werden geprüft**, wie im Wochenbericht: Eine Zahl, die nicht im Log des Tages steht, wird noch einmal nachgefragt, und eine, die trotzdem nicht gefunden wird, wird in der eingeklappten Zeile unter der Statuskarte des Laufs vermerkt, der den Eintrag geschrieben hat.
 - **Deine Sprache**: Die Einträge sind deine eigenen Notizen, daher werden sie in der Sprache geschrieben, in der du Hydor benutzt. Der Wochenbericht nicht: Er geht an deine Betreuerin oder deinen Betreuer oder dein Team und bleibt in der Sprache deiner Arbeit.
 
 ## Einen Agenten fragen

@@ -609,6 +609,7 @@ return { days: rows(input.days).map((d) => ({ ...d, sky: say(d.sky) })), now_sky
           id: 'read',
           title: 'Say what it means',
           do: 'model',
+          grounded: true,
           instructions: `Read this weather forecast for {{spot.label}} and say in plain words what to expect{{#plans}}, and when is best for this: {{plans}}{{/plans}}. Today is {{today}}. Temperatures in {{shape.unit}}, rain in {{shape.rain_unit}}, wind in {{shape.wind_unit}}; "score" is how good a day is to be out, from 0 to 10.
 
 {{words.days}}
@@ -835,6 +836,7 @@ return { months, best: ranked.slice(0, 3).map((x) => x.month), worst: ranked.sli
           id: 'advise',
           title: 'Say when to go',
           do: 'model',
+          grounded: true,
           instructions: `Say when to go to {{spot.label}} for {{for_what}}, from its weather month by month over {{spot.years}} below (temperatures in {{months.unit}}, rain in {{months.rain_unit}} a month; "score" is how well a month suits {{for_what}}, from 0 to 100). The scores put {{months.best}} first.
 
 {{months.months}}
@@ -3064,6 +3066,7 @@ return { months, needed: round(needed), plan: round(plan), final: round(bal), sh
           id: 'advice',
           title: 'Say how it looks',
           do: 'model',
+          grounded: true,
           instructions: `Say in plain words how this savings plan looks{{#goal}} for {{goal}}{{/goal}}, and give a few practical tips. Amounts in {{#currency}}{{currency}}{{/currency}}{{^currency}}their currency{{/currency}}.
 
 Goal: {{target}} by {{by}} ({{project.months}} months), saved already: {{saved}}, interest: {{rate}}% a year.
@@ -3229,6 +3232,7 @@ return { columns, records, preview, rows: body.length };`,
           id: 'plan',
           title: 'Choose the charts',
           do: 'model',
+          grounded: true,
           instructions: `Choose up to three charts that show this table best{{#question}}, for this question: {{question}}{{/question}}, and say what it shows.
 
 Its columns (kind, how many filled, smallest, largest, average, total):

@@ -63,6 +63,11 @@ the free data services to call; app_guide's apps topic says what each part does,
     A search step's words are searched as written ("events Lisbon December 2026" looks for those events): to keep
     to dates, sites or kinds of page, set `from`, `to`, `sites` or `categories`.
   - **Ask a model** for one quick answer with no tools: sort, pull out, sum up, classify. Cheap; give it outputs.
+    When it writes up numbers it was handed (a report from a log, advice from a table), set `grounded: true`: every
+    number it writes must be in its instructions with the data filled in (the same value at its precision, 83% for
+    0.83, +0.012 or 2x as a difference or ratio of two given; years, dates, counts up to 12 and names such as GPT-4
+    are not checked). A number that is not there is asked about once more, and what is still missing is noted on the
+    run. Not for a step that is meant to bring in new facts, nor for estimates it makes itself (probabilities, guesses).
   - **Decide** by a rule when a value settles it (`{{price}} < 100`), by a question in words otherwise.
   - **Repeat** over a list (a few at a time), or until something holds, with a limit.
   - **At the same time** for parts that do not depend on each other.
