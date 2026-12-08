@@ -12,7 +12,7 @@ import { OPTIONS, SECTIONS } from '../../shared/find-catalog.ts';
 import type { Deps } from '../features/types.ts';
 import { internalHeaders } from '../internal.ts';
 import { UsageError } from '../tui/args.ts';
-import { choicesOf, findRow, findSection, jsonValue, parseValue, readAll, ROWS, runAction, settingsAddress, setRow, type Ctl, type Row, type Value } from '../tui/settings-table.ts';
+import { choicesOf, findRow, findSection, jsonValue, numberWords, parseValue, readAll, ROWS, runAction, settingsAddress, setRow, type Ctl, type Row, type Value } from '../tui/settings-table.ts';
 
 /** A call the app answered with an error: its status and what it said. */
 export class CallError extends Error {
@@ -83,6 +83,10 @@ export const WAYS: Record<string, Way> = {
   'signatures.new-signature': { how: 'ask_signature (your tool) shows the person a card to draw one on; place_signature places one by name. GET /api/signatures lists them by name.' },
   'scm.add-an-account': { how: 'GET /api/scm/accounts; POST /api/scm/accounts { provider: "github"|"gitea", web?, useGh: true } uses gh’s sign-in when gh is true; DELETE /api/scm/accounts/:id removes one. A token only the person enters, on the page.' },
   'connect.what-they-can-do': { how: 'GET /api/mcp/tokens lists the tokens; DELETE /api/mcp/tokens/:id revokes one. A token gives list_sessions, read_session, start_session, send_message, list_models and the apps offered to other agents.' },
+  'cloud.hetzner-cloud': { only: 'A provider’s key is typed by the person alone, on its keys card (Settings → Cloud → Add key): never ask for it in the chat. GET /api/cloud says which providers have one (hasKey), with their sizes and prices per hour.' },
+  'cloud.modal': { only: 'A provider’s key is typed by the person alone, on its keys card (Settings → Cloud → Add key): never ask for it in the chat. GET /api/cloud says which providers have one (hasKey), with their sizes and prices per hour.' },
+  'cloud.e2b': { only: 'A provider’s key is typed by the person alone, on its keys card (Settings → Cloud → Add key): never ask for it in the chat. GET /api/cloud says which providers have one (hasKey), with their sizes and prices per hour.' },
+  'cloud.boxes-running': { how: 'GET /api/cloud/boxes lists every box with its state, cost so far and session; POST /api/cloud/boxes/:id/back brings its changes back now; DELETE /api/cloud/boxes/:id brings them back and removes the box (?discard=1 removes it without them). Starting one is the person’s: it costs money, and they see its price per hour first (Runs on → In the cloud).' },
   'machines.add-a-machine': { how: 'GET /api/machines; PATCH /api/machines/:id, POST /api/machines/:id/reconnect and DELETE /api/machines/:id change one. Adding one takes a token from the other machine, which only the person enters (Settings → Machines).' },
   'machines.machines-that-use-this-one': { how: 'GET /api/machines → clients: the machines that use this one and are connected now (one with `machine` is listed as that machine already). POST /api/machines/clients/:id/ask asks one to let this machine open it; the person answers on that machine, and its client then shows `ask` (with `notNow` when they said Not now) until it lets this one open it.' },
   'machines.access-from-other-machines': { how: 'GET /api/access-tokens lists them; DELETE /api/access-tokens/:id revokes one. Only the person makes one (Settings → Machines), so its value never passes through an agent.' },
@@ -258,7 +262,7 @@ async function takes(ctl: Ctl, r: Row, full: boolean): Promise<{ takes?: string;
     case 'switch':
       return { takes: 'true or false' };
     case 'number':
-      return { takes: r.range ? `a whole number from ${r.range.min} to ${r.range.max}` : 'a whole number' };
+      return { takes: numberWords(r) };
     case 'text':
       return { takes: r.multiline ? 'text (it may be long)' : 'text' };
     case 'list':

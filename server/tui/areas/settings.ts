@@ -45,7 +45,7 @@ function takes(t: Table, r: Row): string | undefined {
     case 'switch':
       return 'on or off';
     case 'number':
-      return `a whole number from ${r.range!.min} to ${r.range!.max}`;
+      return `${r.range!.decimals ? 'a number' : 'a whole number'} from ${r.range!.min} to ${r.range!.max}`;
     case 'choice':
       return r.free
         ? `one of ${r.choices?.map((c) => c.value).join(', ') || 'its values'}, or any id`
@@ -175,7 +175,7 @@ export const settings: Area = {
       args: [option_, { name: 'value', kind: 'value', optional: true, rest: true }],
       options: { file: { type: 'string', value: '<path>', desc: 'A long text, or a key, from a file (- is stdin)', kind: 'file' }, clear: { type: 'boolean', desc: 'Empty it, or remove the key' } },
       summary: 'Change an option',
-      help: 'A switch takes on or off, a choice one of its values (Tab lists them; a model by its id), a number a whole number, a list its items with commas (none empties it). A key or token is asked for hidden, or comes from --file - on stdin: it is never printed back. A long text comes from --file or your editor. A button runs (after its question), as hydor settings run does. Options kept in each browser, or changed only on the page or with a command of its own, say so (exit code 2).',
+      help: 'A switch takes on or off, a choice one of its values (Tab lists them; a model by its id), a number a whole number (a rate may have decimals), a list its items with commas (none empties it). A key or token is asked for hidden, or comes from --file - on stdin: it is never printed back. A long text comes from --file or your editor. A button runs (after its question), as hydor settings run does. Options kept in each browser, or changed only on the page or with a command of its own, say so (exit code 2).',
       examples: [
         'hydor settings set general.resume-after-usage-limits on',
         'hydor settings set memory.notes 20',

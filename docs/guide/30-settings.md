@@ -330,6 +330,18 @@ You don’t have to know where an option lives: type what you want in the search
 - [**At the monthly limit**](/settings?s=usage&find=At%20the%20monthly%20limit): What happens when the month’s budget is used up: new turns stop, you are asked, or sessions move to a cheaper model.
 - [**Cheaper model for the monthly limit**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): The tier sessions move to at the monthly limit when it moves them to a cheaper model.
 
+### Cloud
+
+[Settings → Cloud](/settings?s=cloud): sessions on cloud boxes at Hetzner Cloud, Modal or E2B: your keys, sizes and prices, and the boxes running. More in [Phones, other machines and sharing](/guide/devices).
+
+- [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud): Your Hetzner Cloud API token, for sessions on a server of their own, and the location it is made in.
+- [**Modal**](/settings?s=cloud&find=Modal): Your Modal token, for sessions in a sandbox with a GPU when you pick one.
+- [**E2B**](/settings?s=cloud&find=E2B): Your E2B API key, for sessions in a sandbox that starts in about a second.
+- [**Boxes running**](/settings?s=cloud&find=Boxes%20running): The cloud boxes running now, what each has cost, bringing their changes back and removing them.
+- [**Remove a box when its session has been idle for**](/settings?s=cloud&find=Remove%20a%20box%20when%20its%20session%20has%20been%20idle%20for): How long a cloud box is kept once its session is idle; its changes come back first.
+- [**Sign the box’s agent in from here**](/settings?s=cloud&find=Sign%20the%20box%E2%80%99s%20agent%20in%20from%20here): Whether a cloud box’s Claude Code gets your API key, and Custom your OpenRouter key, from here.
+- [**A euro in dollars**](/settings?s=cloud&find=A%20euro%20in%20dollars): The rate Hetzner’s euro prices are shown and counted toward budgets at.
+
 ### Images, video and audio
 
 [Settings → Images, video and audio](/settings?s=images): pictures, videos, music and voices agents make for you through OpenRouter, and who writes their captions. More in [Documents, images, videos and voice](/guide/documents-voice).

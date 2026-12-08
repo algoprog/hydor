@@ -677,6 +677,8 @@ export interface MachineView {
    * `DELETE /api/machines/:id/ask` says not now. Gone once answered either way.
    */
   asks?: number;
+  /** A cloud box Hydor started for a session (Settings → Cloud): removed with the box. */
+  box?: { id: string; provider: string };
   status: MachineStatus;
 }
 

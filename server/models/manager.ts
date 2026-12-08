@@ -101,6 +101,11 @@ export class ModelManager {
     return !!this.cfg.openrouter.apiKey;
   }
 
+  /** OpenRouter's key itself, for the server's own use only (a cloud box's Custom is signed in with it). */
+  openRouterKey(): string | undefined {
+    return this.cfg.openrouter.apiKey || undefined;
+  }
+
   agentModels(): AgentModel[] {
     const c = this.cfg;
     const out: AgentModel[] = [];

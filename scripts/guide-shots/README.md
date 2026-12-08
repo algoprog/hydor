@@ -44,6 +44,10 @@ Settings → App → Use on your phone runs `tailscale`: the demo app finds the 
 (only to read its state, unless a shot presses a button), so point `TAILSCALE_BIN` at a stand-in
 (`server/phone/fake-tailscale.mjs`, copied as `tailscale` and made executable) to show that section; run.mjs passes it on.
 
+Settings → Cloud and **Runs on** → **In the cloud** offer nothing in the demo, as no provider has a key: `HYDOR_CLOUD_FAKE=local`
+(run.mjs passes it on) adds the stand-in provider, "Test cloud", whose boxes are Hydor servers of the same build on this
+computer, each with a home and a port of its own, removed with the demo.
+
 The demo's home is its own, so the app finds no Chromium for its pictures (each page's in Pages, screenshots,
 Preview's) unless `PLAYWRIGHT_BROWSERS_PATH` says where Playwright's are (`~/.cache/ms-playwright`); run.mjs
 passes it on. Preview is off in the demo unless `PREVIEW_PORT` gives it a port of its own (the usual 8791 may be

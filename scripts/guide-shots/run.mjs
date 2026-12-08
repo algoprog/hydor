@@ -86,6 +86,8 @@ async function startServer() {
     PREVIEW_PORT: process.env.PREVIEW_PORT ?? '0',
     // A stand-in `tailscale` for Settings → App → Use on your phone (server/phone/fake-tailscale.mjs), never the computer's own.
     ...(process.env.TAILSCALE_BIN ? { TAILSCALE_BIN: process.env.TAILSCALE_BIN } : {}),
+    // Cloud boxes from the stand-in provider (HYDOR_CLOUD_FAKE=local: each box a Hydor of this build on this computer, no key, no cost).
+    ...(process.env.HYDOR_CLOUD_FAKE ? { HYDOR_CLOUD_FAKE: process.env.HYDOR_CLOUD_FAKE } : {}),
     // Search by meaning stays off: the demo sets up no Python environment (in /dev/shm) and downloads no model.
     HYDOR_EMBED: 'off',
     // The graphics card left alone when asked (HYDOR_VIDEO_GPU=off: videos made on the processor, the card never tried).

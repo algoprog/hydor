@@ -3,7 +3,7 @@
 Using agents on other machines from one Hydor. [Back to the README](../README.md).
 
 Run Hydor on each machine where agents should work (a desktop, a GPU box, a cloud VM), then use them
-all from one of them: Settings → Machines → Add a machine. Each machine keeps its own sessions, files,
+all from one of them (or let Hydor start a cloud box for one session, see [Cloud boxes](#cloud-boxes)): Settings → Machines → Add a machine. Each machine keeps its own sessions, files,
 terminals and sign-ins. The sidebar switches between them, and notices from every machine reach you on the
 one you opened. The machine row at the top of the sidebar tells you what happened on the others: a number for
 sessions that finished there since you last looked, and a dot for sessions waiting on you. Its menu lists each
@@ -46,6 +46,37 @@ When both machines have a project's folder already, on a NAS or a network drive,
 A scheduled task can move to another machine (its ⋯ menu → **Move to another machine…**), and then runs only there. See [Move a task to another machine](guide/12-tasks.md#move-a-task-to-another-machine).
 
 Skills of your own, plugins, connected accounts and MCP servers can be kept the same on two machines: Settings → Machines, the machine's ⋯ menu → **Skills, plugins and connections…**. Whether each is on, its sign-in and its keys stay on each machine. See [Keep skills, plugins and connections in step](guide/20-devices.md#keep-skills-plugins-and-connections-in-step).
+
+## Cloud boxes
+
+A session can also run on a machine of its own that Hydor starts for it at a cloud provider and removes when it is done:
+**Runs on** → **In the cloud** on the start page. Three providers are offered, each with a key you add in Settings →
+Capabilities → Cloud (it stays in the vault, for Hydor's server alone):
+
+- **Hetzner Cloud**, through its HTTP API: a plain Ubuntu server, billed by each hour begun. Hydor makes an SSH key for
+  that box alone (registered at Hetzner, so no root password is made) and the box's host key too, given to it as it is
+  made, so the very first connection already knows whom it talks to. The server installs Hydor with `install.sh` and runs
+  it as a systemd unit on `127.0.0.1`; this machine reaches it over SSH like any machine added over SSH, with that key and
+  that identity only. Both are deleted with the box.
+- **Modal**, through its JavaScript SDK: a sandbox with a GPU when you pick one, billed by the second, 24 hours at most.
+  Hydor is built into an image once per version; this machine reaches the sandbox's Hydor through Modal's encrypted tunnel.
+- **E2B**, through its JavaScript SDK: a sandbox that starts in about a second from a template built once per version and
+  size, billed by the second, 24 hours at most (one hour on E2B's free plan); reached at E2B's address for its port.
+
+The price per hour is shown before anything starts, and again in the dialog that starts it (a start is refused if the price
+went up since). The box then joins as a machine (with an access token made there for this one), the folder is copied (a git
+repository as a bundle of its branch at its last commit, anything else as a tar without `node_modules` and the like), the
+box's Claude Code gets your API key, or Custom your OpenRouter key, over standard input when Settings allows it, and the
+session starts there. Hydor comes from its GitHub repository at this version's tag (`HYDOR_CLOUD_REPO` for a fork).
+
+Every minute Hydor looks at each box's session. A box is removed when its session has been idle for the set time (30
+minutes by default), when the session is deleted, when its machine is taken out of Settings → Machines, and ten minutes
+before its provider would end it; first, what the agent left uncommitted is committed there and the changes come back:
+a repository's commits as a branch here (`cloud/<name>`, fetched without touching your files or your checked-out branch),
+a plain folder's as a patch to download. A box that fails to start is removed at once. When Hydor starts, it finishes
+removing the boxes it was busy with and removes every box at a provider that carries its tag and that it no longer
+knows. Each box's hours count toward the daily and monthly budgets. See
+[Run a session in the cloud](guide/20-devices.md#run-a-session-in-the-cloud).
 
 An access token can do all you can do on its machine, so make one for each machine that connects, and revoke
 it when that machine no longer needs it. Dev-server previews work on the machine you opened only.

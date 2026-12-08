@@ -118,6 +118,11 @@ interface MachineDef {
   clientToken?: string;
   /** `url`, `ssh`: this machine lets that one open it: the access token made here for it (it counts only while the token exists). */
   lend?: { tokenId: string };
+  /**
+   * A cloud box Hydor started for a session (server/cloud): its id there and its provider; over SSH, the key made for it and
+   * the known_hosts file with the identity it was made with. Removed with the box.
+   */
+  box?: { id: string; provider: string; key?: string; knownHosts?: string; sshPort?: number };
 }
 
 /** The machines that use this server, as the back tunnels and the list of machines need them (machine-clients.ts). */
@@ -159,6 +164,8 @@ class Tunnel {
     readonly sock: string,
     private dest: string,
     private port: number,
+    /** A cloud box's own way in: its key and the identity it was given, and nothing of ~/.ssh. */
+    private own?: MachineDef['box'],
   ) {}
 
   ready(): Promise<void> {
@@ -176,7 +183,11 @@ class Tunnel {
     await new Promise<void>((resolve, reject) => {
       // BatchMode: keys only (from ~/.ssh), never a prompt; accept-new: a new host's key is learned once.
       const args = ['-N', '-T', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=20', '-o', 'ServerAliveCountMax=3'];
-      args.push('-o', 'StrictHostKeyChecking=accept-new', '-o', 'StreamLocalBindUnlink=yes', '-L', `${this.sock}:127.0.0.1:${this.port}`, '--', this.dest);
+      // A cloud box (server/cloud): only the key made for it, and only the identity it was made with.
+      const own = this.own?.key && this.own.knownHosts;
+      if (own)
+        args.push('-F', '/dev/null', '-i', this.own!.key!, '-o', 'IdentitiesOnly=yes', '-o', 'IdentityAgent=none', '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${this.own!.knownHosts}`, '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'UpdateHostKeys=no', '-p', String(this.own!.sshPort ?? 22));
+      args.push('-o', own ? 'LogLevel=ERROR' : 'StrictHostKeyChecking=accept-new', '-o', 'StreamLocalBindUnlink=yes', '-L', `${this.sock}:127.0.0.1:${this.port}`, '--', this.dest);
       const child = spawn('ssh', args, { stdio: ['ignore', 'ignore', 'pipe'] });
       this.child = child;
       let err = '';
@@ -288,7 +299,7 @@ class Machine extends EventEmitter {
       const name = `${def.id}-${crypto.randomBytes(3).toString('hex')}.sock`;
       let sock = path.join(TUNNEL_DIR, name);
       if (sock.length > 100) sock = path.join(os.tmpdir(), `ac-${process.getuid?.() ?? 0}-${name}`);
-      this.tunnel = new Tunnel(sock, def.ssh!, def.port ?? DEFAULT_PORT);
+      this.tunnel = new Tunnel(sock, def.ssh!, def.port ?? DEFAULT_PORT, def.box);
     } else if (def.via === 'back' && def.client) this.back = new BackTunnel(def.client, () => link.clients(), def.id, TUNNEL_DIR);
   }
 
@@ -296,7 +307,8 @@ class Machine extends EventEmitter {
     const { id, name, via, url, ssh, port, client } = this.def;
     if (via === 'back') return { id, name, via, client, status: this.status };
     const asks = this.link.asked(id);
-    return { id, name, via, url, ssh, port, lends: this.link.lends(this.def), ...(asks ? { asks } : {}), status: this.status };
+    const box = this.def.box ? { box: { id: this.def.box.id, provider: this.def.box.provider } } : {};
+    return { id, name, via, url, ssh, port, lends: this.link.lends(this.def), ...(asks ? { asks } : {}), ...box, status: this.status };
   }
 
   async endpoint(): Promise<Endpoint> {
@@ -811,6 +823,23 @@ export class Machines extends EventEmitter {
     }
   }
 
+  /**
+   * A cloud box joins (server/cloud): reached at its address, or over SSH with the key and identity made for it; checked
+   * before it is kept, as any machine is. Its name is made unique here.
+   */
+  async addBox(b: { name: string; via: 'url' | 'ssh'; url?: string; ssh?: string; port?: number; token: string; box: NonNullable<MachineDef['box']> }): Promise<MachineView> {
+    if (!b.token.startsWith(TOKEN_PREFIX)) throw new HttpError(400, 'The box made no access token');
+    const taken = new Set(this.defs().map((d) => d.name));
+    let name = b.name.slice(0, 40);
+    for (let i = 2; taken.has(name); i++) name = `${b.name.slice(0, 36)}-${i}`;
+    const def: MachineDef = { id: this.newId(name), name, via: b.via, token: b.token, box: b.box, ...(b.via === 'url' ? { url: b.url!.replace(/\/+$/, '') } : { ssh: b.ssh!, port: b.port ?? DEFAULT_PORT }) };
+    const m = await this.tryOut(def);
+    this.save([...this.defs(), def]);
+    this.track(m);
+    this.emit('changed');
+    return m.view();
+  }
+
   async add(b: unknown): Promise<MachineView> {
     const def = this.parse(b);
     const m = await this.tryOut(def);
@@ -824,6 +853,7 @@ export class Machines extends EventEmitter {
     const prev = this.defs().find((d) => d.id === id);
     if (!prev) throw new HttpError(404, 'That machine is not in Settings → Machines');
     if (prev.via === 'back') return this.renameBack(prev, b);
+    if (prev.box) return this.renameBox(prev, b);
     const def = this.parse(b, prev);
     const reach = (d: MachineDef) => JSON.stringify([d.via, d.url, d.ssh, d.port, d.token]);
     this.save(this.defs().map((d) => (d.id === id ? def : d)));
@@ -848,6 +878,20 @@ export class Machines extends EventEmitter {
   private renameBack(prev: MachineDef, b: any): MachineView {
     const given = (v: unknown) => v !== undefined && v !== null && v !== '';
     if ((given(b?.via) && b.via !== 'back') || given(b?.url) || given(b?.ssh) || given(b?.port) || given(b?.token)) throw new HttpError(400, 'Only the name of a machine that lets this one open it can change here');
+    const name = String(b?.name ?? prev.name)
+      .trim()
+      .slice(0, 40);
+    if (!name) throw new HttpError(400, 'Give the machine a name');
+    const def = { ...prev, name };
+    this.save(this.defs().map((d) => (d.id === prev.id ? def : d)));
+    const m = this.get(prev.id);
+    m.def = def;
+    this.emit('changed');
+    return m.view();
+  }
+
+  /** A cloud box: only its name changes here (how it is reached is the box's own, and goes with it). */
+  private renameBox(prev: MachineDef, b: any): MachineView {
     const name = String(b?.name ?? prev.name)
       .trim()
       .slice(0, 40);

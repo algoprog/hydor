@@ -1,6 +1,6 @@
 # Smartphones, andere Computer und Teilen
 
-Hydor funktioniert in jedem Browser: auf deinem Smartphone, auf einem anderen Computer und über mehrere Computer hinweg, auf denen es jeweils läuft. Dieses Thema behandelt die Nutzung auf dem Smartphone (privat über Tailscale erreichbar, in wenigen Klicks eingerichtet), den sicheren Zugriff von unterwegs, die Arbeit mit anderen Computern aus einer App, das Teilen einer Sitzung per schreibgeschütztem Link, das Starten und Steuern von Sitzungen hier durch Agenten an anderer Stelle und das Hinzufügen der GitHub- oder Gitea-Konten, mit denen Pull-Requests geöffnet werden.
+Hydor funktioniert in jedem Browser: auf deinem Smartphone, auf einem anderen Computer und über mehrere Computer hinweg, auf denen es jeweils läuft. Dieses Thema behandelt die Nutzung auf dem Smartphone (privat über Tailscale erreichbar, in wenigen Klicks eingerichtet), den sicheren Zugriff von unterwegs, die Arbeit mit anderen Computern aus einer App, das Ausführen einer Sitzung auf einer eigenen Box in der Cloud, das Teilen einer Sitzung per schreibgeschütztem Link, das Starten und Steuern von Sitzungen hier durch Agenten an anderer Stelle und das Hinzufügen der GitHub- oder Gitea-Konten, mit denen Pull-Requests geöffnet werden.
 
 ![Die App auf einem Smartphone: eine Sitzung, die dich braucht](images/devices.webp)
 
@@ -274,6 +274,48 @@ Sobald der Laptop zustimmt, steht er in den **Computern** des Servers wie jeder 
 
 Um gefragt zu werden, muss der Laptop verbunden sein: Hydor läuft dort und der Laptop ist wach. Beide Computer brauchen Hydor 0.126.0 oder neuer. Ein Laptop mit älterem Hydor hat kein **Um Öffnen bitten**: Seine Zeile sagt, dass du dort **… darf diesen Computer öffnen** einschalten oder Hydor dort aktualisieren sollst.
 
+## Eine Sitzung in der Cloud ausführen
+
+Eine Sitzung kann statt auf diesem Computer auf einem eigenen Computer bei einem Cloud-Anbieter laufen: **Ausführungsumgebung** → **In der Cloud** auf der Startseite. Hydor startet eine Box bei einem Anbieter, für den du einen Key hast, installiert dort Hydor, verbindet sie als einen deiner Computer, kopiert den Ordner und startet die Sitzung. Sobald die Sitzung eine Weile untätig war, bringt Hydor die Änderungen als Branch oder Patch zurück und entfernt die Box. Du siehst den Preis pro Stunde, bevor irgendetwas startet, und die Stunden der Box zählen zu deinen [Budgets](/settings?s=usage).
+
+Drei Anbieter stehen zur Wahl:
+
+- **Hetzner Cloud**: ein einfacher Linux-Server, günstig für Arbeit ohne Grafikkarte, abgerechnet pro angefangener Stunde, in Euro. Hydor erstellt einen SSH-Key nur für diese Box und erreicht sie über SSH.
+- **Modal**: eine Sandbox mit GPU, wenn du eine wählst (von einer T4 bis zu einer H100), sekundengenau abgerechnet, höchstens 24 Stunden.
+- **E2B**: eine Sandbox, die in etwa einer Sekunde startet, sekundengenau abgerechnet, höchstens 24 Stunden (eine Stunde im kostenlosen Tarif von E2B).
+
+### Den Key eines Anbieters hinzufügen
+
+Öffne [Einstellungen → Funktionen → Cloud](/settings?s=cloud&find=Hetzner%20Cloud) und klicke neben dem Anbieter auf **Key hinzufügen**. Die Key-Karte sagt, wo du ihn bekommst: ein API-Token von Hetzner Cloud mit Read & Write, eine Token-ID und ein Secret von Modal oder ein API-Key von E2B. Der Key bleibt im Tresor, nur für den Server von Hydor: Kein Agent kann ihn nutzen oder sehen, und er geht nie an eine Box. Ohne Key wird für diesen Anbieter nichts angeboten. Neben einem Anbieter mit Key hat das Menü **⋯** die Einträge **Key ersetzen** und **Key vergessen**; bei Hetzner wählt **Standort**, wo seine Server erstellt werden.
+
+### Eine Sitzung in der Cloud starten
+
+1. Öffne auf der Startseite **Ausführungsumgebung** und wähle unter **Ausführungsort** den Eintrag **In der Cloud**.
+2. Wähle den Anbieter und eine Größe. Jede Größe zeigt ihren Preis pro Stunde. **Benutze es** übernimmt die Wahl, und **Ausführungsumgebung** zeigt eine Wolke neben dem Programm.
+3. Schreib deine Nachricht und drücke **Starten**. Ein Dialog zeigt noch einmal den Preis pro Stunde, wann die Box entfernt wird, was gesendet wird (der Branch eines Repositorys mit seinem letzten Commit oder der Ordner), wie die Änderungen zurückkommen und ob der Agent der Box von hier angemeldet wird. Nichts startet, bevor du auf **Box starten** klickst.
+4. Der Dialog verfolgt die Schritte: die Box starten, Hydor dort installieren, sie als Computer verbinden, den Ordner kopieren und die Sitzung starten. Dann öffnet sich die Sitzung auf der Box, wie auf jedem deiner [anderen Computer](#use-other-machines-from-one-app).
+
+Die erste Box jeder Hydor-Version braucht mehrere Minuten, während Hydor installiert wird; bei Modal und E2B starten spätere Boxen aus dem, was dabei gebaut wurde. Du kannst den Dialog schließen: Die Box startet weiter, und Einstellungen → Cloud zeigt sie. **Stoppen und entfernen** bricht sie ab.
+
+Was in einem Repository nicht committet ist, bleibt hier (der Dialog sagt, wie viele Dateien): Committe es vorher, um es mitzuschicken. Ein Ordner über 300 MB, ohne `node_modules` und Ähnliches, wird nicht gesendet, und angehängte Dateien bleiben ebenfalls hier. Wenn **Den Agenten der Box von hier anmelden** an ist, bekommt Claude Code auf der Box deinen API-Key aus [Einstellungen → Agenten → Konten](/settings?s=accounts) und Custom deinen OpenRouter-Key; sonst meldest du dich auf der Box an, in ihren eigenen Einstellungen. Ein Claude- oder ChatGPT-Abo bleibt auf diesem Computer.
+
+### Wann die Box geht und was zurückkommt
+
+Eine Box wird entfernt, nachdem ihre Änderungen zurückgekommen sind:
+
+- wenn ihre Sitzung so lange untätig war, wie unter **Eine Box entfernen, wenn ihre Sitzung untätig ist seit** eingestellt (30 Minuten, wenn du es nicht änderst);
+- wenn du ihre Sitzung löschst oder ihren Computer aus Einstellungen → Computer entfernst;
+- zehn Minuten, bevor ihr Anbieter sie beenden würde (die 24 Stunden von Modal und E2B);
+- wenn du sie selbst entfernst, unter **Laufende Boxen**: **⋯** → **Änderungen zurückbringen und Box entfernen** oder **Ohne ihre Änderungen entfernen**.
+
+Eine Box, die nicht startet, wird sofort entfernt, und eine Benachrichtigung sagt, warum. Wenn Hydor startet, entfernt es jede Box bei einem Anbieter, die es erstellt hat und nicht mehr kennt, damit keine Box versehentlich weiterläuft. Der für eine Hetzner-Box erstellte SSH-Key wird mit ihr gelöscht.
+
+Was der Agent auf der Box nicht committet hat, wird dort zuerst committet. Die neuen Commits eines Repositorys kommen als eigener Branch im Repository hier zurück, benannt mit `cloud/` und dem Namen der Box: Deine Dateien und dein ausgecheckter Branch ändern sich nicht, und du mergst den Branch, wann du willst. Ein Ordner, der kein Repository ist, kommt als Patch zurück: **Patch herunterladen** in der Zeile der Box unter **Entfernte Boxen**. **Änderungen jetzt zurückbringen** macht dasselbe, während die Box weiterläuft.
+
+### Was es kostet
+
+**Laufende Boxen** zeigt für jede Box Größe, Preis pro Stunde, bisherige Kosten und wie lange ihre Sitzung untätig ist; **Entfernte Boxen** behält die letzten 40, mit ihren Kosten und dem Grund, warum sie entfernt wurden. Die Stunden jeder Box zählen zu deinen Tages- und Monatsbudgets, zu dem Preis, mit dem sie gestartet ist, und keine Box startet, solange ein Budget aufgebraucht ist. Hetzner rechnet in Euro ab: **Ein Euro in Dollar** legt den Kurs fest, zu dem seine Preise angezeigt und gezählt werden.
+
 ## Eine Sitzung mit einem schreibgeschützten Link teilen
 
 Mit einem schreibgeschützten Link kann jemand ohne dein Passwort eine Sitzung live verfolgen. Öffne das Menü der Sitzung (⋯) → **Schreibgeschützten Link teilen**. Wenn du stattdessen ein ganzes Projekt mit anderen teilen möchtest (mit Dokumenten, Sitzungen, Ausführungen und Leseliste, Kommentare unter ihrem Namen), siehe [Ein Projekt mit anderen teilen](/guide/projects#share-a-project-with-people). Wenn du ein einzelnes aufbewahrtes Element (ein Dokument, eine Seite, ein Bild, ein Video …) zum Kommentieren oder Bearbeiten teilen möchtest, siehe [Mit anderen teilen](/guide/library#share-with-people).
@@ -352,6 +394,9 @@ Wie Pull-Requests geöffnet und verfolgt werden: [Einen Pull-Request aus einer S
 - „Welche meiner Computer können diesen über ihre eigene Verbindung öffnen, und sind sie gerade verbunden?“
 - „Erlaube meinem Heimserver nicht mehr, diesen Computer zu öffnen.“
 - „Welche Sitzungen auf meinen anderen Computern wurden beendet, während ich weg war?“
+- „Welche Cloud-Boxen laufen, und was haben sie bisher gekostet?“
+- „Bring die Änderungen von meiner Cloud-Box zurück und entferne sie.“
+- „Entferne Cloud-Boxen nach 15 Minuten Untätigkeit statt nach 30.“
 - „Liste die Token auf, mit denen andere Agenten diese App erreichen, und widerrufe das mit dem Namen old laptop.“
 - „Füge mein GitHub-Konto mit der Anmeldung der GitHub-CLI hinzu.“
 - „Schicke meinen Chats in Telegram, Discord und Slack die Benachrichtigungen jeder Sitzung, nicht nur der Sitzungen, die sie gestartet haben.“
