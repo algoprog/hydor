@@ -286,6 +286,20 @@ Cliquez sur une étape pour l’ouvrir :
 
 Une étape peut être marquée **en arrière-plan** (elle continue de s’exécuter), **Automatique** (le mode Automatique de Custom a décidé, avec la raison au survol), ou afficher un code de sortie en rouge. Les tâches en arrière-plan (une commande laissée en cours, un moniteur, un workflow) sont listées au-dessus de la zone de message, avec les sous-agents de la session ; ouvrez une tâche pour voir sa sortie (Claude Code) et l’**Arrêter**, ce qui demande d’abord confirmation. Un sous-agent s’ouvre comme une session à part entière. Voir [Sous-agents](/guide/sessions#subagents). Les jobs lancés par la session qui attendent ou tournent (commande `job`, jobs SLURM soumis, exécutions d’Expériences) y figurent aussi, avant les éléments terminés, puisqu’ils comptent dans son « N en arrière-plan » ; ouvrez un job pour voir son panneau et sa sortie.
 
+### Le plan
+
+Une session peut avoir un **Plan** : les étapes du travail, chacune avec un état (**À faire**, **En cours**, **Terminé**, **Votre intervention est requise** ou **Échec**), une note quand elle est utile, et les versions précédentes du plan. Il s’affiche au-dessus de la conversation, replié sur une ligne (« Plan · 3 sur 7 terminées », avec l’étape où en est l’agent), et s’ouvre sur ses étapes d’un clic. Ouvrez-le depuis le menu de la session (⋯) → **Ajouter un plan** ou **Afficher le plan**.
+
+L’agent n’a rien de nouveau à faire pour qu’il existe. La liste de tâches de Claude Code et les mises à jour du plan de Codex y sont copiées au fur et à mesure que l’agent les écrit, et chaque agent peut aussi le lire et l’écrire avec ses propres outils (`plan_get`, `plan_set`, `plan_step` et `plan_note`). L’app garde le plan dans sa propre base de données, en dehors de la conversation : il survit donc à un compactage, à un redémarrage et au passage à un autre compte, et un [duplicata](#fork-a-session) en reçoit une copie.
+
+Vous pouvez aussi le modifier :
+
+- Saisissez une étape sous **Ajouter une étape** et appuyez sur Entrée. Cliquez sur les mots d’une étape pour les reformuler, sur sa pastille ronde pour choisir un autre état, déplacez-la avec les flèches, ajoutez-lui une note avec **+** ou retirez-la avec **×**. Les flèches, **+** et **×** apparaissent quand vous pointez une étape (toujours sur un téléphone).
+- Le bouton en forme d’horloge liste les **Versions précédentes** : ce qui a changé, qui l’a changé et quand, avec **Y revenir** pour en rétablir une (comme une nouvelle version). Chaque modification de votre part ou de celle de l’agent en crée une, et les 60 dernières sont gardées. Le bouton corbeille efface le plan.
+- Ce que vous modifiez parvient à l’agent avec votre message suivant, sous la forme d’une courte note disant ce qui a changé et ce que le plan indique maintenant ; d’ici là, le plan affiche « Vos modifications parviennent à l’agent avec votre prochain message ». Si l’agent écrit sa liste de tâches à partir de l’état d’avant votre modification, vos changements restent, et `plan_set` lui montre d’abord votre version au lieu d’écrire par-dessus.
+
+Après un compactage de la conversation, le plan est rendu à l’agent dans une courte note, avec votre message suivant ou avec son prochain appel aux outils de l’app. Une session qui redémarre le reçoit avec son premier message tant qu’il reste une étape. La prochaine exécution d’une [tâche planifiée](/guide/tasks) reçoit le plan et les notes de la dernière, et reprend là où elle s’était arrêtée, et les tours d’un [objectif](/guide/goals#rounds-kept-or-undone) figurent parmi les étapes (l’objectif les gère : vous ne pouvez pas les modifier). L’agent d’une [session confidentielle](#keep-a-session-confidential) n’a pas les outils du plan et sa liste de tâches n’est pas copiée dans le plan ; les étapes que vous ajoutez lui parviennent quand même.
+
 ## Construire la mémoire d’un projet avant que l’agent ne démarre
 
 Quand vous démarrez une session depuis la page de démarrage dans un projet dont la [Mémoire wiki](/guide/wiki-memory) est encore récente (moins de 10 articles, aucune création à partir de l’historique déjà exécutée), et que le projet contient de quoi en construire une (conversations, messages de commit, documents, notes, un README ou un dossier docs/), la session pose d’abord la question. Une carte sous votre message indique **Construire la mémoire de <projet> d’abord ?**, avec ce qu’elle lirait et le temps approximatif nécessaire avant que l’agent ne démarre. La session affiche **Votre intervention est requise** (et vous recevez la notification) jusqu’à ce que vous choisissiez :
@@ -409,7 +423,7 @@ Un duplicata est une nouvelle session qui part de cette conversation puis essaie
 2. Écrivez ce que le duplicata doit faire (« Que doit essayer le duplicata à la place ? »).
 3. Appuyez sur **Dupliquer** (ou Ctrl+Entrée).
 
-Le duplicata s’ouvre, intitulé « … · fork », avec le même agent, le même modèle, le même effort, les mêmes autorisations et le même compte (quand ce compte est déconnecté ou à sa limite, la session que vous dupliquez passe d’abord sur un autre compte). Une ligne en haut indique « Forked from … » avec **Ouvrir** (un duplicata Codex n’affiche que ce qui a suivi ; la conversation précédente se trouve dans l’original). La duplication fonctionne pour Claude Code, Codex et Custom, mais pas pour une session ouverte dans une autre app. Une réponse de Claude Code antérieure au compactage de la conversation peut aussi être dupliquée : le duplicata commence avec toute la conversation jusqu’à cette réponse, telle qu’elle était avant son compactage.
+Le duplicata s’ouvre, intitulé « … · fork », avec le même agent, le même modèle, le même effort, les mêmes autorisations et le même compte (quand ce compte est déconnecté ou à sa limite, la session que vous dupliquez passe d’abord sur un autre compte). Une ligne en haut indique « Forked from … » avec **Ouvrir** (un duplicata Codex n’affiche que ce qui a suivi ; la conversation précédente se trouve dans l’original). La duplication fonctionne pour Claude Code, Codex et Custom, mais pas pour une session ouverte dans une autre app. Une réponse de Claude Code antérieure au compactage de la conversation peut aussi être dupliquée : le duplicata commence avec toute la conversation jusqu’à cette réponse, telle qu’elle était avant son compactage. Le duplicata reçoit aussi une copie du [plan](#the-plan) de cette session et l’apprend avec son premier message.
 
 ## Modifier à partir d’ici
 
@@ -434,7 +448,7 @@ La conversation reste dans la même session et à la même URL, avec les échang
 
 ## Compacter la conversation
 
-Compacter remplace l’historique jusque-là par un résumé, ce qui libère de la place dans le contexte du modèle pour la suite. Utilisez le menu de la session (⋯) → **Plus** → **Compacter la conversation**, ou cliquez sur l’indicateur de contexte dans la zone de message, puis confirmez avec **Compacter**. Cela fonctionne pour Claude Code et Codex, entre deux tours. Custom condense lui-même une longue conversation.
+Compacter remplace l’historique jusque-là par un résumé, ce qui libère de la place dans le contexte du modèle pour la suite. Utilisez le menu de la session (⋯) → **Plus** → **Compacter la conversation**, ou cliquez sur l’indicateur de contexte dans la zone de message, puis confirmez avec **Compacter**. Cela fonctionne pour Claude Code et Codex, entre deux tours. Custom condense lui-même une longue conversation. Le [plan](#the-plan) de la session est conservé : l’agent le reçoit de nouveau dans une courte note.
 
 ## Renommer, épingler, reporter, clore, archiver ou supprimer
 
@@ -545,6 +559,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - **Dupliquer** : une nouvelle session à partir de cette conversation (Claude Code, Codex, Custom).
 - **Continuer dans** (ou **Continuer dans Codex**, **Continuer dans Claude Code**, …) : reportent la conversation vers un autre agent (Claude Code, Codex, Custom, Antigravity CLI, Grok Build ou un autre agent ajouté).
 - **Définir un objectif** : l’agent et vous convenez de vérifications, et il travaille tour après tour jusqu’à ce qu’elles soient respectées ; tous les agents ; tant qu’aucun objectif n’est défini. Voir [Objectifs](/guide/goals).
+- **Ajouter un plan**, ou **Afficher le plan** / **Replier le plan** une fois que la session en a un : le [plan](#the-plan) au-dessus de la conversation.
 - **Second avis** : le modèle d’une autre entreprise vérifie le travail d’un tour par rapport à ce que vous avez demandé, et ses conclusions s’affichent sous ce tour. Voir [Recherche approfondie, seconds avis et plusieurs agents](/guide/research).
 - **Partager un lien en lecture seule**.
 - **Exporter** (un sous-menu) : **Exporter en Markdown**, **Copier en Markdown** et **Conserver comme document**. Voir [Exporter une conversation](#export-a-conversation).
@@ -585,6 +600,9 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Déplace cette session dans mon projet Thèse, et archive les sessions qu’elle a démarrées une fois qu’elles sont terminées. »
 - « Mets le graphique des ventes et les chiffres clés que tu viens de me montrer sur mon tableau de bord Boutique. »
 - « Crée une bifurcation de la session des notes de version et essaie une version plus courte. »
+- « Fais un plan pour ce remaniement et coche chaque étape une fois terminée. »
+- « Que reste-t-il dans le plan de cette session, et quelle étape a besoin de moi ? »
+- « Montre les versions précédentes du plan de cette session et reviens à celle d’avant ma dernière modification. »
 - « Passe la session “Nettoyage des données” en mode Accepter les modifications et envoie : continue avec le fichier suivant. »
 - « Quelles autorisations Codex utilisera-t-il si je poursuis cette conversation avec lui ? »
 - « Envoie cette correction dans ma session Custom en cours ; si elle date d’avant la mise à jour, mets-la en file d’attente jusqu’à la fin du tour. »

@@ -234,7 +234,7 @@ Das Ergebnis ist das, was der Agent am Ende gemeldet hat. Hat er nichts gemeldet
 
 ## Notizen, die eine Aufgabe zwischen den Läufen behält
 
-Unter dem Verlauf liegt der Notizblock der Aufgabe, **Notizen für weitere Läufe**: was der nächste Lauf wissen sollte, etwa was schon gemeldet wurde, eine laufende Summe oder wo er aufgehört hat. Jeder Lauf liest ihn zu Beginn, und der Agent ergänzt ihn oder schreibt ihn neu. Wähle **Bearbeiten**, um ihn selbst zu ändern, dann **Speichern** (oder **Abbrechen**). Er fasst bis zu 8.000 Zeichen; darüber hinaus fallen die ältesten Zeilen weg.
+Unter dem Verlauf liegt der Notizblock der Aufgabe, **Notizen für weitere Läufe**: was der nächste Lauf wissen sollte, etwa was schon gemeldet wurde, eine laufende Summe oder wo er aufgehört hat. Jeder Lauf liest ihn zu Beginn, und der Agent ergänzt ihn oder schreibt ihn neu. Wähle **Bearbeiten**, um ihn selbst zu ändern, dann **Speichern** (oder **Abbrechen**). Er fasst bis zu 8.000 Zeichen; darüber hinaus fallen die ältesten Zeilen weg. Ein Lauf bekommt außerdem den [Plan](/guide/sessions#the-plan) des letzten Laufs (seine Schritte und Notizen, aus der Sitzung des letzten Laufs, der einen gemacht hat), damit er dort weitermacht, wo jener aufgehört hat; der Agent schreibt seinen eigenen mit `plan_set` oder mit seiner To-do-Liste, und er wird seinerseits weitergereicht.
 
 ## Benachrichtigungen einer Aufgabe
 
