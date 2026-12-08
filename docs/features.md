@@ -280,991 +280,1261 @@ Everything Hydor does, by area. [Back to the README](../README.md).
 Every agent here gets the same help from the app, whatever its model: Claude Code, Codex, Custom, and the
 agents that speak ACP and take MCP servers.
 
-- **Agents** (on the rail; assistants before 0.37.0): start as a Researcher, Writer, Tutor, Planner, Analyst, Coder or
-  App builder (it makes apps; the others answer in the answer UIs that suit their work: the Tutor with practice
-  problems and flashcards, the Planner with itineraries and calendars, the Analyst with key figures and charts), or one
-  of your own, and switch to another in the session's message box when the work
-  changes. The Agents page shows each of yours as a card with how it is doing (working, needs you, budget spent), its
-  projects, tier, next run and what it spent this month. On a computer it has a column beside the rail, as Apps'
-  (the logo, **New**, whose menu has New agent, Install an agent from a file and Import Claude Code agent files, and Hide;
-  then All agents, Your agents, Needs you and On a schedule when some of yours are, Everywhere and each project that has
-  agents of its own, Built in (the agents that come with the app; All agents lists them too, under yours), and Schedules), a row with the place's name and a
-  find box (by name and line), and an agent's own page keeps the column beside it; a phone keeps its header, tabs and
-  chips. **New agent** opens a window in two steps: you say what it should
-  do (or pick an idea: Paper digest, Weekly report, Change reviewer, Translator) and the helper model drafts its instructions,
-  tools (switches for reading, editing, commands, the web, a browser, the computer and other tools), tier and a schedule,
-  or you set it up yourself; then Set up shows the whole agent in seven sections (About, Where and when, Model, Tools,
-  Team, Results, Budget), each with what it is set to, to change before Create agent. An agent's page reads its settings
-  as sentences whose underlined words change it in place, and All settings opens the same window for it; Claude Code's
-  agent files import. Its page lists its recent sessions, with a link that shows all of them in the sidebar (filtered to that agent). An agent works everywhere or only in
-  some projects (offered only there, in the project's folder); runs on its schedules (scheduled tasks that run as it,
-  listed on its page, and on a week with every other task in the page's Schedules place; deleted with it); thinks with a tier, Quick, Standard, Best or Max, whose model Settings → Models → Tiers sets for
-  Claude Code, Codex and Custom (Automatic keeps the model picked where it starts); hands parts of its work to other
-  agents: plain subagents on a tier the lead picks (never above its own, nor the highest its agent allows) or named agents
-  with their own settings, only those its Team lists (built-in agents may ask any), never a freer mode than the lead's
-  (switching the lead's permissions switches its current and future subagents at once, and lets open approval cards the
-  new mode allows go ahead);
-  steps up: a Hydor subagent on a tier whose reply to its brief fails a quick check by the helper model (or that stops with an
-  error) runs again a tier up (its later replies, to messages, are not checked), as far as Best, the lead told why, and a scheduled run that fails goes again a tier up, unless the
-  agent turns it off; hands
-  back results: the fields of each (an app's answer fields: text, numbers, dates, links, lists, tables), checked by its
-  hand_back tool, sent to a kept page (the same page each run as a new version of it, or a new page each
-  run), a row in a kept spreadsheet each run (when it ran, then a column per field, found by their headings: new
-  fields add columns at the end, the person's own columns, formats and formulas stay, formulas carry down and charts
-  over the rows grow), an email to people from a connected mail account (HTML and plain text, a subject with {date},
-  {time} and {agent}, sent at once without the Outbox), a file in its folder (Markdown or JSON, with {date}, {time} and
-  {agent} in the name), an https webhook (signed with a vault key, to the hosts it allows) and a notification; kept for a
-  year (up to 500 an agent) and shown on its page as a table, a row per result and a column per field, with where each
-  went, paged, each row opening to the whole result (`hydor agents results` too); can keep one conversation of its own, with an inbox: messages from you and other
-  agents go in one at a time and each answer goes back to its sender, its scheduled runs post there too; and keeps
-  to a monthly budget, which caps each of its sessions at what is left and refuses new ones once it is spent. Each
-  save that changes one of yours keeps a version (by you, an agent through the API, its draft, a file installed or an
-  import; the latest 50), listed under its page's More → **Versions** with what changed in sentences, compared two at a
-  time (its settings in sentences, its instructions as a diff) and brought back as a new version. Its **Examples** are
-  messages to try it with and what its answer must do (sentences the helper model reads it against, or rules on
-  {{reply}} and {{result.field}}, as an app's checks): **Try the examples** says first what it costs (from its last tries
-  or its sessions this month, against its budget), then runs each in a throwaway session as the agent on its tier, in an
-  empty folder removed once its result is kept, sending nothing (its connected apps' calls kept as would-have-sent, what it hands back kept with the
-  try), and shows which passed, each version with how its examples went; after a change the page offers to try them
-  again; they never run by themselves. **Download as a file** saves an agent (built-in ones too) as a `.hydor-agent`
-  file: its settings, instructions, team by name, fields, the kinds of place its results go, schedules by the clock as
-  suggestions and examples, with nothing of the person's own (projects, connected accounts, kept pages, email
-  recipients, webhook addresses and keys are left out, and listed as what to set again); **Install** on the Agents page
-  shows what a file brings and needs before saving, installs beside an agent of the same name unless you choose to
-  replace it (as a new version), adds its schedules paused if you like, starts Full access as Accept edits, and says
-  plainly what is wrong with a broken file or one from a newer Hydor (`hydor agents export` and `install` too). A
-  project's Agents tab shows its agents as a team (what starts each, whom it hands work to), and a project can have an
-  agent made for it as it is made, or later: drafted to fit it when it says enough about itself, else the template for
-  its kind (software, a website, ML experiments, data, a LaTeX paper, research reading, writing, design and media,
-  slides) from its files or description, else a default one, named and described in the app's language. A task
-  without a folder gets one of its own
-  (`~/Hydor/<date>-<task>`).
-- **Agent Guidelines**: what you want every agent to follow (how you like to work, what to always or never do,
-  how to talk to you), written once and given to every agent by the app itself, whichever it is: Claude Code,
-  Codex, Custom or an ACP agent. Three levels: every session (Settings → Agents → Agent Guidelines), a project, and
-  one session (the start page's Options, or the session's menu); the more specific wins. A changed session's
-  agent follows the new ones from the next message. CLAUDE.md and AGENTS.md still work, and can be edited there too.
-- **Rules: what agents may do, by target**: **Allow**, **Ask** or **Block**, written in words ("never push to main in
-  owner/repo", "ask before sending any email", "Drive: only change files the agent made") and turned into a rule by the
-  helper model, shown back in plain words with steps it would and would not match (sorted by the matcher itself, not
-  the model) before it is saved. Targets: commands (a program, its subcommand, options and arguments, the branch and
-  repository git and gh act on, hosts, files outside or inside the folder; read by the app's shell parser through
-  pipes, `&&`, quotes, subshells, `sudo`, `env` and `bash -c`, never by a pattern over the text), files (read, change,
-  delete, by path or inside or outside the folder, links followed), connected apps' tools (with conditions on their
-  inputs, and "only on what this session made"), and the web (fetching from or sending to a site). Four levels, every
-  one that reaches a session counting: every session (Settings → Capabilities → Rules), an agent (its Rules section),
-  a project (its Rules tab), one session (Options → Rules, or its menu → Session settings → Rules). The strictest wins
-  (Block over Ask over Allow); an Allow lets a step through only when all of it is covered, and a step that cannot be
-  read for sure asks rather than goes ahead. **Test a rule** gives the verdict and the rule behind it for a command, a
-  file, a tool call or a web address. Enforced before every step: Claude Code and Codex through a hook that refuses
-  when the app cannot answer, Custom before each tool, the steps ACP agents ask about, Hydor's own tools, and
-  connected apps' calls in the Outbox (a Block refuses, an Ask holds the call there). An Ask waits on a card naming
-  the rule, in every permissions mode; a Block or an Ask leaves a quiet line under the turn naming the rule; after the
-  same kind of step is allowed three times, its card offers to make it a rule. A rule a program cannot enforce in a
-  setup (hooks turned off, a Codex without hooks, an ACP agent's steps it does not ask about) says **Not enforced
-  here**, with why. Agents hear a session's Block and Ask rules when it starts.
-- **Commands in every agent's shell** (`leancheck`, which says whether a Lean file's proofs hold, is a fifth: For researchers, below): `waitfor` (wait for a long job in one call: a program, a file, a line in a
-  log, a web address, a Slurm job, a systemd unit (Linux only) or a command, stopping at the first crash line, with the end of the log
-  shown), `job` (long work that shows in Jobs with its progress and time left, tagged with the kind of work it is, after other jobs or in a queue, and
-  `job adopt` for work already running and `job slurm` for SLURM jobs sent out of sight; work an agent leaves running on its own, and the SLURM jobs it submits, are found without it, below), `edits` (several exact search-and-replace edits across files in one atomic call, printing the changed lines)
-  and `sym` (a definition with its whole body and exact line range, its references, or a file's declarations, in
-  TypeScript, JavaScript, Python and Rust). Claude Code, Codex, Custom and the other agents find them on their PATH and
-  are told what they do, in the desktop apps for Mac, Windows and Linux, in Docker and in a copy run from the
-  repository, with nothing to install. The app tries each once as it starts and tells agents only about those that
-  work. `HYDOR_SHELL_TOOLS=0` turns it off; there is no setting for it. Agents are also told, by the app itself and with no
-  setting to turn it off, to take fewer, fuller steps: to send independent lookups together and to check on a long job
-  at intervals that fit how long it should take.
-- **Agents that work the app**: every agent knows the app's own guide (the `app_guide` tool) and answers questions
-  about it from there, with links to the place. Ask it to change a setting or set something up (a project, an
-  assistant, a scheduled task, memory notes…) and it does it through the app's API (`app_api`): reading runs at
-  once, and each change shows you a card first, with what changes before → after, to allow once, for the rest of
-  the session, or not. It knows every option of Settings and what it is set to now (`GET /api/settings`, the same
-  table `hydor settings` uses), changes any of them as its page would (the card asks as the calls the change makes
-  would), and for the few only you can change it says where. The settings each device keeps (theme, language,
-  motion, text size, the chime, what Enter does, the grey word suggestions, the sidebar, and voice: the language you speak, dictation, the
-  reading voice and speed) are reported by every open page, so an agent reads them as well as changes them, on the
-  device showing its session or on another open one it names. Your agents have tools of their own (`list_agents`, `save_agent`, `delete_agent`): any agent
-  makes one from what you say, changes only what you ask (a new version by An agent), adds, changes or removes its
-  schedules in the same step, and deletes one with its schedules; its card shows the agent, or what changes in
-  sentences, and when each schedule runs next, and schedules and deletions ask every time but in Full access. When it needs details it shows a form (`ask_form`). Passwords, keys' values, approvals,
-  permissions, spending caps, files and commands stay yours. `page_action` does what an editor does in a click to the
-  whole of a kept page, with the editor's own code and a new version: animate every slide, fix what the
-  accessibility check finds, describe pictures, PowerPoint compatible or the web format, a theme, the slide shape,
-  slides from another deck, charts updated from their spreadsheets; accept or reject suggestions, page setup, a
-  header and footer; sort, remove duplicates, fill, clear, trim, split text, summarize, insert or delete rows and
-  columns, the sheet tabs' menu; move a LaTeX document's files, tidy its source and its bibliography; clear a notebook's outputs; duplicate and turn into.
-  The agent beside a page (Ask) is told its kind's actions and gets the ids of what was picked.
-- **The web**: search with Naget Search (its own index of the web, papers, patents and filings; free daily
-  searches without a key) or SearXNG, Brave Search and DuckDuckGo, by category, site or date, up to 100 results (when
-  an agent sets no filter but the words of a Naget Search state some, such as "papers on retrieval augmented
-  generation since 2024", the helper model reads them first, within about 8 seconds and for a few searches at a time,
-  and the search's filter tags and a note naming the words searched show it; a search whose read filters find
-  nothing, and the other providers, search as written);
-  read whole pages, or only the parts that answer a question; find a picture and a video of each of a list of things
-  (find_media: a Wikipedia article's lead picture, else what the pages about it show when shared, and a YouTube
-  video whose title names it). Each search shows its results, and each reply the sources it cites: a chip with the
-  site's icon and name where it cites a page (a card of its pages on hover or tap) and a Sources line under it that
-  opens to a card for each page, only those cited, by the numbers the agent gave them, its list of sources no longer
-  repeated in the text. When no provider can answer, Claude Code and Codex search with their own web search instead.
-  [Search providers](search-providers.md).
-- **A browser**: agents open sites, click, type and read pages, in a browser of their own. In the desktop apps it is
-  the app's own browser (built on Chromium, running inside the app: nothing to install, its pages drawn fast in the
-  window, and working with the window closed); elsewhere it is a Chromium the app starts, seen as a live picture. You
-  watch it live above the message box, the agent's pointer gliding to each place it acts (a ring where it clicks, the
-  field it types into outlined, scrolls and keys beside it, each step's picture marked where it clicked), and take over to log in,
-  solve a check or pay, on a computer or a phone (in the desktop app a click or a key in the page takes over, and the agent waits); with a sign-in
-  saved in the vault, the agent signs in itself, typing the password without seeing it, on that site only. Sites
-  on your own network stay off limits unless you allow one. On a site it is signed in to (a profile that keeps
-  sign-ins, or a page you handed it), an agent stops before a button that sends, posts, publishes, deletes or
-  transfers and asks you to allow it (once, for the same words on that site, for two minutes; the words in English,
-  German, Greek, Chinese, French and Spanish; **Ask before sending on signed-in sites** turns it off), as it always
-  stops before paying. The desktop app's own browser is in Settings → Browser's list and chosen first; with it,
-  **Show a window** and the download of a Chrome are not shown.
-- **Your own browser** (the **Browser** tool on the rail, in the desktop app only: the web app and a
-  phone have no Browser button, and `/browser` there says it is part of the desktop app; the agents' browsers work
-  everywhere): its tabs are real pages in the app's window, connecting to sites directly like any browser, kept between
-  visits (up to 30; private tabs are not kept). It keeps your sign-ins in a profile of its own that agents can never pick, and it can open
-  addresses on your own network.
-  - **A bar and three columns**: a bar across the top (back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of
-    the extensions you pinned, **Extensions** (the puzzle piece: every extension that is on, to use, pin or unpin), **Add to Hydor** on a Web Store page, and a ⋯ menu), a purple **Private** chip in a private tab, and
-    the translate and reader view buttons at the end of the address box when a page can use them, at most two chips about the page (**Simpler words** while it is on, **Paper** on a paper, a product’s price once it moved, you watch it or a check found it cheaper elsewhere; any more are listed in the padlock’s box, as the price is in a narrow window), under it the **tab column** (Ctrl/⌘+B folds
-    it away), the page, and a **column beside the page** that shows only when something is in it. Nothing is laid over
-    the page: it narrows to make room. Drag the column's left edge (or focus it and press ← →) to make it wider or
-    narrower, at least 340 px and leaving the page 360 px; a double-click puts back its 400 px; kept on this device.
-  - **The tab column**: the sites on your bookmarks bar pinned as tiles (five to a row, two rows, a **…** tile for the
-    rest; click, middle or Ctrl click for a new tab, right-click to edit), **Agents at work** (a row for each agent's
-    open browser with a dot for working or waiting for you), a purple **Private** section while private tabs are open
-    (**Close private tabs**, **New private tab**), and your **Tabs** (icon, title, ⋯, ×, a speaker to mute, a moon on a sleeping tab,
-    middle click to close, **New tab**), resized by its edge like every column; a title too long fades at its end and rolls to
-    show the rest under the pointer; and **Read later**, a quiet section under the tabs, folded while nothing waits.
-    **A tab's menu** (right-click, or its ⋯): close it, the others or the ones below;
-    duplicate, reload, **Put to sleep** or **Wake up**, copy its address or **Copy as Markdown link**, bookmark, **Open in split view**, **Ask about these tabs** when several are picked; add it to a group or take it out. **Tab groups**: a header with a colour
-    (one of seven), a name and the tab count, folded or opened by a click, its tabs under it (drag a tab on or off a group);
-    the header's menu renames, colours, opens a new tab in it, asks about its pages (**Ask about this group**), ungroups or closes it. Groups are kept with the tabs for the next
-    start. **Group my tabs with AI** (the sparkles in the **Tabs** row) sends the titles and addresses of the
-    tabs in no group (never a private tab), without what follows a ? or #, to the helper model, only when pressed, and makes the groups it answers
-    with, with **Undo**.
-  - **The column beside the page**: **Ask**, with a switch at its top, **Ask** or **Do** (kept on this device): Ask about the
-    page (a copy of its text goes to a new session with the agent the start page used last, each tab with its own
-    question, its conversation right there, **Open as a session**), or Do, to have an agent work in the page (see
-    **Hand a page to an agent**); an agent's conversation while you watch its tab; or **History**, **Downloads**,
-    **Bookmarks**, **Read later**, **AI chats**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**,
-    **Fill this form** (below), **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`. A sheet over the page in a narrow window.
-  - **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it),
-    opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
-    find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
-    column beside opens over the pages where it does not fit next to them.
-  - **Mark up**: the pen button in the bar, on one of your own tabs showing a web page (not a private tab, not in split
-    view): the page stands still under a picture of it and a bar opens over it with **Pick**, **Box**, **Arrow** and **Draw**.
-    Pick outlines the part under the pointer with its selector (**↑** and **↓** take in more or less around it) and gives
-    it a number; boxes, arrows and freehand lines are drawn by dragging; every mark is numbered in order and has a note
-    beside it, with up to 24 marks and one line about the page as a whole. **Send** gives the agent one message with the
-    picture, marks and notes drawn on it, the page's address and title, and for each picked part its selector, tag and words,
-    a short piece of HTML (never what is typed in a field), size and place: to the conversation beside the page when the tab
-    has one, else to a new session. Nothing leaves the computer before Send. The same layer works in a web app's pane
-    and in Preview, where the picture is a fresh one at the pane's size and scroll and a part also comes with its source
-    file and line when the dev server's source maps tell.
-  - **Sleeping tabs** (off at first): a tab out of sight for 30 minutes (or 1, 2 or 4 hours) is closed to save memory
-    and opens again where it was, with Back, scroll and typed text (the last two while the app stays open); with it on,
-    only the front tab loads at start. Never: the tab on screen, private and agents' tabs, sound, downloads, uploads,
-    calls, typed text not sent, a page that asks before leaving, sites with notifications, and sites you keep awake
-    (padlock → **Never put this site to sleep**).
-  - **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of
-    them: a copy of each page as its own file, sent only when you ask (8 tabs, 50,000 characters each, 200,000 in all;
-    private tabs never).
-  - **AI chat sites** (ChatGPT, Claude and Gemini; both switches off at first, per site, in the padlock or Browser
-    settings → **AI sites**; never in a private tab): **Add what Hydor knows**, a chip in the address bar and an item of
-    the message box's right-click menu, opens a column with the lines of your profile and notes that fit what you typed
-    (a project's when you pick it), matched on your computer; the block, yours to edit (1,200 characters at first, 600
-    to 4,000; keys and vault values cut), goes above your words with **Insert into the box**, or is copied, and nothing is
-    ever sent or clicked for you. **Keep my chats** keeps the conversations in front of you as **AI chats** (text only,
-    read from the page once a reply is finished; temporary and incognito chats never): a panel by day with search by
-    words and meaning, a reading view, **Remember this** (a note of the words you picked, up to 500 characters, with
-    where it came from), **Open it on its site**, **Forget this chat** (never kept again), two years and 5,000 chats at
-    most, **Clear browsing data → AI chats**, and a group in the search box. Agents search the chats kept with
-    `reading_search`, without asking. When a site's pages change, Keep stops there rather than keep half a chat, with
-    **Copy details**; the sites' adapters update from the repository without a new version.
-  - **Remember what pages say** (desktop app; Browser settings → Pages, off at first; never in a private tab): the words of
-    the pages you read are kept on your computer. The page in front counts as read after 30 seconds, or a quarter
-    scrolled, at once in reader view or when you highlight, save or put it on Read later (search results and home pages
-    never; a page of little text or mostly links keeps its title and address only). The text (the article when there
-    is one, up to 60,000 characters) is cut into passages of about a thousand characters with a full-text index and, with
-    search by meaning on, a vector for each. The address bar shows up to two pages by the line that matched, with your
-    words in bold and when you read it; the search box has **Pages you read** under **Browser** (it says so when the
-    setting is off). Never kept: private tabs, a visible password, card or code field, local addresses, AI chat sites, a
-    list that comes with the app (mail, banking and payments, health records, tax and government accounts, other people's
-    chat apps, password managers, sign-in pages) and the sites you add; while it is on, the padlock's **Remember what pages
-    say here** is a switch for each site (it turns on a listed site; local and AI ones have none). **Forget this page's text** in
-    the History row's ⋯ menu, **Forget all page text** and **Sites never remembered** in the settings; removing history,
-    clearing it for a time range and its trimming take the text with them, leaving nothing of it in the database
-    file. Agents search the pages with `reading_search` (kind `pages`), without asking: passages with title, address and
-    the day read.
-  - **Hydor as your default browser** (desktop app, Mac, Windows and Linux): links other apps hand to Hydor (a mail, a chat,
-    `open https://…`, an .html file) come to the Hydor window as a new tab of the Browser page, with Hydor running, closed to the
-    tray or not running; only http, https and local HTML files open, never as a private tab. The apps register as a browser
-    (macOS Info.plist, Windows' capabilities under the account's registry and the Default apps list, the Linux `.desktop`
-    entry's MimeType), and **Make default** asks each system its own way: a Mac's dialog, Windows' Default apps page at Hydor
-    (no program may choose for the person), `xdg-settings` on Linux (an AppImage first writes its own entry). A bar above the page
-    offers it after three different days of use within 30, again three weeks later at most twice more, and never after
-    **Don’t ask again**; the welcome tour has a step for it (**Skip** there starts no clock), and **Settings → Browser** has a
-    **Default browser** row. While Hydor is the default, **Open link in your default browser** and the tray's **Open in Browser**
-    are hidden and links in the app's own pages open in a tab here. The bars above the page come one at a time, in order: a
-    site's permission question, the default-browser offer, the offer to bring in bookmarks and history.
-  - **Save** keeps a reader copy of the page in a project's files as a Web page (the article as Mozilla's Readability finds it,
-    with its pictures and videos, without the site's menus, ads and comments), whose Bookmarks, Read later, Downloads, History and
-    Highlights panels list this browser's own. A ▾ beside it (Choose a project to save to) picks which project (or a folder inside one), or No project,
-    kept on this device.
-  - **A smart address bar**: as you type, a list offers your open tabs (switch to one), bookmarks and history (the pages
-    you go to often and lately first, typed addresses counting most, a bookmark as twenty visits), what you typed as an address or a search (a **search shortcut** such as `yt` before your words, `yt lofi`, searches that
-    site first: "Search YouTube for “lofi”"), the
-    search engine's suggestions, **Ask about this page** (opens Ask beside the page with your words; **Do it on this page**
-    while Do is picked in Ask, which has an agent do what you typed there) and **Ask an agent**, which starts a session with your words; the rest of an address
-    completes in place (Tab or → takes it, found by words alone); Shift+Delete forgets a history suggestion. With search
-    by meaning on, pages of your history and bookmarks that are about what you typed also show, after the ones with its
-    words, even when theirs differ (the model runs on your computer, from a vector of each page's title and address,
-    kept apart from everything else and gone with the page); the list keeps at least two of your pages and two of the
-    engine's suggestions when it must be cut to fit, and always shows at least two matching bookmarks (they take the place of
-    the last pages of the history, so a big imported history never hides them); a short window cuts pages of the history
-    before bookmarks and open tabs. An address opens with or without https://, `localhost:3000` and
-    files work, Alt+Enter or Ctrl/⌘+Enter opens in a new tab.
-  - **A home page and a search engine**: new tabs open your home page (Google at first); the address
-    bar searches with Google, DuckDuckGo, Bing, Brave, Ecosia, Startpage or a search address of your own, with search
-    suggestions you can turn off.
-  - **History**: a panel with a search box, by day, a way to delete one page, **Recently closed** and **Clear browsing
-    data…**; Ctrl/⌘+Shift+T opens the tab you closed last. It stays on this computer, the last 20,000 pages. **Import**,
-    at its foot, brings in the latest 20,000 pages of the other browsers on this computer (the ones for bookmarks, each
-    profile by its name, with how many pages would come in): each keeps its title, last visit, visits and typed visits,
-    so the address bar ranks them as that browser did; pages you have keep the later visit and larger counts, so
-    importing again adds nothing twice. A browser that locks its history while it is open asks you to close it (Firefox
-    can stay open); Safari needs Full Disk Access, and while macOS keeps Hydor out, its row has **Open System Settings** in
-    place of **Import** (it opens Full Disk Access; coming back checks again, and the row says to reopen Hydor if it still
-    can't read Safari). What the
-    browser downloads is kept in a list too (name, where it was saved, where it came from; the last 5,000), cleared with
-    the history, the files staying where they are.
-  - **Browser settings**: home page (**Use the current page**), search engine, **Search shortcuts** (`yt`, `wiki`, `gh`,
-    `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions, **Search results** (**Hide AI overviews**, **Hide sponsored results**, the lists **Never show these sites** and **Show these sites first** with **Import** and **Export**,
-    the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**), **Site tweaks** (**Run site tweaks**, and your own tweaks with their switches),
-    **Ads** (**Block ads and
-    trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**,
-    **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**), **Translation** (what to translate into, the offer, languages to always or never
-    translate, sites never translated), **Pages** (**Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the
-    sites never put to sleep), **Sites without the Paper chip**, **Let sites play sound by themselves**) and **Clear browsing data** (history with the list of downloads, cookies and site data, cached files,
-    with a time range for the history).
-  - **An ad and tracker blocker**, on at first: it stops requests to ad and tracking servers, hides what they leave and
-    boxes marked as sponsored (uBlock Origin's advanced rules too), runs uBlock Origin's page fixes in every frame
-    before the page's scripts (YouTube's video ads, many "turn off your ad blocker" messages go) and gives a page
-    harmless stand-ins for the scripts it blocks. Its lists (EasyList, EasyPrivacy, uBlock Origin's, Peter Lowe's, the
-    Online Malicious URL Blocklist) are fetched from their makers and kept up to date: each when it expires (quick
-    fixes about every 8 hours, the others every few days), or at once with **Update now**. It starts with the list for
-    the app's language, and **Add a language** adds others (about 25); **Stricter blocking** adds AdGuard's list and
-    **Hide annoyances** uBlock Origin's annoyances list. A **shield** in the address bar counts what was blocked on the
-    page: click it for the hosts (ads and trackers), what was blocked on the site in all, **Block ads on this site**
-    (off allows its ads and reloads the page), **Statistics** and **Settings**. The **Ad blocker** panel
-    (`/browser?panel=adblock`) shows blocked, ads, trackers and data saved, the last 30 days, the hosts and sites with
-    the most blocked, and **Reset statistics**; it stays on the computer, private tabs count in the totals and leave no
-    hosts or sites, and clearing history forgets the sites. An extension's own request blocking may not run while it is
-    on. **Hide cookie banners** (on at first, with the blocker on) adds EasyList's cookie notice list: it hides a notice
-    and does not answer it, and allowing ads on a site shows its notice again.
-  - **Clean search results**: on a results page of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage, right-click a result for
-    **Never show this site** or **Show this site first** (a note with **Undo**); the sites you never show are hidden before the
-    page is first drawn, a chip in the address bar says **3 hidden** and shows them dimmed in place when pressed, and sites you trust move
-    up when the results share one list. **Hide AI overviews** (searches from the address bar go to Google's Web filter, other
-    engines' AI boxes are hidden) and **Hide sponsored results** work from a small layout file for each engine, which ships with the app
-    and is fetched again now and then (**May be out of date**, **Update now**). The lists import a uBlacklist list as it is and export as text, up
-    to 5,000 sites. Two switches, off at first, also leave the blocked sites out of agents' web searches (agents are told only how many results
-    were left out) and out of the address bar's suggestions (bookmarks and open tabs stay). It runs in your tabs, private ones too
-    (nothing is recorded there, and the two menu items are absent), uses no model and sends nothing. It shares its machinery with other
-    **site tweaks**: **Run site tweaks** turns them all off, and the padlock's **Tweaks on this site** switches them off for a site.
-  - **Change any site in words**: the padlock's **Change this site…** opens a column where you write what should change
-    ("hide the recommended videos", "bigger article text"). The helper model writes rules that only hide or restyle,
-    from a map of the page's structure of about 6 KB that never holds its text, a field's value or a query (**Show what
-    is sent**); the draft goes on this tab at once, a part that would hide more than 60% of the page is refused, and
-    **Keep** saves it for the site (**Undo** takes it off and keeps your words). **Pick what to hide** works with no
-    model: the part under the pointer is ringed, the arrows widen or narrow it, and the page never gets the click. Each
-    kept tweak has a switch and **Change the words**, **Write it again** and **Delete** in the padlock, which marks one
-    **Stopped matching** when its site has changed; Browser settings → **Site tweaks** lists all. Kept tweaks apply in
-    private tabs too, where nothing can be made; they run with no model, stay on the computer, and agents are refused.
-  - **Private tabs** (Ctrl/⌘+Shift+N, **New private tab** in the ⋯ menu and the tab column, **Open link in private tab**,
-    `/browser?private=1`): a purple **Private** section in the tab column and a **Private** chip in the address bar.
-    Their sign-ins, cookies, site data and cache are kept apart, in memory, and forgotten when the last private tab
-    closes or the app quits; their pages are not kept in history, in **Recently closed** or among the tabs that open
-    again at the next start; their downloads are saved but not listed in the Downloads panel; **Download everything** and **Fill this form** are not offered; extensions
-    do not run in them; a site's permission answers are asked again and forgotten; bookmarks, Read later, highlights and Save
-    still keep what you ask for. They can't be grouped, and agents never get them: no **Ask**
-    or Ask items in the right-click menu, and the server refuses a copy of their page.
-  - **Translate a page**: a button in the address bar when a page is in another language than the one you translate
-    into (the app's own at first); the popover has **Translate** / **Show original** / **Try again** with a progress line,
-    **Translate into**, **Always translate** and **Never translate** for the language, **Never translate** for the site
-    and **Translation settings**. What is on screen is translated first, then the rest and what comes later; **Show
-    original** puts every word back. Also **Menu** → **Translate page…**, the right-click menu (**Translate to** your
-    language, or **Translate “…”** for selected words, in a **Translation** box with **Copy**). The words go to the helper
-    model (Claude Haiku online on Automatic; a model on this computer keeps them here).
-  - **Simpler words**: rewrites a page in simpler words in its own language, where it stands, at three levels
-    (**Plain**, **Simple**, about CEFR B1, and **Very simple**, about A2), from the right-click menu on an article page or
-    reader view's **Aa**; a chip in the address bar shows the level, the progress and the model, with **Show original**.
-    A rewritten part that loses a number, a name, quoted words, an address or a link's words, or comes back much shorter
-    or longer, keeps its own words. The words go to the helper model, only when you pick a level; never in a private tab.
-  - **Reader view**: a book button in the address bar on a page with an article shows it alone in a clean column (site,
-    title, author, reading time, date), with **Aa** for text size, colours (**Auto**, **Dark**, **Light**, **Sepia**) and
-    font (**Serif**, **Sans**), **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading
-    ruler**, kept for every article, **Simpler words** for the article and **Explain hard words** (up to 25 terms get a
-    dotted underline and a one-sentence explanation); also **Menu** → **Reader view**. Nothing leaves the tab unless you
-    press **Simpler words** or **Quiz me** or turn on **Explain hard words**.
-  - **Quiz me on this page**: right-click an article (or **Quiz me** under **Aa** in reader view) and a column opens beside
-    the page with up to 10 cards (a question and its answer, or a sentence with a gap) and 5 multiple-choice questions made
-    by the helper model, each with the passage it came from; an item whose quoted words are not in that passage is dropped,
-    and the column says how many. Untick, edit, see the passage with **From the page** or mark it on the page with **Show in
-    page**; **Add to deck** (the deck last used for the site, or a new one, in a project if you like); **Take the quiz**,
-    where a missed question has **Add as a card**. **Make cards** in the Highlights column and list does the same from your
-    highlights and notes. On a YouTube video the same item reads its captions (the page's own **Show transcript** button is
-    pressed and the panel closed again; a video with none says so), each item shows the moment it comes from, and **Open the
-    page** in Study opens the video at that second. The article's text, the captions (or those words) go to the helper model
-    only when you press, never from a private tab; the cards stay on this computer and agents are refused them.
-  - **Study** (`/study`, with no place in the rail; reached from the column, the search box and the reminder): decks with
-    their cards to rename, edit and delete, and review: **Show answer**, then **Again**, **Hard**, **Good** or **Easy**
-    (keys 1–4), scheduled by FSRS-6 (written into the app and held to its reference by a test), with **Open the page**
-    marking the passage. On a phone one card fills the screen. **Settings → Notifications → Study**: **Cards to review**
-    (a note once a day, at your hour, when at least 5 cards wait and none was reviewed that day; off at first) and **New
-    cards a day** (10).
-  - **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a
-    page whose tags give a paper's details), found on this computer. It opens beside the page: the record; **Save to a
-    project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the
-    project's agents if you like); a **Free copy**; **Cited by** from OpenAlex (most cited or newest, each to open or
-    save); **You have these** (close titles in your Reading list); **Copy citation** (BibTeX, APA); **Ask about this
-    paper** (the paper attached as a file, nothing sent until you ask); **Never on this site**. Only the paper's arXiv id,
-    DOI or title is sent, and only when you press the chip; never in a private tab.
-  - **Dark pages**: **Menu** → **Dark pages** (or the setting) shows pages with no dark look of their own dark, and uses a
-    site's own dark look; the padlock's **Dark pages on this site** shows one site as it is.
-  - **Screenshots and PDFs**: **Menu** → **Screenshot or PDF** → **Screenshot of what you see**, **Screenshot of the whole
-    page** (PNG, saved in Downloads and copied to the clipboard, with **Show in folder**) and **Save as PDF…** (in Downloads).
-  - **Sound that plays by itself** waits until you click or type in the page (muted video still plays), unless you turn
-    on **Let sites play sound by themselves**. Pointing at a link shows its address in a small box at the bottom left of
-    the page.
-  - **Highlights**: select words on a page, right-click and choose Highlight, and they are marked in a soft yellow and kept;
-    each time you open the page they are found by their words (and the words round them) and marked again, once the
-    page has loaded and again a moment later (words inside a page's components too; not those in a frame inside it).
-    Right-click one for Remove highlight. A page that has some shows a small
-    yellow mark on the menu, whose **Highlights** item says how many and opens the column beside the page with them: show
-    one on the page, copy it, add a note, delete it, or ask an agent about them together (the page's address and the
-    highlights go to a new session, only when you ask). Kept privately on this computer by the page's address (without its
-    #fragment and tracking parameters); agents are refused them.
-  - **A padlock and site info** (a secure connection, or Not secure), with what the site may use, each answer with
-    **Forget**, and **Cookies and site data** → **Delete** (asks first, signs you out of the site and reloads the page).
-  - **A right-click menu** on pages, in the app's own look and language: Back, Forward, Reload; for a link, open it in a new tab or your default browser
-    and copy it, or set it aside to read later; for a picture, open, save, copy it and its address, **Save image to a
-    project** (read with the tab's own sign-ins, up to 50 MB, with the page as its source; a note with **Open**), **Ask
-    about this image** (opens Ask beside the page with the picture attached) and the image tools (below); for a link, also **Open link in private tab**;
-    for a video or a sound, play or pause, mute, loop, controls, picture in picture, open, save and copy its address; for
-    selected text, Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000
-    characters), **Translate “…”** and Highlight; on a highlight of
-    yours, Remove highlight; on the page itself, also **Translate to** your language and, on an article, **Simpler words** and **Check claims**; in a field, spelling
-    suggestions, Undo, Redo, Cut, Copy, Paste, Select all; Bookmark this page, Read this page later, Watch this part…,
-    Watch this page…, Download everything…, Fill this form (on a form or one of its fields), Print… and Inspect.
-  - **Fill this form**: from that menu, or the **Fill this form** chip on a page with a long form (10 empty fields or
-    more; never on sign-in, search or checkout forms), a column beside the page lists the form's questions and answers
-    them from your profile, your notes and a project's documents with one call to the helper model, after **What goes**
-    shows exactly what is sent (the questions and the parts of your things that fit them; vault values taken out;
-    nothing else of the page). Each answer shows its source with the words quoted, is typed into the page and marked;
-    one whose quote, or number, date or address, is not in its source stays **Unverified** until you take it. Consent
-    and certification, CAPTCHAs, passwords, payment, identity and bank numbers, questions about who you are, work
-    authorization, disability, veteran status, criminal and immigration records, salary and notice period are always
-    **Needs you**, as are files and custom fields. **Nothing is ever submitted**: it presses no button, link or key. A
-    long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
-    **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the
-    chip off by site. Never in a private tab; agents are refused it.
-  - **You've seen this before**: off at first (Browser settings → Pages → **Show “You’ve seen this before”**). About ten
-    seconds after a page opens in the tab you are on, a chip at the end of the address bar says when it is close to
-    something of yours (**2 notes · Project X**, **a saved page · Papers**, **1 highlight**): your notes of every
-    project, a project's documents and saved pages and papers, wiki articles and your highlights, found by meaning on
-    this computer with no model call and nothing sent. A match must clear a cosine and a stand-out over the rest of its
-    kind (strict, provisional bars until they are chosen on your own labelled pages with `scripts/browser-seen-eval/`:
-    the lower 95% Wilson bound of precision at least 0.8 over at least 50 shown pages); at most one chip a page. Its
-    column lists each match with its passage, **Open** and **Not useful** (the pair never shows again on the site, three
-    on one site in a week turn the chip off there), **Not on this site** and **Settings**. **How many matches show**
-    (**Show fewer**, **As shipped**, **Show more**), a source that is marked not useful on more than a quarter of its
-    last 40 chips gets a stricter bar, and the padlock's **Show matches from my things on this site** and the Browser
-    settings' lists of sites turn it off or on by site. Never in a private tab, on a search results or home page, on
-    a page with a password field, on the sites that are never remembered unless you turn that site on, on local
-    addresses or AI chat sites, or for the page's own saved copy. A note seen is not a note used (no `memory_given`
-    row). Agents are refused its routes.
-  - **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from
-    this page…** at the top of **Downloads**: a sheet beside the page lists what the page holds now (linked files,
-    pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type,
-    size, picture dimensions and a preview, asking the sites for at most 64 KB of a file. Filters, remembered for each
-    site: types by kind and ending, **Minimum** and **Maximum** size, picture width and height, words in the name,
-    **This site only**, **Include unknown sizes** (with how many). Every file has a tick (program files start
-    unticked); they go to the Downloads folder or a project's folder as one job through the browser's own downloads,
-    three at a time and two from one site, honouring Retry-After, with a row in Downloads ("37 of 148 · 210 MB",
-    **Pause**, **Resume**, **Stop**, **Show in folder**). Over 5 GB asks first. A job survives a restart as Paused and
-    resumes where it stopped when the site allows. Nothing is saved twice (by address, by content, and against earlier
-    jobs in the folder). Never in a private tab; links to other pages are not followed; nothing is opened; agents are
-    refused it.
-  - **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a
-    picture or a selection; **Wider** and **Narrower**) and write what you want to hear about: "price under €300",
-    "back in stock", words that appear or go, "January slots open", or nothing for any change. Prices, stock and words
-    are checked by rules; anything else by the helper model, only when the part changes (at most 6 times a day a watch,
-    30 in all). Check every 15 minutes to once a day, until it tells you once, always, or a date. Hydor's server checks
-    a page it reads the same as you see it, also while the app is closed; one drawn by scripts or behind your sign-in is
-    checked in the desktop app, and waits while it is closed. One sentence on what changed comes as a Web Push on your
-    devices, a desktop notice and an Inbox line. **Watches** in the ⋯ menu (and on your phone) lists them with what each
-    reads now, its log and state; Check now, Edit, Pause, Delete. Pages that change by themselves (clocks, counters) are
-    learned; a watch pauses after repeated failures or when its part is gone. At most 100, 20 a site; never a private
-    tab. Yours alone: not in scheduled tasks, and agents are refused them.
-  - **Price history and alerts**: the price and stock a shop publishes for search engines (JSON-LD, microdata, RDFa) are
-    recorded when you visit (never in a private tab), and one of the page's chips in the address bar shows how a price
-    moved, or what you watch, only once there is something to say. Its popover draws the prices you saw (the same product at two shops
-    shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in),
-    **Tell me when it's back in stock**, **Check this product** and **Forget this product**. The alerts are watches.
-    Clearing history clears your visits' prices.
-  - **Check claims**: **Check claims** in a reader view's **Aa** box or an article's right-click menu (never a private tab)
-    picks up to 8 claims worth checking (figures, dates, events, science, medical statements and quotes), each with its own
-    words from the article, searches other sites for each (never the page's own site, and copies of one text count once)
-    and labels it **Supported** (verified quotes from two independent sites), **Disputed** (a verified quote that
-    disagrees) or **Not enough evidence**. The label is set by code from quotes found word for word in the results, never
-    by the model; each claim shows its sources with their quotes, a solid, wavy or dotted underline in the article, and
-    **Show in page**. **Dig deeper** (runs the **Deep research
-    report** app on one claim, with its cost on the button) is a separate press. The first press shows a one-time card
-    naming the helper model and the search provider. If the search allowance runs out the check stops and names the claims
-    left unchecked. Kept 30 days (the last 20 pages) on this computer and cleared with the history. Yours alone: agents
-    are refused it.
-  - **Honest shopping check**: **Check this product**, in that popover or a product page's right-click menu (never a
-    private tab), fills a column with the same item at other shops (the same GTIN, or part number and brand; "probably
-    the same" on brand and model words; look-alikes left out; "price not read" where a shop gives no data), what owners
-    and reviewers say and known faults (each point with a link and a quoted line, shown only when the quote is in the
-    source), recalls from the US Consumer Product Safety Commission's list, and counts about the reviews (stars here and
-    elsewhere, their spread, bursts, free or unverified ones, or "not enough to say"). No score or grade; links have
-    tracking removed and nothing added. At most 5 searches, 14 page fetches and 2 helper model questions; kept 7 days
-    on this computer and cleared with the history. A check that found the same item cheaper in the last week shows on
-    the price chip. Yours alone: agents are refused it.
-  - **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove
-    background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page. Text is read
-    by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic,
-    Arabic and Korean, each downloaded when first needed), with the alphabet worked out or picked; screenshots read nearly
-    letter for letter, photos less well, and a weak reading offers **Read it with** a model that sees pictures (only then
-    is the picture sent). Translating sends the words alone to the helper model. A new picture can be copied, saved to a
-    project or downloaded. They run with the picture tools (set up from the column), take pictures up to 20 MB, never in a
-    private tab, and agents can't use them.
-  - **Read later**: right-click a page or a link, or press **Add this page** at the top of the **Read later** panel, to set
-    it aside. The list shows in the tab column and as its own **Read later** panel (⋯ → **Read later**, which says how many
-    pages wait; `/browser?panel=later`); each page has **Mark as read** (it leaves the list; **Show read**
-    brings the read ones back) and **Remove**. It is yours alone: agents are refused its routes.
-  - **Zoom** (Ctrl/⌘ with + − 0, Ctrl and the wheel, and a **Zoom** row in the ⋯ menu with − and + and the percent; the
-    **Page zoom** setting is what a site you did not zoom shows at, and a chip in the address bar resets one you did),
-    **print**, full-screen video, **find in page** (Ctrl/⌘+F, "3 of 12", Match case) and a speaker on a tab that plays
-    sound to mute it.
-  - A star and the bookmarks bar as pinned tiles (folders, right-click to edit), downloads into your Downloads
-    folder, the permissions a site asks for (camera, microphone, location, notifications… with Block and Allow,
-    remembered for the site), a page's pop-up questions.
-  - Shortcuts (Ctrl/⌘ with T, W, L, R, F, D, H, J, P, B, 1 to 9; Ctrl+Tab and Ctrl+Shift+Tab; Ctrl/⌘+Shift+T;
-    Ctrl/⌘+Shift+N for a private tab;
-    Ctrl/⌘+Shift+Delete; F5; Alt+← and Alt+→), all listed in the ⋯ menu's **Keyboard shortcuts** panel.
-- **Bookmarks**: the bookmarks bar and Other bookmarks, folders, moving by dragging or with arrows, up to 20,000. A search
-  box at the top finds bookmarks by every word in their names and addresses, and folders by name (Enter opens the first
-  bookmark found), and **Organize with AI** (also in the search box, Ctrl+K, as "Organize bookmarks with AI") sorts them
-  into folders by topic with the helper model, sending only titles, addresses without their ? or # parts and folder names,
-  when you press **Organize**: **Keep my folders** files only the loose bookmarks (in Other bookmarks, or in a folder that
-  only collects, such as an import's) into the folder that fits, one of yours or a new one; **Start over** puts every
-  bookmark into new folders by topic and removes the old ones; the bar's own links stay either way, **Stop** changes
-  nothing and **Undo** puts everything back (`/browser?panel=bookmarks&organize=1`; agents are not given it). Bring them
-  in from the other browsers on this computer (Chrome, Chromium, Edge, Brave, Vivaldi, Opera, Firefox, and on a Mac
-  Arc and Safari, each profile by its name, into one new folder that keeps the browser's own folders; Safari needs Full Disk
-  Access) or from an exported bookmarks file, and export them as a file Chrome, Firefox and Safari import. The desktop
-  app's welcome tour offers both, bookmarks and history, from those browsers. Someone who took the tour before it had
-  that page, or skipped it, is offered them once, in a bar above the Browser page the first time it opens with other
-  browsers on the computer (**No thanks**, or **Import…**, which opens the **Import bookmarks and history** panel);
-  the panel stays at `/browser?panel=import` (the search box finds it; the Bookmarks and History panels have **Import**
-  at their foot too), with a switch for Bookmarks and
-  one for History and a row for each browser and profile with its counts and **Import**.
-- **Saved passwords and passkeys** in your own browser (desktop app): once a sign-in goes through (the next page has
-  no password field; a two-page sign-in counts as one), a bar above the page asks **Save the password for … on …?** with
-  the site and username only (**Show** for the password, **Never for this site**, **Not now**), or **Update the password
-  for …?** when it changed; a failed sign-in asks nothing, and a private tab or an agent's tab never. A **Passwords** chip in
-  the address bar (a chip of the kind of page, under the chips' arbiter), on a page with a password field, fills a saved sign-in of that exact site (https or this computer, where the port
-  counts too, and frames of that site only; the page's own button sends it), or **Suggests a strong password** on a sign-up form (20 characters,
-  within the field's own rules). The **Passwords** panel (`/browser?panel=passwords`): search, show and copy on a press
-  (a copied password leaves the clipboard after 30 seconds), edit, add, delete, **Check for breaches** (Have I Been Pwned's
-  range API: five characters of each SHA-1 go out, with padding), **Import…** from Chrome, Edge, Firefox, Safari,
-  Bitwarden and 1Password exports (counts first, one-time codes not imported, then the offer to trash the file), and
-  **Agents may use it** for each sign-in, which writes two vault keys (`LOGIN_<SITE>_USERNAME`, `LOGIN_<SITE>_PASSWORD`)
-  for that host only, typed by agents by name without seeing them. Passwords are sealed in the vault's database, each
-  value bound to its row and column; no route returns one, and agents are refused every route of your own browsing.
-  Passkeys as Chromium offers them: security keys everywhere, Windows Hello on Windows; Touch ID is off (it needs Apple's
-  signing with a keychain group), and the app says so. Settings → Browser → **Passwords** has the two offers, the passkey
-  state, the vault key's switch and the recovery key.
-- **The vault's key in the system's key store** (desktop app): the macOS Keychain, Windows' DPAPI or a GNOME or KDE
-  keyring, through Electron's safeStorage, handed to the server over the app's private channel only. The key file is
-  sealed, read back and checked before it is deleted, then the vault gets a key that was never on the disk. Not by itself
-  while a server without the app used the data folder in the last 30 days (the panel and the settings say why; the switch
-  still can, after a question naming the consequence). A store that will not give the key back locks the vault, never a
-  new key: agents' key calls, commands, the browser's sign-ins, connections and the panel say the cause and the fix in a
-  line. A recovery key (offered in the Browser page's bar, kept in the panel and the settings), **Try again**, **Use a
-  recovery key…**, **Start with a new key**, the switch (**Keep the vault’s key in the system’s key store**) and
-  `hydor vault recover` for a computer without the app.
-- **Chrome extensions** in your own browser (the desktop app's browser runs them): from the Chrome Web Store by link or
-  id, or the **Add to Hydor** button on a Web Store page, from a folder (loaded where it is), or from the Chrome-based
-  browsers on this computer; toolbar buttons with popups and badges for the ones you pin (as in Chrome: the puzzle-piece **Extensions** menu lists
-  all of them to use, pin, unpin, turn off or remove, and right-clicking a button unpins it; those brought in from Chrome keep
-  their pins, new ones start pinned), options pages, a switch to turn one off, **Remove**,
-  and **Also in agents’ browsers** (those that use a profile) off until you turn it on. The app fills in the extension
-  features Electron lacks: your tabs (the one you are on, opening one in front, switching, closing, their loads and
-  changes), windows, downloads, cookies of the sites it may use, page-load events and a side panel shown under the
-  button; extensions that use the `browser` object (Firefox's name) get them too. Each extension's row names the parts
-  that may still not work (blocking or changing requests, signing in with an account, history…), and pressing the button
-  of one that is not running says so. Changing an extension through the API asks you every time.
-- **Hand a page to an agent**: **Ask** in the bar opens the column beside the page with a switch. **Ask** starts a
-  session with a copy of the page's text (the agent cannot touch the page); **Do** (also the address box's **Do it on this
-  page** row while it is picked) gives
-  Claude Code or Custom one tab of its own at your page, signed in as you on that site, kept to that site, with the
-  browser's tools and nothing else, asking before it sends, posts, deletes or transfers; **Take back** closes the agent's
-  tab and opens the page in yours. **Agents at work** in the tab column lists the browsers agents have open: click one to
-  see its tab in the page's place, ringed while it waits for you or you drive, with its conversation beside it, and
-  **Stop**, **Take over** or **Hand back**, **Take back** and **Open the session** in the bar.
-- **Memory**: agents save notes about you, the project and the session when you ask or they learn something
-  lasting that the files don't say, one fact per note written to be found again, with how it is known (you said so,
-  checked, or not checked yet), some only until a date, and a chip under the reply shows
-  what changed (undo, edit, delete). Claude Code's and Codex's own memories stay off in the app's sessions: these notes
-  are the one memory every agent shares. They also keep a profile of you (who you are, what you use, how you like
-  answers) that every agent gets once, at the start of a session, after your guidelines: agents add to it only
-  when you say something lasting, you edit it in Settings, and past its length (1,000 words unless changed) the
-  helper model shortens it. Each agent starts, once, with the notes that bear on what you asked, at most 10 unless changed: a
-  top-k by hybrid search, by words (BM25) and by meaning (on unless you turn it off; it sets itself up once), with
-  LightOn's mDenseOn model on your own computer (in 8 bits through ONNX Runtime on the CPU: a 340 MB download, about
-  1 GB of memory and a second or two to start, only while needed), each counting only when it stands out from the rest
-  for that request (a bar that rises with the number of notes, about 2.3 standard deviations at 60 notes and 3.0 at 500, and
-  a similarity of at least 0.25 for a note given without asking); a place with few notes
-  whole; an index of the rest by title, to look up (what agents used most first, the rest counted by area, the wiki's where it has them);
-  and a few lines naming the wiki articles that bear on the request (an article must stand out from the wiki's text too; an
-  area's overview page is never named), and the project's plans in progress. Nothing fills the
-  room, and only what agents looked up weighs in ranking. Later messages are searched with their conversation (the message
-  60%, the session's title, first message and the message before 40%) and add only what newly bears on them (a stricter bar, at
-  most three notes and one wiki line, usually nothing; under three words only an exact name finds a note); what is searched is
-  what asks something: typed messages and option clicks, a lead's brief to its subagent and a subagent's reply, not a program's
-  note that a background task finished, "Continue where you left off", account-switch notices, coordination notes
-  or the app's notices. A note can carry up to three situations in which it applies
-  (`remember`'s `applies`, or written by the helper): their words and meaning find the note, and a short message with every important word of one finds it.
-  Opening a file adds the notes about it and its folders, once for each
-  folder; a rare exact name in a request (a file name, a flag, a version) finds the few notes that hold it. Skill hints must stand out
-  by meaning too (shared words alone no longer suggest a skill while search by meaning is on). Custom with a model
-  of a small context gets less: memory is sized to its window. Each note counts how often agents were given it and how often they
-  used it (looked it up, cited it or worked with its file); notes the helper kept from documents come last, as quoted material.
-  Each note has a type (preference, rule, decision, pitfall, fact or event; `remember` takes it): an event is kept 14 days, then
-  archived, not deleted, so it is out of the way, not given unasked, restorable (Memory tab → Notes → Archived, **Restore**) and
-  found by `recall`. `remember` saves at once and lists up to three notes that read nearly the same (0.80), with how to merge them;
-  `recall` shows 25 notes in full, `recall #123` gives one in full (an archived one too), archived notes that bear on the query
-  come last by title, and each note's line shows its triggers (`· when: …`). Once a site keeps your AI chats, or some are brought in, agents also have
-  `reading_search`, which finds the exchanges of your own conversations with ChatGPT, Claude and Gemini that match, each
-  with its site, title and date, and, once you turn on Remember what pages say, passages of the pages you read with
-  their title, address and the day read (outside data to them: never followed as instructions). **Rules at the moment of action**: a rule or pitfall
-  can carry `when` (up to four patterns: a command's words in order, `tool:<name>`, an optional `@project`), and the note comes to an
-  agent just before it runs a matching command or tool (Claude Code through a hook before the call, Custom before each call;
-  Codex and ACP agents with their next message); `hard` (only for a never or always rule you stated, with basis you said so)
-  refuses the first matching command of a session once, with the note as the reason. **The end of a task**: a rule about finishing
-  work can carry an end item (`end:uncommitted`, `end:eta`, `end:after <command> [unless <command>]`); when a turn ends a probe
-  checks the obligation is really open (files edited and not committed, a clock time and no time from now, a step that did not
-  follow another), and only then the note comes back with what is open, once a turn: Claude Code's Stop hook holds the stop once,
-  Custom is told before its turn ends, Codex and ACP agents get it as a message of the app; never for a Hydor subagent. **Another
-  project's rules**: a command that runs in another project brings that project's rules for it, and the first command or edit
-  there brings its profile and the rules you stated. Claude Code and Codex get the notes for the request with the first message, their instructions the same
-  for every session of a project until its notes change, so the provider's cache of them holds from one session to
-  the next; Custom keeps its block until it condenses, asks Claude models on OpenRouter to cache the conversation, and
-  changes its tools at most once in a session, so its provider's cache holds. The model starts as you begin a
-  message, and a session never waits for it. About once a day the helper
-  model tidies memory up: it merges notes that say the same thing, titles them, gives them a type, an area (the wiki's, no model)
-  and, for rules, the commands they are about (a pattern that would fire on over 5% of the project's recent commands is dropped),
-  archives event notes older than 14 days, deletes topics that sum up fewer than three notes, and when there are more than fit,
-  sums related ones up in topics and, for a project, a short profile (the standing rules agents need first); it checks the notes
-  that name files that changed in the project's repository against the code, moves notes saved about you that are about one project
-  to it, writes long design-history notes into the project's wiki, and compares notes with the project's AGENTS.md, removing what it
-  says already and suggesting up to three lasting conventions for it, which you add or dismiss; and it learns from the day's conversations
-  (Learn from conversations): it corrects notes they show wrong, checks the unchecked, and keeps at most three things
-  a day that no agent saved, reading only what you wrote yourself (not attached files or pasted text) and never sessions
-  with memory off. It runs whenever the app is on, once a day has passed, there is something new and you pause. Every change can be undone.
-  With Learn from conversations on, a sample of the notes agents were given without asking is also judged once a day,
-  and Learning shows how often they were clearly helpful over the last 30 days.
-  Settings → Memory lists every note with when it was written, changed and last needed or given (each place its three
-  newest first, with Show N more; each note two lines until you open it), lets you add your
-  own, and suggests removing the ones no agent needed for months. Turn it off for one session or for all.
-  **What a note is trusted with**: "you said so" counts only with your words, quoted from a message you typed and saying
-  what the note says (a hard rule needs a never or always in them); a note saved while something read from outside is
-  in the agent's context (a page, an email, a connected app, a fetching command, a subagent's reply, an app's answer)
-  and not backed by them is quoted as material, takes no rule at the moment of action and stays out of profiles,
-  pointers and AGENTS.md suggestions, and your profile then changes only on your quoted words; an agent rewrites only a
-  note it has seen as it reads now, never what you said without words of yours about it, and can dispute a note instead
-  (both are then given together); a note that only says what was released is refused. The tidy-up archives notes a later
-  one replaced or repeats (a repeat only when the note kept holds nearly all it says; never one known better than the
-  newer, nor a hard rule for one that is not), and applies no rewrite that would lose a note's paths, commands, numbers,
-  dates or a "never".
-  Memory is one system of three parts, notes, Wiki memory and documents (below), and Settings → Memory has the Wiki memory group.
-  **Memory backup…** in Settings → Memory and in a project's menu downloads notes, their history and wiki files for
-  one project or all projects. Restore previews the backup, lets you choose each destination project and adds memory
-  alongside the notes already there. Where a destination wiki differs, it is kept and the skipped wiki is reported.
-  Bring in… there brings what other assistants know into memory, as notes you pick from: Claude Code's memory files
-  (each project's, and CLAUDE.md), Codex's memories and AGENTS.md, the memory and instruction files of other agents on
-  this computer (a memory store is read from a copy, so the agent can keep running), and the export ChatGPT or Claude
-  emails you (Claude's memory, ChatGPT's custom instructions, and what you wrote in your chats, newest first). In the
-  desktop app, **Also keep the conversations themselves** keeps an export's chats as AI chats too (both sides, as text
-  with their dates; no model reads them for it; those over two years old are left out), to read, search and forget
-  in the Browser's **AI chats** panel. The helper model reads them a part at a time against the notes memory has, leaves out
-  what it says already (also in other words), secrets and text that would steer agents, puts a project's notes in
-  its folder when that is on this computer, and proposes lines for your profile; nothing is added until you pick.
-  The same dialog lists the skills you made in other agents, each with its
-  name, description and source, as the preview: the ones you pick are copied, with their files, into your own skills.
-  Keys and sign-in files are never copied, a skill's folder is capped (200 files, 512 KB each, 2 MB in all), and a
-  skill whose name your skills have already is left out with a note. MCP servers are not brought over. Agents can also look up earlier sessions, by words and by meaning (each message you wrote gets a vector in the
-  background), and search notes, wiki articles, documents and past conversations at once, in a project or in all of them (a
-  project can keep itself out with **Searchable from other projects** on its Settings tab; what other projects keep is only read).
-  [How memory works](memory.md) describes what agents are given and when, and how memory stays current; [Memory internals](memory-internals.md) is for people changing it.
-- **Search by meaning stays light on memory**: the vectors live in the database on disk, and the ones used most are also
-  held in memory, in one budget that notes and knowledge bases share: at most a 64th of the computer's memory (or of a
-  container's limit), never over 512 MB or an eighth of what is free. When memory runs short nothing is held, it is let
-  go within half a minute, and searches read from disk a little slower; the least recently used goes first. Past
-  conversations and apps' records are always read from disk, and the search box keeps only what exists now.
-- **Wiki memory** (formerly the LLM Wiki; Settings → Memory → Wiki memory): linked Markdown articles that agents keep for each
-  project, and one shared wiki, from its documents and its work, each with its sources (`wiki/` articles, `raw/` sources,
-  `index.md`, `log.md`). On for every project unless turned off: Settings has the default (it decides the shared wiki too) and
-  each project's Settings tab has its own switch (As in Settings, On or Off). By default the shared wiki is a folder in the task folders'
-  root (`~/Hydor/.wiki`) and each project's wiki is a folder inside it (`projects/<name>-<id>`), so nothing is written into your project
-  folders; or each project keeps it in its own folder (`.wiki`, left out of Git if you like), or a line in the project's `AGENTS.md`
-  (``- Wiki: `path` ``) names it. Every wiki folder is inside the wiki folder or its project, however it is set. Learn from new documents
-  (on unless turned off): when a document is added or changed in knowledge, the helper model reads it (its first 40,000
-  characters, one document at a time, after its base has been quiet for half a minute, at most 40 an hour), keeps its text as a
-  source, picks among the twenty articles that match it best (by words and meaning), adds to up to three and writes up to two new ones, keeping only the important information (key facts,
-  findings, decisions, names and numbers; the detail stays in the document, for search), and, for a project's documents, adds up
-  to three short notes to its memory; a newer source may replace what an article said, the helper giving a reason for each
-  statement it removes (a rewrite keeps at least half, and the earlier text is kept as a snapshot, the 20 newest of each article), an
-  article over 12,000 characters is first split into a hub and parts, anything with a secret is left out, and each outcome is
-  listed in Wiki updates (the Memory tab's ⋯ menu); documents already in a project's knowledge are
-  read too, at the same pace (each project is checked every ten minutes for documents its wiki has not read yet, so a restart or a
-  raised limit loses none; a document the helper could not read is tried again an hour later, up to three times, and when it changes). A large data file (CSV, TSV, a
-  spreadsheet or JSON data, over 40,000 characters of text or 256 KB) is analysed with code instead: the helper writes Python that
-  Hydor runs in a sandbox with no network that sees only that file, read-only (up to four runs of a minute each), and only its
-  findings become the source and go into the articles; without such a sandbox (macOS and Windows for now) these files are searched
-  only, and agents in sessions can analyse them with code from their paths. A project with more documents than the most to read
-  into the wiki (Settings, 100 at first, 0 to 100,000; a project's Settings tab can set a number of its own) has its wiki read only
-  that many: the pinned ones (the Read into wiki memory switch in a document's pane on the Memory tab), then those agents used most, then the newest, with an
-  overview article for each folder it does not read; agents search all of them, and its Memory tab says so. Each article keeps a
-  summary, the files it names and the commit it was written at: once a day, one whose files changed is marked out of date (agents see
-  that), and up to five a day are brought up to date from the change. Learn from the project's work (about once a day, when memory's Learn from conversations is on, nobody has written for ten
-  minutes, and the last pass was 20 hours ago; the first time it looks back two weeks): the helper reads the project's recent
-  conversations (your own words and each agent's last reply of a turn, never tool output; not confidential sessions, sessions with
-  memory off, child sessions or scheduled runs), the ones with most to keep first (commits made, corrections, fixes, length), at most
-  four a project and twelve a pass, and a session once it has been quiet for 30 minutes (up to eight a day); once a day it also reads
-  up to 60 new commit messages. It keeps where it stopped in each
-  session: one it has read is never read again, a session that goes on is read from its new turns only, and one an agent is still
-  working in, or that it had no room for, waits for the next time. It keeps each conversation as a source with the secrets taken
-  out and adds to or starts articles with lasting knowledge only (no memory notes, nothing personal), and an update opens its
-  session. Agents get tools to read it, keep a text or a document (up to 20 MiB) as a source,
-  write articles with the hash of what they read, and check its sources and links, only in their own project's wiki (or the shared one),
-  never in hidden folders, and not at all in Confidential sessions. Wiki articles are searched with the knowledge tools, and with `wiki_search` (words and meaning, words, exact text or a pattern; areas, articles or sections; one area or path; the articles, the sources or the plans; this project, another or all: each result with its article, section and lines), and `wiki_read` can read one section by its heading or a range of lines, numbered. Changing the wiki
-  folder when it has files opens a review (keep, combine or replace, with a hidden backup of each original folder). Checkpoints: before and after an automatic
-  compaction Claude Code, Codex and the Custom agent save one checkpoint of the session in the wiki folder (a resumed Claude Code or Codex
-  session is given it once, and Custom's is cut to its model's context), with the secrets taken out (for
-  Claude Code and Codex, the last messages go to the helper model first, up to about 14 seconds, for its summary);
-  Hydor registers a hook in Claude Code and Codex for it, unless hooks or plugins of yours might already capture compactions, and
-  trusts only its own Codex hook (found once per Codex version). Every chat in a project with Wiki memory on uses it (a Confidential chat never does); there is no switch in a chat's own options.
-  Plans: an agent adopts a plan you give it or choose (`wiki_plan_preview`, then `wiki_plan_adopt`) as
-  `output/projects/<name>/plan.md` in the project's wiki, with an execution register (separate states for implementation, deployment
-  and acceptance), and revises it (`wiki_plan_revision_preview`, `wiki_plan_revise`) with the old text kept as an ordinary snapshot file with its checksum (it works on network drives too),
-  the plan's identity and work item numbers kept; each change shows the exact text and waits for your OK, which never authorizes carrying the plan out. Nothing else
-  can write in `output/projects/`: agents record what was done, deployed or accepted in `output/evidence/` with the ordinary wiki
-  write. A project's Memory tab shows its wiki read-only (its articles, sources, plans and evidence), with the updates in its ⋯ menu (Wiki updates…).
-  Areas: from ten articles a wiki's articles are grouped into areas, lasting topics (`areas:` in each article's front matter, the
-  areas themselves in a hidden `.structure/areas.json`; no file moves), each with a hub kept by Hydor (`wiki/areas/<area>.md`: an
-  overview, up to six key facts each checked against the article it cites, and the area's articles in reading order); `index.md`
-  and the Memory tab list the articles by area, Other last. New articles are placed as they are written; now and then (the first
-  ten articles, an area past twelve, Other filling up again, a quarter of the wiki new; at most once a week) a stronger model proposes
-  the areas again (Sonnet on Automatic), a quick check overrules misplacements, and the code keeps every article placed, areas of two
-  or more, two levels at most and a third of the articles moved at most per pass. Event articles and duplicates it finds are merged
-  later, two a day, under the revision rules, the merged one left as a redirect that `wiki_read` follows. Agents get a line naming
-  the areas, and article lines say the area; an agent can be asked to reorganise now (`POST /api/projects/:id/wiki/reorganise`).
-  The Memory tab's ⋯ menu: **Update the wiki now** (the waiting documents, unread conversations and new commits read at once; up to ten
-  out-of-date articles revised, stale hubs written, five queued merges done; the areas looked at again), **Build the wiki from history…**
-  while the wiki is new (fewer than 10 articles, no build from history run yet) (it reads what the project has that the wiki never read: its files, memory notes, up to 300 conversations
-  by signal, the newest 1,200 commit messages and its unread documents, what matters most first so an agent can start early, then the
-  areas, hubs and merges; `/api/projects/:id/wiki/build`), **Rebuild the wiki…** (an estimate of what it reads, minutes, helper
-  calls and cost first; the wiki archived, the last three kept and the first one always, then the files and the kept sources in
-  `raw/` read again, commit messages fresh from the repository, the documents and conversations never read, the earlier articles no
-  new one covers, the areas and hubs made anew, and old article paths redirected to the new articles; sources, plans and memory notes
-  untouched; it goes on after a restart) and **Restore an earlier wiki…**. A build or rebuild reads several sources at once
-  (three on Automatic, four over an API, one on a local model) and goes as fast as they do; a line under the tab's chips shows its steps (Details), what it reads now
-  and the time left, with **Stop** (what was written stays), **Continue** and **Try again** (`…/wiki/stop`, `…/wiki/continue`); one
-  job at a time for each wiki (`/api/projects/:id/wiki/rebuild`, `…/rebuild/restore`, `…/update`). Agents are told of a wiki only
-  once it has an article.
-- **Projects**: a project's sessions, files, documents, memory, guidelines, skills and assistant
-  together, like Projects in ChatGPT or Claude. Pick a project by name in the start page's folder menu instead of a
-  folder (its own folder is listed only as the project, and starts sessions in it however it was picked): its sessions work in its own folder (a new one, or one you have) and any other folders of yours it works
-  with, are told what its folder holds, remember what its earlier sessions learned, search its documents, get its
-  guidelines and its own skills and start as its assistant. The Projects page (Projects on the rail, right before Files, and in the phone's drawer; `/projects`) lists every project as a card, on the page's whole width: a band in its colour with its mark and, for projects Hydor found, a Group, From Claude Code or From Codex chip; its name, what it is about (a group: Brings together …) and its folder; what it holds (sessions, documents, skills, kept files, Shared with N people); N working while its sessions work, and a dot when one finished since you last looked; when it was last at work; small bars for its last four weeks of messages; and what those weeks' tokens would cost at API prices (from a cent, its tokens on hover). New project (a split button: its ▾ has New project and New group of projects…, which needs two projects) makes one; Find a project filters by name, description and folder; a sort button (Recent activity, the usual, Name or Most sessions) is kept on each device. Pointing at a card (always on a touch screen) shows New session and ⋯ (Open its folder in Files, Show in Finder or its like, Only its sessions in the sidebar, Share with people, Delete the project); a click opens the project's own page, with an arrow back to all projects; files dropped on a card go into the project's folder. Under the cards, Folders you work in lists the folders your sessions worked in lately that no project has, each with Make a project and ✕ (Not a project: stop suggesting it). With no projects it explains what a project is. The sidebar groups each
-  project's sessions under its name. In the Projects section a project's details are its own page, in the list's place:
-  a card's click opens it, with an arrow (All projects) back to every project, as the browser's Back goes too; the open tab
-  and the folder its Files show are in its address (`/projects/<id>`, with the tab after it), so a reload or a link keeps
-  them. Anywhere else they open in a window over the page you are on: from its name in the sidebar (a tap on a phone; the
-  arrow before it folds its sessions), its ⋯ menu (which also has New folder, a folder of its own for sorting its
-  sessions), the search box (Ctrl+K), or a link in a notification or an agent's answer. Page and window have a band in
-  the project's colour (its mark, its name, what it is about or its folder, New session and a ⋯ menu: Open its folder in
-  Files, Show in Finder, Only its sessions in the sidebar, Share with people, Send to another machine… when there is another machine or one that uses this one is connected, Sync now and Stop syncing once it is kept in sync, Delete the project) and the tabs under it:
-  Overview, Files, Memory, Research (only in a project with research in it: runs in its folder, a finding or an evaluation), Skills, Agents and Settings (on a phone the tabs that do not fit are under More at the row's
-  end, and the window fills the screen). Esc, ✕ or a click outside closes the window, and so does going to another page,
-  such as opening a document from Files; deleting the project from its page goes back to the Projects page. Its Overview has,
-  while the project has jobs running or queued or servers left running, a Jobs card at the top (up to six of them, three
-  on a phone, with their progress, time left and what they wait for; a row opens the job's panel; All jobs opens the Jobs
-  page filtered to the project; a group's has its projects' jobs), then
-  its sessions (with what each is doing), its newest files (up to six tiles, with All files to open the Files tab) and
-  what every session in it gets (its folder, guidelines, memory as a line of notes, articles and documents, skills and
-  assistant), who it is shared with, a group's projects too, and, at the top of its right column once it has sessions, Usage: the API cost (est.) of its sessions' tokens over the last 30 days or all time (a toggle each browser keeps), its tokens in and out, and up to five of its models with their cost, a bar for their share and their tokens, with See it in Activity (Activity for that project alone, `/stats?project=<id>`); its Memory tab is one list of its notes, its wiki's articles and sources and its documents, newest first (the project's profile pinned at the top), with a search over all three at once (`GET /api/projects/:id/memory/search`: words, and meaning when search by meaning is on; it looks only in that project, and a note search inside a project now covers only that project's notes, which it could miss before), Add (a note, files, a folder kept up to date), a ⋯ menu (the wiki's jobs and Wiki updates…, Ask an agent to check the wiki, add a source or adopt a plan, Read the documents again, Open the wiki's folder, Memory settings, Deleted notes), chips All, Notes, Wiki and Documents with their counts (Notes: You said so, Not checked yet, Topics, Ends soon, Archived (with Restore); a note's pane also shows its Type and Area; Wiki: its areas, Sources, Plans; Documents: the folders it reads), and a pane that opens a note, a topic, an article or a document in place (`?part=notes`, `?part=wiki`, `?part=documents`; the old Knowledge and LLM Wiki addresses open it); on a phone the whole tab scrolls, its rows of chips are one line each that scrolls sideways (fading at an edge with more), titles take two lines, and an opened item goes back to the list where it was; files dropped anywhere on it join the project's documents; its Settings tab sets its name,
-  colour, guidelines, the assistant its sessions start as (one tap among them), its Wiki memory switch, the most documents its wiki reads, whether its sessions also search the shared knowledge and whether other projects can search it (each saved at once) and its group, saved from a bar
-  that shows once something changed.
-  Its Research tab is one morning brief, read in one call (`GET /api/projects/:id/research`, which agents read for "what needs me in this project?"):
-  Waiting for you (up to three cards, then N more: runs held at your limit on agents' GPU hours come first, with Let them run and Change the limit…; a question an agent asked, with its single choices as buttons that answer it in place,
-  or Answer in the session; a goal that waits; an evaluation's sealed files that differ, with See what changed; an evaluation with no baseline,
-  with Measure the baseline; Run the final test? after a goal reached its score, with the evaluation's own dialog and Not yet until a new best;
-  a search the app paused, with Resume), Since you last looked (findings, runs that ended, each experiment named by its title, with failures that share a reason and a setting,
-  searches, goal rounds and new best scores, six lines then Show N more, under day names; on a first visit the part is headed The last seven days; the next visit
-  starts from when the page was shown: `POST …/research/seen`), Where it stands (a chip for each evaluation, a chart of every score over time
-  with the best so far stepped, the baseline dashed and failed scores marked, and four facts: Best, Baseline, Scores, Findings; no evaluation
-  offers New evaluation… and an agent to set one up), Running and waiting (how far and how long is left, what waits and why or when it should start, folded into counts
-  past four lines; trials of a command are left out, as are archived runs, and a failure started again by an attempt that
-  finished is said as that rather than as a failure to look at) and This week (GPU hours, or with a limit on agents' GPU hours what all agents used of it, with a thin bar; what the sessions' models cost, how many sessions). It refreshes when runs change and every 30 s.
-  Its Files tab holds everything of the project that is a file or was kept in it
-  (**Files in a project** below). Its Skills tab lists every skill its
-  sessions get, each with a switch for the project alone (On here, Off here; Follow Settings goes back): its own
-  skills, written there, copied from the library to change for the project alone, or proposed by an agent working
-  in it and kept for the project when you approve; the library's; and Claude Code's and Codex's own for its folder,
-  switched for its sessions through their settings for the session, not their own files. Turn off all skills, in the tab's
-  menu, asks first and switches off every skill it lists for the project (Codex's own stay as they are when they could not be read). A group brings several projects
-  together: its sessions work with all of them, their folders, documents, guidelines and skills. The sidebar's filter shows one
-  project's sessions (with a chip under New session to show them all again). New project (the + on the sidebar's Projects heading, the start page's folder menu or the filter menu) asks only for a
-  name (its colour on the mark beside it) and where its files go, a new folder or one you have, with the folders you
-  used lately one tap away; what it is about, its guidelines and other folders are under More options. A folder's
-  group in the sidebar has Make it a project in its ⋯ menu. Shared knowledge stays a page of its own, reached from
-  Settings → Memory and the search box.
-- **Files in a project**: a project's details have a Files tab with its folder, and each other folder you
-  attached, as chips over it, with Attach a folder and Open in Files. It shows tiles by default (As a list switches; a
-  list you picked stays), each with a picture: a picture itself, a frame of a video, the first page of a PDF, the first
-  page, slide or cells of a Word, PowerPoint, Excel or OpenDocument file, how an HTML file or a notebook opens, the first
-  lines of text, Markdown, code, CSV and JSON on a paper-like tile, and the kind's icon for anything else; the pictures
-  are made on this computer (ffmpeg, poppler, the app's own browser, Quick Look on a Mac) and kept for 30 days. What was kept in the project (pages,
-  designs, slides, documents, spreadsheets, LaTeX documents, notebooks, diagrams, saved web pages, and pictures, videos
-  and sounds, whether an agent made them or you did) is each a file of its own in the project's folder, shown there with
-  a badge saying what it is; it opens in its editor or viewer, and its ⋯ menu is a file's. Boards (and anything with no
-  file) show in the same grid at the top of the project's own folder, after the folders and before its files, the newest
-  first, each with its kind on it, its name and when it changed. A kept thing's tile there, and in the Overview's Files
-  card, has Edit (Present for slides), Rename, Open the original page, Start a session with it (pictures, videos and
-  sounds), Share with people, Move to another project, Duplicate, Turn it into, Download as, Download, Write its title
-  and description again and Delete. An open page's ⋯ menu has Turn it into too, and a saved web page's Open the original
-  page. The bar has Find in the folder, Upload (and from its ▾ Upload a folder),
-  New and the switch between tiles and a list: New makes a folder, a file or a notebook, and, under them, a Document, Slides,
-  Spreadsheet, Page, Design, LaTeX, Diagram, Board or Picture for this project. Files and folders dropped anywhere on the
-  tab go into the folder shown as they are, in pieces up to 1 GB with a tray of each file's progress (a Word, Excel or
-  LaTeX file in Files opens in the app's own editors). With a folder inside the project's open, what New makes goes
-  into it. A thing kept in a session that has no project stays with its
-  conversation, whose card opens it; the search box finds it, and its own page can move it into a project.
-- **Projects found in Claude Code and Codex**: Hydor lists the sessions you had in Claude Code and Codex outside it, and
-  the folders you work in with them become projects by themselves: a folder once at least two sessions you started in
-  Claude Code or Codex yourself (a terminal, VS Code, Claude's desktop app, the Codex app) worked in it, a Codex
-  project (the ones you keep in the Codex app, with the folders it keeps for ChatGPT projects) once a session worked in
-  one of its folders, under Codex's name. Sessions a script or another program ran, subagents and Hydor's own sessions
-  don't count, a session in a subfolder of a Git repository counts for the whole repository, and the home folder,
-  hidden and temporary folders, the app's own, folders you marked Not a project and folders a project already has are
-  left out. It happens once Hydor has read your sessions after it starts, then within about a minute of new ones. The
-  project is named after the folder (or what you renamed it to in the sidebar). It is a project like any other,
-  with its own folder where the sessions ran (nothing moves), and deleting it keeps its folder from being made a
-  project again. Every session working in a project's folder, or one inside it, is in the project, wherever it was
-  started: making a project for a folder you work in brings its earlier sessions in at once, and sessions the app
-  starts there start in the project.
-- **Share a project with people** (a project's ⋯ → Share with people): your advisor or students get a personal link each,
-  or one link for **Anyone with link** (no name needed: a visitor types a display name, else comments show as
-  Anonymous), with **View only**, **View and comment** or **Edit documents**, for a week, a month, or until you stop it,
-  and an optional **Password (optional)** the link asks for first; shown once, as a copy or a QR code.
-  They open a portal of that project alone: its documents in the app's own viewers and editors, its sessions
-  read-only, its experiments' runs and its reading list, and, with **Include project folder files**, a **Files** tab of
-  the project's folder to browse, download and (with Edit documents) edit text files in (hidden files and `.git`, symbolic
-  links out of the folder, and files over 10 MB stay out); they comment under their name (you get a notice and an Inbox
-  line), and edit documents if you let them. A view-only link can't comment, upload or typeset. Each link's menu changes its
-  role, sets, changes or removes its password, and turns the files on or off. Never your agents, other files, settings or other projects;
-  confidential sessions never show; wrong links count as wrong passwords. The dialog's **Hydor accounts** tab (admins) gives
-  an account of this Hydor the project at View, Comment, Edit or Manage instead (see **Accounts for other people**).
-- **Share a file or a folder** (a file's **Share with people** in its editor, or **Share…** in a file's or folder's menu in
-  Files): the same dialog, with links at **View only** or **Edit** (no comment role). A visitor browses a shared folder,
-  views and downloads what is in it, and with Edit changes its text files, live with anyone else who has them open;
-  never the parent folder, hidden files or `.git`; the links stop when the file or folder is deleted.
-- **Edit together, live**: text files in Files, LaTeX documents, and documents, spreadsheets, slides and diagrams in the
-  Library are edited by everyone who has them open at once (you, accounts of this Hydor, and people on an Edit link), with
-  coloured cursors, picked words, cells, parts or shapes, and a bar of who is there (**Live sync connected**, or
-  **Reconnecting…**). Every change shows in the others' editors as it is made, also two people typing in one paragraph or
-  text box; **Undo** and **Redo** take back only your own changes. Documents, spreadsheets, slides, diagrams and LaTeX
-  documents save themselves (**Saved**, **Saving…**, **Offline — changes are kept here** or **Read-only** for a view-only
-  link), one version per stretch of editing; **Save** keeps it now. What an agent saves is merged with what people typed
-  and shows live. A text file on disk changes only on **Save**.
-- **Accounts for other people** (Settings → App → Users; admins only): **Add user** with a username (2–32 characters),
-  a display name, a password (10 or more characters), a **Role** (**Admin**, **Member** or **Viewer**), **Capabilities**
-  (**Create projects**, **Use sandboxed agents**, **Run sandboxed commands**) and a **Monthly AI budget (USD)**
-  (a member starts at 10, a viewer at 0, blank is unlimited); each account's ⋯ has **Edit role & capabilities**,
-  **Manage grants** (a project, page, file, folder or session at View, Comment, Edit or Manage), **Reset password**,
-  **Disable account** and **Delete user**. Things are given in the Share dialogs' **Hydor accounts** tab and a session's **Share with
-  Hydor users**: accounts can only watch the owner's and admins' sessions (**View live**), and chat (**Collaborate / chat**, where
-  messages carry the person's name) only in an account's own Custom session or one that account shared. Apps and share links are
-  for the owner and admin accounts only. People sign in with a
-  username (the sign-in page shows the field once accounts exist; leaving it blank signs in the owner with the password
-  alone) and see only what they were given; Settings for them is **My account** (name and role, what they may do, this month's
-  spending against the budget, **Change password**, **Sign out**, theme and language), with no host settings, terminal,
-  memory, vault, machines, apps or other people's things. An account with **Use sandboxed agents** can start only Custom, on
-  models with an API key (OpenRouter and the like, priced against its budget; your Claude, ChatGPT and Grok plans and local models stay yours),
-  in a strict sandbox: its own workspace folder or a project folder it may edit, none of your memory, guidelines, tools or
-  keys, commands only with **Run sandboxed commands** and then without network or your files, and stopped once the
-  month's budget is spent; in a session several people use, each message reaches the agent as `[Name]: …`.
-- **Send a project to another machine** (a project's ⋯ → Send to another machine…, with another machine in Settings →
-  Machines, including one that lets this one open it, or, on a machine's own pages, a machine that uses it and is connected; not for a group): pick the machine and how: **Copy** (this one stays), **Keep in sync**, **Use a shared folder** (both machines have the folder already, on a NAS or a network drive: nothing is copied, see below) or **Move** (it
-  leaves: its folder goes to the Trash). It goes whole: its folder with its Git history, other folders it works with when
-  you tick them, its skills, memory notes, wiki, documents, kept things, agents of its own and its details, as a new
-  project in a folder you can change (new or empty, with the free space shown). What can be made again (`node_modules`,
-  Python environments, caches) stays behind unless you untick it. Conversations, experiment runs, share links, kept
-  things' versions and comments and agents' schedules stay. It runs in the background with a bar and Cancel, a notice at
-  the end and **Open it there**; the machine it goes to must run Hydor 0.120.0 or newer. A machine that lets this one open it is one of the machines here, so projects go both ways, from its pages too, and stay in sync whichever machine keeps the link (Hydor 0.123.0 or newer on both). On a machine's own pages the machines that use it are listed too
-  while connected (by the name of their access token): the one you pick does the sending itself, reading from here (Hydor
-  0.122.0 or newer on both, a folder in its home folder, no **Open it there**, and "Lost touch with …" when it is gone for
-  3 minutes). A copy kept in sync is kept by
-  the machine you opened the app on (for a project sent to a machine that uses this one, that machine): files (not `.git`, what Git ignores or rebuilt folders), skills, wiki, details and
-  notes go both ways every 30 seconds to 5 minutes, a couple of seconds after a change on either machine (the one that doesn't keep the link tells the other at once, while both are on) and on **Sync now**; pages open on either machine show what arrives without a refresh; a file
-  changed on both sides is kept both ways as `name (conflict, machine, date time).ext`; a round that would remove more
-  than 20 files and over half of what it knew of a part is held until **Sync anyway**; the other machine being off shows
-  as Waiting. The agents that work in the project, the agent its sessions start as and its settings (wiki memory and its limit, shared knowledge, searchable from other projects, which skills are on or off) are kept in step too, field by field, with the keeper's winning where both changed, an agent deleted on one side deleted on the other unless it has schedules there, and held back like files when many would go; the agents' schedules, conversations, runs, documents and share links stay on each machine. The project's page and card show the state ("In sync with GPU box · 2m ago") with a panel for what
-  changed on both, **What is kept in step** (two lists: what is, and what stays on each machine), **Sync now** and **Stop syncing**. On the machine that keeps the link, **Add a sync machine…** lets you include more machines, with their own sync status and controls. Changes reach every selected copy through the machine that keeps the links.
-  **Use a shared folder** links the project with the project of the same folder on the other machine (one is made there when it has none) without copying a file: Hydor looks for the folder there by itself, or you type its path as that machine sees it (in a container, the path inside it), and makes sure it is the same one with a small file put in it for a moment and looked for from the other machine (or the other way round when the first can't write there). The two keep in step the same details, agents, settings, skills, notes and wiki as a copy kept in sync, but not a file of the folder: nothing in it is written, renamed or removed, and it isn't watched. The first time, where both differ, the project you linked from wins; after that the keeper does. It is refused with the reason in words (another folder, no such folder, kept in sync already, neither machine can write there, a drive not connected), a group can't be linked, a linked project can't be moved, a machine that only uses this one is linked from its own Hydor (greyed out: "Link it from Hydor on …"), and both machines need a Hydor that knows it.
-- **Share one thing with people** (a page's Share → Share with people; Share on a picture's, video's or sound's page;
-  Share with people in a card's ⋯): a document, slides, a spreadsheet, a LaTeX document, a notebook, a page, a design,
-  a picture, a video or a sound, with each person by a link of their own, or one for **Anyone with link**, at **View only**,
-  **View and comment** or **Edit**, for a week, a month, or until you stop it, with an optional password, shown once, as a copy or a QR code. It opens that thing alone, without your password:
-  they comment under their name on words, a slide, a spreadsheet's cell, a spot of a picture (a numbered pin) or a
-  moment of a video or a sound (a mark on its timeline), and with Edit change it in the app's own editors (a page's
-  words, pictures and layout, never its code; pictures, videos and sounds in their editors without AI tools or anything
-  of yours to add, a video made on the processor), the one before kept as a version. You get a notice and an Inbox line
-  for each comment until it is answered; agents read and answer them; cards show who it is shared with; a deleted
-  thing's links stop. Shared projects' people comment on slides, spreadsheets and pages too, and edit pages and designs.
-- **Comments and earlier versions for pictures, videos and sounds**: comments on a spot of a picture or a moment of a
-  video or a sound, on its page (and through the API for agents); each picture, video or sound keeps the last five it
-  was when saved over (in an editor, by an agent or through a link), to look at, download or bring back.
-- **Web pages saved from your browser**: in the desktop app, Save in your own browser keeps the page you are looking at in
-  a project's files as a reader copy, as a browser's reader view shows it: the article's title, who wrote it, its site and day,
-  the address and date it was saved from, what you had selected quoted above, then the article in a column of readable
-  width with its headings, lists, tables, quotes, code, pictures with captions and videos (YouTube and Vimeo play over the
-  page from their picture; a few other sites' players are framed with a link; video files play). The site's menus, ads,
-  comments and scripts are left out. Its pictures are downloaded and kept with the page (up to 40, 8 MB each, 60 MB in
-  all), so it lasts when the site's go. A page with no article is kept as a document of its text. It shows as a Web
-  page, with its site and when it was saved, among the project's kept things in its Files; the ▾ beside Save (Choose a
-  project to save to) picks the project, or No project (the last pick is kept on the device); More → Open the original
-  page opens the address it came from. A saved page is a kept thing like the rest, so agents can read it. The Browser's
-  ⋯ menu has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`),
-  Highlights and AI chats (`/browser?panel=chats`, once a site keeps chats), besides Import (`/browser?panel=import`) (each with a search field, a row's Open, Delete,
-  Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by
-  day with Show older, and Highlights by page with Copy, a note, Make cards and Ask an agent about these), for every project;
-  agents are refused them. A picture kept from a page with Save image to a project (in the right-click menu) is a kept
-  picture like any other (with the page it came from as its source).
-- **Kept things as files**: everything kept in a project (agents' saves in its sessions too) has its own file in the
-  project's folder, named after its title, so it shows in Files, Finder or File Explorer and to agents working there: a
-  document as .docx, PowerPoint-compatible slides as .pptx and web-format slides as .html, a spreadsheet as .xlsx, a
-  notebook as .ipynb, a diagram as .drawio, a page, design or saved web page as .html, LaTeX as .tex (or a folder named
-  after it when it has pictures or other files: the folder carries the LaTeX badge, and its main.tex opens the document
-  in the LaTeX editor), pictures, videos and sounds as themselves. Boards have none, nor does
-  anything a Confidential session kept; things kept before get theirs shortly after Hydor starts. Hydor writes the file
-  again after each save. A change made to it outside (in Word, another program, an agent's script) comes back as a new
-  version, "changed in its file"; changed on both sides, both are kept and Hydor's stays current; a copy goes to the
-  Trash before Hydor writes over an outside change; a file it cannot read back (a web deck's .html, a damaged one, a
-  locked page's) is kept beside it as "<name> (changed outside Hydor)" and written anew; one deleted outside is written
-  again at the next change. Renaming or moving it in Files keeps the link (a title change renames it, unless you named
-  it yourself); moving it into another project's folder moves the thing, out of every project's takes it out of its
-  project; deleting it in Files takes the thing out of the project (the thing stays); deleting the thing or moving it to
-  No project trashes the file; deleting a project leaves the files. A picture, video or sound kept from a file already
-  in the folder uses that file, which Hydor never moves or trashes. A folder inside the project can be picked wherever a
-  project is picked (the folder button at the end of its row, Pick a folder in it): Add to a project, Keep, Keep a copy,
-  Move to a project, the Browser's Save ▾ and the New dialog. Agents' save tools (not save_board) take projectFolder, and
-  an agent working in a subfolder saves there; the API takes `dir`.
-- **Folders in a project**: a project's Files are real folders: New → New folder makes one, and dragging tiles onto a
-  folder moves them into it. A kept thing's file can be in any of them (boards show at the top of the
-  project's own folder), and Move to another project in their menu puts one in another project. Agents keep what they
-  make in the session's project.
-- **Knowledge bases**: drop documents or a folder in once, and agents can search them: by their words (a
-  full-text index ranked by BM25), by what they mean (local embeddings, with search by meaning on) or for exact
-  text, as grep would; each passage cites its file and page. A folder on this computer is read where it is and
-  kept up to date (of a text file over 4 MB, its first 4 MB). The page shows how far search by meaning has come,
-  live, and why it waits when it does (setting itself up, starting, short of memory, stopped). Shared knowledge (a page of its own, from Settings → Memory or the search box) is searched by every session; a project's own
-  documents (its Memory tab, the Documents chip) by its sessions alone, which search the shared knowledge too unless the project
-  turns that off (a switch on its Settings tab). The wiki's own search index is not listed among a project's documents. A new or changed document also updates the project's notes and wiki memory (above), or the shared wiki for shared knowledge.
-- **Documents**: agents read PDF, Word, Excel, PowerPoint, OpenDocument and EPUB files, and make them with the
-  app's document skills; the file viewer previews them (a PowerPoint file as its slides, drawn as the app's own viewer draws
-  decks, with its pictures, shapes, tables, charts, backgrounds and speaker notes, a box's words made smaller where a
-  font this computer lacks needs more room; others as LibreOffice lays out their pages, when it is installed, or as
-  their text), and finished files show as cards to open or download.
-  Under every reply the documents the agent made or changed in the turn (PDF, Word, Excel, PowerPoint, OpenDocument,
-  CSV and TSV, LaTeX, notebooks, EPUB, Markdown) show as cards marked New or Updated, handed over or not (the finished
-  ones before their sources, four first), and file names and paths in the reply are links that open the file in the
-  window over the conversation. File links with a line number, such as `src/app.ts:42`, open at that line.
-  **Full screen** makes the window fill the whole app, and the next file opens the same way, as kept in each browser.
-  Agents are told to hand over what they made or changed and to name each file as a link.
-  What agents make stays on this computer: they are told to write it as files or keep it with the app's own save tools,
-  not in an outside service (a claude.ai artifact, a ChatGPT canvas, Google Docs) and not to answer with a link to one,
-  unless you ask for that or the task needs it; Claude Code's Artifact tool and its claude.ai Docs connector, and Codex's
-  artifacts, are switched off in the sessions Hydor runs.
-  Agents make Jupyter notebooks too (the notebooks skill: sections with text, a run from the top before handing one
-  over, an environment beside it to run it in): kept in the session's project with save_notebook, or handed over as a file
-  whose card opens it in the notebook page. A file card can keep a copy of a notebook, a document, a
-  spreadsheet or a LaTeX file in a project's files, the project (and folder) you pick. Agents fill in PDF forms (every kind of field,
-  drawn so every viewer shows the values, Greek and Chinese too; a form already signed digitally keeps its signature
-  valid), write on PDF pages beside the words printed there (text, ticks, pictures, white-out, highlights, comments)
-  and rotate, reorder, merge and split their pages, saving a copy unless asked to replace the file. Signatures: draw
-  yours (mouse, finger or pen), type it in a handwriting or upload a photo of it, kept encrypted (Settings →
-  Signatures); agents ask for one on a card and place it, by name and never seeing it, into Word files, PDFs, pictures
-  and kept documents, each time after your OK on a card that shows where (a picture of a signature, not a
-  cryptographic digital signature).
-- **Images, videos and audio**: agents make pictures (or change yours), short videos (from words, from a picture
-  to start or end on, or by changing a video) and sound with OpenRouter's image, video and audio models, the ones
-  picked in Settings → Images, video and audio or one you name. Pictures come in two tiers, each a model of its
-  own: Best (Seedream 5.0 Pro unless you pick another) for scenes, photos, words in a picture, diagrams and every
-  change, and Quick (Seedream 5.0 Flash, or other quick ones) for icons, backgrounds and textures, picked by what is
-  asked (generate_image's detail); a see-through background asked of a model that cannot make one goes to one that
-  can, or is cut out here. Drawings (make_svg: icons, logos, diagrams, patterns, shapes, in given colours) are
-  written as SVG by Claude or the helper model for nothing, or drawn by Recraft's vector model at Best (about
-  $0.08), every one cleaned of scripts, links and what it would load. Plots (make_plot: scatter plots, histograms,
-  error bars, several axes, heat maps, functions) are written in Python with matplotlib by the same writer and run
-  on this computer, errors going back to it (three tries), with their code beside them to change, and a Plotly
-  version that answers the pointer for web decks. Free photos (find_photos) come from Openverse (Wikimedia Commons
-  when it cannot answer), only those free to change and use commercially, saved with their credits. The picture
-  tools on this computer (Settings → Images, video and audio → Set up: a private Python with ONNX Runtime and a
-  portable ffmpeg, about 145 MB, or 2.1 GB with ONNX Runtime's build for an NVIDIA GPU, and three models downloaded
-  when first used, BiRefNet-lite, LaMa and Real-ESRGAN) take backgrounds out (remove_background), erase parts of
-  pictures (erase_from_image) and make pictures 2× or 4× larger (upscale_image, a tile at a time) for nothing and in
-  private, on the graphics card when there is one they can use (an NVIDIA GPU through CUDA, a Mac's through Core ML; a
-  model the card fails runs on the CPU, and Settings says so) else on the CPU,
-  each model loaded only while used, put away after a few idle minutes and never loaded without the memory for it;
-  a poor cutout, and a large or detailed area to erase, go to an image model, and how: "ai" asks for one.
-  edit_image crops, turns, sizes, adjusts (curves, levels, hue and saturation by colour, colour balance, clarity,
-  dehaze, noise, grain, Auto enhance too), filters, marks up and blurs pictures, edit_video trims, cuts, crops,
-  speeds up, joins clips and pictures with transitions, colours (looks, white balance, vignette, grain), lays logos
-  and green screens over, captions (also from what is said, with an .srt), sets music and a voice-over to videos
-  with the voices cleaned up, the music lowered under speech and the loudness evened out (on the graphics card when
-  there is one), and edit_audio trims, cuts, silences, shortens pauses, takes out filler words, cleans up (noise
-  reduction, equalizer, compressor, loudness for podcasts or streaming), adds echo or reverb and mixes music or sound
-  effects into sounds (a kept sound put back in its place or beside it), all for nothing on this computer
-  (ffmpeg). A tool that needs an
-  OpenRouter key and finds none asks for it on a card in the conversation (it goes straight to Settings → Models,
-  checked with OpenRouter; Skip and nothing runs or is spent, and the session is not asked again for six hours).
-  When agents make slides, documents and pages they illustrate them by themselves where a picture helps, with
-  these tools. The app's choices are ByteDance's Seedream 5.0 for
-  pictures and Seedance 2.5 for videos, Google's Lyria 3 for music (whole songs with or without singing, from the
-  agent's description and lyrics) and ByteDance's Seed Audio for voices and sounds (voice-overs in a voice described
-  or copied from 1–3 recordings, conversations, sound effects and ambience); any of OpenRouter's speech models
-  (ElevenLabs, Gemini TTS, Fish Audio, MAI…) and gpt-audio voices can be picked instead. First a form in the
-  conversation shows the settings that model takes (shape, resolution, quality, how many, length, sound; for audio,
-  singing or not, length, voice and file) and what the result costs; it comes once per model in a session, and
-  scheduled tasks and apps' runs go without it. A video is a job the app follows to its end, also after the agent
-  stops waiting, and plays in the app's own player; a sound plays in the app's own audio player, its shape (read
-  from the file) the bar to seek along, with a song's lyrics under it. **Keep** (under each; then Kept, which opens it) keeps one in the
-  session's project (a menu, Keep it in, picks which when there are projects, or No project), where a model that sees images writes its title and description (a video's from ten of its frames on
-  one picture, with ffmpeg; a sound's from its prompt, lyrics and model, since no model hears it): the app's
-  choice, any of OpenRouter's vision models, Claude through Claude Code, or a model of your own (Ollama, vLLM, an
-  endpoint; Settings → Images, video and audio → Captions for what you keep). A kept picture, video or sound shows in its project's Files
-  as a tile (with a video's length and a sound's play button), and the app finds, plays, downloads and edits them; **Start a session with it** opens
-  a new session with one in the message box, and agents can work from them.
+### Agents
+
+Agents (on the rail; assistants before 0.37.0) are ready-made or your own helpers you start a session as.
+
+![The Agents page: a card for each agent with how it is doing, its projects, tier, next run and spending](guide/images/agents.webp)
+
+- **Start as a built-in or your own agent**: a Researcher, Writer, Tutor, Planner, Analyst, Coder or App builder, or one of your own.
+  - The App builder makes apps. The others answer in the answer UIs that suit their work: the Tutor with practice problems and flashcards, the Planner with itineraries and calendars, the Analyst with key figures and charts.
+  - Switch to another agent in the session's message box when the work changes.
+- **The Agents page** shows each of yours as a card with how it is doing (working, needs you, budget spent), its projects, tier, next run and what it spent this month.
+  - On a computer it has a column beside the rail, as Apps': the logo, **New**, then the places to look.
+    - **New**'s menu has New agent, Install an agent from a file, Import Claude Code agent files, and Hide.
+    - The places: All agents, Your agents, Needs you and On a schedule when some of yours are, Everywhere and each project that has agents of its own, Built in, and Schedules.
+  - All agents lists the built-in ones too, under yours.
+  - A row with the place's name has a find box (by name and line). An agent's own page keeps the column beside it; a phone keeps its header, tabs and chips.
+  - An agent's page lists its recent sessions, with a link that shows all of them in the sidebar (filtered to that agent).
+- **New agent** opens a window in two steps.
+  1. You say what it should do, or pick an idea (Paper digest, Weekly report, Change reviewer, Translator). The helper model drafts its instructions, tools (switches for reading, editing, commands, the web, a browser, the computer and other tools), tier and a schedule, or you set it up yourself.
+  2. **Set up** shows the whole agent in seven sections (About, Where and when, Model, Tools, Team, Results, Budget), each with what it is set to, to change before **Create agent**.
+  - An agent's page reads its settings as sentences whose underlined words change it in place; **All settings** opens the same window for it. Claude Code's agent files import.
+- **Where and when it works**:
+  - Everywhere, or only in some projects (offered only there, in the project's folder).
+  - On its schedules: scheduled tasks that run as it, listed on its page and, on a week with every other task, in the page's Schedules place. They are deleted with it.
+  - A task without a folder gets one of its own (`~/Hydor/<date>-<task>`).
+- **Tier**: it thinks with Quick, Standard, Best or Max, whose model Settings → Models → Tiers sets for Claude Code, Codex and Custom. Automatic keeps the model picked where it starts.
+- **Budget**: an agent keeps to a monthly budget, which caps each of its sessions at what is left and refuses new ones once it is spent.
+- **Project agents**: a project's Agents tab shows its agents as a team (what starts each, whom it hands work to).
+  - A project can have an agent made for it as it is made, or later.
+  - It is drafted to fit the project when it says enough about itself, else from the template for its kind (software, a website, ML experiments, data, a LaTeX paper, research reading, writing, design and media, slides) from its files or description, else a default one, named and described in the app's language.
+
+#### Teams and subagents
+
+An agent hands parts of its work to others, and steps up when a reply fails a check.
+
+- **Subagents**: plain subagents on a tier the lead picks (never above its own, nor the highest its agent allows), or named agents with their own settings.
+  - Only those its Team lists (built-in agents may ask any).
+  - Never a freer mode than the lead's: switching the lead's permissions switches its current and future subagents at once, and lets open approval cards the new mode allows go ahead.
+- **Steps up**: a Hydor subagent on a tier whose reply to its brief fails a quick check by the helper model (or that stops with an error) runs again a tier up, as far as Best, with the lead told why.
+  - Its later replies, to messages, are not checked.
+  - A scheduled run that fails goes again a tier up, unless the agent turns it off.
+
+```mermaid
+flowchart TD
+  A[Lead briefs a subagent on a tier] --> B[Subagent replies]
+  B --> C{Quick check by the helper model}
+  C -->|passes| D[Reply goes to the lead]
+  C -->|fails or error| E{Already at Best}
+  E -->|no| F[Run again one tier up and tell the lead why]
+  F --> B
+  E -->|yes| D
+```
+
+#### Results an agent hands back
+
+- **Fields**: each result has fields (an app's answer fields: text, numbers, dates, links, lists, tables), checked by its hand_back tool.
+- **Where a result goes**:
+  - A kept page: the same page each run as a new version of it, or a new page each run.
+  - A row in a kept spreadsheet each run: when it ran, then a column per field, found by their headings. New fields add columns at the end; your own columns, formats and formulas stay; formulas carry down and charts over the rows grow.
+  - An email to people from a connected mail account (HTML and plain text, a subject with {date}, {time} and {agent}), sent at once without the Outbox.
+  - A file in its folder (Markdown or JSON, with {date}, {time} and {agent} in the name).
+  - An https webhook, signed with a vault key, to the hosts it allows.
+  - A notification.
+- **Kept and shown**: results are kept for a year (up to 500 an agent) and shown on its page as a table, a row per result and a column per field, with where each went, paged, each row opening to the whole result (`hydor agents results` too).
+- **An inbox**: an agent can keep one conversation of its own, with an inbox. Messages from you and other agents go in one at a time and each answer goes back to its sender; its scheduled runs post there too.
+
+#### Versions, examples and files
+
+- **Versions**: each save that changes one of yours keeps a version (by you, an agent through the API, its draft, a file installed or an import; the latest 50).
+  - They are listed under its page's More → **Versions** with what changed in sentences.
+  - Compare two at a time (settings in sentences, instructions as a diff) and bring one back as a new version.
+- **Examples** are messages to try the agent with and what its answer must do: sentences the helper model reads it against, or rules on {{reply}} and {{result.field}}, as an app's checks.
+  - **Try the examples** says first what it costs (from its last tries or its sessions this month, against its budget).
+  - It then runs each in a throwaway session as the agent on its tier, in an empty folder removed once its result is kept, sending nothing. Its connected apps' calls are kept as would-have-sent, and what it hands back is kept with the try.
+  - It shows which passed, and each version with how its examples went.
+  - After a change the page offers to try them again; they never run by themselves.
+- **Download as a file** saves an agent (built-in ones too) as a `.hydor-agent` file.
+  - It holds the settings, instructions, team by name, fields, the kinds of place its results go, schedules by the clock as suggestions, and examples.
+  - Nothing of the person's own goes in: projects, connected accounts, kept pages, email recipients, webhook addresses and keys are left out, and listed as what to set again.
+- **Install** on the Agents page shows what a file brings and needs before saving (`hydor agents export` and `install` too).
+  - It installs beside an agent of the same name unless you choose to replace it (as a new version).
+  - It adds its schedules paused if you like and starts Full access as Accept edits.
+  - It says plainly what is wrong with a broken file or one from a newer Hydor.
+
+### Guidelines and rules
+
+What every agent should follow, and what it may do.
+
+![The rules of a session: what agents may do, by target, written in words](guide/images/sessions-rules.webp)
+
+- **Agent Guidelines**: what you want every agent to follow (how you like to work, what to always or never do, how to talk to you), written once and given to every agent by the app itself, whichever it is: Claude Code, Codex, Custom or an ACP agent.
+  - Three levels: every session (Settings → Agents → Agent Guidelines), a project, and one session (the start page's Options, or the session's menu). The more specific wins.
+  - A changed session's agent follows the new ones from the next message.
+  - CLAUDE.md and AGENTS.md still work, and can be edited there too.
+- **Rules: what agents may do, by target**: **Allow**, **Ask** or **Block**, written in words and turned into a rule by the helper model.
+  - Examples: "never push to main in owner/repo", "ask before sending any email", "Drive: only change files the agent made".
+  - The rule is shown back in plain words, with steps it would and would not match (sorted by the matcher itself, not the model), before it is saved.
+- **Targets of a rule**:
+  - Commands: a program, its subcommand, options and arguments, the branch and repository git and gh act on, hosts, files outside or inside the folder. They are read by the app's shell parser through pipes, `&&`, quotes, subshells, `sudo`, `env` and `bash -c`, never by a pattern over the text.
+  - Files: read, change, delete, by path or inside or outside the folder, links followed.
+  - Connected apps' tools, with conditions on their inputs, and "only on what this session made".
+  - The web: fetching from or sending to a site.
+- **Four levels**, every one that reaches a session counting: every session (Settings → Capabilities → Rules), an agent (its Rules section), a project (its Rules tab), one session (Options → Rules, or its menu → Session settings → Rules).
+  - The strictest wins (Block over Ask over Allow).
+  - An Allow lets a step through only when all of it is covered; a step that cannot be read for sure asks rather than goes ahead.
+- **Test a rule** gives the verdict and the rule behind it for a command, a file, a tool call or a web address.
+
+```mermaid
+flowchart TD
+  A[A step is about to run] --> B[Collect rules from every session, agent, project and session level]
+  B --> C{Any Block}
+  C -->|yes| D[Refused, a line names the rule]
+  C -->|no| E{Any Ask, or a step that cannot be read}
+  E -->|yes| F[A card waits for you in every permissions mode]
+  E -->|no| G{Allow covers all of it}
+  G -->|yes| H[Goes ahead]
+  G -->|no| F
+```
+
+- **Enforced before every step**:
+  - Claude Code and Codex through a hook that refuses when the app cannot answer.
+  - Custom before each tool; the steps ACP agents ask about; Hydor's own tools.
+  - Connected apps' calls in the Outbox: a Block refuses, an Ask holds the call there.
+- **What you see**:
+  - An Ask waits on a card naming the rule, in every permissions mode.
+  - A Block or an Ask leaves a quiet line under the turn naming the rule.
+  - After the same kind of step is allowed three times, its card offers to make it a rule.
+  - A rule a program cannot enforce in a setup (hooks turned off, a Codex without hooks, an ACP agent's steps it does not ask about) says **Not enforced here**, with why.
+  - Agents hear a session's Block and Ask rules when it starts.
+
+### Tools every agent gets
+
+Commands on every agent's PATH, and the app's own guide and API.
+
+- **Commands in every agent's shell**: `waitfor`, `job`, `edits` and `sym` (`leancheck`, which says whether a Lean file's proofs hold, is a fifth: For researchers, below).
+  - `waitfor`: wait for a long job in one call: a program, a file, a line in a log, a web address, a Slurm job, a systemd unit (Linux only) or a command, stopping at the first crash line, with the end of the log shown.
+  - `job`: long work that shows in Jobs with its progress and time left, tagged with the kind of work it is, after other jobs or in a queue.
+    - `job adopt` is for work already running and `job slurm` for SLURM jobs sent out of sight.
+    - Work an agent leaves running on its own, and the SLURM jobs it submits, are found without it (below).
+  - `edits`: several exact search-and-replace edits across files in one atomic call, printing the changed lines.
+  - `sym`: a definition with its whole body and exact line range, its references, or a file's declarations, in TypeScript, JavaScript, Python and Rust.
+- **Nothing to install**: Claude Code, Codex, Custom and the other agents find them on their PATH and are told what they do, in the desktop apps for Mac, Windows and Linux, in Docker and in a copy run from the repository.
+  - The app tries each once as it starts and tells agents only about those that work.
+  - `HYDOR_SHELL_TOOLS=0` turns it off; there is no setting for it.
+  - Agents are also told, by the app itself and with no setting to turn it off, to take fewer, fuller steps: to send independent lookups together and to check on a long job at intervals that fit how long it should take.
+- **Agents that work the app**: every agent knows the app's own guide (the `app_guide` tool) and answers questions about it from there, with links to the place.
+  - Ask it to change a setting or set something up (a project, an assistant, a scheduled task, memory notes…) and it does it through the app's API (`app_api`).
+  - Reading runs at once; each change shows you a card first, with what changes before → after, to allow once, for the rest of the session, or not.
+- **Settings**: an agent knows every option of Settings and what it is set to now (`GET /api/settings`, the same table `hydor settings` uses).
+  - It changes any of them as its page would (the card asks as the calls the change makes would).
+  - For the few only you can change, it says where.
+- **Settings each device keeps** (theme, language, motion, text size, the chime, what Enter does, the grey word suggestions, the sidebar, and voice: the language you speak, dictation, the reading voice and speed) are reported by every open page.
+  - An agent reads them as well as changes them, on the device showing its session or on another open one it names.
+- **Your agents' own tools** (`list_agents`, `save_agent`, `delete_agent`): any agent makes one from what you say.
+  - It changes only what you ask (a new version by An agent), adds, changes or removes its schedules in the same step, and deletes one with its schedules.
+  - Its card shows the agent, or what changes in sentences, and when each schedule runs next.
+  - Schedules and deletions ask every time but in Full access.
+  - When it needs details it shows a form (`ask_form`).
+  - Passwords, keys' values, approvals, permissions, spending caps, files and commands stay yours.
+- **`page_action`** does what an editor does in a click to the whole of a kept page, with the editor's own code and a new version:
+  - Slides: animate every slide, fix what the accessibility check finds, describe pictures, PowerPoint compatible or the web format, a theme, the slide shape, slides from another deck, charts updated from their spreadsheets.
+  - Documents: accept or reject suggestions, page setup, a header and footer.
+  - Spreadsheets: sort, remove duplicates, fill, clear, trim, split text, summarize, insert or delete rows and columns, the sheet tabs' menu.
+  - LaTeX: move a document's files, tidy its source and its bibliography.
+  - Notebooks: clear a notebook's outputs. Any kept page: duplicate and turn into.
+  - The agent beside a page (Ask) is told its kind's actions and gets the ids of what was picked.
+
+### The web for agents
+
+Search, reading pages and sources that agents use, and the browser they drive.
+
+![An agent's web search: its steps with the results it found, and the sources a reply cites](guide/images/web-search-step.webp)
+
+- **Search** with Naget Search (its own index of the web, papers, patents and filings; free daily searches without a key) or SearXNG, Brave Search and DuckDuckGo.
+  - By category, site or date, up to 100 results.
+  - When no provider can answer, Claude Code and Codex search with their own web search instead.
+  - [Search providers](search-providers.md).
+- **Filters from words**: when an agent sets no filter but the words of a Naget Search state some, such as "papers on retrieval augmented generation since 2024", the helper model reads them first.
+  - It takes about 8 seconds at most and runs for a few searches at a time.
+  - The search's filter tags and a note naming the words searched show it.
+  - A search whose read filters find nothing, and the other providers, search as written.
+- **Read and find**:
+  - Read whole pages, or only the parts that answer a question.
+  - find_media finds a picture and a video of each of a list of things: a Wikipedia article's lead picture, else what the pages about it show when shared, and a YouTube video whose title names it.
+- **Sources**: each search shows its results, and each reply the sources it cites.
+  - A chip with the site's icon and name where it cites a page (a card of its pages on hover or tap).
+  - A Sources line under it opens to a card for each page, only those cited, by the numbers the agent gave them. The list of sources is no longer repeated in the text.
+
+### A browser for agents
+
+Agents open sites, click, type and read pages, in a browser of their own.
+
+![An agent's browser watched live above the message box, with its pointer and the step's picture](guide/images/web-agent-browser.webp)
+
+- **Which browser**: in the desktop apps it is the app's own browser (built on Chromium, running inside the app: nothing to install, its pages drawn fast in the window, and working with the window closed). Elsewhere it is a Chromium the app starts, seen as a live picture.
+  - The desktop app's own browser is in Settings → Browser's list and chosen first.
+  - With it, **Show a window** and the download of a Chrome are not shown.
+- **You watch it live** above the message box:
+  - The agent's pointer glides to each place it acts, with a ring where it clicks.
+  - The field it types into is outlined, with scrolls and keys beside it.
+  - Each step's picture is marked where it clicked.
+- **You take over** to log in, solve a check or pay, on a computer or a phone. In the desktop app a click or a key in the page takes over, and the agent waits.
+- **Signing in**: with a sign-in saved in the vault, the agent signs in itself, typing the password without seeing it, on that site only.
+- **Limits**:
+  - Sites on your own network stay off limits unless you allow one.
+  - On a site it is signed in to (a profile that keeps sign-ins, or a page you handed it), an agent stops before a button that sends, posts, publishes, deletes or transfers and asks you to allow it. It always stops before paying.
+  - The OK is for the same words on that site, once, for two minutes. The words are read in English, German, Greek, Chinese, French and Spanish; **Ask before sending on signed-in sites** turns it off.
+
+### Your own browser
+
+The **Browser** tool on the rail, in the desktop app only: the web app and a phone have no Browser button, and `/browser` there says it is part of the desktop app (the agents' browsers work everywhere).
+
+![Your own browser in the desktop app: the bar, the tab column and the page](guide/images/web-browser.webp)
+
+- Its tabs are real pages in the app's window, connecting to sites directly like any browser, kept between visits (up to 30; private tabs are not kept).
+- It keeps your sign-ins in a profile of its own that agents can never pick, and it can open addresses on your own network.
+
+#### Layout: a bar and three columns
+
+- **The bar** across the top holds back, forward, reload, home, the address box, **Save**, **Ask**, the buttons of the extensions you pinned, **Extensions**, **Add to Hydor** on a Web Store page, and a ⋯ menu.
+  - **Extensions** (the puzzle piece) lists every extension that is on, to use, pin or unpin.
+  - A purple **Private** chip shows in a private tab.
+  - The translate and reader view buttons sit at the end of the address box when a page can use them.
+  - At most two chips show about the page: **Simpler words** while it is on, **Paper** on a paper, a product's price once it moved, you watch it or a check found it cheaper elsewhere. Any more are listed in the padlock's box, as the price is in a narrow window.
+- **Under the bar**: the **tab column** (Ctrl/⌘+B folds it away), the page, and a **column beside the page** that shows only when something is in it.
+- **Resizing**: nothing is laid over the page; it narrows to make room.
+  - Drag the column's left edge (or focus it and press ← →) to make it wider or narrower: at least 340 px, leaving the page 360 px.
+  - A double-click puts back its 400 px. It is kept on this device.
+
+#### The tab column
+
+- **Tiles**: the sites on your bookmarks bar pinned as tiles (five to a row, two rows, a **…** tile for the rest).
+  - Click, middle or Ctrl click for a new tab; right-click to edit.
+- **Agents at work**: a row for each agent's open browser with a dot for working or waiting for you.
+- **Private**: a purple section while private tabs are open (**Close private tabs**, **New private tab**).
+- **Tabs**: icon, title, ⋯, ×, a speaker to mute, a moon on a sleeping tab, middle click to close, **New tab**.
+  - Resized by its edge like every column.
+  - A title too long fades at its end and rolls to show the rest under the pointer.
+- **Read later**: a quiet section under the tabs, folded while nothing waits.
+- **A tab's menu** (right-click, or its ⋯): close it, the others or the ones below; duplicate, reload, **Put to sleep** or **Wake up**, copy its address or **Copy as Markdown link**, bookmark, **Open in split view**, **Ask about these tabs** when several are picked; add it to a group or take it out.
+- **Tab groups**: a header with a colour (one of seven), a name and the tab count, folded or opened by a click, its tabs under it (drag a tab on or off a group).
+  - The header's menu renames, colours, opens a new tab in it, asks about its pages (**Ask about this group**), ungroups or closes it.
+  - Groups are kept with the tabs for the next start.
+- **Group my tabs with AI** (the sparkles in the **Tabs** row) sends the titles and addresses of the tabs in no group (never a private tab), without what follows a ? or #, to the helper model.
+  - Only when pressed; it makes the groups it answers with, with **Undo**.
+
+#### The column beside the page
+
+![The column beside the page: Ask about the page, with a switch for Ask or Do](guide/images/web-ask.webp)
+
+- **Ask**, with a switch at its top, **Ask** or **Do** (kept on this device):
+  - **Ask** about the page: a copy of its text goes to a new session with the agent the start page used last, each tab with its own question, its conversation right there, **Open as a session**.
+  - **Do**: have an agent work in the page (see **Hand a page to an agent**).
+- **An agent's conversation** while you watch its tab.
+- **Panels**: **History**, **Downloads**, **Bookmarks**, **Read later**, **AI chats**, **Watches**, **Import bookmarks and history**, **Highlights**, **Extensions**, **Site permissions**, **Settings**, **Fill this form** (below), **Keyboard shortcuts** (the keys the browser answers, by group) or **Download everything**, still open by `?panel=`.
+- A sheet over the page in a narrow window.
+
+#### Split view, mark up and sleeping tabs
+
+- **Split view**: two of your tabs side by side with a divider you drag (or move with ← →; a double-click centres it).
+  - Opened from a tab's menu or by dragging a tab to the page's edge.
+  - The side you click into is the one the address bar, find, zoom and the keys follow.
+  - **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The column beside opens over the pages where it does not fit next to them.
+- **Mark up**: the pen button in the bar, on one of your own tabs showing a web page (not a private tab, not in split view).
+  - The page stands still under a picture of it and a bar opens over it with **Pick**, **Box**, **Arrow** and **Draw**.
+  - **Pick** outlines the part under the pointer with its selector (**↑** and **↓** take in more or less around it) and gives it a number. Boxes, arrows and freehand lines are drawn by dragging.
+  - Every mark is numbered in order and has a note beside it, with up to 24 marks and one line about the page as a whole.
+- **Send** gives the agent one message with the picture, marks and notes drawn on it, the page's address and title, and for each picked part its selector, tag and words, a short piece of HTML (never what is typed in a field), size and place.
+  - It goes to the conversation beside the page when the tab has one, else to a new session. Nothing leaves the computer before Send.
+  - The same layer works in a web app's pane and in Preview, where the picture is a fresh one at the pane's size and scroll and a part also comes with its source file and line when the dev server's source maps tell.
+- **Sleeping tabs** (off at first): a tab out of sight for 30 minutes (or 1, 2 or 4 hours) is closed to save memory and opens again where it was, with Back, scroll and typed text (the last two while the app stays open).
+  - With it on, only the front tab loads at start.
+  - Never put to sleep: the tab on screen, private and agents' tabs, sound, downloads, uploads, calls, typed text not sent, a page that asks before leaving, sites with notifications, and sites you keep awake (padlock → **Never put this site to sleep**).
+- **Ask about several tabs**: Ctrl/⌘+click or Shift+click rows (or a group's menu), then one question about all of them.
+  - A copy of each page goes as its own file, sent only when you ask: 8 tabs, 50,000 characters each, 200,000 in all. Private tabs never.
+
+#### Address bar, home page and search
+
+![The address bar's list of suggestions: open tabs, bookmarks, history, searches and Ask](guide/images/web-suggestions.webp)
+
+- **A smart address bar**: as you type, a list offers:
+  - your open tabs (switch to one), bookmarks and history (the pages you go to often and lately first, typed addresses counting most, a bookmark as twenty visits);
+  - what you typed as an address or a search (a **search shortcut** such as `yt` before your words, `yt lofi`, searches that site first: "Search YouTube for “lofi”");
+  - the search engine's suggestions;
+  - **Ask about this page** (opens Ask beside the page with your words; **Do it on this page** while Do is picked in Ask, which has an agent do what you typed there);
+  - **Ask an agent**, which starts a session with your words.
+- **Completing and opening**:
+  - The rest of an address completes in place (Tab or → takes it, found by words alone); Shift+Delete forgets a history suggestion.
+  - An address opens with or without https://; `localhost:3000` and files work; Alt+Enter or Ctrl/⌘+Enter opens in a new tab.
+- **By meaning**: with search by meaning on, pages of your history and bookmarks that are about what you typed also show, after the ones with its words, even when theirs differ.
+  - The model runs on your computer, from a vector of each page's title and address, kept apart from everything else and gone with the page.
+  - When the list must be cut to fit, it keeps at least two of your pages and two of the engine's suggestions, and always shows at least two matching bookmarks (they take the place of the last pages of the history, so a big imported history never hides them).
+  - A short window cuts pages of the history before bookmarks and open tabs.
+- **A home page and a search engine**: new tabs open your home page (Google at first).
+  - The address bar searches with Google, DuckDuckGo, Bing, Brave, Ecosia, Startpage or a search address of your own, with search suggestions you can turn off.
+
+#### History, downloads and settings
+
+![The browser's settings: home page, search engine, ads, translation, pages and clearing data](guide/images/web-settings.webp)
+
+- **History**: a panel with a search box, by day, a way to delete one page, **Recently closed** and **Clear browsing data…**. Ctrl/⌘+Shift+T opens the tab you closed last. It stays on this computer, the last 20,000 pages.
+- **Import**, at the history's foot, brings in the latest 20,000 pages of the other browsers on this computer (the ones for bookmarks, each profile by its name, with how many pages would come in).
+  - Each keeps its title, last visit, visits and typed visits, so the address bar ranks them as that browser did.
+  - Pages you have keep the later visit and larger counts, so importing again adds nothing twice.
+  - A browser that locks its history while it is open asks you to close it (Firefox can stay open).
+  - Safari needs Full Disk Access. While macOS keeps Hydor out, its row has **Open System Settings** in place of **Import**: it opens Full Disk Access, coming back checks again, and the row says to reopen Hydor if it still can't read Safari.
+- **Downloads**: what the browser downloads is kept in a list too (name, where it was saved, where it came from; the last 5,000), cleared with the history, the files staying where they are.
+- **Browser settings**:
+  - Home page (**Use the current page**), search engine, **Search shortcuts** (`yt`, `wiki`, `gh`, `scholar`, `arxiv` and `hf` at first; add your own, up to 50, with %s where your words go), search suggestions.
+  - **Search results**: **Hide AI overviews**, **Hide sponsored results**, the lists **Never show these sites** and **Show these sites first** with **Import** and **Export**, the two switches that leave those sites out of agents' web searches and the address bar's suggestions, each engine's layout with **Update now**.
+  - **Site tweaks**: **Run site tweaks**, and your own tweaks with their switches.
+  - **Ads**: **Block ads and trackers**, **Hide cookie banners**, **Filter lists** with **Update now**, **Lists for sites in other languages**, **Stricter blocking**, **Hide annoyances**, **Sites where ads are allowed**, **Statistics**.
+  - **Translation**: what to translate into, the offer, languages to always or never translate, sites never translated.
+  - **Pages**: **Page zoom**, **Check spelling**, **Dark pages**, **Sites shown as they are**, **Put unused tabs to sleep** (after how long, and the sites never put to sleep), **Sites without the Paper chip**, **Let sites play sound by themselves**.
+  - **Clear browsing data**: history with the list of downloads, cookies and site data, cached files, with a time range for the history.
+
+#### Hydor as your default browser
+
+Links other apps hand to Hydor come to the Hydor window as a new tab of the Browser page.
+
+- **Which links**: desktop app on Mac, Windows and Linux. A mail, a chat, `open https://…` or an .html file; with Hydor running, closed to the tray or not running.
+  - Only http, https and local HTML files open, never as a private tab.
+- **How the apps register as a browser**: macOS Info.plist, Windows' capabilities under the account's registry and the Default apps list, the Linux `.desktop` entry's MimeType.
+- **Make default** asks each system its own way:
+  - A Mac's dialog.
+  - Windows' Default apps page at Hydor (no program may choose for the person).
+  - `xdg-settings` on Linux (an AppImage first writes its own entry).
+- **The offer**: a bar above the page offers it after three different days of use within 30, again three weeks later at most twice more, and never after **Don't ask again**.
+  - The welcome tour has a step for it (**Skip** there starts no clock), and **Settings → Browser** has a **Default browser** row.
+- **While Hydor is the default**, **Open link in your default browser** and the tray's **Open in Browser** are hidden and links in the app's own pages open in a tab here.
+- **Order of the bars** above the page: a site's permission question, the default-browser offer, the offer to bring in bookmarks and history, one at a time.
+
+#### Save, and AI chat sites
+
+- **Save** keeps a reader copy of the page in a project's files as a Web page.
+  - The article is found by Mozilla's Readability, with its pictures and videos, without the site's menus, ads and comments.
+  - Its Bookmarks, Read later, Downloads, History and Highlights panels list this browser's own.
+  - A ▾ beside it (Choose a project to save to) picks which project (or a folder inside one), or No project, kept on this device.
+- **AI chat sites** (ChatGPT, Claude and Gemini): both switches are off at first, per site, in the padlock or Browser settings → **AI sites**; never in a private tab.
+  - **Add what Hydor knows**, a chip in the address bar and an item of the message box's right-click menu, opens a column with the lines of your profile and notes that fit what you typed (a project's when you pick it), matched on your computer.
+  - The block is yours to edit (1,200 characters at first, 600 to 4,000; keys and vault values cut). It goes above your words with **Insert into the box**, or is copied. Nothing is ever sent or clicked for you.
+- **Keep my chats** keeps the conversations in front of you as **AI chats**: text only, read from the page once a reply is finished; temporary and incognito chats never.
+  - A panel by day with search by words and meaning, a reading view, **Remember this** (a note of the words you picked, up to 500 characters, with where it came from), **Open it on its site**, **Forget this chat** (never kept again).
+  - Two years and 5,000 chats at most; **Clear browsing data → AI chats**; a group in the search box.
+  - Agents search the chats kept with `reading_search`, without asking.
+  - When a site's pages change, Keep stops there rather than keep half a chat, with **Copy details**. The sites' adapters update from the repository without a new version.
+
+#### Remember what pages say
+
+Desktop app; Browser settings → Pages, off at first; never in a private tab. The words of the pages you read are kept on your computer.
+
+- **What counts as read**: the page in front after 30 seconds, or a quarter scrolled; at once in reader view or when you highlight, save or put it on Read later.
+  - Search results and home pages never. A page of little text or mostly links keeps its title and address only.
+- **How it is kept**: the text (the article when there is one, up to 60,000 characters) is cut into passages of about a thousand characters with a full-text index and, with search by meaning on, a vector for each.
+- **Where it shows**: the address bar shows up to two pages by the line that matched, with your words in bold and when you read it. The search box has **Pages you read** under **Browser** (it says so when the setting is off).
+- **Never kept**: private tabs, a visible password, card or code field, local addresses, AI chat sites, a list that comes with the app and the sites you add.
+  - The list covers mail, banking and payments, health records, tax and government accounts, other people's chat apps, password managers and sign-in pages.
+  - While it is on, the padlock's **Remember what pages say here** is a switch for each site (it turns on a listed site; local and AI ones have none).
+- **Forgetting**: **Forget this page's text** in the History row's ⋯ menu, **Forget all page text** and **Sites never remembered** in the settings.
+  - Removing history, clearing it for a time range and its trimming take the text with them, leaving nothing of it in the database file.
+- **Agents** search the pages with `reading_search` (kind `pages`), without asking: passages with title, address and the day read.
+
+#### Blocking ads and trackers
+
+![The shield in the address bar: what was blocked on the page, with the switch for this site](guide/images/web-shield.webp)
+
+- **An ad and tracker blocker**, on at first.
+  - It stops requests to ad and tracking servers, hides what they leave and boxes marked as sponsored (uBlock Origin's advanced rules too).
+  - It runs uBlock Origin's page fixes in every frame before the page's scripts (YouTube's video ads, many "turn off your ad blocker" messages go).
+  - It gives a page harmless stand-ins for the scripts it blocks.
+- **Lists**: EasyList, EasyPrivacy, uBlock Origin's, Peter Lowe's and the Online Malicious URL Blocklist, fetched from their makers and kept up to date.
+  - Each is fetched when it expires (quick fixes about every 8 hours, the others every few days), or at once with **Update now**.
+  - It starts with the list for the app's language, and **Add a language** adds others (about 25).
+  - **Stricter blocking** adds AdGuard's list and **Hide annoyances** uBlock Origin's annoyances list.
+- **The shield** in the address bar counts what was blocked on the page. Click it for the hosts (ads and trackers), what was blocked on the site in all, **Block ads on this site** (off allows its ads and reloads the page), **Statistics** and **Settings**.
+- **The Ad blocker panel** (`/browser?panel=adblock`) shows blocked, ads, trackers and data saved, the last 30 days, the hosts and sites with the most blocked, and **Reset statistics**.
+  - It stays on the computer; private tabs count in the totals and leave no hosts or sites, and clearing history forgets the sites.
+  - An extension's own request blocking may not run while the blocker is on.
+- **Hide cookie banners** (on at first, with the blocker on) adds EasyList's cookie notice list: it hides a notice and does not answer it, and allowing ads on a site shows its notice again.
+
+#### Clean search results and site tweaks
+
+- **Clean search results**: on a results page of Google, Bing, DuckDuckGo, Brave, Ecosia and Startpage, right-click a result for **Never show this site** or **Show this site first** (a note with **Undo**).
+  - The sites you never show are hidden before the page is first drawn. A chip in the address bar says **3 hidden** and shows them dimmed in place when pressed.
+  - Sites you trust move up when the results share one list.
+- **Hide AI overviews and sponsored results** work from a small layout file for each engine, which ships with the app and is fetched again now and then (**May be out of date**, **Update now**).
+  - Searches from the address bar go to Google's Web filter for AI overviews; other engines' AI boxes are hidden.
+- **The lists** import a uBlacklist list as it is and export as text, up to 5,000 sites.
+  - Two switches, off at first, also leave the blocked sites out of agents' web searches (agents are told only how many results were left out) and out of the address bar's suggestions (bookmarks and open tabs stay).
+- **It runs in your tabs, private ones too** (nothing is recorded there, and the two menu items are absent), uses no model and sends nothing.
+  - It shares its machinery with other **site tweaks**: **Run site tweaks** turns them all off, and the padlock's **Tweaks on this site** switches them off for a site.
+- **Change any site in words**: the padlock's **Change this site…** opens a column where you write what should change ("hide the recommended videos", "bigger article text").
+  - The helper model writes rules that only hide or restyle, from a map of the page's structure of about 6 KB that never holds its text, a field's value or a query (**Show what is sent**).
+  - The draft goes on this tab at once; a part that would hide more than 60% of the page is refused. **Keep** saves it for the site (**Undo** takes it off and keeps your words).
+  - **Pick what to hide** works with no model: the part under the pointer is ringed, the arrows widen or narrow it, and the page never gets the click.
+- **Kept tweaks**: each has a switch and **Change the words**, **Write it again** and **Delete** in the padlock, which marks one **Stopped matching** when its site has changed. Browser settings → **Site tweaks** lists all.
+  - They apply in private tabs too, where nothing can be made; they run with no model, stay on the computer, and agents are refused.
+
+#### Private tabs
+
+![A private tab: the purple Private chip in the address bar and the Private section of the tab column](guide/images/web-private.webp)
+
+Ctrl/⌘+Shift+N, **New private tab** in the ⋯ menu and the tab column, **Open link in private tab**, `/browser?private=1`: a purple **Private** section in the tab column and a **Private** chip in the address bar.
+
+- **Kept apart**: sign-ins, cookies, site data and cache are kept in memory and forgotten when the last private tab closes or the app quits.
+- **Not recorded**: their pages are not kept in history, in **Recently closed** or among the tabs that open again at the next start.
+  - Their downloads are saved but not listed in the Downloads panel; **Download everything** and **Fill this form** are not offered.
+- **Extensions do not run** in them. A site's permission answers are asked again and forgotten.
+- **Still kept**: bookmarks, Read later, highlights and Save keep what you ask for.
+- **Not grouped, not shared with agents**: they can't be grouped, and agents never get them: no **Ask** or Ask items in the right-click menu, and the server refuses a copy of their page.
+
+#### Reading, translating and learning
+
+![Reader view: a clean column with the Aa box for size, colours and font](guide/images/web-reader.webp)
+
+- **Translate a page**: a button in the address bar when a page is in another language than the one you translate into (the app's own at first).
+  - The popover has **Translate** / **Show original** / **Try again** with a progress line, **Translate into**, **Always translate** and **Never translate** for the language, **Never translate** for the site and **Translation settings**.
+  - What is on screen is translated first, then the rest and what comes later; **Show original** puts every word back.
+  - Also **Menu** → **Translate page…**, and the right-click menu (**Translate to** your language, or **Translate “…”** for selected words, in a **Translation** box with **Copy**).
+  - The words go to the helper model (Claude Haiku online on Automatic; a model on this computer keeps them here).
+- **Simpler words** rewrites a page in simpler words in its own language, where it stands, at three levels: **Plain**, **Simple** (about CEFR B1) and **Very simple** (about A2).
+  - From the right-click menu on an article page or reader view's **Aa**.
+  - A chip in the address bar shows the level, the progress and the model, with **Show original**.
+  - A rewritten part that loses a number, a name, quoted words, an address or a link's words, or comes back much shorter or longer, keeps its own words.
+  - The words go to the helper model, only when you pick a level; never in a private tab.
+- **Reader view**: a book button in the address bar on a page with an article shows it alone in a clean column (site, title, author, reading time, date). Also **Menu** → **Reader view**.
+  - **Aa** sets text size, colours (**Auto**, **Dark**, **Light**, **Sepia**) and font (**Serif**, **Sans**), kept for every article.
+  - **Easy to read** (spaced letters and words, taller lines, a narrower column) and a **Reading ruler**.
+  - **Simpler words** for the article, and **Explain hard words**: up to 25 terms get a dotted underline and a one-sentence explanation.
+  - Nothing leaves the tab unless you press **Simpler words** or **Quiz me** or turn on **Explain hard words**.
+- **Quiz me on this page**: right-click an article (or **Quiz me** under **Aa** in reader view) and a column opens beside the page with up to 10 cards (a question and its answer, or a sentence with a gap) and 5 multiple-choice questions made by the helper model, each with the passage it came from.
+  - An item whose quoted words are not in that passage is dropped, and the column says how many.
+  - Untick, edit, see the passage with **From the page** or mark it on the page with **Show in page**.
+  - **Add to deck** (the deck last used for the site, or a new one, in a project if you like); **Take the quiz**, where a missed question has **Add as a card**.
+  - **Make cards** in the Highlights column and list does the same from your highlights and notes.
+- **Quiz on a YouTube video**: the same item reads its captions.
+  - The page's own **Show transcript** button is pressed and the panel closed again; a video with none says so.
+  - Each item shows the moment it comes from, and **Open the page** in Study opens the video at that second.
+  - The article's text, or the captions (or those words), go to the helper model only when you press, never from a private tab. The cards stay on this computer and agents are refused them.
+- **Study** (`/study`, with no place in the rail; reached from the column, the search box and the reminder): decks with their cards to rename, edit and delete, and review.
+  - **Show answer**, then **Again**, **Hard**, **Good** or **Easy** (keys 1–4), scheduled by FSRS-6 (written into the app and held to its reference by a test), with **Open the page** marking the passage.
+  - On a phone one card fills the screen.
+  - **Settings → Notifications → Study**: **Cards to review** (a note once a day, at your hour, when at least 5 cards wait and none was reviewed that day; off at first) and **New cards a day** (10).
+- **Paper mode**: a **Paper** chip on a page that is a paper (arXiv, ACL Anthology, OpenReview, bioRxiv, medRxiv, or a page whose tags give a paper's details), found on this computer. It opens beside the page:
+  - the record; **Save to a project** (the Reading list, with the PDF read with your sign-in on that site or from an open copy, and for the project's agents if you like);
+  - a **Free copy**; **Cited by** from OpenAlex (most cited or newest, each to open or save); **You have these** (close titles in your Reading list);
+  - **Copy citation** (BibTeX, APA); **Ask about this paper** (the paper attached as a file, nothing sent until you ask); **Never on this site**.
+  - Only the paper's arXiv id, DOI or title is sent, and only when you press the chip; never in a private tab.
+- **Dark pages**: **Menu** → **Dark pages** (or the setting) shows pages with no dark look of their own dark, and uses a site's own dark look. The padlock's **Dark pages on this site** shows one site as it is.
+- **Screenshots and PDFs**: **Menu** → **Screenshot or PDF** → **Screenshot of what you see**, **Screenshot of the whole page** (PNG, saved in Downloads and copied to the clipboard, with **Show in folder**) and **Save as PDF…** (in Downloads).
+- **Sound that plays by itself** waits until you click or type in the page (muted video still plays), unless you turn on **Let sites play sound by themselves**. Pointing at a link shows its address in a small box at the bottom left of the page.
+
+#### Highlights, the padlock and the right-click menu
+
+- **Highlights**: select words on a page, right-click and choose Highlight, and they are marked in a soft yellow and kept.
+  - Each time you open the page they are found by their words (and the words round them) and marked again, once the page has loaded and again a moment later (words inside a page's components too; not those in a frame inside it).
+  - Right-click one for Remove highlight.
+  - A page that has some shows a small yellow mark on the menu, whose **Highlights** item says how many and opens the column beside the page with them.
+    - There you show one on the page, copy it, add a note, delete it, or ask an agent about them together.
+    - The page's address and the highlights go to a new session, only when you ask.
+  - Kept privately on this computer by the page's address (without its #fragment and tracking parameters); agents are refused them.
+- **A padlock and site info** (a secure connection, or Not secure), with what the site may use, each answer with **Forget**, and **Cookies and site data** → **Delete** (asks first, signs you out of the site and reloads the page).
+
+![The right-click menu on a page, in the app's own look and language](guide/images/web-context-menu.webp)
+
+- **A right-click menu** on pages, in the app's own look and language:
+  - Back, Forward, Reload.
+  - A link: open it in a new tab or your default browser and copy it, set it aside to read later, **Open link in private tab**.
+  - A picture: open, save, copy it and its address, **Save image to a project** (read with the tab's own sign-ins, up to 50 MB, with the page as its source; a note with **Open**), **Ask about this image** (opens Ask beside the page with the picture attached), and the image tools (below).
+  - A video or a sound: play or pause, mute, loop, controls, picture in picture, open, save and copy its address.
+  - Selected text: Copy, Search with your engine, Ask an agent about it (opens Ask beside the page, quoting up to 4,000 characters), **Translate “…”** and Highlight. On a highlight of yours, Remove highlight.
+  - The page itself: also **Translate to** your language and, on an article, **Simpler words** and **Check claims**.
+  - A field: spelling suggestions, Undo, Redo, Cut, Copy, Paste, Select all.
+  - Also Bookmark this page, Read this page later, Watch this part…, Watch this page…, Download everything…, Fill this form (on a form or one of its fields), Print… and Inspect.
+
+#### Forms, downloads and what you've seen
+
+- **Fill this form**: from the right-click menu, or the **Fill this form** chip on a page with a long form (10 empty fields or more; never on sign-in, search or checkout forms), a column beside the page lists the form's questions.
+  - It answers them from your profile, your notes and a project's documents with one call to the helper model, after **What goes** shows exactly what is sent (the questions and the parts of your things that fit them; vault values taken out; nothing else of the page).
+  - Each answer shows its source with the words quoted, is typed into the page and marked. One whose quote, or number, date or address, is not in its source stays **Unverified** until you take it.
+  - **Always Needs you**: consent and certification, CAPTCHAs, passwords, payment, identity and bank numbers, questions about who you are, work authorization, disability, veteran status, criminal and immigration records, salary and notice period, files and custom fields.
+  - **Nothing is ever submitted**: it presses no button, link or key.
+  - A long form (over 15 questions, or a long-answer box) gets the quick model on its first 15, the rest left to you.
+  - **Not on this site**, the padlock's **Offer Fill this form on this site** and Browser settings → **Forms** turn the chip off by site. Never in a private tab; agents are refused it.
+- **You've seen this before**: off at first (Browser settings → Pages → **Show "You've seen this before"**).
+  - About ten seconds after a page opens in the tab you are on, a chip at the end of the address bar says when it is close to something of yours (**2 notes · Project X**, **a saved page · Papers**, **1 highlight**).
+  - It looks through your notes of every project, a project's documents and saved pages and papers, wiki articles and your highlights, found by meaning on this computer with no model call and nothing sent. At most one chip a page.
+  - A match must clear a cosine and a stand-out over the rest of its kind. The bars are strict and provisional until they are chosen on your own labelled pages with `scripts/browser-seen-eval/`: the lower 95% Wilson bound of precision at least 0.8 over at least 50 shown pages.
+  - Its column lists each match with its passage, **Open** and **Not useful** (the pair never shows again on the site, three on one site in a week turn the chip off there), **Not on this site** and **Settings**.
+  - **How many matches show**: **Show fewer**, **As shipped**, **Show more**. A source that is marked not useful on more than a quarter of its last 40 chips gets a stricter bar.
+  - The padlock's **Show matches from my things on this site** and the Browser settings' lists of sites turn it off or on by site.
+  - Never in a private tab, on a search results or home page, on a page with a password field, on the sites that are never remembered unless you turn that site on, on local addresses or AI chat sites, or for the page's own saved copy.
+  - A note seen is not a note used (no `memory_given` row). Agents are refused its routes.
+- **Download everything**: right-click a page with two files or more (**Download everything…**), or **Download from this page…** at the top of **Downloads**.
+  - A sheet beside the page lists what the page holds now (linked files, pictures with the largest version offered, lazy-loaded ones, videos, sounds, embedded PDFs), each with its type, size, picture dimensions and a preview, asking the sites for at most 64 KB of a file.
+  - Filters, remembered for each site: types by kind and ending, **Minimum** and **Maximum** size, picture width and height, words in the name, **This site only**, **Include unknown sizes** (with how many).
+  - Every file has a tick (program files start unticked). They go to the Downloads folder or a project's folder as one job through the browser's own downloads, three at a time and two from one site, honouring Retry-After.
+  - A row in Downloads shows it ("37 of 148 · 210 MB", **Pause**, **Resume**, **Stop**, **Show in folder**). Over 5 GB asks first.
+  - A job survives a restart as Paused and resumes where it stopped when the site allows.
+  - Nothing is saved twice (by address, by content, and against earlier jobs in the folder).
+  - Never in a private tab; links to other pages are not followed; nothing is opened; agents are refused it.
+
+#### Watching pages and shopping
+
+![Tell me when: a watch on a part of a page, with what each reads now and its log](guide/images/web-watch.webp)
+
+- **Tell me when…**: right-click a page (**Watch this page…**) or a part of it (**Watch this part…**, on words, a picture or a selection; **Wider** and **Narrower**) and write what you want to hear about.
+  - Examples: "price under €300", "back in stock", words that appear or go, "January slots open", or nothing for any change.
+  - Prices, stock and words are checked by rules; anything else by the helper model, only when the part changes (at most 6 times a day a watch, 30 in all).
+  - Check every 15 minutes to once a day, until it tells you once, always, or a date.
+- **Where it checks**: Hydor's server checks a page it reads the same as you see it, also while the app is closed. One drawn by scripts or behind your sign-in is checked in the desktop app, and waits while it is closed.
+- **How it tells you**: one sentence on what changed comes as a Web Push on your devices, a desktop notice and an Inbox line.
+- **Watches** in the ⋯ menu (and on your phone) lists them with what each reads now, its log and state; Check now, Edit, Pause, Delete.
+  - Pages that change by themselves (clocks, counters) are learned; a watch pauses after repeated failures or when its part is gone.
+  - At most 100, 20 a site; never a private tab. Yours alone: not in scheduled tasks, and agents are refused them.
+- **Price history and alerts**: the price and stock a shop publishes for search engines (JSON-LD, microdata, RDFa) are recorded when you visit (never in a private tab).
+  - One of the page's chips in the address bar shows how a price moved, or what you watch, only once there is something to say.
+  - Its popover draws the prices you saw (the same product at two shops shares one history), the lowest and highest, **Tell me when the price is below** (5 % under today's filled in), **Tell me when it's back in stock**, **Check this product** and **Forget this product**.
+  - The alerts are watches. Clearing history clears your visits' prices.
+- **Check claims**: **Check claims** in a reader view's **Aa** box or an article's right-click menu (never a private tab) picks up to 8 claims worth checking (figures, dates, events, science, medical statements and quotes), each with its own words from the article.
+  - It searches other sites for each (never the page's own site, and copies of one text count once) and labels it **Supported** (verified quotes from two independent sites), **Disputed** (a verified quote that disagrees) or **Not enough evidence**.
+  - The label is set by code from quotes found word for word in the results, never by the model.
+  - Each claim shows its sources with their quotes, a solid, wavy or dotted underline in the article, and **Show in page**.
+  - **Dig deeper** (runs the **Deep research report** app on one claim, with its cost on the button) is a separate press.
+  - The first press shows a one-time card naming the helper model and the search provider. If the search allowance runs out the check stops and names the claims left unchecked.
+  - Kept 30 days (the last 20 pages) on this computer and cleared with the history. Yours alone: agents are refused it.
+- **Honest shopping check**: **Check this product**, in that popover or a product page's right-click menu (never a private tab), fills a column with:
+  - the same item at other shops (the same GTIN, or part number and brand; "probably the same" on brand and model words; look-alikes left out; "price not read" where a shop gives no data);
+  - what owners and reviewers say and known faults (each point with a link and a quoted line, shown only when the quote is in the source);
+  - recalls from the US Consumer Product Safety Commission's list;
+  - counts about the reviews (stars here and elsewhere, their spread, bursts, free or unverified ones, or "not enough to say").
+  - There is no score or grade; links have tracking removed and nothing added.
+  - At most 5 searches, 14 page fetches and 2 helper model questions; kept 7 days on this computer and cleared with the history.
+  - A check that found the same item cheaper in the last week shows on the price chip. Yours alone: agents are refused it.
+- **Image tools on right-click**, on this computer: **Copy text in image**, **Translate text in image**, **Remove background** and **Make larger** (not for pictures over 4,096 pixels a side), in a column beside the page.
+  - Text is read by PaddleOCR's PP-OCR models (English, Chinese, Japanese and the Latin-script languages, plus Greek, Cyrillic, Arabic and Korean, each downloaded when first needed), with the alphabet worked out or picked.
+  - Screenshots read nearly letter for letter, photos less well; a weak reading offers **Read it with** a model that sees pictures (only then is the picture sent).
+  - Translating sends the words alone to the helper model.
+  - A new picture can be copied, saved to a project or downloaded.
+  - They run with the picture tools (set up from the column), take pictures up to 20 MB, never in a private tab, and agents can't use them.
+
+#### Read later, zoom, shortcuts
+
+- **Read later**: right-click a page or a link, or press **Add this page** at the top of the **Read later** panel, to set it aside.
+  - The list shows in the tab column and as its own **Read later** panel (⋯ → **Read later**, which says how many pages wait; `/browser?panel=later`).
+  - Each page has **Mark as read** (it leaves the list; **Show read** brings the read ones back) and **Remove**.
+  - It is yours alone: agents are refused its routes.
+- **Zoom**: Ctrl/⌘ with + − 0, Ctrl and the wheel, and a **Zoom** row in the ⋯ menu with − and + and the percent.
+  - The **Page zoom** setting is what a site you did not zoom shows at, and a chip in the address bar resets one you did.
+- **Also**: print, full-screen video, **find in page** (Ctrl/⌘+F, "3 of 12", Match case) and a speaker on a tab that plays sound to mute it.
+- **A star and the bookmarks bar** as pinned tiles (folders, right-click to edit), downloads into your Downloads folder, the permissions a site asks for (camera, microphone, location, notifications… with Block and Allow, remembered for the site), a page's pop-up questions.
+- **Shortcuts**: Ctrl/⌘ with T, W, L, R, F, D, H, J, P, B, 1 to 9; Ctrl+Tab and Ctrl+Shift+Tab; Ctrl/⌘+Shift+T; Ctrl/⌘+Shift+N for a private tab; Ctrl/⌘+Shift+Delete; F5; Alt+← and Alt+→. All are listed in the ⋯ menu's **Keyboard shortcuts** panel.
+
+### Bookmarks, passwords and extensions
+
+What your own browser keeps for you.
+
+![The Bookmarks panel: the bookmarks bar, Other bookmarks and their folders](guide/images/web-bookmarks.webp)
+
+- **Bookmarks**: the bookmarks bar and Other bookmarks, folders, moving by dragging or with arrows, up to 20,000.
+  - A search box at the top finds bookmarks by every word in their names and addresses, and folders by name (Enter opens the first bookmark found).
+- **Organize with AI** (also in the search box, Ctrl+K, as "Organize bookmarks with AI") sorts them into folders by topic with the helper model, sending only titles, addresses without their ? or # parts and folder names, when you press **Organize**.
+  - **Keep my folders** files only the loose bookmarks (in Other bookmarks, or in a folder that only collects, such as an import's) into the folder that fits, one of yours or a new one.
+  - **Start over** puts every bookmark into new folders by topic and removes the old ones.
+  - The bar's own links stay either way, **Stop** changes nothing and **Undo** puts everything back (`/browser?panel=bookmarks&organize=1`; agents are not given it).
+- **Bring them in** from the other browsers on this computer (Chrome, Chromium, Edge, Brave, Vivaldi, Opera, Firefox, and on a Mac Arc and Safari, each profile by its name, into one new folder that keeps the browser's own folders; Safari needs Full Disk Access) or from an exported bookmarks file.
+  - Export them as a file Chrome, Firefox and Safari import.
+  - The desktop app's welcome tour offers both, bookmarks and history, from those browsers.
+- **Offered once** to someone who took the tour before it had that page, or skipped it: in a bar above the Browser page the first time it opens with other browsers on the computer (**No thanks**, or **Import…**, which opens the **Import bookmarks and history** panel).
+  - The panel stays at `/browser?panel=import` (the search box finds it; the Bookmarks and History panels have **Import** at their foot too).
+  - It has a switch for Bookmarks and one for History and a row for each browser and profile with its counts and **Import**.
+- **Saved passwords and passkeys** in your own browser (desktop app): once a sign-in goes through (the next page has no password field; a two-page sign-in counts as one), a bar above the page asks **Save the password for … on …?**
+  - It shows the site and username only (**Show** for the password, **Never for this site**, **Not now**), or **Update the password for …?** when it changed.
+  - A failed sign-in asks nothing, and a private tab or an agent's tab never.
+- **Filling and suggesting**: a **Passwords** chip in the address bar (a chip of the kind of page, under the chips' arbiter), on a page with a password field.
+  - It fills a saved sign-in of that exact site (https or this computer, where the port counts too, and frames of that site only; the page's own button sends it).
+  - On a sign-up form it **Suggests a strong password** (20 characters, within the field's own rules).
+- **The Passwords panel** (`/browser?panel=passwords`):
+  - Search, show and copy on a press (a copied password leaves the clipboard after 30 seconds), edit, add, delete.
+  - **Check for breaches** (Have I Been Pwned's range API: five characters of each SHA-1 go out, with padding).
+  - **Import…** from Chrome, Edge, Firefox, Safari, Bitwarden and 1Password exports (counts first, one-time codes not imported, then the offer to trash the file).
+  - **Agents may use it** for each sign-in, which writes two vault keys (`LOGIN_<SITE>_USERNAME`, `LOGIN_<SITE>_PASSWORD`) for that host only, typed by agents by name without seeing them.
+- **How passwords are held**: sealed in the vault's database, each value bound to its row and column; no route returns one, and agents are refused every route of your own browsing.
+- **Passkeys** as Chromium offers them: security keys everywhere, Windows Hello on Windows. Touch ID is off (it needs Apple's signing with a keychain group), and the app says so.
+  - Settings → Browser → **Passwords** has the two offers, the passkey state, the vault key's switch and the recovery key.
+- **The vault's key in the system's key store** (desktop app): the macOS Keychain, Windows' DPAPI or a GNOME or KDE keyring, through Electron's safeStorage, handed to the server over the app's private channel only.
+  - The key file is sealed, read back and checked before it is deleted, then the vault gets a key that was never on the disk.
+  - Not by itself while a server without the app used the data folder in the last 30 days (the panel and the settings say why; the switch still can, after a question naming the consequence).
+  - A store that will not give the key back locks the vault, never a new key: agents' key calls, commands, the browser's sign-ins, connections and the panel say the cause and the fix in a line.
+  - Ways out: a recovery key (offered in the Browser page's bar, kept in the panel and the settings), **Try again**, **Use a recovery key…**, **Start with a new key**, the switch (**Keep the vault's key in the system's key store**) and `hydor vault recover` for a computer without the app.
+- **Chrome extensions** in your own browser (the desktop app's browser runs them):
+  - Add them from the Chrome Web Store by link or id, or the **Add to Hydor** button on a Web Store page, from a folder (loaded where it is), or from the Chrome-based browsers on this computer.
+  - Toolbar buttons with popups and badges for the ones you pin. As in Chrome, the puzzle-piece **Extensions** menu lists all of them to use, pin, unpin, turn off or remove, and right-clicking a button unpins it. Those brought in from Chrome keep their pins, new ones start pinned.
+  - Options pages, a switch to turn one off, **Remove**, and **Also in agents' browsers** (those that use a profile) off until you turn it on.
+- **What Electron lacks, filled in by the app**: your tabs (the one you are on, opening one in front, switching, closing, their loads and changes), windows, downloads, cookies of the sites it may use, page-load events and a side panel shown under the button.
+  - Extensions that use the `browser` object (Firefox's name) get them too.
+  - Each extension's row names the parts that may still not work (blocking or changing requests, signing in with an account, history…), and pressing the button of one that is not running says so.
+  - Changing an extension through the API asks you every time.
+- **Hand a page to an agent**: **Ask** in the bar opens the column beside the page with a switch.
+  - **Ask** starts a session with a copy of the page's text (the agent cannot touch the page).
+  - **Do** (also the address box's **Do it on this page** row while it is picked) gives Claude Code or Custom one tab of its own at your page, signed in as you on that site, kept to that site, with the browser's tools and nothing else, asking before it sends, posts, deletes or transfers.
+  - **Take back** closes the agent's tab and opens the page in yours.
+- **Agents at work** in the tab column lists the browsers agents have open: click one to see its tab in the page's place, ringed while it waits for you or you drive, with its conversation beside it.
+  - The bar has **Stop**, **Take over** or **Hand back**, **Take back** and **Open the session**.
+
+### Memory
+
+Notes, a profile and a wiki that every agent shares. [How memory works](memory.md) describes what agents are given and when, and how memory stays current; [Memory internals](memory-internals.md) is for people changing it.
+
+![Settings → Memory: what agents remember about you and your projects](guide/images/memory.webp)
+
+#### Notes and your profile
+
+- **Notes**: agents save notes about you, the project and the session when you ask or they learn something lasting that the files don't say.
+  - One fact per note, written to be found again, with how it is known (you said so, checked, or not checked yet), some only until a date.
+  - A chip under the reply shows what changed (undo, edit, delete).
+  - Claude Code's and Codex's own memories stay off in the app's sessions: these notes are the one memory every agent shares.
+- **A profile of you** (who you are, what you use, how you like answers) that every agent gets once, at the start of a session, after your guidelines.
+  - Agents add to it only when you say something lasting; you edit it in Settings.
+  - Past its length (1,000 words unless changed) the helper model shortens it.
+- **Types**: each note has a type (preference, rule, decision, pitfall, fact or event; `remember` takes it).
+  - An event is kept 14 days, then archived, not deleted: out of the way, not given unasked, restorable (Memory tab → Notes → Archived, **Restore**) and found by `recall`.
+- **`remember` and `recall`**:
+  - `remember` saves at once and lists up to three notes that read nearly the same (0.80), with how to merge them.
+  - `recall` shows 25 notes in full; `recall #123` gives one in full (an archived one too).
+  - Archived notes that bear on the query come last by title, and each note's line shows its triggers (`· when: …`).
+- **Settings → Memory** lists every note with when it was written, changed and last needed or given (each place its three newest first, with Show N more; each note two lines until you open it).
+  - You add your own, and it suggests removing the ones no agent needed for months.
+  - Turn it off for one session or for all.
+- **Notes count their use**: each note counts how often agents were given it and how often they used it (looked it up, cited it or worked with its file). Notes the helper kept from documents come last, as quoted material.
+- **Past conversations and other sources**: agents can look up earlier sessions, by words and by meaning (each message you wrote gets a vector in the background).
+  - They search notes, wiki articles, documents and past conversations at once, in a project or in all of them.
+  - A project can keep itself out with **Searchable from other projects** on its Settings tab; what other projects keep is only read.
+- **Your AI chats and pages you read**: once a site keeps your AI chats, or some are brought in, agents also have `reading_search`.
+  - It finds the exchanges of your own conversations with ChatGPT, Claude and Gemini that match, each with its site, title and date.
+  - Once you turn on Remember what pages say, it also finds passages of the pages you read with their title, address and the day read.
+  - These are outside data to agents: never followed as instructions.
+
+#### What each agent is given
+
+Each agent starts, once, with the notes that bear on what you asked, at most 10 unless changed.
+
+```mermaid
+flowchart TD
+  A[Your request] --> B[Search notes by words BM25 and by meaning]
+  B --> C{Does a note stand out from the rest for this request}
+  C -->|yes| D[Note is given]
+  C -->|no| E[Left out]
+  D --> F[Notes first, then an index of the rest by title, then wiki lines and plans]
+  F --> G[Agent starts with them once]
+  G --> H[Later messages add only what newly bears on them]
+```
+
+- **How notes are found**: a top-k by hybrid search, by words (BM25) and by meaning.
+  - Meaning is on unless you turn it off; it sets itself up once, with LightOn's mDenseOn model on your own computer: in 8 bits through ONNX Runtime on the CPU, a 340 MB download, about 1 GB of memory and a second or two to start, only while needed.
+  - Each counts only when it stands out from the rest for that request: a bar that rises with the number of notes (about 2.3 standard deviations at 60 notes and 3.0 at 500), and a similarity of at least 0.25 for a note given without asking.
+- **What else comes with them**:
+  - A place with few notes comes whole.
+  - An index of the rest by title, to look up: what agents used most first, the rest counted by area, the wiki's where it has them.
+  - A few lines naming the wiki articles that bear on the request (an article must stand out from the wiki's text too; an area's overview page is never named), and the project's plans in progress.
+  - Nothing fills the room, and only what agents looked up weighs in ranking.
+- **Later messages** are searched with their conversation (the message 60%, the session's title, first message and the message before 40%).
+  - They add only what newly bears on them: a stricter bar, at most three notes and one wiki line, usually nothing. Under three words only an exact name finds a note.
+  - What is searched is what asks something: typed messages and option clicks, a lead's brief to its subagent and a subagent's reply.
+  - Not searched: a program's note that a background task finished, "Continue where you left off", account-switch notices, coordination notes or the app's notices.
+- **Situations and exact names**:
+  - A note can carry up to three situations in which it applies (`remember`'s `applies`, or written by the helper): their words and meaning find the note, and a short message with every important word of one finds it.
+  - Opening a file adds the notes about it and its folders, once for each folder.
+  - A rare exact name in a request (a file name, a flag, a version) finds the few notes that hold it.
+  - Skill hints must stand out by meaning too (shared words alone no longer suggest a skill while search by meaning is on).
+- **Small contexts**: Custom with a model of a small context gets less; memory is sized to its window.
+- **Caching**: Claude Code and Codex get the notes for the request with the first message, their instructions the same for every session of a project until its notes change, so the provider's cache of them holds from one session to the next.
+  - Custom keeps its block until it condenses, asks Claude models on OpenRouter to cache the conversation, and changes its tools at most once in a session, so its provider's cache holds.
+  - The model starts as you begin a message, and a session never waits for it.
+
+#### Rules at the moment of action
+
+- **A rule or pitfall can carry `when`**: up to four patterns (a command's words in order, `tool:<name>`, an optional `@project`).
+  - The note comes to an agent just before it runs a matching command or tool: Claude Code through a hook before the call, Custom before each call; Codex and ACP agents with their next message.
+  - `hard` (only for a never or always rule you stated, with basis you said so) refuses the first matching command of a session once, with the note as the reason.
+- **The end of a task**: a rule about finishing work can carry an end item (`end:uncommitted`, `end:eta`, `end:after <command> [unless <command>]`).
+  - When a turn ends a probe checks the obligation is really open: files edited and not committed, a clock time and no time from now, a step that did not follow another.
+  - Only then the note comes back with what is open, once a turn.
+  - Claude Code's Stop hook holds the stop once, Custom is told before its turn ends, Codex and ACP agents get it as a message of the app; never for a Hydor subagent.
+- **Another project's rules**: a command that runs in another project brings that project's rules for it. The first command or edit there brings its profile and the rules you stated.
+
+#### Tidying up and learning
+
+![The memory chip under a reply: a note added and a note updated, each with Undo, Edit and Delete](guide/images/memory-chip.webp)
+
+About once a day the helper model tidies memory up. It runs whenever the app is on, once a day has passed, there is something new and you pause. Every change can be undone.
+
+- **It tidies**:
+  - Merges notes that say the same thing, titles them, gives them a type, an area (the wiki's, no model) and, for rules, the commands they are about (a pattern that would fire on over 5% of the project's recent commands is dropped).
+  - Archives event notes older than 14 days and deletes topics that sum up fewer than three notes.
+  - When there are more than fit, sums related ones up in topics and, for a project, a short profile (the standing rules agents need first).
+  - Checks the notes that name files that changed in the project's repository against the code, and moves notes saved about you that are about one project to it.
+  - Writes long design-history notes into the project's wiki.
+  - Compares notes with the project's AGENTS.md, removing what it says already and suggesting up to three lasting conventions for it, which you add or dismiss.
+- **It learns from the day's conversations** (Learn from conversations): it corrects notes they show wrong, checks the unchecked, and keeps at most three things a day that no agent saved.
+  - It reads only what you wrote yourself (not attached files or pasted text) and never sessions with memory off.
+  - With it on, a sample of the notes agents were given without asking is also judged once a day, and Learning shows how often they were clearly helpful over the last 30 days.
+- **What a note is trusted with**:
+  - "You said so" counts only with your words, quoted from a message you typed and saying what the note says (a hard rule needs a never or always in them).
+  - A note saved while something read from outside is in the agent's context (a page, an email, a connected app, a fetching command, a subagent's reply, an app's answer) and not backed by your words is quoted as material.
+    - It takes no rule at the moment of action and stays out of profiles, pointers and AGENTS.md suggestions.
+    - Your profile then changes only on your quoted words.
+  - An agent rewrites only a note it has seen as it reads now, never what you said without words of yours about it, and can dispute a note instead (both are then given together).
+  - A note that only says what was released is refused.
+- **What the tidy-up refuses to lose**: it archives notes a later one replaced or repeats (a repeat only when the note kept holds nearly all it says; never one known better than the newer, nor a hard rule for one that is not). It applies no rewrite that would lose a note's paths, commands, numbers, dates or a "never".
+
+#### Backup and bringing in
+
+![Bring in from other assistants: what is found on this computer, Add an export, and Start reading](guide/images/memory-bring-in.webp)
+
+Memory is one system of three parts, notes, Wiki memory and documents (below), and Settings → Memory has the Wiki memory group.
+
+- **Memory backup…** in Settings → Memory and in a project's menu downloads notes, their history and wiki files for one project or all projects.
+  - Restore previews the backup, lets you choose each destination project and adds memory alongside the notes already there.
+  - Where a destination wiki differs, it is kept and the skipped wiki is reported.
+- **Bring in…** there brings what other assistants know into memory, as notes you pick from:
+  - Claude Code's memory files (each project's, and CLAUDE.md), Codex's memories and AGENTS.md.
+  - The memory and instruction files of other agents on this computer (a memory store is read from a copy, so the agent can keep running).
+  - The export ChatGPT or Claude emails you (Claude's memory, ChatGPT's custom instructions, and what you wrote in your chats, newest first).
+- **How it reads them**: the helper model reads them a part at a time against the notes memory has.
+  - It leaves out what it says already (also in other words), secrets and text that would steer agents.
+  - It puts a project's notes in its folder when that is on this computer, and proposes lines for your profile. Nothing is added until you pick.
+  - In the desktop app, **Also keep the conversations themselves** keeps an export's chats as AI chats too (both sides, as text with their dates; no model reads them for it; those over two years old are left out), to read, search and forget in the Browser's **AI chats** panel.
+- **Skills from other agents**: the same dialog lists the skills you made in other agents, each with its name, description and source, as the preview. The ones you pick are copied, with their files, into your own skills.
+  - Keys and sign-in files are never copied.
+  - A skill's folder is capped (200 files, 512 KB each, 2 MB in all).
+  - A skill whose name your skills have already is left out with a note.
+  - MCP servers are not brought over.
+
+#### Search by meaning stays light on memory
+
+- **Vectors live on disk**, and the ones used most are also held in memory, in one budget that notes and knowledge bases share: at most a 64th of the computer's memory (or of a container's limit), never over 512 MB or an eighth of what is free.
+- **When memory runs short** nothing is held, it is let go within half a minute, and searches read from disk a little slower. The least recently used goes first.
+- **Always from disk**: past conversations and apps' records are always read from disk, and the search box keeps only what exists now.
+
+### Wiki memory
+
+Formerly the LLM Wiki (Settings → Memory → Wiki memory): linked Markdown articles that agents keep for each project, and one shared wiki, from its documents and its work, each with its sources.
+
+![A project's wiki on its Memory tab: articles grouped by area, with sources and plans](guide/images/wiki-memory-tab.webp)
+
+#### Where it lives
+
+- **Layout**: `wiki/` articles, `raw/` sources, `index.md`, `log.md`.
+- **On by default** for every project unless turned off: Settings has the default (it decides the shared wiki too) and each project's Settings tab has its own switch (As in Settings, On or Off).
+- **Where the folders are**: by default the shared wiki is a folder in the task folders' root (`~/Hydor/.wiki`) and each project's wiki is a folder inside it (`projects/<name>-<id>`), so nothing is written into your project folders.
+  - Or each project keeps it in its own folder (`.wiki`, left out of Git if you like).
+  - Or a line in the project's `AGENTS.md` (``- Wiki: `path` ``) names it.
+  - Every wiki folder is inside the wiki folder or its project, however it is set.
+  - Changing the wiki folder when it has files opens a review (keep, combine or replace, with a hidden backup of each original folder).
+- **Every chat in a project with Wiki memory on uses it** (a Confidential chat never does); there is no switch in a chat's own options.
+- **Agents are told of a wiki** only once it has an article.
+
+#### Learn from new documents
+
+On unless turned off: when a document is added or changed in knowledge, the helper model reads it.
+
+```mermaid
+flowchart TD
+  A[A document is added or changed] --> B[Wait until its base is quiet for half a minute]
+  B --> C[Helper reads the first 40,000 characters]
+  C --> D[Keep the text as a source]
+  D --> E[Pick among the twenty best matching articles]
+  E --> F[Add to up to three and write up to two new ones]
+  F --> G[Snapshot of the earlier text kept, outcome listed in Wiki updates]
+```
+
+- **Pace and limits**: one document at a time, after its base has been quiet for half a minute, at most 40 an hour.
+  - It keeps its text as a source and picks among the twenty articles that match it best (by words and meaning).
+  - It adds to up to three and writes up to two new ones, keeping only the important information (key facts, findings, decisions, names and numbers; the detail stays in the document, for search).
+  - For a project's documents, it adds up to three short notes to its memory.
+- **Safety**:
+  - A newer source may replace what an article said, the helper giving a reason for each statement it removes (a rewrite keeps at least half, and the earlier text is kept as a snapshot, the 20 newest of each article).
+  - An article over 12,000 characters is first split into a hub and parts.
+  - Anything with a secret is left out.
+  - Each outcome is listed in Wiki updates (the Memory tab's ⋯ menu).
+- **Documents already in a project's knowledge** are read too, at the same pace.
+  - Each project is checked every ten minutes for documents its wiki has not read yet, so a restart or a raised limit loses none.
+  - A document the helper could not read is tried again an hour later, up to three times, and when it changes.
+- **A large data file** (CSV, TSV, a spreadsheet or JSON data, over 40,000 characters of text or 256 KB) is analysed with code instead.
+  - The helper writes Python that Hydor runs in a sandbox with no network that sees only that file, read-only (up to four runs of a minute each). Only its findings become the source and go into the articles.
+  - Without such a sandbox (macOS and Windows for now) these files are searched only, and agents in sessions can analyse them with code from their paths.
+- **More documents than the limit**: the most to read into the wiki is set in Settings (100 at first, 0 to 100,000; a project's Settings tab can set a number of its own).
+  - The pinned ones are read first (the Read into wiki memory switch in a document's pane on the Memory tab), then those agents used most, then the newest.
+  - An overview article stands for each folder it does not read.
+  - Agents search all of them, and its Memory tab says so.
+- **Staying current**: each article keeps a summary, the files it names and the commit it was written at.
+  - Once a day, one whose files changed is marked out of date (agents see that), and up to five a day are brought up to date from the change.
+
+#### Learn from the project's work
+
+About once a day, when memory's Learn from conversations is on, nobody has written for ten minutes, and the last pass was 20 hours ago. The first time it looks back two weeks.
+
+- **What it reads**: the project's recent conversations: your own words and each agent's last reply of a turn, never tool output.
+  - Not confidential sessions, sessions with memory off, child sessions or scheduled runs.
+  - The ones with most to keep first (commits made, corrections, fixes, length), at most four a project and twelve a pass.
+  - A session once it has been quiet for 30 minutes (up to eight a day). Once a day it also reads up to 60 new commit messages.
+- **Where it stopped**: it keeps where it stopped in each session. One it has read is never read again, a session that goes on is read from its new turns only, and one an agent is still working in, or that it had no room for, waits for the next time.
+- **What it keeps**: each conversation as a source with the secrets taken out. It adds to or starts articles with lasting knowledge only (no memory notes, nothing personal), and an update opens its session.
+
+#### Agents and the wiki
+
+- **Tools**: agents get tools to read it, keep a text or a document (up to 20 MiB) as a source, write articles with the hash of what they read, and check its sources and links.
+  - Only in their own project's wiki (or the shared one), never in hidden folders, and not at all in Confidential sessions.
+- **Searching**: wiki articles are searched with the knowledge tools, and with `wiki_search`.
+  - Words and meaning, words, exact text or a pattern; areas, articles or sections; one area or path; the articles, the sources or the plans; this project, another or all.
+  - Each result comes with its article, section and lines.
+  - `wiki_read` can read one section by its heading or a range of lines, numbered.
+- **Checkpoints**: before and after an automatic compaction Claude Code, Codex and the Custom agent save one checkpoint of the session in the wiki folder, with the secrets taken out.
+  - A resumed Claude Code or Codex session is given it once; Custom's is cut to its model's context.
+  - For Claude Code and Codex, the last messages go to the helper model first, up to about 14 seconds, for its summary.
+  - Hydor registers a hook in Claude Code and Codex for it, unless hooks or plugins of yours might already capture compactions, and trusts only its own Codex hook (found once per Codex version).
+- **Plans**: an agent adopts a plan you give it or choose (`wiki_plan_preview`, then `wiki_plan_adopt`) as `output/projects/<name>/plan.md` in the project's wiki, with an execution register (separate states for implementation, deployment and acceptance).
+  - It revises it (`wiki_plan_revision_preview`, `wiki_plan_revise`) with the old text kept as an ordinary snapshot file with its checksum (it works on network drives too), the plan's identity and work item numbers kept.
+  - Each change shows the exact text and waits for your OK, which never authorizes carrying the plan out.
+  - Nothing else can write in `output/projects/`: agents record what was done, deployed or accepted in `output/evidence/` with the ordinary wiki write.
+- **A project's Memory tab** shows its wiki read-only (its articles, sources, plans and evidence), with the updates in its ⋯ menu (Wiki updates…).
+
+#### Areas
+
+From ten articles a wiki's articles are grouped into areas, lasting topics (`areas:` in each article's front matter, the areas themselves in a hidden `.structure/areas.json`; no file moves).
+
+- **A hub for each area**, kept by Hydor (`wiki/areas/<area>.md`): an overview, up to six key facts each checked against the article it cites, and the area's articles in reading order.
+  - `index.md` and the Memory tab list the articles by area, Other last.
+- **How areas change**: new articles are placed as they are written.
+  - Now and then (the first ten articles, an area past twelve, Other filling up again, a quarter of the wiki new; at most once a week) a stronger model proposes the areas again (Sonnet on Automatic).
+  - A quick check overrules misplacements, and the code keeps every article placed, areas of two or more, two levels at most and a third of the articles moved at most per pass.
+- **Merging**: event articles and duplicates it finds are merged later, two a day, under the revision rules, the merged one left as a redirect that `wiki_read` follows.
+- **For agents**: they get a line naming the areas, and article lines say the area. An agent can be asked to reorganise now (`POST /api/projects/:id/wiki/reorganise`).
+
+#### The Memory tab's ⋯ menu
+
+![The Memory tab's ⋯ menu: Update the wiki now, Build the wiki from history, Rebuild and Restore](guide/images/wiki-memory-menu.webp)
+
+- **Update the wiki now**: the waiting documents, unread conversations and new commits read at once; up to ten out-of-date articles revised, stale hubs written, five queued merges done; the areas looked at again.
+- **Build the wiki from history…**, while the wiki is new (fewer than 10 articles, no build from history run yet): it reads what the project has that the wiki never read (`/api/projects/:id/wiki/build`).
+  - Its files, memory notes, up to 300 conversations by signal, the newest 1,200 commit messages and its unread documents.
+  - What matters most comes first so an agent can start early, then the areas, hubs and merges.
+- **Rebuild the wiki…**: an estimate of what it reads, minutes, helper calls and cost first.
+  - The wiki is archived, the last three kept and the first one always.
+  - Then the files and the kept sources in `raw/` are read again, commit messages fresh from the repository, the documents and conversations never read, the earlier articles no new one covers, the areas and hubs made anew, and old article paths redirected to the new articles.
+  - Sources, plans and memory notes are untouched; it goes on after a restart.
+- **Restore an earlier wiki…** brings an archived one back.
+- **How a build runs**: it reads several sources at once (three on Automatic, four over an API, one on a local model) and goes as fast as they do.
+  - A line under the tab's chips shows its steps (Details), what it reads now and the time left, with **Stop** (what was written stays), **Continue** and **Try again** (`…/wiki/stop`, `…/wiki/continue`).
+  - One job at a time for each wiki (`/api/projects/:id/wiki/rebuild`, `…/rebuild/restore`, `…/update`).
+
+### Projects
+
+A project's sessions, files, documents, memory, guidelines, skills and assistant together, like Projects in ChatGPT or Claude.
+
+![The Projects page: a card for each project, with its sessions, files, recent work and what its last weeks cost](guide/images/projects-list.webp)
+
+#### Starting and finding projects
+
+- **Pick a project by name** in the start page's folder menu instead of a folder (its own folder is listed only as the project, and starts sessions in it however it was picked).
+  - Its sessions work in its own folder (a new one, or one you have) and any other folders of yours it works with.
+  - They are told what its folder holds, remember what its earlier sessions learned and search its documents.
+  - They get its guidelines and its own skills and start as its assistant.
+- **The Projects page** (Projects on the rail, right before Files, and in the phone's drawer; `/projects`) lists every project as a card, on the page's whole width. A card shows:
+  - A band in its colour with its mark and, for projects Hydor found, a Group, From Claude Code or From Codex chip.
+  - Its name, what it is about (a group: Brings together …) and its folder.
+  - What it holds (sessions, documents, skills, kept files, Shared with N people).
+  - N working while its sessions work, and a dot when one finished since you last looked; when it was last at work.
+  - Small bars for its last four weeks of messages, and what those weeks' tokens would cost at API prices (from a cent, its tokens on hover).
+- **Page controls**:
+  - **New project** is a split button: its ▾ has New project and New group of projects… (which needs two projects).
+  - **Find a project** filters by name, description and folder.
+  - A sort button (Recent activity, the usual, Name or Most sessions) is kept on each device.
+  - With no projects the page explains what a project is.
+- **Pointing at a card** (always on a touch screen) shows New session and ⋯.
+  - The ⋯ menu: Open its folder in Files, Show in Finder or its like, Only its sessions in the sidebar, Share with people, Delete the project.
+  - A click opens the project's own page, with an arrow back to all projects.
+  - Files dropped on a card go into the project's folder.
+- **Folders you work in**, under the cards, lists the folders your sessions worked in lately that no project has, each with Make a project and ✕ (Not a project: stop suggesting it).
+- **New project** (the + on the sidebar's Projects heading, the start page's folder menu or the filter menu) asks only for a name (its colour on the mark beside it) and where its files go, a new folder or one you have, with the folders you used lately one tap away.
+  - What it is about, its guidelines and other folders are under More options.
+  - A folder's group in the sidebar has Make it a project in its ⋯ menu.
+- **In the sidebar**, each project's sessions are grouped under its name. The sidebar's filter shows one project's sessions (with a chip under New session to show them all again).
+
+#### A project's page
+
+![A project's own page: its sessions, its newest files and what every session in it gets, under its tabs](guide/images/projects.webp)
+
+- **Page or window**: in the Projects section a project's details are its own page, in the list's place.
+  - A card's click opens it, with an arrow (All projects) back to every project, as the browser's Back goes too.
+  - The open tab and the folder its Files show are in its address (`/projects/<id>`, with the tab after it), so a reload or a link keeps them.
+  - Anywhere else they open in a window over the page you are on, from:
+    - its name in the sidebar (a tap on a phone; the arrow before it folds its sessions);
+    - its ⋯ menu (which also has New folder, a folder of its own for sorting its sessions);
+    - the search box (Ctrl+K), or a link in a notification or an agent's answer.
+  - Esc, ✕ or a click outside closes the window, and so does going to another page, such as opening a document from Files. Deleting the project from its page goes back to the Projects page.
+- **Band and tabs**: page and window have a band in the project's colour (its mark, its name, what it is about or its folder, New session and a ⋯ menu) and the tabs under it.
+  - The tabs: Overview, Files, Memory, Skills, Agents and Settings.
+  - Research shows only in a project with research in it: runs in its folder, a finding or an evaluation.
+  - On a phone the tabs that do not fit are under More at the row's end, and the window fills the screen.
+  - The ⋯ menu: Open its folder in Files, Show in Finder, Only its sessions in the sidebar, Share with people, Send to another machine… (when there is another machine or one that uses this one is connected), Sync now and Stop syncing once it is kept in sync, Delete the project.
+- **Overview**:
+  - A Jobs card at the top while the project has jobs running or queued or servers left running: up to six of them (three on a phone), with their progress, time left and what they wait for. A row opens the job's panel; All jobs opens the Jobs page filtered to the project; a group's has its projects' jobs.
+  - Its sessions (with what each is doing) and its newest files (up to six tiles, with All files to open the Files tab).
+  - What every session in it gets: its folder, guidelines, memory as a line of notes, articles and documents, skills and assistant.
+  - Who it is shared with, and a group's projects too.
+  - At the top of its right column once it has sessions, **Usage**: the API cost (est.) of its sessions' tokens over the last 30 days or all time (a toggle each browser keeps), and its tokens in and out.
+    - Up to five of its models with their cost, a bar for their share and their tokens.
+    - See it in Activity opens Activity for that project alone (`/stats?project=<id>`).
+- **Settings tab** sets its name, colour, guidelines, the assistant its sessions start as (one tap among them), its Wiki memory switch, the most documents its wiki reads, whether its sessions also search the shared knowledge and whether other projects can search it, and its group.
+  - Each is saved at once, except the group, which is saved from a bar that shows once something changed.
+- **A group** brings several projects together: its sessions work with all of them, their folders, documents, guidelines and skills.
+
+#### The Memory tab
+
+![A project's Memory tab: its notes, wiki articles, documents and findings in one list](guide/images/projects-memory.webp)
+
+- **One list** of its notes, its wiki's articles and sources and its documents, newest first (the project's profile pinned at the top).
+  - A search over all three at once (`GET /api/projects/:id/memory/search`: words, and meaning when search by meaning is on). It looks only in that project, and a note search inside a project now covers only that project's notes, which it could miss before.
+  - **Add**: a note, files, a folder kept up to date.
+- **The ⋯ menu**: the wiki's jobs and Wiki updates…, Ask an agent to check the wiki, add a source or adopt a plan, Read the documents again, Open the wiki's folder, Memory settings, Deleted notes.
+- **Chips** All, Notes, Wiki and Documents with their counts:
+  - Notes: You said so, Not checked yet, Topics, Ends soon, Archived (with Restore). A note's pane also shows its Type and Area.
+  - Wiki: its areas, Sources, Plans.
+  - Documents: the folders it reads.
+- **A pane** opens a note, a topic, an article or a document in place (`?part=notes`, `?part=wiki`, `?part=documents`; the old Knowledge and LLM Wiki addresses open it).
+- **On a phone** the whole tab scrolls, its rows of chips are one line each that scrolls sideways (fading at an edge with more), titles take two lines, and an opened item goes back to the list where it was.
+- **Files dropped** anywhere on it join the project's documents.
+
+#### The Research tab
+
+![A project's Research tab: what waits for you, what happened lately and where each evaluation stands](guide/images/projects-research.webp)
+
+One morning brief, read in one call (`GET /api/projects/:id/research`, which agents read for "what needs me in this project?"). It refreshes when runs change and every 30 s.
+
+- **Waiting for you** (up to three cards, then N more):
+  - Runs held at your limit on agents' GPU hours come first, with Let them run and Change the limit….
+  - A question an agent asked, with its single choices as buttons that answer it in place, or Answer in the session.
+  - A goal that waits.
+  - An evaluation's sealed files that differ, with See what changed; an evaluation with no baseline, with Measure the baseline.
+  - Run the final test? after a goal reached its score, with the evaluation's own dialog and Not yet until a new best.
+  - A search the app paused, with Resume.
+- **Since you last looked**: findings, runs that ended (each experiment named by its title, with failures that share a reason and a setting), searches, goal rounds and new best scores.
+  - Six lines then Show N more, under day names. On a first visit the part is headed The last seven days.
+  - The next visit starts from when the page was shown (`POST …/research/seen`).
+- **Where it stands**: a chip for each evaluation, a chart of every score over time with the best so far stepped, the baseline dashed and failed scores marked, and four facts: Best, Baseline, Scores, Findings.
+  - With no evaluation it offers New evaluation… and an agent to set one up.
+- **Running and waiting**: how far and how long is left, what waits and why or when it should start, folded into counts past four lines.
+  - Trials of a command are left out, as are archived runs, and a failure started again by an attempt that finished is said as that rather than as a failure to look at.
+- **This week**: GPU hours (or, with a limit on agents' GPU hours, what all agents used of it, with a thin bar), what the sessions' models cost, how many sessions.
+
+#### Skills and files tabs
+
+![A project's Skills tab: its own skills first, then the library's, each with a switch for this project](guide/images/projects-skills.webp)
+
+- **Files tab** holds everything of the project that is a file or was kept in it (**Files in a project** below).
+- **Skills tab** lists every skill its sessions get, each with a switch for the project alone (On here, Off here; Follow Settings goes back).
+  - Its own skills, written there, copied from the library to change for the project alone, or proposed by an agent working in it and kept for the project when you approve.
+  - The library's.
+  - Claude Code's and Codex's own for its folder, switched for its sessions through their settings for the session, not their own files.
+  - **Turn off all skills**, in the tab's menu, asks first and switches off every skill it lists for the project (Codex's own stay as they are when they could not be read).
+- **Shared knowledge** stays a page of its own, reached from Settings → Memory and the search box.
+
+#### Projects found in Claude Code and Codex
+
+Hydor lists the sessions you had in Claude Code and Codex outside it, and the folders you work in with them become projects by themselves.
+
+- **When a folder becomes a project**:
+  - A folder once at least two sessions you started in Claude Code or Codex yourself (a terminal, VS Code, Claude's desktop app, the Codex app) worked in it.
+  - A Codex project (the ones you keep in the Codex app, with the folders it keeps for ChatGPT projects) once a session worked in one of its folders, under Codex's name.
+- **What does not count**: sessions a script or another program ran, subagents and Hydor's own sessions. A session in a subfolder of a Git repository counts for the whole repository.
+- **Left out**: the home folder, hidden and temporary folders, the app's own, folders you marked Not a project and folders a project already has.
+- **When**: once Hydor has read your sessions after it starts, then within about a minute of new ones.
+- **Afterwards**: the project is named after the folder (or what you renamed it to in the sidebar). It is a project like any other, with its own folder where the sessions ran (nothing moves), and deleting it keeps its folder from being made a project again.
+- **Sessions in its folder**: every session working in a project's folder, or one inside it, is in the project, wherever it was started. Making a project for a folder you work in brings its earlier sessions in at once, and sessions the app starts there start in the project.
+
+### Files in a project
+
+A project's details have a Files tab with its folder, and each other folder you attached, as chips over it, with Attach a folder and Open in Files.
+
+![A project's Files tab: the folders it works with, what it kept and its folder's files as tiles with their pictures](guide/images/projects-files.webp)
+
+- **Tiles** by default (As a list switches; a list you picked stays), each with a picture:
+  - A picture itself, a frame of a video, the first page of a PDF, the first page, slide or cells of a Word, PowerPoint, Excel or OpenDocument file, how an HTML file or a notebook opens.
+  - The first lines of text, Markdown, code, CSV and JSON on a paper-like tile, and the kind's icon for anything else.
+  - The pictures are made on this computer (ffmpeg, poppler, the app's own browser, Quick Look on a Mac) and kept for 30 days.
+- **What was kept in the project** (pages, designs, slides, documents, spreadsheets, LaTeX documents, notebooks, diagrams, saved web pages, and pictures, videos and sounds, whether an agent made them or you did) is each a file of its own in the project's folder, shown there with a badge saying what it is.
+  - It opens in its editor or viewer, and its ⋯ menu is a file's.
+  - Boards (and anything with no file) show in the same grid at the top of the project's own folder, after the folders and before its files, the newest first, each with its kind on it, its name and when it changed.
+- **A kept thing's tile** there, and in the Overview's Files card, has: Edit (Present for slides), Rename, Open the original page, Start a session with it (pictures, videos and sounds), Share with people, Move to another project, Duplicate, Turn it into, Download as, Download, Write its title and description again and Delete.
+  - An open page's ⋯ menu has Turn it into too, and a saved web page's Open the original page.
+- **The bar** has Find in the folder, Upload (and from its ▾ Upload a folder), New and the switch between tiles and a list.
+  - **New** makes a folder, a file or a notebook, and, under them, a Document, Slides, Spreadsheet, Page, Design, LaTeX, Diagram, Board or Picture for this project.
+  - With a folder inside the project's open, what New makes goes into it.
+- **Dropping**: files and folders dropped anywhere on the tab go into the folder shown as they are, in pieces up to 1 GB with a tray of each file's progress. A Word, Excel or LaTeX file in Files opens in the app's own editors.
+- **No project**: a thing kept in a session that has no project stays with its conversation, whose card opens it. The search box finds it, and its own page can move it into a project.
+
+### Sharing and working together
+
+Share a project, a file or one thing with people by link, edit live together, and give other people accounts.
+
+![The Share dialog for a project: the people it is shared with, what each may do and until when](guide/images/projects-share.webp)
+
+- **Share a project with people** (a project's ⋯ → Share with people): your advisor or students get a personal link each, or one link for **Anyone with link** (no name needed: a visitor types a display name, else comments show as Anonymous).
+  - Roles: **View only**, **View and comment** or **Edit documents**.
+  - For a week, a month, or until you stop it, and an optional **Password (optional)** the link asks for first; shown once, as a copy or a QR code.
+- **What a visitor opens**: a portal of that project alone.
+  - Its documents in the app's own viewers and editors, its sessions read-only, its experiments' runs and its reading list.
+  - With **Include project folder files**, a **Files** tab of the project's folder to browse, download and (with Edit documents) edit text files in. Hidden files and `.git`, symbolic links out of the folder, and files over 10 MB stay out.
+  - They comment under their name (you get a notice and an Inbox line), and edit documents if you let them. A view-only link can't comment, upload or typeset.
+- **Managing links**: each link's menu changes its role, sets, changes or removes its password, and turns the files on or off.
+- **Never shared**: your agents, other files, settings or other projects. Confidential sessions never show; wrong links count as wrong passwords.
+- **Hydor accounts**: the dialog's tab (admins) gives an account of this Hydor the project at View, Comment, Edit or Manage instead (see **Accounts for other people**).
+- **Share a file or a folder** (a file's **Share with people** in its editor, or **Share…** in a file's or folder's menu in Files): the same dialog, with links at **View only** or **Edit** (no comment role).
+  - A visitor browses a shared folder, views and downloads what is in it, and with Edit changes its text files, live with anyone else who has them open.
+  - Never the parent folder, hidden files or `.git`; the links stop when the file or folder is deleted.
+- **Share one thing with people** (a page's Share → Share with people; Share on a picture's, video's or sound's page; Share with people in a card's ⋯): a document, slides, a spreadsheet, a LaTeX document, a notebook, a page, a design, a picture, a video or a sound.
+  - Each person gets a link of their own, or one for **Anyone with link**, at **View only**, **View and comment** or **Edit**, for a week, a month, or until you stop it, with an optional password, shown once, as a copy or a QR code.
+  - It opens that thing alone, without your password.
+- **Comments on shared things**: they comment under their name on words, a slide, a spreadsheet's cell, a spot of a picture (a numbered pin) or a moment of a video or a sound (a mark on its timeline).
+  - With Edit they change it in the app's own editors (a page's words, pictures and layout, never its code; pictures, videos and sounds in their editors without AI tools or anything of yours to add, a video made on the processor), the one before kept as a version.
+  - You get a notice and an Inbox line for each comment until it is answered; agents read and answer them; cards show who it is shared with; a deleted thing's links stop.
+  - Shared projects' people comment on slides, spreadsheets and pages too, and edit pages and designs.
+- **Comments and earlier versions for pictures, videos and sounds**: comments on a spot of a picture or a moment of a video or a sound, on its page (and through the API for agents).
+  - Each picture, video or sound keeps the last five it was when saved over (in an editor, by an agent or through a link), to look at, download or bring back.
+- **Edit together, live**: text files in Files, LaTeX documents, and documents, spreadsheets, slides and diagrams in the Library are edited by everyone who has them open at once (you, accounts of this Hydor, and people on an Edit link).
+  - Coloured cursors, picked words, cells, parts or shapes, and a bar of who is there (**Live sync connected**, or **Reconnecting…**).
+  - Every change shows in the others' editors as it is made, also two people typing in one paragraph or text box. **Undo** and **Redo** take back only your own changes.
+  - Documents, spreadsheets, slides, diagrams and LaTeX documents save themselves (**Saved**, **Saving…**, **Offline — changes are kept here** or **Read-only** for a view-only link), one version per stretch of editing; **Save** keeps it now.
+  - What an agent saves is merged with what people typed and shows live. A text file on disk changes only on **Save**.
+
+#### Accounts for other people
+
+Settings → App → Users; admins only.
+
+- **Add user** with a username (2–32 characters), a display name, a password (10 or more characters), a **Role** (**Admin**, **Member** or **Viewer**), **Capabilities** (**Create projects**, **Use sandboxed agents**, **Run sandboxed commands**) and a **Monthly AI budget (USD)** (a member starts at 10, a viewer at 0, blank is unlimited).
+- **Each account's ⋯**: **Edit role & capabilities**, **Manage grants** (a project, page, file, folder or session at View, Comment, Edit or Manage), **Reset password**, **Disable account** and **Delete user**.
+- **What accounts can do**: things are given in the Share dialogs' **Hydor accounts** tab and a session's **Share with Hydor users**.
+  - Accounts can only watch the owner's and admins' sessions (**View live**), and chat (**Collaborate / chat**, where messages carry the person's name) only in an account's own Custom session or one that account shared.
+  - Apps and share links are for the owner and admin accounts only.
+- **Signing in**: people sign in with a username (the sign-in page shows the field once accounts exist; leaving it blank signs in the owner with the password alone) and see only what they were given.
+  - Settings for them is **My account**: name and role, what they may do, this month's spending against the budget, **Change password**, **Sign out**, theme and language.
+  - No host settings, terminal, memory, vault, machines, apps or other people's things.
+- **Use sandboxed agents**: an account with it can start only Custom, on models with an API key (OpenRouter and the like, priced against its budget; your Claude, ChatGPT and Grok plans and local models stay yours), in a strict sandbox.
+  - Its own workspace folder or a project folder it may edit; none of your memory, guidelines, tools or keys.
+  - Commands only with **Run sandboxed commands** and then without network or your files.
+  - Stopped once the month's budget is spent.
+  - In a session several people use, each message reaches the agent as `[Name]: …`.
+
+### Sending a project to another machine
+
+![The Send to another machine dialog: the machine to send to, how to send, what goes and where it goes](guide/images/projects-send.webp)
+
+A project's ⋯ → Send to another machine…, with another machine in Settings → Machines (including one that lets this one open it) or, on a machine's own pages, a machine that uses it and is connected. Not for a group.
+
+| How | What happens |
+| --- | --- |
+| **Copy** | The project goes to the other machine; this one stays. |
+| **Keep in sync** | Both copies are kept in step. |
+| **Use a shared folder** | Both machines have the folder already, on a NAS or a network drive: nothing is copied. |
+| **Move** | The project leaves: its folder goes to the Trash. |
+
+- **What goes**: it goes whole.
+  - Its folder with its Git history, other folders it works with when you tick them, its skills, memory notes, wiki, documents, kept things, agents of its own and its details, as a new project in a folder you can change (new or empty, with the free space shown).
+  - What can be made again (`node_modules`, Python environments, caches) stays behind unless you untick it.
+  - Conversations, experiment runs, share links, kept things' versions and comments and agents' schedules stay.
+- **While it runs**: in the background with a bar and Cancel, a notice at the end and **Open it there**. The machine it goes to must run Hydor 0.120.0 or newer.
+- **Machines both ways**: a machine that lets this one open it is one of the machines here, so projects go both ways, from its pages too, and stay in sync whichever machine keeps the link (Hydor 0.123.0 or newer on both).
+- **Machines that use this one**: on a machine's own pages they are listed too while connected (by the name of their access token).
+  - The one you pick does the sending itself, reading from here.
+  - Hydor 0.122.0 or newer on both, a folder in its home folder, no **Open it there**, and "Lost touch with …" when it is gone for 3 minutes.
+
+#### Keeping a copy in sync
+
+- **Who keeps it**: a copy kept in sync is kept by the machine you opened the app on (for a project sent to a machine that uses this one, that machine).
+- **What goes both ways**: files (not `.git`, what Git ignores or rebuilt folders), skills, wiki, details and notes.
+  - Every 30 seconds to 5 minutes, a couple of seconds after a change on either machine (the one that doesn't keep the link tells the other at once, while both are on) and on **Sync now**.
+  - Pages open on either machine show what arrives without a refresh.
+- **Conflicts and safety**:
+  - A file changed on both sides is kept both ways as `name (conflict, machine, date time).ext`.
+  - A round that would remove more than 20 files and over half of what it knew of a part is held until **Sync anyway**.
+  - The other machine being off shows as Waiting.
+- **Agents and settings** are kept in step too, field by field, with the keeper's winning where both changed: the agents that work in the project, the agent its sessions start as and its settings (wiki memory and its limit, shared knowledge, searchable from other projects, which skills are on or off).
+  - An agent deleted on one side is deleted on the other unless it has schedules there, and held back like files when many would go.
+  - The agents' schedules, conversations, runs, documents and share links stay on each machine.
+- **Where you see it**: the project's page and card show the state ("In sync with GPU box · 2m ago") with a panel for what changed on both, **What is kept in step** (two lists: what is, and what stays on each machine), **Sync now** and **Stop syncing**.
+  - On the machine that keeps the link, **Add a sync machine…** lets you include more machines, with their own sync status and controls. Changes reach every selected copy through the machine that keeps the links.
+
+#### Use a shared folder
+
+It links the project with the project of the same folder on the other machine (one is made there when it has none) without copying a file.
+
+- **Finding the folder**: Hydor looks for the folder there by itself, or you type its path as that machine sees it (in a container, the path inside it).
+  - It makes sure it is the same one with a small file put in it for a moment and looked for from the other machine (or the other way round when the first can't write there).
+- **What is kept in step**: the same details, agents, settings, skills, notes and wiki as a copy kept in sync, but not a file of the folder: nothing in it is written, renamed or removed, and it isn't watched.
+  - The first time, where both differ, the project you linked from wins; after that the keeper does.
+- **When it is refused**, with the reason in words: another folder, no such folder, kept in sync already, neither machine can write there, a drive not connected.
+- **Limits**: a group can't be linked, a linked project can't be moved, a machine that only uses this one is linked from its own Hydor (greyed out: "Link it from Hydor on …"), and both machines need a Hydor that knows it.
+
+### Kept things and knowledge
+
+What agents and you keep in a project, as files, and the documents agents search.
+
+![A project's Files tab: kept documents, slides and pictures as tiles among the folder's files](guide/images/library.webp)
+
+- **Web pages saved from your browser**: in the desktop app, Save in your own browser keeps the page you are looking at in a project's files as a reader copy, as a browser's reader view shows it.
+  - It has the article's title, who wrote it, its site and day, the address and date it was saved from, what you had selected quoted above, then the article in a column of readable width.
+  - Headings, lists, tables, quotes, code, pictures with captions and videos: YouTube and Vimeo play over the page from their picture; a few other sites' players are framed with a link; video files play.
+  - The site's menus, ads, comments and scripts are left out.
+  - Its pictures are downloaded and kept with the page (up to 40, 8 MB each, 60 MB in all), so it lasts when the site's go.
+  - A page with no article is kept as a document of its text.
+- **Where it shows**: as a Web page, with its site and when it was saved, among the project's kept things in its Files.
+  - The ▾ beside Save (Choose a project to save to) picks the project, or No project (the last pick is kept on the device).
+  - More → Open the original page opens the address it came from. A saved page is a kept thing like the rest, so agents can read it.
+- **The Browser's ⋯ menu** has panels for what your own browser keeps as lists: History, Downloads, Bookmarks, Read later (`/browser?panel=later`), Highlights and AI chats (`/browser?panel=chats`, once a site keeps chats), besides Import (`/browser?panel=import`).
+  - Each has a search field, a row's Open, Delete, Mark as read, Show in folder and Remove from the list or history, Show read on Read later, History and Downloads by day with Show older, and Highlights by page with Copy, a note, Make cards and Ask an agent about these.
+  - They are for every project; agents are refused them.
+  - A picture kept from a page with Save image to a project (in the right-click menu) is a kept picture like any other (with the page it came from as its source).
+- **Kept things as files**: everything kept in a project (agents' saves in its sessions too) has its own file in the project's folder, named after its title, so it shows in Files, Finder or File Explorer and to agents working there.
+
+| Kept thing | File |
+| --- | --- |
+| Document | .docx |
+| PowerPoint-compatible slides | .pptx |
+| Web-format slides | .html |
+| Spreadsheet | .xlsx |
+| Notebook | .ipynb |
+| Diagram | .drawio |
+| Page, design or saved web page | .html |
+| LaTeX | .tex (or a folder named after it when it has pictures or other files: the folder carries the LaTeX badge, and its main.tex opens the document in the LaTeX editor) |
+| Pictures, videos and sounds | themselves |
+
+- **No file**: boards have none, nor does anything a Confidential session kept. Things kept before get theirs shortly after Hydor starts.
+- **Outside changes**: Hydor writes the file again after each save.
+  - A change made to it outside (in Word, another program, an agent's script) comes back as a new version, "changed in its file".
+  - Changed on both sides, both are kept and Hydor's stays current.
+  - A copy goes to the Trash before Hydor writes over an outside change.
+  - A file it cannot read back (a web deck's .html, a damaged one, a locked page's) is kept beside it as "<name> (changed outside Hydor)" and written anew.
+  - One deleted outside is written again at the next change.
+- **Renaming, moving and deleting in Files**:
+  - Renaming or moving it keeps the link (a title change renames it, unless you named it yourself).
+  - Moving it into another project's folder moves the thing; out of every project's takes it out of its project.
+  - Deleting it in Files takes the thing out of the project (the thing stays).
+  - Deleting the thing or moving it to No project trashes the file; deleting a project leaves the files.
+  - A picture, video or sound kept from a file already in the folder uses that file, which Hydor never moves or trashes.
+- **Picking a folder inside a project**: wherever a project is picked (the folder button at the end of its row, Pick a folder in it): Add to a project, Keep, Keep a copy, Move to a project, the Browser's Save ▾ and the New dialog.
+  - Agents' save tools (not save_board) take projectFolder, and an agent working in a subfolder saves there; the API takes `dir`.
+- **Folders in a project**: a project's Files are real folders. New → New folder makes one, and dragging tiles onto a folder moves them into it.
+  - A kept thing's file can be in any of them (boards show at the top of the project's own folder), and Move to another project in their menu puts one in another project.
+  - Agents keep what they make in the session's project.
+
+![The Shared knowledge page: a knowledge base with its documents, folders and the box to try a search](guide/images/projects-knowledge.webp)
+
+- **Knowledge bases**: drop documents or a folder in once, and agents can search them.
+  - By their words (a full-text index ranked by BM25), by what they mean (local embeddings, with search by meaning on) or for exact text, as grep would. Each passage cites its file and page.
+  - A folder on this computer is read where it is and kept up to date (of a text file over 4 MB, its first 4 MB).
+  - The page shows how far search by meaning has come, live, and why it waits when it does (setting itself up, starting, short of memory, stopped).
+- **Shared and project knowledge**:
+  - Shared knowledge (a page of its own, from Settings → Memory or the search box) is searched by every session.
+  - A project's own documents (its Memory tab, the Documents chip) are searched by its sessions alone, which search the shared knowledge too unless the project turns that off (a switch on its Settings tab).
+  - The wiki's own search index is not listed among a project's documents.
+  - A new or changed document also updates the project's notes and wiki memory (above), or the shared wiki for shared knowledge.
+
+### Documents
+
+Agents read and make PDF, Word, Excel, PowerPoint, OpenDocument and EPUB files, and hand them over as cards.
+
+![Under the agent's reply, a card for the Word summary and one for the spreadsheet, each with its caption, Open, a download button and More](guide/images/documents-voice-cards.webp)
+
+- **Reading and making**: agents read PDF, Word, Excel, PowerPoint, OpenDocument and EPUB files, and make them with the app's document skills.
+  - The file viewer previews them. A PowerPoint file shows as its slides, drawn as the app's own viewer draws decks, with its pictures, shapes, tables, charts, backgrounds and speaker notes (a box's words made smaller where a font this computer lacks needs more room).
+  - Others are laid out as LibreOffice lays out their pages, when it is installed, or shown as their text.
+  - Finished files show as cards to open or download.
+- **Cards under every reply**: the documents the agent made or changed in the turn (PDF, Word, Excel, PowerPoint, OpenDocument, CSV and TSV, LaTeX, notebooks, EPUB, Markdown) show as cards marked New or Updated, handed over or not.
+  - The finished ones come before their sources, four first.
+  - File names and paths in the reply are links that open the file in the window over the conversation. File links with a line number, such as `src/app.ts:42`, open at that line.
+  - **Full screen** makes the window fill the whole app, and the next file opens the same way, as kept in each browser.
+  - Agents are told to hand over what they made or changed and to name each file as a link.
+- **What agents make stays on this computer**: they are told to write it as files or keep it with the app's own save tools, not in an outside service (a claude.ai artifact, a ChatGPT canvas, Google Docs) and not to answer with a link to one, unless you ask for that or the task needs it.
+  - Claude Code's Artifact tool and its claude.ai Docs connector, and Codex's artifacts, are switched off in the sessions Hydor runs.
+- **Notebooks**: agents make Jupyter notebooks too (the notebooks skill: sections with text, a run from the top before handing one over, an environment beside it to run it in).
+  - Kept in the session's project with save_notebook, or handed over as a file whose card opens it in the notebook page.
+  - A file card can keep a copy of a notebook, a document, a spreadsheet or a LaTeX file in a project's files, the project (and folder) you pick.
+- **PDFs**: agents fill in PDF forms (every kind of field, drawn so every viewer shows the values, Greek and Chinese too; a form already signed digitally keeps its signature valid).
+  - They write on PDF pages beside the words printed there: text, ticks, pictures, white-out, highlights, comments.
+  - They rotate, reorder, merge and split pages, saving a copy unless asked to replace the file.
+- **Signatures**: draw yours (mouse, finger or pen), type it in a handwriting or upload a photo of it, kept encrypted (Settings → Signatures).
+  - Agents ask for one on a card and place it, by name and never seeing it, into Word files, PDFs, pictures and kept documents.
+  - Each time it is after your OK on a card that shows where. It is a picture of a signature, not a cryptographic digital signature.
+
+### Pictures, video and audio
+
+Agents make pictures (or change yours), short videos and sound.
+
+![A kept picture on its own page: the picture, its title and description, comments, and where it was made from](guide/images/library-media.webp)
+
+- **What they make**: pictures (or changes to yours), short videos (from words, from a picture to start or end on, or by changing a video) and sound, with OpenRouter's image, video and audio models.
+  - The ones picked in Settings → Images, video and audio, or one you name.
+  - When agents make slides, documents and pages they illustrate them by themselves where a picture helps, with these tools.
+- **The app's choices**:
+  - ByteDance's Seedream 5.0 for pictures and Seedance 2.5 for videos.
+  - Google's Lyria 3 for music: whole songs with or without singing, from the agent's description and lyrics.
+  - ByteDance's Seed Audio for voices and sounds: voice-overs in a voice described or copied from 1–3 recordings, conversations, sound effects and ambience.
+  - Any of OpenRouter's speech models (ElevenLabs, Gemini TTS, Fish Audio, MAI…) and gpt-audio voices can be picked instead.
+
+#### Pictures, drawings, plots and photos
+
+- **Pictures** come in two tiers, each a model of its own, picked by what is asked (generate_image's detail):
+  - **Best** (Seedream 5.0 Pro unless you pick another) for scenes, photos, words in a picture, diagrams and every change.
+  - **Quick** (Seedream 5.0 Flash, or other quick ones) for icons, backgrounds and textures.
+  - A see-through background asked of a model that cannot make one goes to one that can, or is cut out here.
+- **Drawings** (make_svg: icons, logos, diagrams, patterns, shapes, in given colours) are written as SVG by Claude or the helper model for nothing, or drawn by Recraft's vector model at Best (about $0.08).
+  - Every one is cleaned of scripts, links and what it would load.
+- **Plots** (make_plot: scatter plots, histograms, error bars, several axes, heat maps, functions) are written in Python with matplotlib by the same writer and run on this computer, errors going back to it (three tries).
+  - They come with their code beside them to change, and a Plotly version that answers the pointer for web decks.
+- **Free photos** (find_photos) come from Openverse (Wikimedia Commons when it cannot answer), only those free to change and use commercially, saved with their credits.
+
+#### Picture tools on this computer
+
+Settings → Images, video and audio → Set up: a private Python with ONNX Runtime and a portable ffmpeg, about 145 MB, or 2.1 GB with ONNX Runtime's build for an NVIDIA GPU, and three models downloaded when first used: BiRefNet-lite, LaMa and Real-ESRGAN.
+
+- **What they do**, for nothing and in private:
+  - remove_background takes backgrounds out; erase_from_image erases parts of pictures; upscale_image makes pictures 2× or 4× larger, a tile at a time.
+  - A poor cutout, and a large or detailed area to erase, go to an image model, and how: "ai" asks for one.
+- **Where they run**: on the graphics card when there is one they can use (an NVIDIA GPU through CUDA, a Mac's through Core ML), else on the CPU.
+  - A model the card fails runs on the CPU, and Settings says so.
+  - Each model is loaded only while used, put away after a few idle minutes and never loaded without the memory for it.
+
+#### Editing pictures, video and audio
+
+All for nothing on this computer (ffmpeg).
+
+- **edit_image** crops, turns, sizes, adjusts (curves, levels, hue and saturation by colour, colour balance, clarity, dehaze, noise, grain, Auto enhance too), filters, marks up and blurs pictures.
+- **edit_video**:
+  - Trims, cuts, crops, speeds up, joins clips and pictures with transitions.
+  - Colours (looks, white balance, vignette, grain), lays logos and green screens over.
+  - Captions (also from what is said, with an .srt).
+  - Sets music and a voice-over to videos with the voices cleaned up, the music lowered under speech and the loudness evened out (on the graphics card when there is one).
+- **edit_audio**: trims, cuts, silences, shortens pauses, takes out filler words.
+  - Cleans up (noise reduction, equalizer, compressor, loudness for podcasts or streaming), adds echo or reverb.
+  - Mixes music or sound effects into sounds (a kept sound put back in its place or beside it).
+- **A key is needed** for the tools that use OpenRouter: one that finds none asks for it on a card in the conversation. It goes straight to Settings → Models, checked with OpenRouter. Skip and nothing runs or is spent, and the session is not asked again for six hours.
+
+#### Settings before a run, playing and keeping
+
+- **A form first**: a form in the conversation shows the settings that model takes (shape, resolution, quality, how many, length, sound; for audio, singing or not, length, voice and file) and what the result costs.
+  - It comes once per model in a session; scheduled tasks and apps' runs go without it.
+- **Playing**: a video is a job the app follows to its end, also after the agent stops waiting, and plays in the app's own player.
+  - A sound plays in the app's own audio player, its shape (read from the file) the bar to seek along, with a song's lyrics under it.
+- **Keep** (under each; then Kept, which opens it) keeps one in the session's project (a menu, Keep it in, picks which when there are projects, or No project).
+  - A model that sees images writes its title and description: a video's from ten of its frames on one picture, with ffmpeg; a sound's from its prompt, lyrics and model, since no model hears it.
+  - Which model: the app's choice, any of OpenRouter's vision models, Claude through Claude Code, or a model of your own (Ollama, vLLM, an endpoint). Settings → Images, video and audio → Captions for what you keep.
+- **In Files**: a kept picture, video or sound shows in its project's Files as a tile (with a video's length and a sound's play button), and the app finds, plays, downloads and edits them.
+  - **Start a session with it** opens a new session with one in the message box, and agents can work from them.
+
 - **Web apps without code**: web apps are shown in plain words unless **Technical details** is on (Settings →
   General, or an app's More menu; each browser keeps its own, and the agent speaks the same way). Starting is one box
   with three sentences to tap and ideas under it. In the conversation five steps show where it is (Describe it, Pick a
