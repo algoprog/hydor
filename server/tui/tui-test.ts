@@ -1844,6 +1844,35 @@ test('start: the account the start page picked for a program goes with the sessi
   assert.ok(!('account' in agy.body));
 });
 
+test('start: inside an agent’s session, the run’s token goes with the start to this computer’s Hydor only', async () => {
+  const boot = { version: '0', home: '/home/u', defaultCwd: '/home/u', start: { agent: 'claude', runs: {} }, acpAgents: [], accounts: [] } satisfies Boot;
+  const opts = () => ({ ...parseArgv([]) }) as unknown as Opts;
+  const start = async (conn: Conn) => {
+    const plan = await planStart(conn, opts(), boot, null);
+    return { plan, body: startBody(plan, 'hi', 'sid') as Record<string, unknown> };
+  };
+  const before = process.env.HYDOR_JOBS_TOKEN;
+  try {
+    // This computer's Hydor: the token goes with the start, so the server makes the session a subagent of the lead.
+    process.env.HYDOR_JOBS_TOKEN = 'run1.sig';
+    const local = await start({ local: true } as Conn);
+    assert.equal(local.plan.from, 'run1.sig');
+    assert.equal(local.body.from, 'run1.sig');
+    // Another computer's Hydor cannot read the token: none goes.
+    const remote = await start({ local: false } as Conn);
+    assert.equal(remote.plan.from, undefined);
+    assert.ok(!('from' in remote.body));
+    // Outside an agent’s session there is no token: none goes.
+    delete process.env.HYDOR_JOBS_TOKEN;
+    const plain = await start({ local: true } as Conn);
+    assert.equal(plain.plan.from, undefined);
+    assert.ok(!('from' in plain.body));
+  } finally {
+    if (before === undefined) delete process.env.HYDOR_JOBS_TOKEN;
+    else process.env.HYDOR_JOBS_TOKEN = before;
+  }
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();
