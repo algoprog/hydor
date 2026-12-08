@@ -14,7 +14,7 @@ import { askDelete, runFilesOf } from './DeleteRuns';
 import { evaluationPath } from './evalApi';
 import { meanStd, toneClass } from './evalWords';
 import { EvolutionChart } from './EvolutionChart';
-import { TakenAs, TakenDialog, TryDialog } from './EvolutionDialogs';
+import { ReviewPill, TakenAs, TakenDialog, TryDialog } from './EvolutionDialogs';
 import { Big, Sub, Tile } from './EvaluationView';
 import { evolveUrl, useEvolution, type EvolutionDetail } from './evolveApi';
 import {
@@ -27,6 +27,8 @@ import {
   gainStanding,
   isEnded,
   modelWords,
+  notCountedWhy,
+  reviewPill,
   splitWhy,
   stateLine,
   TAKE_ABOUT,
@@ -61,6 +63,7 @@ function Page({ id, open, onTry, onBack, onDeleted }: EvolutionViewProps) {
   const [confirm, confirmNode] = useConfirm();
   const [busy, setBusy] = useState(false);
   const [taking, setTaking] = useState(false);
+  const [counting, setCounting] = useState(false);
   const [taken, setTaken] = useState<{ branch: string; commit: string } | null>(null);
   const [shown, setShown] = useState(AT_ONCE);
   const wide = useMediaQuery('(min-width: 768px)');
@@ -108,7 +111,20 @@ function Page({ id, open, onTry, onBack, onDeleted }: EvolutionViewProps) {
     if (await confirm({ title: 'Stop for good?', body: 'It cannot be resumed afterwards. What it tried stays, and so does the best. Pause instead to go on later.', confirm: 'Stop' })) void act('stop');
   };
   const take = async (c?: Candidate) => {
-    if (!(await confirm({ title: c ? `Take try #${c.n}?` : 'Take the best?', body: TAKE_ABOUT, confirm: c ? 'Take this one' : 'Take the best' }))) return;
+    // A try that was counted with a doubt, or without a review, says so before it is taken.
+    const review = (c ?? best)?.review;
+    const unsure = review?.verdict === 'doubtful' || review?.verdict === 'unreviewed' ? review : null;
+    const body = unsure ? (
+      <>
+        <p>{TAKE_ABOUT}</p>
+        <p className="mt-2">
+          <span>{unsure.verdict === 'doubtful' ? 'The reviewer had a doubt:' : 'It was not reviewed:'}</span> <span translate="no">{unsure.why}</span>
+        </p>
+      </>
+    ) : (
+      TAKE_ABOUT
+    );
+    if (!(await confirm({ title: c ? `Take try #${c.n}?` : 'Take the best?', body, confirm: c ? 'Take this one' : 'Take the best' }))) return;
     setTaking(true);
     try {
       const r = await post<{ branch: string; commit: string }>(evolveUrl(e.id, '/take'), c ? { candidate: c.id } : {});
@@ -118,6 +134,23 @@ function Page({ id, open, onTry, onBack, onDeleted }: EvolutionViewProps) {
       toastError(err);
     }
     setTaking(false);
+    void reload();
+  };
+  // Only the person may count a try the reviewer did not count; the server refuses an agent.
+  const count = async (c: Candidate) => {
+    const ok = await confirm({
+      title: `Count try #${c.n} anyway?`,
+      body: 'The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.',
+      confirm: 'Count it',
+    });
+    if (!ok) return;
+    setCounting(true);
+    try {
+      await post(evolveUrl(e.id, `/candidates/${encodeURIComponent(c.id)}/count`));
+    } catch (err) {
+      toastError(err);
+    }
+    setCounting(false);
     void reload();
   };
   const remove = async () => {
@@ -190,7 +223,7 @@ function Page({ id, open, onTry, onBack, onDeleted }: EvolutionViewProps) {
         </section>
       )}
 
-      <TryDialog evolution={e} candidate={opened} parent={opened?.parent ? numbers.get(opened.parent) : undefined} onClose={() => onTry(null)} onTake={(c) => void take(c)} taking={taking} />
+      <TryDialog evolution={e} candidate={opened} parent={opened?.parent ? numbers.get(opened.parent) : undefined} onClose={() => onTry(null)} onTake={(c) => void take(c)} taking={taking} metric={data.evaluation?.metric} onCount={(c) => void count(c)} counting={counting} />
       <TakenDialog evolution={e} taken={taken} onClose={() => setTaken(null)} />
       {confirmNode}
     </div>
@@ -359,6 +392,8 @@ function StartTile({ evolution: e }: { evolution: Evolution }) {
 
 function BestTile({ evolution: e, best, onSee }: { evolution: Evolution; best?: Candidate; onSee: (id: string) => void }) {
   const standing = best && gainStanding(best.gain, e.start?.mean);
+  // A best the reviewer doubted, or that had no review, says so here too.
+  const pill = reviewPill(best?.review);
   return (
     <Tile label="Best so far">
       {best?.full ? (
@@ -367,6 +402,11 @@ function BestTile({ evolution: e, best, onSee }: { evolution: Evolution; best?: 
             <span translate="no">{meanStd(best.full)}</span>
           </Big>
           {standing && <p className={cx('text-[13px] leading-snug font-medium', toneClass(standing.tone))}>{standing.long}</p>}
+          {pill && (
+            <p>
+              <ReviewPill pill={pill} />
+            </p>
+          )}
           {best.summary && (
             <p translate="no" title={best.summary} className="line-clamp-2 text-[12px] leading-snug break-words text-fg-2">
               {best.summary}
@@ -399,8 +439,14 @@ interface RowProps {
 }
 
 function Mark({ c, isBest }: { c: Candidate; isBest: boolean }) {
-  if (!isBest && !c.bestWhenScored) return null;
-  return <span className={cx('mr-1.5 inline-block rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap', isBest ? 'bg-ok/15 text-ok' : 'bg-bg-2 text-fg-2')}>{isBest ? 'Best' : 'New best'}</span>;
+  const pill = reviewPill(c.review);
+  if (!isBest && !c.bestWhenScored && !pill) return null;
+  return (
+    <>
+      {(isBest || c.bestWhenScored) && <span className={cx('mr-1.5 inline-block rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap', isBest ? 'bg-ok/15 text-ok' : 'bg-bg-2 text-fg-2')}>{isBest ? 'Best' : 'New best'}</span>}
+      {pill && <ReviewPill pill={pill} className="mr-1.5" />}
+    </>
+  );
 }
 
 /** What a try changed: the model's line, or what is happening before there is one. */
@@ -420,7 +466,7 @@ function Summary({ c, isBest }: { c: Candidate; isBest: boolean }) {
 }
 
 /** Why it failed, cut to two lines; a tap shows all of its first paragraph. */
-function Why({ why }: { why: string }) {
+function Why({ why, label = 'Failed:' }: { why: string; label?: string }) {
   const [all, setAll] = useState(false);
   return (
     <button
@@ -433,7 +479,7 @@ function Why({ why }: { why: string }) {
       className="block w-full text-left"
     >
       <span className={cx('break-words', all ? 'block' : 'line-clamp-2')}>
-        <span className="font-medium text-err">Failed:</span> <span>{splitWhy(why).first}</span>
+        <span className="font-medium text-err">{label}</span> <span>{splitWhy(why).first}</span>
       </span>
     </button>
   );
@@ -441,6 +487,18 @@ function Why({ why }: { why: string }) {
 
 function Score({ c, seeds }: { c: Candidate; seeds: number }) {
   const s = tryScore(c, seeds);
+  // Not counted: its score stays, quietly, and the reviewer's reason takes the place of a failure.
+  if (s.notCounted)
+    return (
+      <>
+        {s.value && (
+          <span translate="no" className="tnum block font-medium whitespace-nowrap text-fg-3">
+            {s.value}
+          </span>
+        )}
+        {c.why ? <Why why={notCountedWhy(c.why)} label="Not counted:" /> : <span className="font-medium text-err">Not counted</span>}
+      </>
+    );
   if (s.failed) return c.why ? <Why why={c.why} /> : <span className="font-medium text-err">Failed</span>;
   return (
     <>
