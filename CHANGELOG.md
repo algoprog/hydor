@@ -3,6 +3,14 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.145.0 · 8 December 2026
+
+Help and the docs in short parts, with a picture of each part of the app and diagrams of how things work, in all eight languages.
+
+- **Help shows what it describes.** Every Help topic is now cut into short parts, each with a picture of that part of the app (dark or light, as the app is) and, where something moves along (a goal's rounds, a job's life, which guidelines win), a diagram. Click a picture to see it full size. The same pictures and diagrams show on hydor.app/docs and on GitHub, in all eight languages.
+- **The docs on GitHub read in short parts too.** Features, How it works, Install, Configuration, Memory, Privacy, Machines, Remote access, Search providers and Development use lists, tables, pictures of the app and diagrams instead of long paragraphs.
+- **The right word on buttons.** The spending card's **Keep going** no longer reads as "play on loop" in Chinese and Greek, and **Change** on buttons reads as a verb in German, Spanish, French, Portuguese and Japanese. Agents settings now says agent files become agents.
+
 ## 0.144.0 · 8 December 2026
 
 Runs that stop themselves by rules, runs that report while they go, experiments built on one another, Hugging Face Jobs as a place to run, and number checks in written reports.
