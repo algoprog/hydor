@@ -24,6 +24,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Terminalvorschläge**](/settings?s=general&find=Terminal%20suggestions): Graue Vervollständigungen nach dem Cursor in Terminals.
 - [**Technische Details**](/settings?s=general&find=Technical%20details): Web-Apps in einfacher Sprache oder zusätzlich mit Dateien, Befehlen und Logs.
 - [**Nach dem Zurücksetzen von Nutzungslimits fortsetzen**](/settings?s=general&find=Resume%20after%20usage%20limits): Setzt eine Sitzung eine Minute nach dem Zurücksetzen des Limits eines Plans fort.
+- [**Titelregeln**](/settings?s=general&find=Title%20rules): Regeln in Worten dafür, wie neue Sitzungen benannt werden: ein Datum am Anfang, eine Ticketnummer, eine Sprache.
 - [**Inaktive Sitzungen löschen**](/settings?s=general&find=Delete%20inactive%20sessions): Löscht Sitzungen, die ein Jahr lang oder für den von dir gewählten Zeitraum nicht verwendet wurden. Bis dahin bleibt jede Unterhaltung erhalten.
 - [**Jede Sitzung begrenzen**](/settings?s=general&find=Limit%20each%20session): Maximaler Arbeitsspeicher und CPU-Umfang für Programme einer Sitzung.
 - [**Beim Start dieses Computers starten**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Startet die App, wenn der Computer startet.

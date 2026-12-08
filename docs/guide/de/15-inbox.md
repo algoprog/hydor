@@ -126,7 +126,35 @@ Die Zahl zählt Sitzungen, nicht Einträge; eine Sitzung mit zwei Genehmigungen 
 
 ## Die Zahl im Browser-Tab
 
-Solange Sitzungen auf dem Computer, den die App zeigt, auf deine Genehmigung oder Antwort warten, beginnt der Titel des Browser-Tabs mit ihrer Anzahl: „(2) Hydor“. Du siehst sie auch aus anderen Tabs, ohne zurückzuwechseln.
+Solange Sitzungen auf dem Computer, den die App zeigt, auf deine Genehmigung oder Antwort warten, beginnt der Titel des Browser-Tabs mit ihrer Anzahl: „(2) Hydor“. Du siehst sie auch aus anderen Tabs, ohne zurückzuwechseln. Eine Sitzung, deren Benachrichtigungen auf **Keine** stehen, wird nicht mitgezählt (siehe [Eine Sitzung oder ein Projekt stummschalten](#mute-a-session-or-a-project)).
+
+## Eine Sitzung oder ein Projekt stummschalten
+
+Eine Sitzung, die stundenlang beschäftigt ist, muss dir nicht jedes Mal Bescheid geben. Das Menü einer Sitzung (⋯, oder das Menü ihrer Zeile in der Seitenleiste) und das Menü eines Projekts (⋯ in seiner Kopfzeile oder auf seiner Überschrift in der Seitenleiste) haben **Benachrichtigungen** mit drei Möglichkeiten:
+
+- **Alle**: jede Benachrichtigung, wie bisher.
+- **Nur wenn ich gebraucht werde**: Genehmigungen, Fragen und Fehler kommen durch, „Abgeschlossen“ nicht.
+- **Keine**: nichts wird gesendet. Was dich braucht, wartet weiterhin im Posteingang.
+
+**Nur wenn ich gebraucht werde** und **Keine** fragen, wie lange: **Eine Stunde lang**, **Bis morgen** (das nächste 9 Uhr morgens, mindestens eine Stunde entfernt) oder **Bis ich es ändere**. Ist die Zeit um, geht die Sitzung oder das Projekt von selbst zurück auf **Alle**. Die Wahl eines Projekts gilt für jede Sitzung darin, und die eigene Wahl einer Sitzung hat Vorrang vor der ihres Projekts: **Alle** bei einer Sitzung lässt sie neben einem stummgeschalteten Projekt auf Alle. Die Wahl eines Projekts findest du auch in seinem Tab **Einstellungen**.
+
+Eine Sitzung, die nicht auf Alle steht, zeigt in der Seitenleiste neben ihrem Titel eine kleine durchgestrichene Glocke (und eine neben dem Namen eines Projekts), und ihr Menü hakt die Wahl ab.
+
+Was eine stummgeschaltete Sitzung weiterhin zeigt:
+
+- **Der Posteingang**: Was auf dich wartet (Genehmigungen, Fragen, Formulare), bleibt aufgelistet, und die Zahl an der Posteingang-Schaltfläche zählt es weiter mit. Das lässt dir **Keine**: nichts sagt dir Bescheid, und der Posteingang vergisst nichts.
+- **Die Zeile der Sitzung**: ihr Statuspunkt und ihre Wartemarkierung, und die Sitzung selbst, wie bisher.
+- **Ihre Fehler bei „Nur wenn ich gebraucht werde“** sowie ihre Fragen und Genehmigungen.
+
+Was sie nicht mehr zeigt oder sendet:
+
+- **Der ungelesene Punkt** neben dem Titel, auf der Überschrift des Projekts und auf der Projekte-Seite.
+- **Die Zahl im Browser-Tab** („(2) Hydor“) und am Symbol der Desktop-App: Eine Sitzung auf **Keine** wird nicht mitgezählt (eine auf **Nur wenn ich gebraucht werde** schon, solange sie auf dich wartet).
+- **Die Zahlen im Computer-Umschalter** für Sitzungen, die fertig geworden sind, und für wartende auf **Keine**.
+- **Jede Art, dir Bescheid zu geben**: die Karte in der App, der Ton, die Benachrichtigung deines Systems, ein Push auf dein Smartphone, die Benachrichtigung der Desktop-App und die Nachrichten in [Telegram, Discord und Slack](/guide/devices#talk-to-your-agents-from-telegram-discord-and-slack). Der Chat, der eine Sitzung führt, wenn du dort mit ihr sprichst, bekommt weiterhin, was die Sitzung fragt (eine Genehmigung), denn das ist die Unterhaltung selbst.
+- **Eine Benachrichtigung, die ein Agent mit seinem Werkzeug notify_user sendet**, aus einer Sitzung auf **Keine**; auch bei **Nur wenn ich gebraucht werde** entfällt sie, da sie weder ein Fehler noch eine Frage ist.
+
+Eine geplante Aufgabe kann ihre Sitzungen auf **Nur wenn ich gebraucht werde** starten: Das Formular der Aufgabe hat **Benachrichtigungen seiner Sitzungen** (siehe [Benachrichtigungen von einer Aufgabe](/guide/tasks#notifications-from-a-task)). Meldungen von einem anderen Computer folgen dessen eigener Wahl.
 
 ## Wie dir die App Bescheid gibt
 
@@ -211,6 +239,8 @@ Agents können lesen, was auf dich wartet, und eine Testbenachrichtigung senden.
 - „Was wartet in meinem Postausgang? Lies mir die E-Mails vor, bevor ich sie sende.“
 - „Fasse in je einer Zeile zusammen, was jede wartende Sitzung von mir braucht.“
 - „Sende eine Testbenachrichtigung, damit ich prüfen kann, ob mein Smartphone sie erhält.“
+- „Schalte diese Sitzung für eine Stunde stumm, sag mir aber Bescheid, wenn sie mich braucht.“ oder „Schalte die Benachrichtigungen für mein Projekt Dissertation bis morgen aus.“
+- „Bei welchen meiner Sitzungen und Projekte sind die Benachrichtigungen heruntergedreht?“
 - „Schalte die Vorschläge in meinem Posteingang ein und lass jetzt einen Durchlauf laufen.“
 - „Welche Arten von Vorschlagskarten nutze ich wirklich? Schalte die aus, die ich nie nutze.“
 - „Ist eine Sitzung an einem Ausgabe-Checkpoint angehalten?“

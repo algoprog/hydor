@@ -3,13 +3,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { isLang, LANGS } from '@shared/i18n';
+import { MAX_TITLE_RULES } from '@shared/spaces';
 import type { KeepAwakeMode, KeepAwakeState, RetentionSettings, StartupState, UpdateState } from '@shared/types';
 import { api, post, put } from '../../lib/api';
 import { deviceNews } from '../../lib/notify';
 import { ago, MOD } from '../../lib/format';
 import { go } from '../../lib/nav';
 import { toast, toastError, useApp, useUI, type Motion, type TextSize } from '../../lib/store';
-import { Button, cx, Throbber, Segmented, Switch } from '../../components/ui';
+import { Button, cx, inputCls, Throbber, Segmented, Switch } from '../../components/ui';
 import { currentLang, setLang } from '../../i18n';
 import { LOCALE } from '../../i18n/locale';
 import { holdDownloadNote, restartToUpdate, updateLater } from '../../components/UpdateNotice';
@@ -65,6 +66,7 @@ export function GeneralSettings() {
           }
         />
         <AutoResumeSetting />
+        <TitleRulesSetting />
         <DeleteInactiveSetting />
         <SessionLimitsSetting />
       </Group>
@@ -593,6 +595,47 @@ function AutoResumeSetting() {
         )
       }
     />
+  );
+}
+
+/**
+ * Rules in words for the titles of new sessions (a date in front, a ticket number, a language), added to the prompt that names
+ * them. A project can add its own (its Settings tab). Kept on the server; saved when the box loses focus.
+ */
+function TitleRulesSetting() {
+  const [saved, setSaved] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  useEffect(() => {
+    api<{ titleRules?: string }>('/api/app-settings')
+      .then((r) => (setSaved(r.titleRules ?? ''), setText(r.titleRules ?? '')))
+      .catch(() => setSaved(''));
+  }, []);
+  const save = () => {
+    const next = text.trim();
+    if (saved === null || next === saved) return;
+    put<{ titleRules?: string }>('/api/app-settings', { titleRules: next }).then((r) => (setSaved(r.titleRules ?? ''), setText(r.titleRules ?? '')), toastError);
+  };
+  return (
+    <Row
+      label="Title rules"
+      hint="How new sessions are named, in your words"
+      info="Rules added to the prompt that names a new session: a date in front, a ticket number, a language. A session that starts with a vague message (a link, “hi”, “continue”, a pasted error, fewer than four words) is named again once after the agent’s first reply, with these rules too: one more short question to the helper model. A name you or the agent gave is never replaced. A project can add rules of its own."
+    >
+      {saved === null ? (
+        <Throbber className="text-fg-3" />
+      ) : (
+        <textarea
+          rows={2}
+          maxLength={MAX_TITLE_RULES}
+          className={cx(inputCls, 'h-auto w-full resize-y py-2 leading-relaxed')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          placeholder="e.g. Start with today’s date, like 2026-12-08. Write titles in Greek."
+          aria-label="Title rules"
+        />
+      )}
+    </Row>
   );
 }
 

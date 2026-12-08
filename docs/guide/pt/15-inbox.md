@@ -126,7 +126,35 @@ O número conta sessões, não itens, então uma sessão com duas aprovações c
 
 ## A contagem na aba do navegador
 
-Enquanto sessões da máquina que o app mostra esperam a sua aprovação ou resposta, o título da aba do navegador começa com o número delas: "(2) Hydor". Você o vê de outras abas, sem precisar voltar.
+Enquanto sessões da máquina que o app mostra esperam a sua aprovação ou resposta, o título da aba do navegador começa com o número delas: "(2) Hydor". Você o vê de outras abas, sem precisar voltar. Uma sessão com as notificações em **Nenhum** não é contada (veja [Silenciar uma sessão ou um projeto](#mute-a-session-or-a-project)).
+
+## Silenciar uma sessão ou um projeto
+
+Uma sessão que fica ocupada por horas não precisa avisar você a cada vez. O menu de uma sessão (⋯, ou o menu da linha dela na barra lateral) e o menu de um projeto (⋯ no cabeçalho dele, ou no título dele na barra lateral) têm **Notificações**, com três opções:
+
+- **Todos**: todas as notificações, como antes.
+- **Só quando precisar de mim**: aprovações, perguntas e falhas passam; “Concluída”, não.
+- **Nenhum**: nada é enviado. O que precisa de você continua esperando na caixa de entrada.
+
+**Só quando precisar de mim** e **Nenhum** perguntam por quanto tempo: **Por uma hora**, **Até amanhã** (as próximas 9h da manhã, a pelo menos uma hora daqui) ou **Até eu alterar**. Passado o tempo, a sessão ou o projeto volta sozinho para **Todos**. A escolha de um projeto vale para todas as sessões dele, e a escolha própria de uma sessão vale mais que a do projeto: **Todos** em uma sessão a mantém em Todos ao lado de um projeto silenciado. A escolha de um projeto também está na aba **Configurações** dele.
+
+Uma sessão que não está em Todos mostra um pequeno sino riscado ao lado do título dela na barra lateral (e um ao lado do nome de um projeto), e o menu dela marca a escolha.
+
+O que uma sessão silenciada ainda mostra:
+
+- **A caixa de entrada**: o que espera por você (aprovações, perguntas, formulários) continua listado, e o número no botão da caixa de entrada continua contando. É o que **Nenhum** deixa para você: nada avisa, e a caixa de entrada não esquece nada.
+- **A linha da sessão**: o ponto de status e a marca de espera, e a própria sessão, como antes.
+- **As falhas dela, em Só quando precisar de mim**, e as perguntas e aprovações.
+
+O que ela deixa de mostrar ou enviar:
+
+- **O ponto de não lida** ao lado do título, no título do projeto e na página Projetos.
+- **O número na aba do navegador** (“(2) Hydor”) e no ícone do app de desktop: uma sessão em **Nenhum** não é contada (uma em **Só quando precisar de mim** é, enquanto espera por você).
+- **Os números do seletor de máquinas** para sessões que terminaram e para as que esperam em **Nenhum**.
+- **Toda forma de avisar você**: o cartão no app, o som, a notificação do seu sistema, um push para o seu celular, a notificação do app de desktop e as mensagens no [Telegram, Discord e Slack](/guide/devices#talk-to-your-agents-from-telegram-discord-and-slack). O chat que conduz uma sessão, quando você fala com ela por lá, ainda recebe o que a sessão pergunta (uma aprovação), porque isso é a própria conversa.
+- **Uma notificação que um agente envia com a ferramenta notify_user** de uma sessão em **Nenhum**; em **Só quando precisar de mim** ela também fica de fora, pois não é uma falha nem uma pergunta.
+
+Uma tarefa agendada pode iniciar as sessões dela em **Só quando precisar de mim**: o formulário da tarefa tem **Notificações das sessões da tarefa** (veja [Notificações de uma tarefa](/guide/tasks#notifications-from-a-task)). Avisos de outra máquina seguem as escolhas dessa máquina.
 
 ## Como o app avisa você
 
@@ -211,6 +239,8 @@ Os agentes podem ler o que está esperando por você e enviar uma notificação 
 - “O que está esperando na minha Caixa de saída? Leia os e-mails para mim antes de eu enviar.”
 - “Resuma o que cada sessão em espera precisa de mim, em uma linha cada.”
 - “Envie uma notificação de teste para eu conferir se meu celular as recebe.”
+- “Silencie esta sessão por uma hora, mas me avise quando ela precisar de mim.” ou “Desligue as notificações do meu projeto Tese até amanhã.”
+- “Quais das minhas sessões e projetos estão com as notificações reduzidas?”
 - “Ative as sugestões na minha Caixa de entrada e faça uma rodada agora.”
 - “Que tipos de cartões de sugestão eu realmente uso? Desligue os que eu nunca uso.”
 - “Alguma sessão está pausada em um ponto de controle de gastos?”

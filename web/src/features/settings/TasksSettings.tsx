@@ -777,8 +777,20 @@ export function TaskEditor({
               failures in a row
             </label>
           </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-fg-2">
+            Notifications of its sessions
+            <Segmented<'all' | 'needs'>
+              size="sm"
+              value={(extra.notify as { level?: string } | undefined)?.level === 'needs' ? 'needs' : 'all'}
+              onChange={(v) => set({ extra: tidyExtra({ ...extra, notify: v === 'needs' ? { level: 'needs' } : undefined }) })}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'needs', label: 'Only when it needs me' },
+              ]}
+            />
+          </div>
           <p className="text-[12px] leading-relaxed text-fg-3">
-            A run tells you how it went; one with nothing to report stays quiet, and failures always notify. With 0, failures never pause it.
+            A run tells you how it went; one with nothing to report stays quiet, and failures always notify. On Only when it needs me, a run that went well stays quiet too: you hear of approvals, questions and failures. With 0, failures never pause it.
           </p>
         </div>
         {test && <TestStrip run={test} />}

@@ -113,6 +113,7 @@ En las apps de escritorio, la computadora no se suspende sola desde unos minutos
 - **Empieza una sesión nueva** (la opción predeterminada), o **Publica en:** una de tus sesiones recientes con el mismo agente (las 40 más recientes que no están archivadas). Publicar en una sesión mantiene todas las ejecuciones en una sola conversación, que usa su propio modelo y sus propios ajustes. Cuando el agente de esa sesión está ocupado, el mensaje de la ejecución espera en su cola hasta que termina el turno, y el costo de la ejecución cuenta solo su parte.
 - **Se detiene al pasar de $**: un límite de gasto para cada ejecución, a precios de API. La sesión de la ejecución se detiene cuando ha gastado esa cantidad (se comprueba después de cada llamada al modelo). Vacío significa sin límite. Es el mismo límite que la ficha **Límite de gasto** de arriba y, como ella, se aplica a las sesiones nuevas.
 - **Pausar tras [3] fallos seguidos**: la tarea se pausa sola después de esta cantidad de ejecuciones fallidas seguidas y te dice por qué. 0 significa que los fallos nunca la pausan; el máximo es 50.
+- **Notificaciones de sus sesiones**: **Todos** o **Solo cuando me necesite** (consulta [Notificaciones de una tarea](#notifications-from-a-task)).
 
 La línea de debajo lo resume: “Una ejecución te cuenta cómo le fue; una sin nada que informar permanece en silencio, y los fallos siempre notifican.”
 
@@ -247,6 +248,7 @@ Una ejecución te cuenta cómo fue con la notificación habitual de su sesión, 
 - Una tarea que se pausa sola envía un aviso que explica por qué.
 - Una ejecución que pone fin a su tarea lo dice: “Su trabajo está hecho, así que su horario se eliminó.”
 - Una ejecución que publica en una de tus conversaciones deja los avisos de esa conversación como están.
+- **Notificaciones de sus sesiones** en el formulario de la tarea (en **Cada ejecución**): **Todos** (lo predeterminado) o **Solo cuando me necesite**. Con la segunda, las sesiones que inician sus ejecuciones tienen sus [notificaciones](/guide/inbox#mute-a-session-or-a-project) en **Solo cuando me necesite** desde el principio: una ejecución que fue bien queda en silencio, y sus aprobaciones, preguntas y fallos siguen avisando. Una tarea que ejecuta una plantilla hace lo mismo con el aviso de la ejecución. Puedes cambiar la elección de una sesión desde su menú.
 
 Un agente también puede enviarte una notificación mientras trabaja (su herramienta notify_user), para algo que no puede esperar al final de la ejecución; también puede cualquier agente, y el paso de una app.
 

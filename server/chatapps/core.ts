@@ -317,7 +317,8 @@ export function chatApp(spec: ChatAppSpec) {
     if (!spec.connected(d) || !chats.length) return;
     const own = n.machine ? undefined : chatOfSession(d.db, n.key);
     if (own !== undefined && n.kind !== 'waiting') return;
-    if (own === undefined && !notifyOn(d.db)) return;
+    // Its notifications are on Only when it needs me or None: only the chat that runs the session hears what it asks.
+    if (own === undefined && (n.quiet || !notifyOn(d.db))) return;
     const to = own !== undefined ? chats.filter((c) => c.id === own) : chats;
     const w = spec.wire(d);
     const path = n.url ?? `${n.machine ? `/m/${n.machine.id}` : ''}/s/${encodeURIComponent(n.key)}`;

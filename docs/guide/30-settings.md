@@ -24,6 +24,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Terminal suggestions**](/settings?s=general&find=Terminal%20suggestions): Grey completions after the cursor in terminals.
 - [**Technical details**](/settings?s=general&find=Technical%20details): Web apps in plain words, or with files, commands and logs too.
 - [**Resume after usage limits**](/settings?s=general&find=Resume%20after%20usage%20limits): Continues a session a minute after a plan’s limit resets.
+- [**Title rules**](/settings?s=general&find=Title%20rules): Rules in words for how new sessions are named: a date in front, a ticket number, a language.
 - [**Delete inactive sessions**](/settings?s=general&find=Delete%20inactive%20sessions): Deletes sessions nobody used for a year, or as long as you choose; until then every conversation is kept.
 - [**Limit each session**](/settings?s=general&find=Limit%20each%20session): The most memory and processors one session’s programs may use.
 - [**Start when this computer starts**](/settings?s=general&find=Start%20when%20this%20computer%20starts): Starts the app when the computer starts.

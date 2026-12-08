@@ -12,6 +12,7 @@ import path from 'node:path';
 import { DRY_RUN_NOTE } from '../shared/outbox.ts';
 import { OUTCOME_LABEL, runHead, scheduleText, watchText, type RunOutcome, type RunStatus, type RunTrigger, type ScheduledTask, type TaskApp, type TaskExtra, type TaskRun, type TaskSchedule, type WatchSpec } from '../shared/automations.ts';
 import type { NotifyEvent } from '../shared/types.ts';
+import { noticeShown } from '../shared/notify-level.ts';
 import { acpAgents } from './agents/acp.ts';
 import { defaultProgramNow } from './agents/programs.ts';
 import { HttpError } from './auth.ts';
@@ -236,6 +237,11 @@ export function cleanExtra(x: unknown): TaskExtra | undefined {
       const n = Number(v);
       if (Number.isFinite(n) && n > 0) out.capUsd = Math.round(n * 100) / 100;
     } else if (k === 'memory') out.memory = !!v;
+    // Its runs' sessions start with their Notifications on Only when it needs me (or None): never a time, which a task has no use for.
+    else if (k === 'notify') {
+      const level = (v as { level?: unknown }).level;
+      if (level === 'needs' || level === 'none') out.notify = { level };
+    }
     else if (k === 'assistant') {
       if (typeof v === 'string' && v.trim()) out.assistant = v.trim().slice(0, 120);
     } else out[k] = v;
@@ -847,8 +853,11 @@ export class Scheduler extends EventEmitter {
     this.emit('changed');
     if (run.trigger === 'test') return;
     setRun(this.db, run.id, { notified: 1 });
-    const task = run.task_id ? (this.db.prepare('select name from tasks where id = ?').get(run.task_id) as { name: string } | undefined) : undefined;
-    this.sessions.emit('notify', { key: `app-run:${appRun}`, kind: status === 'done' ? 'done' : 'failed', title: task?.name ?? 'Scheduled task', body: summary, agent: 'claude', at: Date.now(), url: e.url } satisfies NotifyEvent);
+    const task = run.task_id ? (this.db.prepare('select name, extra from tasks where id = ?').get(run.task_id) as { name: string; extra: string | null } | undefined) : undefined;
+    const kind = status === 'done' ? 'done' : 'failed';
+    // A task on Only when it needs me tells of a template run that went wrong, not of one that went well.
+    const quiet = !noticeShown(parse<TaskExtra>(task?.extra)?.notify?.level, kind);
+    this.sessions.emit('notify', { key: `app-run:${appRun}`, kind, title: task?.name ?? 'Scheduled task', body: summary, agent: 'claude', at: Date.now(), url: e.url, ...(quiet ? { quiet: true as const } : {}) } satisfies NotifyEvent);
   }
 
   /** The run once it has ended, or null after `ms`. */

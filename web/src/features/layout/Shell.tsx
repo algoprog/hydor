@@ -235,9 +235,9 @@ function movedAddress(loc: string): string | null {
   return `/library?${q}${hash}`;
 }
 
-/** "(2) Hydor" while sessions wait for an approval or an answer. */
+/** "(2) Hydor" while sessions wait for an approval or an answer; one whose notifications are on None is not counted. */
 function useTitleBadge() {
-  const waiting = useSessions((s) => Object.values(s.byKey).filter((x) => !x.subagentOf && activityOf(x)?.status === 'waiting').length);
+  const waiting = useSessions((s) => Object.values(s.byKey).filter((x) => !x.subagentOf && x.notify?.level !== 'none' && activityOf(x)?.status === 'waiting').length);
   useEffect(() => {
     document.title = waiting ? `(${waiting}) Hydor` : 'Hydor';
   }, [waiting]);

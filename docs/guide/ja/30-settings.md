@@ -24,6 +24,7 @@
 - [**ターミナルのサジェスト**](/settings?s=general&find=Terminal%20suggestions)：ターミナルでカーソルの後ろに表示されるグレーの入力候補。
 - [**技術的な詳細**](/settings?s=general&find=Technical%20details)：Webアプリをわかりやすい言葉で表示するか、ファイル、コマンド、ログも表示するか。
 - [**使用量の上限後に再開**](/settings?s=general&find=Resume%20after%20usage%20limits)：プランの上限がリセットされた1分後にセッションを続行します。
+- [**タイトルルール**](/settings?s=general&find=Title%20rules)：新しいセッションの名前の付け方を言葉でルール化します：先頭に日付、チケット番号、言語など。
 - [**非アクティブなセッションを削除**](/settings?s=general&find=Delete%20inactive%20sessions)：1年間、または選んだ期間、誰も使っていないセッションを削除します。それまではすべての会話が保持されます。
 - [**セッションごとに制限**](/settings?s=general&find=Limit%20each%20session)：1つのセッションのプログラムが使えるメモリとプロセッサの上限。
 - [**このコンピューターの起動時に開始**](/settings?s=general&find=Start%20when%20this%20computer%20starts)：コンピューターの起動時にアプリを起動します。

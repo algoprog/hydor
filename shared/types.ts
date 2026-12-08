@@ -3,6 +3,7 @@ import type { SessionExtra, SessionNote } from './features.ts';
 import type { ApprovalForm } from './forms.ts';
 import type { GoalStatus } from './goals.ts';
 import type { QuickAnswer } from './inbox.ts';
+import type { NotifyState } from './notify-level.ts';
 import type { AppTheme } from './themes.ts';
 import type { SignatureCard } from './signatures.ts';
 import type { ProgramStatus } from './programs.ts';
@@ -522,6 +523,8 @@ export interface SessionSummary {
   queueHeld?: boolean;
   /** Out of the list until then (it comes back by itself, or when it needs you). */
   snoozedUntil?: number;
+  /** Its notifications are on Only when it needs me or on None, by its own choice or its project's (shared/notify-level.ts); absent: All. */
+  notify?: NotifyState;
   /** The session works in a worktree of its own, on its own branch. */
   worktree?: WorktreeInfo;
   /** The pull request made from the session's branch. */
@@ -643,6 +646,11 @@ export interface NotifyEvent {
   ownWords?: boolean;
   /** A watch of your own browsing fired: no agent's notice. */
   watch?: boolean;
+  /**
+   * Its session's or project's Notifications leave this one out (Only when it needs me, None): no push, desktop notice,
+   * toast or chime, and the chat apps tell only the chat that runs the session (server/notify-level.ts).
+   */
+  quiet?: true;
 }
 
 /** Another machine running Hydor that this one uses (Settings → Machines); its token stays on the server. */

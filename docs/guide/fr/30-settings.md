@@ -24,6 +24,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Suggestions du terminal**](/settings?s=general&find=Terminal%20suggestions) : Suggestions grisées après le curseur dans les terminaux.
 - [**Détails techniques**](/settings?s=general&find=Technical%20details) : Les apps web en mots simples, ou avec aussi les fichiers, les commandes et les journaux.
 - [**Reprendre après les limites d’utilisation**](/settings?s=general&find=Resume%20after%20usage%20limits) : Reprend une session une minute après la réinitialisation de la limite d’un forfait.
+- [**Règles de titre**](/settings?s=general&find=Title%20rules) : Règles en toutes lettres pour nommer les nouvelles sessions : une date devant, un numéro de ticket, une langue.
 - [**Supprimer les sessions inactives**](/settings?s=general&find=Delete%20inactive%20sessions) : Supprime les sessions que personne n’a utilisées depuis un an, ou aussi longtemps que vous le choisissez ; d’ici là, toutes les conversations sont conservées.
 - [**Limiter chaque session**](/settings?s=general&find=Limit%20each%20session) : La mémoire et le nombre de processeurs maximum que peuvent utiliser les programmes d’une session.
 - [**Démarrer au démarrage de cet ordinateur**](/settings?s=general&find=Start%20when%20this%20computer%20starts) : Lance l’app au démarrage de l’ordinateur.

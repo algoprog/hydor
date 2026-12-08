@@ -122,6 +122,12 @@ No grupo **Terminais**, [**Sugestões do terminal**](/settings?s=general&find=Te
 
 [**Retomar após limites de uso**](/settings?s=general&find=Resume%20after%20usage%20limits) (desativado no início): quando um turno para porque o uso de um plano acabou, a sessão continua sozinha um minuto depois que o limite é renovado. A opção é guardada pelo app, então funciona sem nenhum navegador aberto. Mais em [Uso, limites e custos](/guide/usage).
 
+## Nomear as sessões novas do seu jeito
+
+As [**Regras de título**](/settings?s=general&find=Title%20rules) são regras em palavras sobre como as sessões novas são nomeadas: “Comece com a data de hoje, como 2026-12-08.”, “Escreva os títulos em grego.”, “Coloque o número do ticket primeiro.” Elas vão para o modelo auxiliar junto com a instrução dele e a data de hoje, toda vez que ele nomeia uma sessão; um projeto pode acrescentar regras próprias na aba **Configurações** dele, e o modelo recebe as duas. A resposta continua sendo um título curto em uma linha.
+
+Uma sessão cuja primeira mensagem é vaga demais para nomeá-la (um link e mais nada, “oi”, “continue”, um erro colado sem palavras suas, menos de quatro palavras) é nomeada de novo uma única vez, depois da primeira resposta do agente: mais uma pergunta curta ao modelo auxiliar, com as mesmas regras. Um título que você ou o agente deram nunca é substituído. Sessões confidenciais nunca são nomeadas uma segunda vez. Veja [O título de uma sessão nova](/guide/sessions#start-a-session). As regras ficam guardadas no app, então funcionam sem nenhum navegador aberto, e cabem até 600 caracteres.
+
 ## Excluir sessões inativas
 
 O app guarda todas as sessões, seja qual for o comportamento do programa do próprio agente (veja [Toda sessão é guardada](/guide/usage#every-session-is-kept)), até que ninguém as use por muito tempo. [**Excluir sessões inativas**](/settings?s=general&find=Delete%20inactive%20sessions) (ativado no início) exclui sessões inativas há **1 ano**, no máximo algumas centenas por dia.
@@ -385,6 +391,7 @@ O restante é guardado pelo app e é igual em todos os dispositivos: os temas qu
 - "Mude o atalho da Pergunta rápida para Alt+Espaço." ou "Desative o atalho da Pergunta rápida."
 - "Por que a Pergunta rápida não abre quando pressiono o atalho?"
 - "Ative a retomada de sessões após limites de uso."
+- “Comece sempre os títulos das minhas sessões com a data.” ou “Nomeie em grego as sessões do meu projeto Tese.”
 - "Reative as dicas e mostre todas de novo desde o início."
 - "Esqueci a senha que uso no celular. Como defino uma nova?"
 - “Quais contas existem neste Hydor, e quanto cada uma gastou neste mês?”

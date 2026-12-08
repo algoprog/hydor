@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useRoute } from 'wouter';
-import { AlarmClock, Archive, Ban, Boxes, Check, CheckCheck, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, Search, SquareCheck, SquarePen, Target, Trash2 } from 'lucide-react';
+import { AlarmClock, Archive, Ban, Bell, BellMinus, BellOff, Boxes, Check, CheckCheck, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, Search, SquareCheck, SquarePen, Target, Trash2 } from 'lucide-react';
 import {
   closestCenter,
   DndContext,
@@ -46,6 +46,7 @@ import { openNewFolder } from './FolderDialog';
 import { programOf } from './programs';
 import { deleteSession, setFlags, settle, subagentSessionCount } from '../../lib/flags';
 import { SnoozeItems } from './SnoozeMenu';
+import { levelName, NotifyItems, projectNotify, setProjectNotify, setSessionNotify, untilText } from './NotifyMenu';
 import { rowClicked, selectRow, setRows, toggleRow, useSelection } from './selection';
 import { PrBadge } from '../session/PullRequest';
 import { ChildNest, nestChildren } from '../children/Nest';
@@ -374,7 +375,7 @@ const RowBody = memo(function RowBody({
   const picked = useSelection((x) => !!selectable && x.keys.includes(s.key));
   const picking = useSelection((x) => !!selectable && x.keys.length > 0);
   // A turn finished since the session was last looked at.
-  const unread = !active && !!s.doneAt && s.doneAt > (s.seenAt ?? 0) && !(a && (isWorking(a) || a.status === 'waiting'));
+  const unread = !active && unreadOf(s) && !(a && (isWorking(a) || a.status === 'waiting'));
   // A folder renamed anywhere shows its new name at once.
   useFolderNames((x) => x.mine);
   const where = folderName(s.cwd, home);
@@ -404,6 +405,15 @@ const RowBody = memo(function RowBody({
         </span>
       )}
       {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="Finished since you last looked" />}
+      {s.notify && (
+        <span
+          data-i18n="muted"
+          title={tr(`Notifications: ${levelName(s.notify.level)} ${untilText(s.notify.until)}${s.notify.from === 'project' ? ' (set for its project)' : ''}`)}
+          className="shrink-0"
+        >
+          {s.notify.level === 'none' ? <BellOff size={11} className="text-fg-3" /> : <BellMinus size={11} className="text-fg-3" />}
+        </span>
+      )}
       {s.pr && <PrBadge pr={s.pr} />}
       {s.goal && (
         <span data-i18n="goal" title={markTitle(s.goal.objective, s.goal.app)} className="shrink-0">
@@ -714,8 +724,8 @@ function SearchResults({ q }: { q: string }) {
   );
 }
 
-/** A turn finished since the session was last looked at. */
-export const unreadOf = (s: SessionSummary) => !!s.doneAt && s.doneAt > (s.seenAt ?? 0);
+/** A turn finished since the session was last looked at; a session whose notifications are on Only when it needs me or None has no unread dot. */
+export const unreadOf = (s: SessionSummary) => !s.notify && !!s.doneAt && s.doneAt > (s.seenAt ?? 0);
 /** Space and folder groups showing all their sessions, kept while the list redraws. */
 const shownWhole = new Set<string>();
 
@@ -851,6 +861,8 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
   const unread = folded && groupItems(g).some(unreadOf);
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** The project's menu shows its notification choices. */
+  const [notifying, setNotifying] = useState(false);
   // A folder being made a project (its dialog).
   const [making, setMaking] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
@@ -927,6 +939,11 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
               <span className="min-w-0 truncate" translate={translatable(g.label) ? undefined : 'no'}>
                 {g.label}
               </span>
+              {projectNotify(project) && (
+                <span data-i18n="muted" title={tr(`Notifications: ${levelName(projectNotify(project)!.level)} ${untilText(projectNotify(project)!.until)}`)} className="shrink-0">
+                  {projectNotify(project)!.level === 'none' ? <BellOff size={11} className="text-fg-3" /> : <BellMinus size={11} className="text-fg-3" />}
+                </span>
+              )}
               {g.from && (
                 <span className="flex shrink-0 items-center gap-0.5" title={from}>
                   {[...new Set(g.from.map((f) => f.agent))].map((a) => (
@@ -952,8 +969,19 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
               <SquarePen size={13} />
             </IconButton>}
           </div>
-          <Popover anchor={more} open={menu} onClose={() => setMenu(false)} width={210} align="end">
-            {g.from && (
+          <Popover anchor={more} open={menu} onClose={() => (setMenu(false), setNotifying(false))} width={notifying ? 240 : 210} align="end">
+            {notifying && project && (
+              <NotifyItems
+                now={projectNotify(project)}
+                onBack={() => setNotifying(false)}
+                onPick={(c) => {
+                  void setProjectNotify(project, c);
+                  setMenu(false);
+                  setNotifying(false);
+                }}
+              />
+            )}
+            {!notifying && g.from && (
               <>
                 <MenuLabel>Started outside Hydor</MenuLabel>
                 {g.from.map((f) => (
@@ -972,30 +1000,41 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
                 <MenuSep />
               </>
             )}
-            {g.space && (
+            {!notifying && g.space && (
               <MenuItem icon={<Info size={14} />} onClick={() => (setMenu(false), details(g.space!))}>
                 Project details
               </MenuItem>
             )}
-            <MenuItem icon={<Pencil size={14} />} onClick={() => (setMenu(false), setRenaming(true))}>
-              Rename
-            </MenuItem>
-            {g.space && (
+            {!notifying && (
+              <MenuItem icon={<Pencil size={14} />} onClick={() => (setMenu(false), setRenaming(true))}>
+                Rename
+              </MenuItem>
+            )}
+            {!notifying && g.space && (
               <MenuItem icon={<FolderPlus size={14} />} onClick={() => (setMenu(false), openNewFolder({ space: g.space }))}>
                 New folder
               </MenuItem>
             )}
-            {mine && (
+            {!notifying && g.space && (
+              <MenuItem
+                icon={projectNotify(g.space)?.level === 'none' ? <BellOff size={14} /> : projectNotify(g.space) ? <BellMinus size={14} /> : <Bell size={14} />}
+                submenu
+                onClick={() => setNotifying(true)}
+              >
+                Notifications
+              </MenuItem>
+            )}
+            {!notifying && mine && (
               <MenuItem icon={<RotateCcw size={14} />} onClick={() => (setMenu(false), renameFolder(g.path!, ''))}>
                 Use the folder's own name
               </MenuItem>
             )}
-            {!g.space && (
+            {!notifying && !g.space && (
               <MenuItem icon={<Boxes size={14} />} onClick={() => (setMenu(false), setMaking(true))}>
                 Make it a project
               </MenuItem>
             )}
-            {!g.space && (
+            {!notifying && !g.space && (
               <MenuItem icon={<FolderOpen size={14} />} onClick={() => (setMenu(false), go(filePath(g.path!)))}>
                 Open in Files
               </MenuItem>
@@ -1211,6 +1250,8 @@ export function SessionList({ query }: { query: string }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menu, setMenu] = useState<SessionSummary | null>(null);
   const [snoozing, setSnoozing] = useState(false);
+  /** The session's menu shows its notification choices. */
+  const [notifying, setNotifying] = useState(false);
   /** The session's menu shows the folders it can go in. */
   const [moving, setMoving] = useState(false);
   /** The session's menu shows the projects it can go to. */
@@ -1441,6 +1482,7 @@ export function SessionList({ query }: { query: string }) {
       menuAnchor.current = el;
       setMenuByButton(false);
       setSnoozing(false);
+      setNotifying(false);
       setMoving(false);
       setProjecting(false);
       setMenu(s);
@@ -1452,6 +1494,7 @@ export function SessionList({ query }: { query: string }) {
     menuAnchor.current = el;
     setMenuByButton(true);
     setSnoozing(false);
+    setNotifying(false);
     setMoving(false);
     setProjecting(false);
     setMenu((m) => (m?.key === s.key ? null : s));
@@ -1672,7 +1715,7 @@ export function SessionList({ query }: { query: string }) {
     else if (last && last.kind !== 'one' && last.kind === run) last.items.push(it);
     else listed.push({ kind: run, first: it.i, items: [it] });
   }
-  const closeMenu = () => (setMenu(null), setSnoozing(false), setMoving(false), setProjecting(false));
+  const closeMenu = () => (setMenu(null), setSnoozing(false), setNotifying(false), setMoving(false), setProjecting(false));
 
   return (
     <DndContext
@@ -1787,11 +1830,21 @@ export function SessionList({ query }: { query: string }) {
         </DragOverlay>,
         document.body,
       )}
-      <Popover anchor={menuAnchor} open={!!menu} onClose={closeMenu} width={snoozing ? 240 : moving || projecting ? 230 : 190} align={menuByButton ? 'end' : 'start'}>
+      <Popover anchor={menuAnchor} open={!!menu} onClose={closeMenu} width={snoozing || notifying ? 240 : moving || projecting ? 230 : 190} align={menuByButton ? 'end' : 'start'}>
         {menu && snoozing && <SnoozeItems s={menu} onDone={closeMenu} />}
+        {menu && notifying && (
+          <NotifyItems
+            now={menu.notify}
+            onBack={() => setNotifying(false)}
+            onPick={(c) => {
+              void setSessionNotify(menu, c);
+              closeMenu();
+            }}
+          />
+        )}
         {menu && moving && <FolderItems s={menu} onDone={closeMenu} />}
         {menu && projecting && <ProjectItems s={menu} onDone={closeMenu} />}
-        {menu && !snoozing && !moving && !projecting && (
+        {menu && !snoozing && !notifying && !moving && !projecting && (
           <>
             <MenuItem
               icon={<SquareCheck size={14} />}
@@ -1849,6 +1902,9 @@ export function SessionList({ query }: { query: string }) {
                 Snooze
               </MenuItem>
             )}
+            <MenuItem icon={menu.notify?.level === 'none' ? <BellOff size={14} /> : menu.notify ? <BellMinus size={14} /> : <Bell size={14} />} submenu onClick={() => setNotifying(true)}>
+              Notifications
+            </MenuItem>
             {!isBusy(activityOf(menu)) && (
               <MenuItem
                 icon={<CheckCheck size={14} />}

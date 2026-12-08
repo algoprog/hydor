@@ -39,7 +39,7 @@ import { projectOfFolder } from './spaces/found.ts';
 import { askFor, askLater, askNever, buildApi, cardOf, loadGates, offerOf, saveGates, type Gate } from './wiki/ask.ts';
 import { jobRunning, jobState, wikiJobEvents } from './wiki/areas/jobs.ts';
 import { folderAtStart } from './sidebar/folders.ts';
-import { allSpaces, spaceById } from './spaces/index.ts';
+import { allSpaces, setSpaceNotify, spaceById } from './spaces/index.ts';
 import { checkpoint, createWorktree, removeWorktree, restoreCheckpoint, worktreeState } from './worktrees.ts';
 import { pageServerUrl, runToken } from './mcp.ts';
 import { copyPlan } from './plan/store.ts';
@@ -60,7 +60,9 @@ import { goalAction, goalNotSetText, goalOnCreate, goalResetRefusal, goalStartIg
 import { goalStartSettings } from './goals/validate.ts';
 import { goalHoldsNotices, goalInfo, hasGoal } from './goals/store.ts';
 import type { GoalAction, GoalState } from '../shared/goals.ts';
-import { titleFor } from './titles.ts';
+import { retitleFor, titleFor, titleRulesOf, vagueRequest } from './titles.ts';
+import { notifyOfExtra, sessionChoice } from './notify-level.ts';
+import type { NotifySetting } from '../shared/notify-level.ts';
 import { dropSignInSession, isSignedOut, markSignedOut, needSignIn, needVerify, noteSignIn, onSignedIn, onVerified, verifyNeed } from './signin.ts';
 import { isConfidential } from '../shared/confidential.ts';
 import { browserHandoffFinish, browserHandoffStart } from './browser/browsing.ts';
@@ -611,6 +613,7 @@ export class SessionManager extends EventEmitter {
     wikiJobEvents.on('essentials', (space: string | null) => void this.buildReached(space, 'essentials'));
     wikiJobEvents.on('end', (space: string | null, state: string) => void this.buildReached(space, state));
     setInterval(() => this.wakeSnoozed(), 30_000).unref();
+    setInterval(() => this.wakeMuted(), 30_000).unref();
     db.exec('create table if not exists checkpoints (key text not null, at integer not null, commit_id text not null); create index if not exists checkpoints_key on checkpoints (key, at);');
     // Until 0.130 an ACP session in which no mode was picked was kept as in "auto" once resumed. Some agents have a mode of that name
     // (Antigravity CLI, Goose), which nobody had chosen: those sessions are in no mode picked again, once. (Custom's is left: a
@@ -809,6 +812,7 @@ export class SessionManager extends EventEmitter {
       seenAt: r.seen_at ?? undefined,
       endedAt: r.ended_at ?? undefined,
       snoozedUntil: r.snooze_until && r.snooze_until > Date.now() ? r.snooze_until : undefined,
+      notify: r.extra ? notifyOfExtra(this.db, parseExtra(r.extra)) : undefined,
       worktree: parseJson<WorktreeInfo>(r.worktree),
       pr: parseJson<PullRequestInfo>(r.pr),
       account: r.account ?? accountOfPath(this.db, native ? active?.path : r.path) ?? undefined,
@@ -1039,6 +1043,7 @@ export class SessionManager extends EventEmitter {
           const t = { key: s.key, agent: s.agent, cwd: s.cwd, status: st, startedAt: ended, endedAt: now, external: false };
           setTimeout(() => turnEnded(t), 1500), setTimeout(() => this.chargeOwner(s.key, true), 2500);
           setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
+          setTimeout(() => void this.retitle(s.key).catch(() => {}), 2000);
           const hit = this.limitHits.delete(s.key);
           if (hit) this.limitEnds.set(s.key, now);
           this.afterTurn(s, hit, now);
@@ -1106,6 +1111,7 @@ export class SessionManager extends EventEmitter {
         setTimeout(() => turnEnded(t), 1500), setTimeout(() => this.chargeOwner(s.key, true), 2500);
         // How it ended, for the start page's "While you were away", once its last lines are in too.
         setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
+        setTimeout(() => void this.retitle(s.key).catch(() => {}), 2000);
       }
       if (st === 'idle' && busy(prev.status) && now - prev.turnStart >= 10_000) {
         this.db
@@ -2287,7 +2293,6 @@ export class SessionManager extends EventEmitter {
     // A session started with a request and no title gets one from the helper model, asked now, beside the agent's start;
     // a confidential one only from a helper model on this computer, else from its first words.
     const request = (splitHandoff(o.prompt ?? '')?.request ?? o.prompt ?? '').trim();
-    const titling = !o.title?.trim() && request ? (isConfidential(o.extra) ? confidentialTitle(this.db, request) : titleFor(this.db, request)) : null;
     // Started with a goal (the start page's Goal option): its first message is the goal, and its agent gets what the goal
     // loop asks first with that message. Its settings are checked as a goal's are (a 400). Not without a message, in Plan
     // mode, for a Hydor subagent, or with a team that cannot have one (a campaign, a deep research, an arena match): the
@@ -2316,6 +2321,10 @@ export class SessionManager extends EventEmitter {
       const folder = folderAtStart(this.db, o.extra.folder, o.extra.space);
       o = { ...o, extra: { ...o.extra, folder } };
     }
+    // Named by the helper model, asked now (after the project is known: its rules for titles go with the prompt). A request too vague to
+    // name it well is named again after the agent's first reply (retitle), unless it is confidential: nothing of it goes to a model that is not here.
+    const titling = !o.title?.trim() && request ? (isConfidential(o.extra) ? confidentialTitle(this.db, request) : titleFor(this.db, request, undefined, titleRulesOf(this.db, typeof o.extra?.space === 'string' ? spaceById(this.db, o.extra.space) : null))) : null;
+    const vague = !!titling && !isConfidential(o.extra) && !o.extra?.parent && vagueRequest(request);
     // A person starting a session in a project with no wiki memory: it may ask to build it before the agent gets the message.
     const hasFirst = !!(o.prompt?.trim() || o.images?.length || o.files?.length || o.paths?.length);
     const ask = o.askMemory && hasFirst && !splitHandoff(o.prompt ?? '') ? await askFor(this.db, { extra: o.extra, space: typeof o.extra?.space === 'string' ? o.extra.space : null }) : null;
@@ -2358,6 +2367,7 @@ export class SessionManager extends EventEmitter {
     }
     if (o.remember !== false && o.agent !== 'acp') this.savePrefs(o.agent, { model: auto ? undefined : pickedModel, effort: auto ? picked.effort : o.effort, mode, account: o.account ?? '' });
     if (o.title?.trim()) await l.adapter.rename(o.title.trim());
+    if (vague) setSessionExtra(this.db, l.key, { retitle: {} });
     if (titling) void titling.then((t) => (t ? this.autoTitle(l.key, t) : undefined));
     // Do this here: the tab moves to the session's browser now, and its first message says the page is open there.
     let handed = '';
@@ -5168,6 +5178,46 @@ export class SessionManager extends EventEmitter {
   /** The title the helper model gave a new session: kept unless it has one by now (renamed meanwhile), and told to its agent. */
   private async autoTitle(key: string, title: string) {
     if (!this.db.prepare('update app_sessions set title = ? where key = ? and title is null').run(title.slice(0, 200), key).changes) return;
+    // A vague first message: the session is named again after its first reply, unless this title is changed by then (retitle).
+    if (sessionExtra(this.db, key).retitle) setSessionExtra(this.db, key, { retitle: { title: title.slice(0, 200) } });
+    await this.lives
+      .get(key)
+      ?.adapter.rename(title)
+      .catch(() => {});
+    this.queueSummary(key);
+  }
+
+  /** The helper model that names a session again (a test puts its own). */
+  titleAsk?: typeof helper;
+
+  /**
+   * A session that began with a vague message is named again, once, after the agent's first reply: from the message and
+   * that reply, by the helper model, with the person's rules for titles. Never over a title the person or the agent set
+   * (it is replaced only while it is still the one the first message got, or none), and never for a confidential session.
+   */
+  private async retitle(key: string) {
+    const extra = sessionExtra(this.db, key);
+    const mark = extra.retitle;
+    if (!mark || isConfidential(extra)) return;
+    const row = this.db.prepare('select title from app_sessions where key = ?').get(key) as { title: string | null } | undefined;
+    // Named by the person (or the agent) meanwhile: it keeps that title.
+    if (row?.title && row.title !== mark.title) return void setSessionExtra(this.db, key, { retitle: null });
+    const items = this.timelines.get(key)?.parser.items ?? [];
+    const first = items.findIndex((it) => it.kind === 'user' && !it.meta);
+    const reply = items
+      .slice(first + 1)
+      .filter((it) => it.kind === 'assistant' && it.text.trim())
+      .map((it) => (it as { text: string }).text.trim())
+      .join('\n\n');
+    // No reply yet (the turn ended before one, or its lines are not in): the next turn's end looks again.
+    if (first < 0 || !reply) return;
+    // Once: the mark goes now, whatever the helper model answers.
+    setSessionExtra(this.db, key, { retitle: null });
+    const space = typeof extra.space === 'string' ? spaceById(this.db, extra.space) : null;
+    const title = await retitleFor(this.db, (items[first] as { text: string }).text, reply, this.titleAsk, titleRulesOf(this.db, space));
+    if (!title) return;
+    const set = this.db.prepare('update app_sessions set title = ? where key = ? and (title is null or title = ?)').run(title.slice(0, 200), key, mark.title ?? '').changes;
+    if (!set) return;
     await this.lives
       .get(key)
       ?.adapter.rename(title)
@@ -5212,6 +5262,42 @@ export class SessionManager extends EventEmitter {
     if (flags.pinned !== undefined) this.db.prepare('update app_sessions set pinned = ? where key = ?').run(flags.pinned ? 1 : 0, key);
     if (flags.snoozedUntil !== undefined) this.db.prepare('update app_sessions set snooze_until = ? where key = ?').run(flags.snoozedUntil && flags.snoozedUntil > Date.now() ? Math.round(flags.snoozedUntil) : null, key);
     this.queueSummary(key);
+  }
+
+  /**
+   * Sets a session's notifications (Only when it needs me, None, for a time or until changed; null: back to its project's
+   * or All). All kept as its own choice only while its project is not on All. Returns what is kept.
+   */
+  setNotify(key: string, choice: NotifySetting | null): NotifySetting | null {
+    if (!this.exists(key)) return null;
+    const kept = choice ? sessionChoice(this.db, key, choice) : null;
+    setSessionExtra(this.db, key, { notify: kept });
+    this.queueSummary(key);
+    return kept;
+  }
+
+  /** Every session of a project is summed up again: its notifications changed, or ended. */
+  resummarizeProject(spaceId: string) {
+    const rows = this.db.prepare(`select key from app_sessions where json_extract(extra, '$.space') = ?`).all(spaceId) as { key: string }[];
+    for (const r of rows) this.queueSummary(r.key);
+  }
+
+  /** Notifications set for a time end: the session's or project's choice is dropped, and the pages hear of it. */
+  private wakeMuted() {
+    const now = Date.now();
+    const due = this.db
+      .prepare(`select key from app_sessions where json_extract(extra, '$.notify.until') is not null and json_extract(extra, '$.notify.until') <= ?`)
+      .all(now) as { key: string }[];
+    for (const { key } of due) {
+      setSessionExtra(this.db, key, { notify: null });
+      this.queueSummary(key);
+    }
+    const spaces = allSpaces(this.db).filter((x) => typeof x.notify?.until === 'number' && x.notify.until <= now);
+    for (const sp of spaces) {
+      setSpaceNotify(this.db, sp.id, null);
+      this.resummarizeProject(sp.id);
+    }
+    if (spaces.length) this.emit('projects', spaces.map((x) => x.id));
   }
 
   /**

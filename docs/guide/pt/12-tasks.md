@@ -113,6 +113,7 @@ Nos apps para computador, o computador não entra em repouso sozinho de alguns m
 - **Inicia uma nova sessão** (o padrão), ou **Publica em:** uma das suas sessões recentes com o mesmo agente (as 40 mais recentes que não estejam arquivadas). Publicar em uma sessão mantém todas as execuções em uma só conversa, que usa o próprio modelo e as próprias configurações. Quando o agente dessa sessão está ocupado, a mensagem da execução espera na fila até o turno terminar, e o custo da execução conta apenas a parte dela.
 - **Para acima de US$**: um limite de gastos para cada execução, a preços de API. A sessão da execução para assim que gastar esse valor (verificado após cada chamada ao modelo). Vazio significa sem limite. É o mesmo limite do chip **Limite de gastos** acima e, como ele, vale para novas sessões.
 - **Pausar após [3] falhas seguidas**: a tarefa se pausa depois desse número de execuções com falha seguidas e avisa você o motivo. 0 significa que falhas nunca a pausam; o máximo é 50.
+- **Notificações das sessões da tarefa**: **Todos** ou **Só quando precisar de mim** (veja [Notificações de uma tarefa](#notifications-from-a-task)).
 
 A linha abaixo resume: "Uma execução avisa como foi; uma sem nada a relatar fica em silêncio, e as falhas sempre notificam."
 
@@ -247,6 +248,7 @@ Uma execução avisa como foi com a notificação habitual da sessão dela, com 
 - Uma tarefa que se pausa sozinha envia um aviso dizendo o motivo.
 - Uma execução que encerra a própria tarefa avisa: “O trabalho dela está concluído, então a agenda foi excluída.”
 - Uma execução que publica em uma das suas conversas deixa os avisos dessa conversa como estão.
+- **Notificações das sessões da tarefa** no formulário dela (em **A cada execução**): **Todos** (o padrão) ou **Só quando precisar de mim**. Na segunda, as sessões que as execuções iniciam já começam com as [notificações](/guide/inbox#mute-a-session-or-a-project) em **Só quando precisar de mim**: uma execução que correu bem fica em silêncio, e as aprovações, perguntas e falhas dela continuam avisando. Uma tarefa que executa um modelo faz o mesmo com o aviso da execução. Você pode mudar a escolha de uma sessão no menu dela.
 
 Um agente também pode enviar uma notificação enquanto trabalha (a ferramenta notify_user dele), para algo que não pode esperar o fim da execução; qualquer agente pode, e também a etapa de um app.
 

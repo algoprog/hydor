@@ -2,7 +2,7 @@
 // in its place: Export, Folder and code, Session settings and More. Features add their items through the registry,
 // each saying which part they go in. The conversation's Zoom has a row of its own (ZoomControls.tsx).
 import { useState, type ReactNode, type RefObject } from 'react';
-import { AlarmClock, Archive, ArrowRightLeft, CheckCheck, CircleEllipsis, Copy, FileDiff, FileDown, FileText, FolderCode, FolderOpen, GitBranch, GitFork, GitPullRequest, Link2, Pencil, Pin, Shrink, SlidersHorizontal, Square, SquareTerminal, Target, Trash2 } from 'lucide-react';
+import { AlarmClock, Archive, Bell, BellMinus, BellOff, ArrowRightLeft, CheckCheck, CircleEllipsis, Copy, FileDiff, FileDown, FileText, FolderCode, FolderOpen, GitBranch, GitFork, GitPullRequest, Link2, Pencil, Pin, Shrink, SlidersHorizontal, Square, SquareTerminal, Target, Trash2 } from 'lucide-react';
 import type { SessionSummary } from '@shared/types';
 import { isConfidential } from '@shared/confidential';
 import { enc, post } from '../../lib/api';
@@ -17,6 +17,7 @@ import { MenuBack, MenuItem, MenuSep, Popover, useConfirm } from '../../componen
 import { FeatureMenuItems } from '../registry';
 import { deleteDialog } from '../sessions/SessionList';
 import { SnoozeItems } from '../sessions/SnoozeMenu';
+import { NotifyItems, setSessionNotify } from '../sessions/NotifyMenu';
 import { openTerminalAt } from '../terminal/TerminalPanel';
 import { continueIn, handoffName } from './Composer';
 import { copyMarkdown, downloadMarkdown, saveToLibrary } from './exportSession';
@@ -26,7 +27,7 @@ import { ShareDialog } from './ShareDialog';
 import { WorktreeDialog } from './WorktreeDialog';
 import { ZoomRow } from './ZoomControls';
 
-type Submenu = 'snooze' | 'continue' | 'export' | 'code' | 'settings' | 'more';
+type Submenu = 'snooze' | 'notify' | 'continue' | 'export' | 'code' | 'settings' | 'more';
 type Shown = 'worktree' | 'goal' | 'share';
 
 interface Actions {
@@ -92,6 +93,17 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
         <MenuBack onClick={back}>Snooze until later</MenuBack>
         <SnoozeItems s={s} heading={false} onDone={close} />
       </>
+    );
+  else if (at.sub === 'notify')
+    items = (
+      <NotifyItems
+        now={s.notify}
+        onBack={back}
+        onPick={(c) => {
+          void setSessionNotify(s, c);
+          close();
+        }}
+      />
     );
   else if (at.sub === 'continue')
     items = (
@@ -216,6 +228,9 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
             Snooze
           </MenuItem>
         )}
+        <MenuItem icon={s.notify?.level === 'none' ? <BellOff size={15} /> : s.notify ? <BellMinus size={15} /> : <Bell size={15} />} submenu onClick={() => enter('notify')}>
+          Notifications
+        </MenuItem>
         {!working && (
           <MenuItem
             icon={<CheckCheck size={15} />}
