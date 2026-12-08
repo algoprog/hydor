@@ -101,9 +101,10 @@ export function costNote(db: DB): string {
   const s = suggestionSettings(db);
   const c = helperCost(db, { tokensIn: 3_500, tokensOut: 1_000 }, s.model === 'helper' ? undefined : s.model);
   const cap = `$${s.capUsd.toFixed(2)}`;
-  if (!c.priced) return `One question to ${c.label} each pass, on your plan’s usage; a pass never costs more than ${cap} where a price is known, and a day with nothing to say asks nothing.`;
-  if (c.usd === 0) return `One question to ${c.label} on this computer each pass: no cost. A day with nothing to say asks nothing.`;
-  return `About ${c.usd !== undefined && c.usd < 0.01 ? 'less than $0.01' : `$${(c.usd ?? 0).toFixed(2)}`} a pass with ${c.label}, never more than ${cap}; a day with nothing to say asks nothing.`;
+  const who = s.model === 'helper' && c.model === 'auto' ? 'your helper model (Automatic)' : c.label;
+  if (!c.priced) return `One question to ${who} each pass, on your plan’s usage; a pass never costs more than ${cap} where a price is known, and a day with nothing to say asks nothing.`;
+  if (c.usd === 0) return `One question to ${who} on this computer each pass: no cost. A day with nothing to say asks nothing.`;
+  return `About ${c.usd !== undefined && c.usd < 0.01 ? 'less than $0.01' : `$${(c.usd ?? 0).toFixed(2)}`} a pass with ${who}, never more than ${cap}; a day with nothing to say asks nothing.`;
 }
 
 export function suggestionsState(d: Deps, now = Date.now()): SuggestionsState {
