@@ -1817,7 +1817,7 @@
   "Search overnight": "夜间搜索",
   "Evolve tries changes to your code while you sleep, scores each one and keeps the best.": "你睡觉时，演化会尝试修改你的代码，给每个版本评分，并保留最佳版本。",
   "Try to break it": "试着推翻它",
-  "Before a gain counts, an agent that did none of the work runs controls against it.": "在确认提升之前，由一个未参与这项工作的智能体运行对照实验，检验提升是否成立。",
+  "A second agent, new to the work, runs controls on each gain before it counts.": "在确认提升之前，由一个未参与这项工作的智能体运行对照实验，检验提升是否成立。",
   "Set up the retriever evaluation": "设置检索器评测",
   "Improve the reranker overnight": "用一晚改进重排器",
   "Check the reranker gain": "检验重排器的提升",

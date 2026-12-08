@@ -1817,7 +1817,7 @@
   "Search overnight": "Buscar durante a noite",
   "Evolve tries changes to your code while you sleep, scores each one and keeps the best.": "Enquanto você dorme, o recurso Evoluir testa mudanças no seu código, calcula a pontuação de cada uma e mantém a melhor.",
   "Try to break it": "Tentar derrubar",
-  "Before a gain counts, an agent that did none of the work runs controls against it.": "Antes de considerar um ganho válido, um agente que não participou do trabalho executa experimentos de controle para verificá-lo.",
+  "A second agent, new to the work, runs controls on each gain before it counts.": "Antes de considerar um ganho válido, um agente que não participou do trabalho executa experimentos de controle para verificá-lo.",
   "Set up the retriever evaluation": "Configurar a avaliação do recuperador",
   "Improve the reranker overnight": "Melhorar o reordenador durante a noite",
   "Check the reranker gain": "Verificar o ganho do reordenador",

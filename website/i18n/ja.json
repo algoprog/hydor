@@ -1817,7 +1817,7 @@
   "Search overnight": "夜間に探索",
   "Evolve tries changes to your code while you sleep, scores each one and keeps the best.": "「進化」は寝ている間にコードの変更を試し、一つずつ採点して最良の変更を残します。",
   "Try to break it": "反証を試みる",
-  "Before a gain counts, an agent that did none of the work runs controls against it.": "改善を認める前に、作業に関わっていないエージェントが対照実験で結果を検証します。",
+  "A second agent, new to the work, runs controls on each gain before it counts.": "改善を認める前に、作業に関わっていないエージェントが対照実験で結果を検証します。",
   "Set up the retriever evaluation": "検索器の評価を設定",
   "Improve the reranker overnight": "リランカーを一晩で改善",
   "Check the reranker gain": "リランカーの改善幅を検証",

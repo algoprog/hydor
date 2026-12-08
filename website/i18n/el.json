@@ -1817,7 +1817,7 @@
   "Search overnight": "Αναζήτηση στη διάρκεια της νύχτας",
   "Evolve tries changes to your code while you sleep, scores each one and keeps the best.": "Η Εξέλιξη δοκιμάζει αλλαγές στον κώδικά σας όσο κοιμάστε, βαθμολογεί καθεμία και κρατά την καλύτερη.",
   "Try to break it": "Προσπάθεια κατάρριψης",
-  "Before a gain counts, an agent that did none of the work runs controls against it.": "Πριν γίνει δεκτή μια βελτίωση, ένας πράκτορας που δεν συμμετείχε καθόλου στην εργασία την ελέγχει με πειράματα ελέγχου.",
+  "A second agent, new to the work, runs controls on each gain before it counts.": "Πριν γίνει δεκτή μια βελτίωση, ένας πράκτορας που δεν συμμετείχε καθόλου στην εργασία την ελέγχει με πειράματα ελέγχου.",
   "Set up the retriever evaluation": "Ρύθμιση αξιολόγησης για το σύστημα ανάκτησης",
   "Improve the reranker overnight": "Βελτίωση του συστήματος ανακατάταξης στη διάρκεια της νύχτας",
   "Check the reranker gain": "Έλεγχος της βελτίωσης του συστήματος ανακατάταξης",

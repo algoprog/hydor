@@ -313,7 +313,7 @@ span.swap { display: inline-grid; }
 .ws-n { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line-2); border-radius: 50%; color: var(--muted); font: 600 13px/1 var(--font); transition: background .25s, color .25s, border-color .25s; }
 [aria-current] .ws-n { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .ws-txt strong { display: block; padding-top: 3px; color: inherit; font-size: 15px; font-weight: 600; line-height: 1.35; }
-.ws-txt > span { display: block; margin-top: 4px; color: var(--faint); font-size: 14px; line-height: 1.45; }
+.ws-txt > span { display: block; margin-top: 4px; color: var(--faint); font-size: 14px; line-height: 1.45; text-wrap: pretty; }
 [aria-current] .ws-txt > span { color: var(--muted); }
 .work-steps button:not([aria-current]) .ws-txt > span { display: none; }
 .ws-bar { position: absolute; left: 52px; right: 14px; bottom: 7px; height: 2px; overflow: hidden; border-radius: 2px; background: var(--line); opacity: 0; }

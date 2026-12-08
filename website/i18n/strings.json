@@ -106,7 +106,7 @@
   "Search overnight": "Search overnight",
   "Evolve tries changes to your code while you sleep, scores each one and keeps the best.": "Evolve tries changes to your code while you sleep, scores each one and keeps the best.",
   "Try to break it": "Try to break it",
-  "Before a gain counts, an agent that did none of the work runs controls against it.": "Before a gain counts, an agent that did none of the work runs controls against it.",
+  "A second agent, new to the work, runs controls on each gain before it counts.": "A second agent, new to the work, runs controls on each gain before it counts.",
   "A goal for a swarm": "A goal for a swarm",
   "A team reproduces a paper’s result and stops when the number holds.": "A team reproduces a paper’s result and stops when the number holds.",
   "Write a document": "Write a document",
