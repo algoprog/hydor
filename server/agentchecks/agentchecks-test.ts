@@ -30,7 +30,9 @@ import { openDb } from '../db.ts';
 import type { Deps } from '../features/types.ts';
 import { setPriceOverrides } from '../prices.ts';
 import { agentChecks, engine, lastSlot, newsOf, nextSlot } from './index.ts';
-import { estimateRun } from './estimate.ts';
+import { afterMessage, Probe } from './checks.ts';
+import { estimateRun, measuredBy } from './estimate.ts';
+import { tidyHistory } from './run.ts';
 import { chooseModels, cheapestFirst, lowestEffort, nameRank, otherEffort } from './models.ts';
 import { renderCost, renderDifferences, renderEstimate, renderTable } from './report.ts';
 import { addRun, KEEP_RUNS, lastRun, runsOf, setSettings, settingsOf } from './store.ts';
@@ -191,6 +193,139 @@ test('the text of the result marks each difference and says what it used', () =>
   assert.match(renderDifferences(r), /1 difference from what Hydor expects/);
   assert.match(renderDifferences(run([res('claude')])), /No differences/);
   assert.match(renderCost(r), /Claude Code: 1500 in, 50 out, \$0.0012/);
+});
+
+// ---- what came of a message, the cost from what was used, the mode that asks, and what a run takes away --------------------
+
+const it = (kind: string, id: string, ts: number, more: object = {}) => ({ kind, id, seq: 0, ts, ...more }) as never;
+
+test('a stopped turn that a program closes at the next message is not the end of that message’s turn', () => {
+  const sentAt = 10_000;
+  // What Claude Code’s record gives after a Stop: the partial answer, the line that it was interrupted, then (at the next message)
+  // the stopped turn’s own row, written with the time of its last line, which is just before the message was sent.
+  const before = [it('user', 'u1', 1000, { text: 'long' }), it('assistant', 'a1', 9500, { text: '1\n2\n3' }), it('system', 's1', 9600, { text: 'Interrupted by user' })];
+  const items = [...before, it('turn', 'turn:u1', 9800, { status: 'interrupted' }), it('user', 'u2', 10_100, { text: 'Hydor agent check (ready). Reply with only the word READY.' }), it('assistant', 'a2', 10_900, { text: 'READY' }), it('turn', 'turn:u2', 11_000, { status: 'completed' })];
+  const got = afterMessage(items, before.length, 0, sentAt);
+  assert.equal((got.ended as { id: string }).id, 'turn:u2');
+  assert.deepEqual(got.mine.filter((i) => i.kind === 'assistant').map((i) => (i as { text: string }).text), ['READY']);
+  // Until the new turn has ended: no end, and what the stopped one left is not its answer.
+  const early = afterMessage(items.slice(0, 5), before.length, 0, sentAt);
+  assert.equal(early.ended, undefined);
+  assert.deepEqual(early.mine.map((i) => i.kind), ['user']);
+  // Where the conversation does not show the message, what is new and written since it was sent (a row’s time can be a second late).
+  const bare = [it('assistant', 'x', 5000, { text: 'old' }), it('turn', 't0', 5000, {}), it('turn', 't1', 9500, {}), it('assistant', 'y', 10_500, { text: 'new' }), it('turn', 't2', 10_600, {})];
+  assert.equal((afterMessage(bare, 2, 1, sentAt).ended as { id: string }).id, 't1');
+  assert.deepEqual(afterMessage(bare, 2, 1, sentAt).mine.map((i) => i.id), ['t1', 'y', 't2']);
+});
+
+test('the cost: what each program reads with every call is counted, and what an earlier run used replaces the guess', () => {
+  const none = estimateRun(db, { earlier: [], programs: [{ id: 'claude', installed: true }, { id: 'codex', installed: true }, { id: 'gemini', installed: true }] });
+  const [c, x, g] = none.programs;
+  // Claude Code read about 920,000 tokens in 14 calls in its first real run, Codex about 465,000; the guess is near.
+  assert.ok(c.tokensIn > 800_000 && c.tokensIn < 1_050_000, String(c.tokensIn));
+  assert.ok(x.tokensIn > 400_000 && x.tokensIn < 520_000, String(x.tokensIn));
+  assert.ok(g.tokensIn < x.tokensIn);
+  assert.ok((c.tokensCached ?? 0) > 0 && (c.tokensCached ?? 0) < c.tokensIn);
+  assert.equal(c.measuredAt, undefined);
+  assert.match(renderEstimate(none), /Tokens read include the cached ones/);
+  // An earlier run that went through the checks: its figures, from the newest such run; a run that was stopped or short does not count.
+  const used = (tokens: { in: number; out: number; cached: number }, over: Partial<CheckRun> = {}, only: Partial<Record<CheckId, CheckResult['outcome']>> = {}) => {
+    const p = res('claude', only);
+    p.tokens = tokens;
+    return run([p], { endedAt: 5000, ...over });
+  };
+  const newest = used({ in: 40_000, out: 900, cached: 700_000 });
+  const older = used({ in: 1, out: 1, cached: 1 }, { endedAt: 4000 });
+  const stopped = used({ in: 9, out: 9, cached: 9 }, { stopped: true });
+  const short = used({ in: 7, out: 7, cached: 7 }, {}, { tool: 'skipped', approval: 'skipped', denial: 'skipped', image: 'skipped', stop: 'skipped', resume: 'skipped', fork: 'skipped', usage: 'skipped' });
+  assert.deepEqual(measuredBy([stopped, short, newest, older], 'claude'), { read: 740_000, cached: 700_000, written: 900, at: 5000 });
+  assert.equal(measuredBy([stopped, short], 'claude'), null);
+  assert.equal(measuredBy([newest], 'codex'), null);
+  const seen = estimateRun(db, { earlier: [stopped, newest, older], programs: [{ id: 'claude', installed: true }, { id: 'codex', installed: true }] });
+  assert.equal(seen.programs[0].tokensIn, 740_000);
+  assert.equal(seen.programs[0].tokensCached, 700_000);
+  assert.equal(seen.programs[0].tokensOut, 900);
+  assert.equal(seen.programs[0].measuredAt, 5000);
+  assert.equal(seen.programs[1].measuredAt, undefined);
+  assert.equal(seen.tokensIn, 740_000 + seen.programs[1].tokensIn);
+  assert.match(renderEstimate(seen), /740k read as its run of 1970-01-01 used/);
+  // Cached reads are priced as cache reads.
+  setPriceOverrides(db, { 'cache-model': { input: 10, output: 40, cacheRead: 1 } });
+  const priced = estimateRun(db, { earlier: [newest], programs: [{ id: 'claude', installed: true, model: 'cache-model' }] }).programs[0];
+  assert.equal(priced.usd, (40_000 * 10 + 700_000 * 1 + 900 * 40) / 1e6);
+});
+
+/** A Probe over a scripted app: what it is asked, in order, is answered from `routes` by method and path. */
+const probeOver = (id: CheckProgram, routes: Record<string, (body: any) => { status?: number; body?: unknown }>) => {
+  const calls: string[] = [];
+  const call = async (method: string, p: string, body?: unknown) => {
+    calls.push(`${method} ${p}${body ? ' ' + JSON.stringify(body) : ''}`);
+    const r = routes[`${method} ${p.replace(/^\/api\/sessions\/[^/]+/, '/api/sessions/:key')}`]?.(body) ?? { body: {} };
+    return { status: r.status ?? 200, body: r.body ?? {} };
+  };
+  const api = { call, ok: async (m: string, p: string, b?: unknown) => (await call(m, p, b)).body } as never;
+  const info = CHECK_PROGRAMS.find((x) => x.id === id)!;
+  const probe = new Probe({ api, info, cwd: path.join(tmp, 'probe-' + id), taskName: 'task' });
+  return { probe: probe as any, calls };
+};
+
+test('the session is put in the mode that asks before the approval checks: read only for Codex, read back; where it cannot be, those checks are not tried', async () => {
+  let mode = 'auto';
+  const set = (status = 200) => (b: { mode?: string }) => {
+    if (status < 400 && b.mode) mode = b.mode;
+    return { status, body: status < 400 ? { ok: true } : { error: 'No such mode' } };
+  };
+  const live = () => ({ body: { live: { status: 'idle', mode } } });
+  const ok = probeOver('codex', { 'POST /api/sessions/:key/config': set(), 'GET /api/sessions/:key': live });
+  ok.probe.modes = [{ value: 'plan' }, { value: 'read-only' }, { value: 'auto' }];
+  await ok.probe.putInAskMode('k');
+  assert.equal(mode, 'read-only');
+  assert.equal(ok.probe.askNote, undefined);
+  assert.ok(ok.calls.some((c) => /config \{"mode":"read-only"\}/.test(c)));
+  // Refused.
+  mode = 'auto';
+  const refused = probeOver('codex', { 'POST /api/sessions/:key/config': set(400), 'GET /api/sessions/:key': live });
+  refused.probe.modes = [{ value: 'read-only' }];
+  await refused.probe.putInAskMode('k');
+  assert.match(refused.probe.askNote, /could not put it in a mode that asks/);
+  // Accepted but the session says it is in another mode.
+  const stuck = probeOver('codex', { 'POST /api/sessions/:key/config': () => ({ body: { ok: true } }), 'GET /api/sessions/:key': live });
+  stuck.probe.modes = [{ value: 'read-only' }];
+  const fast = stuck.probe as { limits: { startMs: number } };
+  fast.limits.startMs = 1000;
+  await stuck.probe.putInAskMode('k');
+  assert.match(stuck.probe.askNote, /could not put it in a mode that asks: it is in “auto”, not “read-only”/);
+  // A program with no such mode in its list is left as it is (there is nothing to put it in).
+  const none = probeOver('gemini', { 'GET /api/sessions/:key': live });
+  none.probe.modes = [{ value: 'plan' }];
+  await none.probe.putInAskMode('k');
+  assert.equal(none.probe.askNote, undefined);
+  assert.equal(none.calls.length, 0);
+});
+
+test('a run takes away what the programs kept of it, and only that: Claude Code’s folders and open-session files, Codex’s rollouts of its folder', () => {
+  const root = path.join(tmp, 'hydor-agent-checks-AbC123');
+  const other = path.join(tmp, 'hydor-agent-checks-AbC1234'); // not the same folder, though its name starts as the run’s does
+  const claude = path.join(tmp, 'claude-config', 'projects');
+  const codex = path.join(tmp, 'codex-home', 'sessions', '2026', '12', '08');
+  const enc = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-');
+  for (const d of [`${enc(root)}-work-claude`, `${enc(root)}-data-probe`, `${enc(other)}-work-claude`, '-home-chris-project']) {
+    fs.mkdirSync(path.join(claude, d), { recursive: true });
+    fs.writeFileSync(path.join(claude, d, 'a1b2c3d4-0000-4000-8000-000000000001.jsonl'), '{}\n');
+  }
+  fs.mkdirSync(path.join(tmp, 'claude-config', 'sessions'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'claude-config', 'sessions', '111.json'), JSON.stringify({ pid: 111, sessionId: 'a', cwd: path.join(root, 'work', 'claude') }));
+  fs.writeFileSync(path.join(tmp, 'claude-config', 'sessions', '222.json'), JSON.stringify({ pid: 222, sessionId: 'b', cwd: '/home/chris/project' }));
+  fs.mkdirSync(codex, { recursive: true });
+  const rollout = (name: string, cwd: string) => fs.writeFileSync(path.join(codex, name), JSON.stringify({ timestamp: 't', type: 'session_meta', payload: { id: name, cwd, instructions: 'x'.repeat(6000) } }) + '\n{"type":"event_msg"}\n');
+  rollout('rollout-a.jsonl', path.join(root, 'work', 'codex'));
+  rollout('rollout-b.jsonl', path.join(other, 'work', 'codex'));
+  rollout('rollout-c.jsonl', '/home/chris/project');
+  const gone = tidyHistory(root, Date.now() - 60_000, { claude: claude, codex: path.join(tmp, 'codex-home', 'sessions') });
+  assert.equal(gone.length, 4);
+  assert.deepEqual(fs.readdirSync(claude).sort(), [`${enc(other)}-work-claude`, '-home-chris-project'].sort());
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'claude-config', 'sessions')), ['222.json']);
+  assert.deepEqual(fs.readdirSync(codex).sort(), ['rollout-b.jsonl', 'rollout-c.jsonl']);
 });
 
 // ---- the routes and the Inbox, with the programs and the run replaced ----------------------------------------------------
