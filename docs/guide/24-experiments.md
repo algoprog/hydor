@@ -85,8 +85,8 @@ At the end, **Make a table** and **Compare the best 6**.
 
 1. Click [**New run**](/experiments?new=1) at the top right.
 2. Type the **Command**, as you would in its folder: `python train.py --lr 3e-4`.
-3. Pick the **Folder** it runs in, and **Where it runs**: **This computer**, one of your other machines, or a cluster (see [Where runs go](#where-runs-go)).
-4. Set the **GPUs** it needs (0 runs it without one) and **Free memory each (GB)**. Left empty, it waits for a GPU nobody uses. Filled in, it may share a GPU with other runs of yours when its memory fits (see [How the queue chooses](#how-the-queue-chooses)).
+3. Pick the **Folder** it runs in, and **Where it runs**: **This computer**, one of your other machines, a cluster, or Hugging Face Jobs (see [Where runs go](#where-runs-go)).
+4. Set the **GPUs** it needs (0 runs it without one) and **Free memory each (GB)**. Left empty, it waits for a GPU nobody uses. Filled in, it may share a GPU with other runs of yours when its memory fits (see [How the queue chooses](#how-the-queue-chooses)). On Hugging Face Jobs you pick its **Flavor** and **Time limit (hours)** instead, and it says what the run may cost (see [Hugging Face Jobs](#hugging-face-jobs)).
 5. Give it a **Name** if you like (the name of its script otherwise) and an **Experiment**: the runs of one experiment are listed, charted and compared together (the box suggests the ones you have).
 6. **Start** says when it goes: **When a GPU is free**, or **Tonight** (see [Runs that wait for the night](#runs-that-wait-for-the-night)). Then click **Start** (or [try it first](#try-it-first)).
 
@@ -192,7 +192,7 @@ A time limit counts wherever the run goes, a computer reached over plain SSH inc
 
 **A budget for a plan.** Instead of a card for every run, an agent can ask once for the GPU hours its plan needs: "Allow 36 GPU hours of runs?", with why and "This session's runs that stay within it start without asking you again.", and **Allow** or **Don't**. Nothing starts by it. Once you allow it, that session's runs start without a card as long as what its runs have used since, plus the time limits of those waiting or running, plus the new one's, stay within it. Under a budget every run on a GPU needs a time limit. A run that would go over asks on the ordinary card, which also says "This session's budget of 36 GPU hours has 4 left". A new budget takes the old one's place, and it ends when the session is deleted. A search ([Evolve](#evolve-searching-for-a-better-version)) is always asked about by itself.
 
-**A limit for all agents.** In [Where runs go](/experiments?places=1), **Agents' runs: at most N GPU hours in seven days** sets what agents' runs on this computer's GPUs may use in any seven days (empty: no limit, as at first). It holds in sessions with full access too. Agents' runs are those started by a session (a scheduled task's agent and the [agent on call](#the-agent-on-call) included), by an app's step, by a goal's score or by an evolution an agent started. Runs you start yourself are never counted or held back; runs on a cluster or on another machine are not counted here (another machine has its own limit).
+**A limit for all agents.** In [Where runs go](/experiments?places=1), **Agents' runs: at most N GPU hours in seven days** sets what agents' runs on this computer's GPUs may use in any seven days (empty: no limit, as at first). It holds in sessions with full access too. Agents' runs are those started by a session (a scheduled task's agent and the [agent on call](#the-agent-on-call) included), by an app's step, by a goal's score or by an evolution an agent started. Runs you start yourself are never counted or held back; runs on a cluster or on another machine are not counted here (another machine has its own limit), nor runs on Hugging Face Jobs, which cost money instead (see [Hugging Face Jobs](#hugging-face-jobs)).
 
 Once the limit is reached, an agent's new run on a GPU is taken but **held**: it says **Waits for you**, with "Waits for you: agents have used 100 of 100 GPU hours in the last seven days", does not start, and holds no other run back. You get one notice a day, and the agent is told, so it can tell you instead of starting more. On the run's page:
 
@@ -435,7 +435,7 @@ The sweep's runs are one experiment like any other: its runs table has a column 
 
 - **This computer**: its GPUs, **Jobs without a GPU: at most N at once** (at first half its threads, from 1 to 16; a number you set stays), **Runs share a GPU when their memory fits** (on unless you turn it off; see [How the queue chooses](#how-the-queue-chooses)), **Agents' runs: at most N GPU hours in seven days** (empty for no limit; see [What agents may use](#what-agents-may-use-gpu-hours)), and its night: **Night from** and **to**, and **When the night ends** (see [Runs that wait for the night](#runs-that-wait-for-the-night)).
 - **Other machines**: those in [Settings → Machines](/settings?s=machines) that are connected. A run sent to one is kept and watched there: its agent on call and its notices are that machine's (its notices come to you here, as all of that machine's do), and this page follows it. The list here shows every connected machine's runs too, marked with where they run; opening one reads it there, and Stop stops it there.
-- **Clusters**: computers you reach over SSH, where nothing needs installing.
+- **Clusters**: computers you reach over SSH, where nothing needs installing, and [Hugging Face Jobs](#hugging-face-jobs), paid by the hour from your Hugging Face account.
 
 ### Add a cluster
 
@@ -454,6 +454,25 @@ While it waits, its status says why, in SLURM's word and in plain ones ("other j
 
 On **plain SSH**, GPUs are chosen there as here (but never shared: one of your runs to a GPU), and the run goes into tmux there. The app keeps its **Time limit (hours)** there too, with the warning, as long as the app is running, and reads its metrics file and scores the same way. One SSH connection per cluster is kept open, so following runs costs little.
 
+### Hugging Face Jobs
+
+[Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs) runs a command on Hugging Face's hardware, paid by the minute from your Hugging Face account (it needs a Pro account, or an organization with a payment method). Each run is one job there. Click [**Add a cluster**](/experiments?cluster=new), pick **Hugging Face Jobs** and give:
+
+- **Name**, and **Namespace**: your Hugging Face user name, or an organization of yours that pays for the jobs.
+- **Token key**: the name of the key in the vault that holds your token (`HF_TOKEN` unless you change it). When it is not there, paste the token under **Your Hugging Face token** and click **Save to the vault**: it goes to [Keys](/apps/connected?tab=keys) for huggingface.co and hf.co, and is never shown again. It must be one that may write (make one on huggingface.co under Settings → Access Tokens).
+- **Default flavor**: the hardware a run gets unless it names another (`cpu-basic` to start with; `t4-small`, `l4x1`, `a10g-small`, `a100-large`…). **Repository**: a private dataset on the Hub that carries runs' code and what they send back (`<namespace>/hydor-runs` unless you change it; it is made when it is missing).
+- **Docker image**: one with Python (a PyTorch image with CUDA unless you change it), and **Setup command**, run in the code's folder before each run's command (it installs `requirements.txt` when the folder has one, unless you change it).
+
+**Check** asks Hugging Face who the token is and whether it may run jobs for the namespace, and lists the flavors with their prices an hour (it fills in **Namespace** when it is empty).
+
+A run there starts from a folder **on this computer** in a Git repository. Its code is packed as it was when it was queued (the commit, the changes not committed and the files kept with it, as [What a run records](#what-a-run-records) says; at most 100 MB packed) and put in the repository as `runs/<run>/code.tar.gz`. The job fetches it, runs the setup and the command in the run's folder of the code, then sends what the run wrote in `$HYDOR_RUN_DIR` to `runs/<run>/out/` (each file up to 50 MB, 200 MB and 500 files in all; what is left out is named on the run's page). When it ends, the app brings that into the run's folder here, so its per-example scores and its **Metrics file** are read as a run's here are. Its log comes here as it runs, so metrics, progress and the agent on call work as usual. The token goes to the job only as its secret `HF_TOKEN` (the run can use it too, to read gated models or push to the Hub), never in its command or its variables. A run records its job, with a link to its page there (**Its job on Hugging Face**), its flavor and the flavor's price an hour when it was sent.
+
+In **New run**, a Hugging Face Jobs place asks for the **Flavor** (its GPUs come with it) and the **Time limit (hours)**, and says what the run may cost: "At most $2.00 (2 h at $1.00 an hour)". Without a time limit it runs until it ends, and Hugging Face stops it after 7 days. A run's page shows "About $1.00 an hour · about $0.40 so far" while it runs and "About $0.40" once it has ended: the flavor's price when it was sent, times the time it ran there. That is an estimate: what Hugging Face bills is on your billing page there.
+
+It waits with "Hugging Face is getting a10g-small ready" until its job runs. A little before its time limit the run gets Ctrl-C and its seconds of warning, so what it wrote can still be sent back. **Stop** cancels the job: the run gets Ctrl-C too, but Hugging Face may end it before it has saved. When Hugging Face cannot be reached for a while, the run keeps going and says so: it is never ended for that. A job cancelled on Hugging Face's own page ends the run as stopped, and says so; a job Hugging Face no longer has (deleted there) ends it as lost.
+
+Not on Hugging Face Jobs, each refused in plain words: waiting for the night (a run starts as soon as Hugging Face has the hardware), carrying on from a checkpoint (the job's disk is gone when it ends: save checkpoints to the Hub in your command if you need them), sharing a GPU or asking for free memory, and processors, memory or a partition (the flavor says them). Sweeps work: each run is one job. Runs there are not counted in the GPU hours agents may use. An agent's run there asks you on a card that says the money instead ("At most $2.00 (2 h on a10g-small at $1.00 an hour)", or "No time limit: about $1.00 an hour until it ends"), even when its session has a budget of GPU hours.
+
 ## On a phone
 
 There is no column: the Overview starts with the queue, the GPUs and **Find an experiment**, and lists the evaluations (when you have some) and the experiments as cards. An experiment, an evaluation and a run open in its place, with an arrow back. A runs table scrolls sideways, each run's checkbox and name staying in view; the runs on the charts are a row of chips above them, and **Smoothing** is in the **Chart options** menu. A run's log wraps to the screen's width, and **Follow** works as on a computer. New run, Compare and the tables open from the bottom of the screen.
@@ -470,6 +489,7 @@ There is no column: the Overview starts with the queue, the GPUs and **Find an e
 - "Train this tonight, save a checkpoint when the night ends and carry on from it the next night."
 - "Queue the baseline for tonight, then go on changing the code for the next experiment."
 - "Run eval.py on the Unity cluster with 2 GPUs for 4 hours."
+- "Run train.py on Hugging Face Jobs on an a10g-small for 2 hours, and tell me what it cost."
 - "Sweep the learning rate over 1e-4, 3e-4 and 1e-3 with seeds 1, 2 and 3, and stop the bad runs early."
 - "Why did my last run fail? If the fix is clear, run it again."
 - "Note on yesterday's baseline run that the tokenizer bug was still in it."

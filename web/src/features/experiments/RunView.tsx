@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, Copy, FolderOpen, Gauge, Lock, MoreHorizontal, Play, RotateCcw, Search, Sparkles, Square, Star, Trash2 } from 'lucide-react';
 import { whyRequest } from '@shared/ask-why';
 import type { EvalScore, EvaluationListed } from '@shared/evaluations';
-import { isTrialRun, stopRuleWords, trySecondsOf, type RunGain, type ExperimentGroup, type FirstError, type MetricSeries, type RunChain, type RunFiles, type RunRecord } from '@shared/experiments';
+import { hostedCost, isTrialRun, stopRuleWords, trySecondsOf, usd, type RunGain, type ExperimentGroup, type FirstError, type MetricSeries, type RunChain, type RunFiles, type RunRecord } from '@shared/experiments';
 import { evalUrl, scoredBy } from './evalApi';
 import { pathWords } from './evalWords';
 import { api, ApiError } from '../../lib/api';
@@ -147,6 +147,46 @@ function FileNames({ files }: { files: string[] }) {
  * Which code it ran when the folder had changed since it was queued, a way to open its code, and what stayed in its
  * copy.
  */
+/** A run on Hugging Face Jobs: what it costs (its flavor's price an hour, and so far; once ended, in all) and its job's page there. */
+function HostedLine({ r }: { r: RunRecord }) {
+  const going = isActive(r);
+  // "So far" moves on while it runs.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!going) return;
+    const t = window.setInterval(() => tick((n) => n + 1), 30_000);
+    return () => window.clearInterval(t);
+  }, [going]);
+  // Its words, made here so that each is translated whole (hostedCostWords says the same in English for agents).
+  const spent = hostedCost(r);
+  const per = r.hf?.perHour;
+  const sofar = spent === null ? '' : spent < 0.005 ? tr('under $0.01') : fill(tr('about {0}'), usd(spent));
+  const cost =
+    per === undefined || spent === null
+      ? null
+      : !going
+        ? r.startedAt
+          ? spent < 0.005
+            ? tr('Under $0.01')
+            : fill(tr('About {0}'), usd(spent))
+          : null
+        : r.startedAt
+          ? fill(tr('About {0} an hour · {1} so far'), usd(per), sofar)
+          : fill(tr('About {0} an hour'), usd(per));
+  if (!cost && !r.hf?.url) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-fg-3">
+      {cost && <span className="tnum">{cost}</span>}
+      {cost && r.hf?.url && <span>·</span>}
+      {r.hf?.url && (
+        <a href={r.hf.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          Its job on Hugging Face
+        </a>
+      )}
+    </p>
+  );
+}
+
 function OwnCode({ r, going, open }: { r: RunRecord; going: boolean; open?: () => void }) {
   const changed = r.codeChanged ?? [];
   const line = 'border-t border-line pt-1.5 text-[12px] leading-snug text-fg-3 first:border-t-0 first:pt-0';
@@ -549,7 +589,9 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
         title: 'Delete this run’s record?',
         files: now.folderFiles,
         ...(elsewhere ? { instead: tr('Its record here goes. The run, its log and its files stay on the machine that ran it.') } : {}),
-        stays: elsewhere ? undefined : tr(now.run.where?.startsWith('c:') ? 'What it wrote on the cluster stays.' : 'What it wrote in the project’s folder stays.'),
+        stays: elsewhere
+          ? undefined
+          : tr(now.run.where?.startsWith('c:') ? 'What it wrote on the cluster stays.' : now.run.where?.startsWith('hf:') ? 'Its code and outputs in the Hugging Face repository stay.' : 'What it wrote in the project’s folder stays.'),
         remove: (keep) => api<{ kept?: string }>(`/api/experiments/runs/${id}${keep ? '?files=keep' : ''}`, { method: 'DELETE', ...on }),
         done: onBack,
       });
@@ -740,8 +782,12 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
             {r.endedAt && r.startedAt && !going && <span className="text-[12.5px] text-fg-3">{`· after ${took(r.endedAt - r.startedAt)}`}</span>}
             {r.exitCode !== undefined && r.exitCode !== null && !going && <span className="text-[12.5px] text-fg-3">{`· exit code ${r.exitCode}`}</span>}
             {[
-              // Where it ran: another machine or a cluster by its name, this computer in those words.
-              machine || r.where?.startsWith('c:') || r.where?.startsWith('m:') ? { t: [machine ? r.machine?.name : null, r.host].filter(Boolean).join(' · '), own: true } : { t: 'This computer', own: false },
+              // Where it ran: another machine or a cluster by its name, this computer in those words; on Hugging Face Jobs, with its flavor.
+              r.where?.startsWith('hf:')
+                ? { t: [r.host, r.hf?.flavor].filter(Boolean).join(' · '), own: true }
+                : machine || r.where?.startsWith('c:') || r.where?.startsWith('m:')
+                  ? { t: [machine ? r.machine?.name : null, r.host].filter(Boolean).join(' · '), own: true }
+                  : { t: 'This computer', own: false },
               r.gpuIds?.length ? { t: gpuWords(r.gpuIds), own: false } : r.gpus ? null : { t: 'no GPU', own: false },
               { t: r.startedAt ? `started ${when(r.startedAt)}` : `added ${when(r.createdAt)}`, own: false },
             ]
@@ -753,6 +799,7 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
                 </span>
               ))}
           </div>
+          {r.hf && <HostedLine r={r} />}
           {progress && (
             <div className="space-y-1">
               <Meter percent={progress.pct} height={5} color="var(--accent)" className="max-w-[320px]" />
@@ -832,7 +879,11 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
     const params = paramsOf(r);
     const paramNames = Object.keys(params);
     const env = Object.entries(r.environment ?? {});
-    const where = machine || r.where?.startsWith('c:') || r.where?.startsWith('m:') ? [machine ? r.machine?.name : null, r.host].filter(Boolean).join(' · ') : 'This computer';
+    const where = r.where?.startsWith('hf:')
+      ? [r.host, 'Hugging Face Jobs', r.hf?.flavor].filter(Boolean).join(' · ')
+      : machine || r.where?.startsWith('c:') || r.where?.startsWith('m:')
+        ? [machine ? r.machine?.name : null, r.host].filter(Boolean).join(' · ')
+        : 'This computer';
     body = (
       <div className="space-y-5">
         {wrong && (

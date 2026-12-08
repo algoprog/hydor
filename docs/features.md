@@ -2387,6 +2387,17 @@ agents that speak ACP and take MCP servers.
   checked before it is sent (`sbatch --test-only`): a refusal says why in plain words at once, and while it waits you
   see why, and when the cluster guesses or expects it to start. A **plain SSH** machine keeps a run's time limit too, a run's metrics and scores
   files are read on the cluster, and out of time, out of memory, preempted or cancelled are said with what to do.
+  **Hugging Face Jobs** is a place too (**Add a cluster** → **Hugging Face Jobs**: a namespace, the vault key of a token
+  that may write, saved from there when it is missing, a default flavor, a Docker image, a setup command and a private
+  dataset repository; **Check** says who the token is and lists the flavors with their prices). Each run is one job there,
+  paid by the hour from your Hugging Face account: its code, packed from a Git repository here as it was queued, goes to
+  the repository, the job fetches and runs it with the setup first, its log and metrics come back as it runs, and what it
+  wrote in `$HYDOR_RUN_DIR` comes back into its folder here when it ends (its per-example scores and metrics file
+  included). The token goes only into the job's secrets. Its flavor's price is kept when it is sent, the run's page says
+  "About $1.00 an hour · about $0.40 so far", and an agent's card says the money ("At most $2.00 (2 h on a10g-small at
+  $1.00 an hour)"), never covered by a budget of GPU hours nor counted in agents' GPU hours. Stop cancels the job, a
+  Hub that cannot be reached never ends a run, and a job Hugging Face no longer has ends it as lost. Night runs,
+  carrying on from a checkpoint and GPU sharing are refused there, in plain words; sweeps work, a job per run.
   Deleting a run (or an evaluation, a score or an evolution) says
   what its runs wrote into their own run folders, and offers to keep those files when they are over 100 MB. A run
   belongs to the project of the session that started it, else of its folder. Agents use it with experiment_run,

@@ -106,8 +106,10 @@ export interface JobSpec {
   group?: string;
   command: string;
   cwd: string;
-  /** Where it runs: "local" (this computer, the default), a Hydor machine ("m:<id>") or a cluster ("c:<id>"). */
+  /** Where it runs: "local" (this computer, the default), a Hydor machine ("m:<id>"), a cluster ("c:<id>") or Hugging Face Jobs ("hf:<id>"). */
   where?: string;
+  /** On Hugging Face Jobs only: the hardware it runs on ("a10g-small", "cpu-upgrade"), else the place's default. */
+  flavor?: string;
   /** GPUs it needs (0: none), and the free memory each must have, in GB. */
   gpus?: number;
   gpuMemGb?: number;
@@ -423,6 +425,8 @@ export interface RunRecord extends JobSpec {
   /** Its job in the cluster's queue (SLURM's job id), and its folder there. */
   clusterJob?: string;
   remoteDir?: string;
+  /** A run on Hugging Face Jobs: its job there and the price it was sent at (server/experiments/hf.ts). */
+  hf?: HfRun;
   /** Being stopped (why): it ends as stopped. */
   stopping?: string;
   /** Being stopped with a warning: when its seconds are up and it is stopped hard. */
@@ -530,21 +534,92 @@ export interface ResultsTable {
   tests?: string[];
 }
 
-/** A cluster reached over SSH: plain (commands run there in tmux) or SLURM (sbatch, squeue, sacct). */
+/**
+ * A place runs go: a cluster reached over SSH, plain (commands run there in tmux) or SLURM (sbatch, squeue, sacct), or
+ * Hugging Face Jobs (kind "hf", runs name it "hf:<id>"), reached over its HTTP API with a token from the vault.
+ */
 export interface ClusterSpec {
   id: string;
   name: string;
-  /** An entry of ~/.ssh/config, or user@host. */
+  /** An entry of ~/.ssh/config, or user@host; for Hugging Face Jobs, the host of its address (huggingface.co). */
   host: string;
-  kind: 'slurm' | 'ssh';
+  kind: 'slurm' | 'ssh' | 'hf';
   /** Where runs keep their logs there. */
   workdir?: string;
   /** Lines run before each job (module load…, conda activate…). */
   setup?: string;
   partition?: string;
   account?: string;
-  /** The last Check: whether it worked, and what it found (partitions, GPUs) or what went wrong. */
+  /** Hugging Face Jobs: the user or organization the jobs run under (and pay from). */
+  namespace?: string;
+  /** Hugging Face Jobs: the name of the key in the vault (Apps → Connected apps → Keys) that holds the token; HF_TOKEN unless said. */
+  tokenKey?: string;
+  /** Hugging Face Jobs: the hardware a run gets when it names none ("cpu-basic", "a10g-small"). */
+  flavor?: string;
+  /** Hugging Face Jobs: the Docker image runs start from (it needs Python). */
+  image?: string;
+  /** Hugging Face Jobs: the private dataset repository on the Hub that carries each run's code there and its outputs back. */
+  repo?: string;
+  /** Hugging Face Jobs: the Hub's address, when it is not https://huggingface.co (HF_ENDPOINT says it too). */
+  endpoint?: string;
+  /** The last Check: whether it worked, and what it found (partitions, GPUs, flavors and their prices) or what went wrong. */
   checked?: { at: number; ok: boolean; text: string };
+}
+
+/** A run on Hugging Face Jobs, as its record keeps it. */
+export interface HfRun {
+  /** Its job's id there, once it was created; and the page that shows it. */
+  job?: string;
+  url?: string;
+  namespace: string;
+  flavor: string;
+  /** The repository its code went to and its outputs come back from. */
+  repo?: string;
+  /** What its flavor cost an hour when it was sent, in US dollars: a later change of price does not rewrite it. */
+  perHour?: number;
+  /** The stage Hugging Face said last (SCHEDULING, RUNNING, COMPLETED, ERROR, CANCELED, DELETED) and its message. */
+  stage?: string;
+  message?: string;
+  /** How many of its log's lines were read (the log is sent again from its start each time), and the last of them. */
+  logLines?: number;
+  lastLine?: { t: string; d: string };
+  /** Its outputs were brought back into its folder here (how many files). */
+  outputs?: number;
+  /** What the job's own program said for Hydor: its exit code, that its time limit came, a setup that failed, an error. */
+  marks?: { exit?: number; limit?: boolean; setup?: number; error?: string; left?: string[] };
+}
+
+/** What a Hugging Face Jobs place uses where its settings leave a thing out (its repository: <namespace>/hydor-runs). */
+export const HF_DEFAULTS = {
+  tokenKey: 'HF_TOKEN',
+  flavor: 'cpu-basic',
+  /** PyTorch with CUDA and Python: what most runs need, and small enough to start soon. */
+  image: 'pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime',
+  setup: 'if [ -f requirements.txt ]; then pip install -r requirements.txt; fi',
+} as const;
+
+/** "$1.00", "$0.05", "under $0.01". */
+export function usd(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '$0.00';
+  if (n < 0.005) return 'under $0.01';
+  return `$${n >= 1000 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2)}`;
+}
+
+/** What a hosted run has cost so far, or cost in all (its flavor's price times the time it ran), in US dollars. */
+export function hostedCost(r: Pick<RunRecord, 'hf' | 'startedAt' | 'endedAt'>, now = Date.now()): number | null {
+  if (r.hf?.perHour === undefined) return null;
+  if (!r.startedAt) return 0;
+  return (r.hf.perHour * Math.max(0, (r.endedAt ?? now) - r.startedAt)) / 3_600_000;
+}
+
+/** The run page's line about a hosted run's price: "About $1.00 an hour · about $0.40 so far", or once it has ended "About $0.40" ("under $0.01" below a cent). */
+export function hostedCostWords(r: Pick<RunRecord, 'hf' | 'startedAt' | 'endedAt' | 'status'>, now = Date.now()): string | null {
+  const cost = hostedCost(r, now);
+  if (cost === null || r.hf?.perHour === undefined) return null;
+  // Under a cent is said as that, not as "about" it.
+  const little = cost < 0.005;
+  if (!ACTIVE.includes(r.status)) return r.startedAt ? (little ? 'Under $0.01' : `About ${usd(cost)}`) : null;
+  return `About ${usd(r.hf.perHour)} an hour${r.startedAt ? ` · ${little ? 'under $0.01' : `about ${usd(cost)}`} so far` : ''}`;
 }
 
 // ---- what the page and the tools read beside the records ---------------------------------------------------

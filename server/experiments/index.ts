@@ -7,7 +7,7 @@
 // many small changes to a few files and keeps the best by an evaluation's score.
 import type { FastifyRequest } from 'fastify';
 import { standingsOf } from '../../shared/experiment-attempts.ts';
-import { ACTIVE, type ExperimentGroup, type RunRecord, type RunStatus } from '../../shared/experiments.ts';
+import { ACTIVE, type ClusterSpec, type ExperimentGroup, type RunRecord, type RunStatus } from '../../shared/experiments.ts';
 import { HttpError } from '../auth.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { isInternal } from '../internal.ts';
@@ -15,6 +15,7 @@ import { memoryOn } from '../memory/store.ts';
 import { agentsUse, heldNow, letRun } from './budget.ts';
 import { codeFolder, codeStatus, keepsCode, logAfter, makeTable, patchOf, putInLatex, runsList, runView, seriesFor, startSweep, cleanTableSpec } from './api.ts';
 import { checkCluster, getCluster, listClusters, noteCheck, removeCluster, saveCluster } from './clusters.ts';
+import { checkHf, flavors, HF, hfCheckPlace, hfEndpoint, hfToken } from './hf.ts';
 import { cleanJob, queueNow, resume, runAgain, setSettings, settingsOf, stopRun, submit, tellRuns, useDeps } from './queue.ts';
 import { describeBackfill, describeGroup, enableExperimentDescriptions } from './describe.ts';
 import { evaluationRoutes } from './evaluation-routes.ts';
@@ -300,15 +301,33 @@ function routes(d: Deps) {
     const b = B(req);
     const saved = typeof b.id === 'string' ? getCluster(d.db, b.id) : null;
     if (typeof b.id === 'string' && !saved) throw new HttpError(404, 'There is no such cluster');
+    // Hugging Face Jobs: the token (who it is, whether it may run jobs for the namespace) and the flavors with their prices.
+    if ((saved?.kind ?? b.kind) === 'hf') {
+      const place: ClusterSpec = saved ?? hfCheckPlace(b);
+      const r = await checkHf(d.db, place);
+      if (saved) noteCheck(d.db, saved.id, { at: Date.now(), ok: r.ok, text: r.text });
+      return r;
+    }
     const host = saved?.host ?? String(b.host ?? '').trim();
     if (!/^[A-Za-z0-9_.@%:[\]-]{1,200}$/.test(host) || host.startsWith('-')) throw new HttpError(400, 'Give the SSH host, like hpc or me@login.cluster.edu');
     const r = await checkCluster({ host, kind: saved?.kind ?? (b.kind === 'ssh' ? 'ssh' : 'slurm') });
     if (saved) noteCheck(d.db, saved.id, { at: Date.now(), ...r });
     return r;
   });
+  // A Hugging Face Jobs place's flavors with their prices now (kept for an hour), for New run to say what a run costs.
+  app.get('/api/experiments/clusters/:id/flavors', async (req) => {
+    const c = getCluster(d.db, P(req).id);
+    if (!c || c.kind !== 'hf') throw new HttpError(404, 'There is no such Hugging Face Jobs place');
+    const token = hfToken(d.db, c);
+    try {
+      return { flavor: c.flavor || HF.flavor, flavors: await flavors(hfEndpoint(c), token) };
+    } catch (e) {
+      throw new HttpError(502, (e as Error).message);
+    }
+  });
   app.delete('/api/experiments/clusters/:id', async (req) => {
     const id = P(req).id;
-    if (listRuns(d.db, { status: ACTIVE, limit: 5000 }).some((r) => r.where === `c:${id}`)) throw new HttpError(409, 'Runs are still going on it: stop them first');
+    if (listRuns(d.db, { status: ACTIVE, limit: 5000 }).some((r) => r.where === `c:${id}` || r.where === `hf:${id}`)) throw new HttpError(409, 'Runs are still going on it: stop them first');
     removeCluster(d.db, id);
     return { ok: true };
   });

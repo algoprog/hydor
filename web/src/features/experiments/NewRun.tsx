@@ -6,7 +6,8 @@
 // (on this computer) runs the command for 90 seconds and says whether it runs, what memory it used and how long the
 // whole run should take; Use these fills them in. A run keeps the code as it is when it is queued: Run again of a run
 // whose folder has changed since asks which code, its own (picked) or the folder's now; Run again of a run cut short
-// that says how to carry on asks which too, from its checkpoint or over (carrying on always runs its own code).
+// that says how to carry on asks which too, from its checkpoint or over (carrying on always runs its own code). On a
+// Hugging Face Jobs place, the flavor and the time limit come first, with what the run may cost (FlavorField).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { GRACE, isTrialRun, stopRuleWords, TRY_SECONDS, type ClusterSpec, type ExperimentsSettings, type RunRecord, type TrialAnswer, type WatchKind } from '@shared/experiments';
@@ -20,6 +21,7 @@ import { Button, cx, Dialog, IconButton, inputCls, Segmented, Switch, Throbber }
 import { loadSettings } from './api';
 import { StartChoice, type StartAt } from './StartChoice';
 import { fill, trialLines } from './tryWords';
+import { FlavorField } from './HfPlace';
 
 const DEFAULT_RULES =
   'Read the log and the code. If a fix is clear and safe, run it again with experiment_run (from the last checkpoint if there is one), changing as little as possible. Never delete files or checkpoints. Then tell the user in a few lines what happened and what you did.';
@@ -116,6 +118,8 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
   const [metricsFile, setMetricsFile] = useState('');
   const [scoresFile, setScoresFile] = useState('');
   const [hours, setHours] = useState('');
+  // On Hugging Face Jobs: its flavor ("" for the place's).
+  const [flavor, setFlavor] = useState('');
   const [resume, setResume] = useState('');
   const [grace, setGrace] = useState('');
   // Run again, of a run that was cut short and says how to carry on: from its checkpoint, or over.
@@ -206,6 +210,7 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
     setMetricsFile(f?.metricsFile ?? '');
     setScoresFile(f?.scoresFile ?? '');
     setHours(f?.hours ? String(f.hours) : '');
+    setFlavor(f?.flavor ?? '');
     setResume(f?.resume ?? '');
     setGrace(f?.grace ? String(f.grace) : '');
     // A stopped (or lost) run was cut short: it carries on unless you say. A failed one starts over unless you say.
@@ -230,9 +235,13 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
 
   const place = where.startsWith('c:') ? clusters.find((c) => `c:${c.id}` === where) : null;
   const local = where === 'local';
+  // Hugging Face Jobs: its code goes from a folder here, and it starts as soon as Hugging Face has its hardware.
+  const hosted = where.startsWith('hf:') ? (clusters.find((c) => `hf:${c.id}` === where) ?? null) : null;
+  const queued = where.startsWith('c:') || where.startsWith('hf:');
+  const here = local || where.startsWith('hf:');
   const nGpus = Number(gpus) || 0;
   // Offered when the run it starts from was cut short and the field below still says how to carry on.
-  const canCarry = mode === 'one' && !!from?.resume && !!resume.trim() && (from.status === 'stopped' || from.status === 'failed' || from.status === 'lost');
+  const canCarry = mode === 'one' && !hosted && !!from?.resume && !!resume.trim() && (from.status === 'stopped' || from.status === 'failed' || from.status === 'lost');
   const carrying = canCarry && carryOn;
   const combos = useMemo(() => {
     const filled = params.filter((p) => p.name.trim() && readValues(p.values).length);
@@ -261,10 +270,11 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
 
   const body = (): Record<string, unknown> => {
     // Always said, so a night run run again starts now unless Tonight is picked. A cluster has its own queue.
-    const b: Record<string, unknown> = { command: command.trim(), cwd: cwd.trim(), where, gpus: nGpus, when: startAt === 'night' && !where.startsWith('c:') ? 'night' : 'now' };
-    if (nGpus && mem) b.gpuMemGb = Number(mem);
+    // On Hugging Face Jobs the flavor says its GPUs; its flavor is always said, so "" goes back to the place's.
+    const b: Record<string, unknown> = { command: command.trim(), cwd: cwd.trim(), where, ...(hosted ? {} : { gpus: nGpus }), when: startAt === 'night' && !queued ? 'night' : 'now', flavor: hosted ? flavor : '' };
+    if (nGpus && mem && !hosted) b.gpuMemGb = Number(mem);
     // Always said, so a run run again can give up the GPU it had to itself.
-    b.alone = alone && nGpus > 0 && !where.startsWith('c:');
+    b.alone = alone && nGpus > 0 && !queued;
     if (name.trim() && mode === 'one') b.name = name.trim();
     if (group.trim()) b.group = group.trim();
     const s = readSettings(settings);
@@ -274,8 +284,8 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
     if (metricsFile.trim()) b.metricsFile = metricsFile.trim();
     if (scoresFile.trim()) b.scoresFile = scoresFile.trim();
     if (hours.trim()) b.hours = Number(hours);
-    // Always said, so a run run again can drop them.
-    b.resume = resume.trim();
+    // Always said, so a run run again can drop them (Hugging Face Jobs cannot carry on from a checkpoint).
+    b.resume = hosted ? '' : resume.trim();
     b.grace = grace.trim() ? Number(grace) : '';
     if (carrying) {
       b.carryOn = true;
@@ -380,7 +390,7 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
     setBusy(true);
     setError(null);
     try {
-      if (local) localStorage.setItem(LAST_CWD, cwd.trim());
+      if (here) localStorage.setItem(LAST_CWD, cwd.trim());
       if (mode === 'sweep') {
         const r = await post<{ sweep: { group: string } }>('/api/experiments/sweeps', body());
         onStarted({ group: r.sweep.group });
@@ -399,7 +409,7 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
     }
   };
 
-  const ready = command.trim() && (local ? cwd.trim() : true) && (mode === 'one' || (group.trim() && combos > 0));
+  const ready = command.trim() && (here ? cwd.trim() : true) && (mode === 'one' || (group.trim() && combos > 0));
   const title = from ? 'Run again' : mode === 'sweep' ? 'New sweep' : 'New run';
   return (
     <Dialog
@@ -450,8 +460,8 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
         </Field>
         <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
           <div>
-            <span className="mb-1 block text-fg-2">{local ? 'Folder' : 'Folder there'}</span>
-            {local ? <FolderPicker value={cwd} onChange={setCwd} /> : <input value={cwd} onChange={(e) => setCwd(e.target.value)} spellCheck={false} placeholder="~/code/project" className={cx(inputCls, 'font-mono text-[12.5px]')} />}
+            <span className="mb-1 block text-fg-2">{here ? 'Folder' : 'Folder there'}</span>
+            {here ? <FolderPicker value={cwd} onChange={setCwd} /> : <input value={cwd} onChange={(e) => setCwd(e.target.value)} spellCheck={false} placeholder="~/code/project" className={cx(inputCls, 'font-mono text-[12.5px]')} />}
           </div>
           <Field label="Where it runs">
             <select value={where} onChange={(e) => setWhere(e.target.value)} className={cx(inputCls, 'pr-8 text-[13px]')}>
@@ -462,27 +472,31 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
                 </option>
               ))}
               {clusters.map((c) => (
-                <option key={c.id} value={`c:${c.id}`} translate="no">
+                <option key={c.id} value={c.kind === 'hf' ? `hf:${c.id}` : `c:${c.id}`} translate="no">
                   {c.name}
                 </option>
               ))}
             </select>
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="GPUs" hint={local && hasGpus === false ? 'This computer has no NVIDIA GPU: 0 runs it on the processor.' : undefined}>
-            <input value={gpus} onChange={(e) => setGpus(e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" className={cx(inputCls, 'tnum')} />
-          </Field>
-          {nGpus > 0 && place?.kind !== 'slurm' ? (
-            <Field label="Free memory each (GB)" hint={mem ? undefined : 'Empty: a GPU nobody uses.'}>
-              <input value={mem} onChange={(e) => setMem(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder={peak ? fill(tr('It peaked at {0} GB last time'), Math.round(peak * 10) / 10) : 'Any free GPU'} className={cx(inputCls, 'tnum')} />
+        {hosted ? (
+          <FlavorField place={hosted} flavor={flavor} onFlavor={setFlavor} hours={hours} onHours={setHours} runs={mode === 'sweep' ? combos || 1 : 1} />
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="GPUs" hint={local && hasGpus === false ? 'This computer has no NVIDIA GPU: 0 runs it on the processor.' : undefined}>
+              <input value={gpus} onChange={(e) => setGpus(e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" className={cx(inputCls, 'tnum')} />
             </Field>
-          ) : (
-            <div />
-          )}
-        </div>
-        {where.startsWith('c:') ? (
-          startAt === 'night' && <p className="leading-relaxed text-fg-3">A cluster has its own queue: its runs cannot wait for tonight.</p>
+            {nGpus > 0 && place?.kind !== 'slurm' ? (
+              <Field label="Free memory each (GB)" hint={mem ? undefined : 'Empty: a GPU nobody uses.'}>
+                <input value={mem} onChange={(e) => setMem(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder={peak ? fill(tr('It peaked at {0} GB last time'), Math.round(peak * 10) / 10) : 'Any free GPU'} className={cx(inputCls, 'tnum')} />
+              </Field>
+            ) : (
+              <div />
+            )}
+          </div>
+        )}
+        {queued ? (
+          startAt === 'night' && <p className="leading-relaxed text-fg-3">{hosted ? 'Hugging Face Jobs starts a run as soon as it has the hardware: it cannot wait for tonight.' : 'A cluster has its own queue: its runs cannot wait for tonight.'}</p>
         ) : (
           <div>
             <StartChoice value={startAt} onChange={setStartAt} night={night} where={where} carries={!!resume.trim()} />
@@ -633,20 +647,26 @@ export function NewRun({ open, onClose, from, sweep: asSweep, group: inGroup, on
               <Field label="Priority">
                 <input value={priority} onChange={(e) => setPriority(e.target.value.replace(/[^\d-]/g, ''))} inputMode="numeric" placeholder="0" className={cx(inputCls, 'tnum')} />
               </Field>
-              <Field label="Time limit (hours)">
-                <input value={hours} onChange={(e) => setHours(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={cx(inputCls, 'tnum')} />
-              </Field>
+              {hosted ? (
+                <div />
+              ) : (
+                <Field label="Time limit (hours)">
+                  <input value={hours} onChange={(e) => setHours(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={cx(inputCls, 'tnum')} />
+                </Field>
+              )}
             </div>
             <div className="space-y-2">
-              <Field label="To carry on after a stop" hint="The command that goes on from its last checkpoint. Night runs and runs lost in a restart use it instead of starting over.">
-                <textarea value={resume} onChange={(e) => setResume(e.target.value)} rows={2} spellCheck={false} placeholder="python train.py --resume outputs/last.pt" className={cx(inputCls, 'h-auto min-h-[64px] py-2 font-mono text-[12.5px] leading-relaxed')} />
-              </Field>
+              {!hosted && (
+                <Field label="To carry on after a stop" hint="The command that goes on from its last checkpoint. Night runs and runs lost in a restart use it instead of starting over.">
+                  <textarea value={resume} onChange={(e) => setResume(e.target.value)} rows={2} spellCheck={false} placeholder="python train.py --resume outputs/last.pt" className={cx(inputCls, 'h-auto min-h-[64px] py-2 font-mono text-[12.5px] leading-relaxed')} />
+                </Field>
+              )}
               <label className="flex flex-wrap items-center gap-2 text-fg-2">
                 Warn it this many seconds before a stop
                 <input value={grace} onChange={(e) => setGrace(e.target.value.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder={String(GRACE.default)} className={cx(inputCls.replace('w-full', ''), 'tnum h-8 w-16 text-[13px]')} />
               </label>
             </div>
-            {nGpus > 0 && !where.startsWith('c:') && (
+            {nGpus > 0 && !queued && (
               <div className="flex items-start gap-2.5">
                 <Switch on={alone} onChange={setAlone} label="A GPU to itself" className="mt-px" />
                 <div className="min-w-0">
