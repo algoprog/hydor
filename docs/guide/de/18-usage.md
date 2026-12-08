@@ -1,12 +1,16 @@
 # Nutzung, Limits und Kosten
 
-Claude Code, Codex, Grok Build und Antigravity CLI (mit deinem Google-AI-Tarif) laufen mit Tarifen, die Nutzungslimits haben, und jeder Modellaufruf hat einen Preis. Dieses Thema zeigt, wo du siehst, wie viel du von jedem Tarif verbraucht hast und wann er zurückgesetzt wird, was bei einem Limit passiert (und wie Sitzungen von selbst weiterlaufen), was die Agenten im Lauf der Zeit getan haben und wie die App Kosten schätzt, auch mit Preisen, die du selbst festlegst.
+Claude Code, Codex, Grok Build und Antigravity CLI (mit deinem Google-AI-Tarif) laufen mit Tarifen, die Nutzungslimits haben, und jeder Modellaufruf hat einen Preis. Dieses Thema zeigt, wo du siehst, wie viel du von jedem Tarif verbraucht hast und wann er zurückgesetzt wird, was bei einem Limit passiert (und wie Sitzungen von selbst weiterlaufen), was die Agenten im Lauf der Zeit getan haben und wie die App Kosten schätzt, einschließlich Preisen, die du selbst festlegst.
 
 ![Nutzung: wie viel du von jedem Tarif verbraucht hast und wann er zurückgesetzt wird](images/usage.webp)
 
 ## Die Seite „Nutzung“ öffnen
 
-Öffne **Nutzung** in der Leiste (auf einem Smartphone öffnest du zuerst die Seitenleiste). Ein dünner Balken unter dem Nutzung-Symbol zeigt auf einen Blick, wie viel über alle deine bezahlten Claude-Code-, Codex-, Grok-Build- und Antigravity-CLI-Abos hinweg noch übrig ist, jeweils nach dem Limit gezählt, dem es am nächsten ist; hast du nur kostenlose Abos, zählt er diese, und ohne Abo wird er nicht angezeigt. Er wird rot, wenn nichts mehr übrig ist. Fahre mit der Maus darüber, um zu sehen, was jedes Abo noch übrig hat. Antigravity CLI zählt so, wie es zuletzt gelesen wurde.
+Öffne **Nutzung** in der Leiste (auf dem Handy öffnest du zuerst die Seitenleiste). Ein schmaler Balken unter dem Nutzung-Symbol zeigt auf einen Blick, wie viel über alle deine kostenpflichtigen Abos von Claude Code, Codex, Grok Build und Antigravity CLI hinweg noch übrig ist.
+
+- Jedes Abo wird nach dem Limit gezählt, dem es am nächsten ist. Hast du nur kostenlose Abos, zählen diese, und ohne Abo wird er nicht angezeigt.
+- Er wird rot, wenn nichts mehr übrig ist.
+- Fahre mit der Maus darüber, um zu sehen, was jedes Abo noch übrig hat. Antigravity CLI zählt mit dem Stand, bei dem es zuletzt gelesen wurde.
 
 Die [Seite „Nutzung“](/usage) hat drei Tabs:
 
@@ -14,95 +18,181 @@ Die [Seite „Nutzung“](/usage) hat drei Tabs:
 - **Aktivität** (`/stats`): geänderte Zeilen, Token und Sitzungen im Lauf der Zeit.
 - **Arena** (`/arena`): welche Modelle bei deinen eigenen Aufgaben gewinnen.
 
-Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten, solange die App geöffnet ist; im Tab Grenzen liest **Aktualisieren** sie sofort erneut. Dazwischen zeigt jede Karte außerdem, was die Sitzungen dieses Kontos zuletzt vom Anbieter erfahren haben, sodass ein Limit, das eine Sitzung gerade erreicht hat, sofort auf ihrer Karte erscheint. Die Nutzung von Grok Build wird in Abständen von einigen Minuten von seinem Agenten gelesen, und **Aktualisieren** liest sie ebenfalls sofort. Die von Antigravity CLI wird gelesen, wenn du den Tab Grenzen öffnest (nach zwei Minuten erneut), mit **Aktualisieren** und gleich nach der Anmeldung, nie in festen Abständen: Google bittet Apps, seine Tarife nicht von sich aus auszulesen. Seine Karte sagt, wie lange das her ist, und ein Limit, dessen Zurücksetzung seitdem vergangen ist, erscheint als unbenutzt. Bei zwei oder mehr Konten eines Agenten liest die App sie außerdem beim Start sowie dann, wenn eine Sitzung startet oder eine Nachricht erhält und die Zahlen veraltet sind.
+### Wie oft die Zahlen gelesen werden
+
+Die App liest deine Nutzung, wenn du die Seite öffnest, und alle fünf Minuten, solange die App geöffnet ist. Im Tab „Grenzen“ liest **Aktualisieren** sie sofort noch einmal. Dazwischen zeigt jede Karte auch, was die Sitzungen dieses Kontos zuletzt vom Anbieter gehört haben, sodass ein Limit, das eine Sitzung gerade erreicht hat, sofort auf der Karte erscheint.
+
+- **Grok Build**: Die Nutzung wird im Abstand von einigen Minuten von seinem Agenten gelesen, und **Aktualisieren** liest sie ebenfalls sofort.
+- **Antigravity CLI**: wird gelesen, wenn du den Tab „Grenzen“ öffnest (nach zwei Minuten erneut), mit **Aktualisieren** und direkt nach dem Anmelden, nie nach einem Zeitplan: Google bittet Apps, seine Tarife nicht von selbst auszulesen. Die Karte sagt, wie lange das her ist, und ein Limit, dessen Reset seitdem vergangen ist, wird als unbenutzt angezeigt.
+- **Zwei oder mehr Konten eines Agenten**: Die App liest sie auch beim Start und wenn eine Sitzung startet oder eine Nachricht erhält und die Zahlen alt sind.
 
 ## Die Limits eines Tarifs lesen
 
-Der Tab **Grenzen** hat eine Karte für Claude Code, eine für Codex, eine für Grok Build und eine für Antigravity CLI (sobald sie eingerichtet sind: unter Konten angemeldet oder in [Einstellungen → Agents → Weitere Agenten](/settings?s=agents) hinzugefügt) sowie eine für jedes Konto, das du in [Einstellungen → Agents → Konten](/settings?s=accounts) hinzugefügt hast. Das eigene Konto eines Programms hat keine Karte, solange es abgemeldet ist und das Programm ein hinzugefügtes Konto hat: Sitzungen verwenden dieses. Auf einem breiten Bildschirm stehen sie zu zweit in einer Zeile; auf einem Smartphone untereinander.
+Der Tab **Grenzen** hat eine Karte für Claude Code, eine für Codex, eine für Grok Build und eine für Antigravity CLI (sobald sie eingerichtet sind: unter „Konten“ angemeldet oder in [Einstellungen → Agenten → Weitere Agenten](/settings?s=agents) hinzugefügt) sowie eine für jedes Konto, das du in [Einstellungen → Agenten → Konten](/settings?s=accounts) hinzugefügt hast.
 
-Jede Karte zeigt die E-Mail-Adresse und den Tarif des Kontos, wie lange es her ist, dass die Zahlen gelesen wurden, und eine Zeile pro Limit (ein Zeitfenster mit einer Obergrenze für die Nutzung):
+![Der Tab „Grenzen“: die Karten von Claude Code und Codex, jeweils mit ihren Limits, Balken und Reset-Zeiten, sowie der zusätzlichen Nutzung, den Limit-Resets, den Nutzungsbereichen und den täglichen Token](images/usage-limits.webp)
 
-- Claude Code: **Current session (5 h)**, **Weekly · all models** und wöchentliche Limits für ein Modell, etwa **Weekly · Sonnet only**.
-- Codex: **5-hour window**, **Weekly** oder Zeitfenster anderer Länge. Hat Codex mehrere Limits, beginnt jede Zeile mit dem Namen des Limits.
-- Grok Build: wie viel von der Nutzung des Tarifs der Zeitraum verbraucht hat, in der Regel **Wöchentlich** (oder **Monatlich** oder **Täglich**, je nach Zeitraum deines Tarifs), mit dem Zeitpunkt des Zurücksetzens. Die Zahlen stammen von Grok selbst. Die Karte nennt auch den Tarif (zum Beispiel SuperGrok Heavy). Das eigene Konto von Grok Build hat seine Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat eine.
-- Antigravity CLI: **5 hours · Gemini models** und **Weekly · Gemini models** sowie dieselben zwei für **Claude and GPT models**, die in den Tarifen von Google eigene Limits haben. Seine Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit. Die Zahlen sind die von Google selbst, aus dem Befehl `/usage` der Antigravity CLI, der keine Runde ausführt und nichts vom Tarif verbraucht. Die Karte nennt außerdem den Tarif (etwa Google AI Pro), sobald eine Sitzung geöffnet war.
+Das eigene Konto eines Programms hat keine Karte, solange es abgemeldet ist und das Programm ein hinzugefügtes Konto hat: Sitzungen verwenden dann dieses. Auf einem breiten Bildschirm stehen die Karten zu zweit in einer Reihe, auf dem Handy untereinander.
 
-Jede Zeile zeigt den verbrauchten Prozentsatz, einen Balken, den Prozentsatz, der übrig ist, und wann zurückgesetzt wird („wird in 2 h 15 min zurückgesetzt“; fahre mit der Maus darüber für die genaue Zeit). Ab 90 % erscheint ein Warnzeichen.
+Jede Karte zeigt die E-Mail-Adresse und den Tarif des Kontos, wie lange das Lesen der Zahlen her ist, und eine Zeile pro Limit (ein Zeitfenster mit einer Obergrenze für die Nutzung). Jede Zeile gibt den verbrauchten Anteil in Prozent an, einen Balken, den verbleibenden Anteil in Prozent und wann zurückgesetzt wird („wird in 2 h 15 min zurückgesetzt“; fahre mit der Maus darüber, um die genaue Zeit zu sehen). Ab 90 % oder mehr erscheint ein Warnzeichen.
+
+Die Zeilen unterscheiden sich je nach Agent:
+
+- **Claude Code**: **Aktuelle Sitzung (5 h)**, **Wöchentlich · alle Modelle** und wöchentliche Limits für ein Modell, etwa **Wöchentlich · nur Sonnet**.
+- **Codex**: **5-Stunden-Fenster**, **Wöchentlich** oder Fenster anderer Länge. Hat Codex mehrere Limits, beginnt jede Zeile mit dem Namen des Limits.
+- **Grok Build**: wie viel von der Nutzung des Tarifs der Zeitraum verbraucht hat, in der Regel **Wöchentlich** (oder **Monatlich** oder **Täglich**, je nach Zeitraum deines Tarifs), mit dem Zeitpunkt des Resets.
+  - Die Zahlen stammen von Grok selbst. Die Karte nennt auch den Tarif (zum Beispiel SuperGrok Heavy).
+  - Das eigene Konto von Grok Build hat seine Karte, und jedes Grok-Konto, das du hinzugefügt hast, hat ebenfalls eine.
+- **Antigravity CLI**: **5 Stunden · Gemini-Modelle** und **Wöchentlich · Gemini-Modelle** sowie dieselben beiden für **Claude- und GPT-Modelle**, die in den Tarifen von Google eigene Limits haben.
+  - Die Tarife Google AI Pro und Ultra werden alle fünf Stunden bis zu einem Wochenlimit aufgefrischt; Free und Plus haben ein Wochenlimit.
+  - Die Zahlen stammen von Google selbst, aus dem Befehl `/usage` von Antigravity CLI, der keine Runde ausführt und nichts vom Tarif verbraucht.
+  - Die Karte nennt auch den Tarif (zum Beispiel Google AI Pro), sobald eine Sitzung geöffnet wurde.
+
+### Mehr auf einer Karte
 
 Je nach Tarif zeigt die Karte außerdem:
 
-- **Zusätzliche Nutzung** (Claude): ob bezahlte Nutzung über die Limits des Tarifs hinaus aktiviert ist und wie viel von ihrem Monatslimit ausgegeben ist.
-- **Credits** (Codex, Grok Build, Antigravity CLI): dein Credit-Guthaben (bei Grok Build sein vorausbezahltes Guthaben in Dollar, bei Antigravity CLI die übrigen Google-AI-Credits) oder „Unbegrenzt“.
-- **Nach Verbrauch bezahlen** (Grok Build): wenn der Tarif es aktiviert hat, was du diesen Monat dafür ausgegeben hast im Vergleich zur Obergrenze („12,00 $ von 50,00 $ in diesem Monat“).
+- **Zusätzliche Nutzung** (Claude): ob bezahlte Nutzung über die Limits des Tarifs hinaus eingeschaltet ist und wie viel von ihrem Monatslimit ausgegeben ist.
+- **Credits** (Codex, Grok Build, Antigravity CLI): dein Credit-Guthaben oder „Unbegrenzt“.
+  - Bei Grok Build ist es sein vorausbezahltes Guthaben in Dollar; bei Antigravity CLI die verbleibenden Google-AI-Credits.
+- **Nach Verbrauch bezahlen** (Grok Build): wenn der Tarif es eingeschaltet hat, was du diesen Monat damit ausgegeben hast, gemessen an der Obergrenze („12,00 $ von 50,00 $ in diesem Monat“).
 - **Limit-Resets**: Resets, die du jetzt verwenden kannst (siehe [Einen Limit-Reset verwenden](#use-a-limit-reset)).
 - **Diese Woche nach Nutzungsbereich** (Claude): wie sich die Nutzung dieser Woche auf die Orte verteilt, an denen du Claude verwendest.
-- **Token pro Tag** (Codex): ein Diagramm der letzten 30 Tage mit deiner Gesamtsumme über die gesamte Zeit. Ein Token ist ein Wortstück; Modelle zählen ihr Lesen und Schreiben in Token.
+- **Token pro Tag** (Codex): ein Diagramm der letzten 30 Tage mit deiner Gesamtsumme. Ein Token ist ein Wortstück; Modelle zählen ihr Lesen und Schreiben in Token.
 
-Wenn etwas nicht stimmt, sagt die Karte es:
+### Wenn etwas nicht stimmt
 
-- „Nicht angemeldet.“ mit **In den Einstellungen anmelden**, wenn das Konto abgemeldet ist;
-- „Für diesen Tarif werden keine Nutzungslimits gemeldet“;
-- ein Fehler mit **Anmeldung in den Einstellungen prüfen**;
-- „Zuletzt bekannte Zahlen werden angezeigt: …“, wenn das letzte Lesen fehlgeschlagen ist;
-- bei Antigravity CLI „Google bittet dich, dieses Konto zu bestätigen, bevor Antigravity CLI wieder funktioniert.“ mit **Konto bestätigen**, das die Seite von Google zum Bestätigen öffnet, und **Erneut prüfen**, das den Tarif danach noch einmal liest.
+Die Karte sagt es:
+
+- „Nicht angemeldet.“ mit **In den Einstellungen anmelden**, wenn das Konto abgemeldet ist.
+- „Für diesen Tarif werden keine Nutzungslimits gemeldet“.
+- Ein Fehler mit **Anmeldung in den Einstellungen prüfen**.
+- „Die zuletzt bekannten Zahlen werden angezeigt: …“, wenn das letzte Lesen fehlgeschlagen ist.
+- Bei Antigravity CLI: „Google bittet dich, dieses Konto zu bestätigen, bevor Antigravity CLI wieder funktioniert.“ mit **Konto bestätigen**, was die Seite von Google zum Bestätigen öffnet, und **Erneut prüfen**, was den Tarif noch einmal liest, sobald du es getan hast.
 
 ## Was passiert, wenn du ein Limit erreichst
 
-Wenn die Nutzung eines Tarifs aufgebraucht ist, stoppt der Zug des Agenten. Bei Grok Build bedeutet das, dass das Limit seines Tarifs aufgebraucht ist und weder vorausbezahlte Credits noch Nach-Verbrauch-Bezahlung übrig sind (der Hinweis sagt „Wochenlimit“ oder „Ausgabenlimit“, wenn diese Obergrenze aufgebraucht ist); ein kurzes Ratenlimit (eine Welle von Anfragen) zählt nicht dazu und geht von selbst vorbei. Ein Hinweis sagt, wessen Limit erreicht wurde, welches Limit es ist und wann es zurückgesetzt wird: „Du hast das Nutzungslimit von Claude Code erreicht“ (oder Codex, Grok Build oder Antigravity CLI) bei einem angemeldeten Konto dieses Agenten, „Alle deine Claude-Code-Konten haben ihr Nutzungslimit erreicht“, wenn du mehrere hast und keines mehr Nutzung übrig hat, oder das Konto mit seinem Namen oder seiner E-Mail-Adresse („Work hat sein Nutzungslimit erreicht“), wenn ein anderes noch welche hat. Abgemeldete Konten zählen nicht. Er wird angezeigt:
+Wenn die Nutzung eines Tarifs aufgebraucht ist, stoppt die Runde des Agenten. Ein Hinweis sagt, wessen Limit erreicht wurde, welches Limit es ist und wann es zurückgesetzt wird.
 
-- auf der Startseite, über dem Nachrichtenfeld, für den Agenten (und das Konto), den du gewählt hast; bei **Automatisch** nur, wenn jedes angemeldete Konto sein Limit erreicht hat, und zwar für das Konto, das als Erstes wieder verfügbar ist;
-- in einer Sitzung, über dem Nachrichtenfeld;
+Bei Grok Build bedeutet das, dass das Limit seines Tarifs aufgebraucht ist, ohne dass vorausbezahlte Credits oder Nach-Verbrauch-Bezahlung übrig sind (der Hinweis sagt „Wöchentliches Limit“ oder „Ausgabenlimit“, wenn diese Obergrenze aufgebraucht wurde). Ein kurzes Ratenlimit (ein Schwall von Anfragen) zählt nicht dazu und vergeht von selbst.
+
+![Der Hinweis auf der Startseite: Du hast das Nutzungslimit von Claude Code erreicht, welches Limit es ist, wann es zurückgesetzt wird, und Reset verwenden](images/usage-limit-hit.webp)
+
+Was der Hinweis sagt, hängt von deinen Konten dieses Agenten ab (abgemeldete Konten zählen nicht):
+
+| Deine Konten | Der Hinweis sagt |
+| --- | --- |
+| Ein angemeldetes Konto | „Du hast das Nutzungslimit von Claude Code erreicht“ (oder von Codex, Grok Build oder Antigravity CLI) |
+| Mehrere, keines hat Nutzung übrig | „Alle deine Claude-Code-Konten haben ihr Nutzungslimit erreicht“ |
+| Mehrere, ein anderes hat noch etwas | Das Konto mit Namen oder E-Mail-Adresse: „Work hat sein Nutzungslimit erreicht“ |
+
+Der Hinweis erscheint:
+
+- auf der Startseite über dem Nachrichtenfeld, für den Agenten (und das Konto), den du gewählt hast; bei **Automatisch** nur, wenn jedes angemeldete Konto sein Limit erreicht hat, und zwar für das, das als Erstes wieder verfügbar ist;
+- in einer Sitzung über dem Nachrichtenfeld;
 - auf der Karte dieses Tarifs auf der Seite „Nutzung“.
 
 Der Hinweis bietet an, was du tun kannst:
 
-- **Beim Zurücksetzen fortsetzen** (in einer Sitzung, solange **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** aus ist): Die Sitzung läuft eine Minute nach dem Zurücksetzen des Limits von selbst weiter, mit der Nachricht „Mach dort weiter, wo du aufgehört hast.“ Der Hinweis sagt dann „Diese Sitzung läuft von selbst weiter, wenn zurückgesetzt wird“, mit **Abbrechen**.
+- **Beim Zurücksetzen fortsetzen** (in einer Sitzung, solange **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** ausgeschaltet ist): Die Sitzung läuft eine Minute nach dem Zurücksetzen des Limits von selbst weiter, mit der Nachricht „Mach dort weiter, wo du aufgehört hast.“ Der Hinweis sagt dann „Diese Sitzung läuft beim Zurücksetzen von selbst weiter“, mit **Abbrechen**.
 - **Reset verwenden**, wenn das Konto einen Limit-Reset hat, den du jetzt verwenden kannst („2 Resets verfügbar“).
 
-Sobald die Nutzung wieder da ist, eine Sitzung aber noch weiterlaufen soll, lautet der Hinweis „Läuft von selbst weiter in …“, mit **Abbrechen**.
+Sobald die Nutzung wieder verfügbar ist, eine Sitzung aber noch fortgesetzt werden soll, lautet der Hinweis „Läuft von selbst weiter in …“ mit **Abbrechen**.
 
-Antigravity CLI meldet sein Limit auf dieselbe Weise. Wenn sein Kontingent aufgebraucht ist („Individual quota reached… Resets in 2h39m52s“), stoppt der Zug, und der Hinweis sagt, dass es sein Nutzungslimit erreicht hat und wann es zurückgesetzt wird. Wie die anderen macht es nach dem Zurücksetzen von selbst weiter, wenn **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** aktiviert ist, oder zu der Zeit, die du mit **Beim Zurücksetzen fortsetzen** festlegst; es hat nur eine Anmeldung, daher wechselt **Konten bei einem Limit wechseln** es nie. Der Hinweis sagt dir auch, wenn Google-AI-Credits zu knapp werden („KI-Guthaben“).
+### Antigravity CLI am Limit
+
+Antigravity CLI meldet sein Limit auf dieselbe Weise. Wenn sein Kontingent aufgebraucht ist („Individual quota reached… Resets in 2h39m52s“), stoppt die Runde, und der Hinweis sagt, dass das Nutzungslimit erreicht wurde und wann es zurückgesetzt wird.
+
+- Wie die anderen läuft es nach dem Zurücksetzen von selbst weiter, wenn **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** eingeschaltet ist, oder zu der Zeit, die du mit **Beim Zurücksetzen fortsetzen** festlegst.
+- Es hat nur eine Anmeldung, daher wechselt **Bei erreichtem Limit das Konto wechseln** es nie.
+- Der Hinweis sagt dir auch, wenn die Google-AI-Credits zu knapp werden („AI credits“).
+
+### Was die App der Reihe nach versucht
+
+Welches davon passiert, hängt von den Einstellungen im nächsten Abschnitt ab:
+
+```mermaid
+flowchart TD
+  A[Die Nutzung eines Tarifs ist aufgebraucht] --> B[Die Runde stoppt und ein Hinweis erscheint]
+  B --> C{Hat ein anderes Konto des Agenten noch Nutzung übrig?}
+  C -- ja, und Bei erreichtem Limit das Konto wechseln ist eingeschaltet --> D[Die Sitzung läuft mit diesem Konto weiter]
+  C -- nein --> E{Claude Code mit eingeschaltetem Bei erreichtem Limit API-Guthaben verwenden?}
+  E -- ja --> F[Die Sitzung läuft weiter, abgerechnet über deinen API-Key]
+  E -- nein --> G{Nach dem Zurücksetzen von Nutzungslimits fortsetzen eingeschaltet, oder Beim Zurücksetzen fortsetzen gedrückt?}
+  G -- ja --> H[Die Sitzung läuft eine Minute nach dem Reset weiter]
+  G -- nein --> I[Die Sitzung wartet auf dich: Reset verwenden oder eine Nachricht senden]
+```
 
 ## Sitzungen nach einem Limit automatisch fortsetzen
 
-Damit jede Sitzung, die ein Limit erreicht, von selbst weiterläuft, öffne [Einstellungen → App → Allgemein](/settings?s=general&find=Resume%20after%20usage%20limits) und aktiviere **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** (wenn ein Zug stoppt, weil die Nutzung eines Tarifs aufgebraucht ist, läuft die Sitzung eine Minute nach dem Zurücksetzen des Limits von selbst weiter). Die Option ist aus, bis du sie aktivierst. Sie funktioniert, auch wenn kein Browser geöffnet ist. Sie gilt für jeden Agent mit einem Tarif: Claude Code, Codex, Grok Build und Antigravity CLI. Ist sie aktiviert, zeigt eine Sitzung keine Warnung, wenn ein Limit sie stoppt: Eine Zeile über dem Nachrichtenfeld sagt, wessen Limit erreicht wurde (wie es der Hinweis tut), welches Limit und „Läuft von selbst weiter in …“, mit **Reset verwenden**, wenn das Konto einen hat, und **Abbrechen**.
+Damit jede Sitzung, die ein Limit erreicht, von selbst weiterläuft, öffne [Einstellungen → App → Allgemein](/settings?s=general&find=Resume%20after%20usage%20limits) und schalte **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** ein (wenn eine Runde stoppt, weil die Nutzung eines Tarifs aufgebraucht ist, läuft die Sitzung eine Minute nach dem Zurücksetzen des Limits von selbst weiter). Es ist ausgeschaltet, bis du es einschaltest. Es funktioniert auch, wenn kein Browser geöffnet ist, und gilt für jeden Agenten mit Tarif: Claude Code, Codex, Grok Build und Antigravity CLI.
 
-So funktioniert das Timing, mit dem Schalter oder mit **Beim Zurücksetzen fortsetzen**:
+Ist es eingeschaltet, zeigt eine Sitzung keine Warnung, wenn ein Limit sie stoppt. Eine Zeile über dem Nachrichtenfeld sagt, wessen Limit erreicht wurde (wie es der Hinweis tut), welches Limit und „Läuft von selbst weiter in …“, mit **Reset verwenden**, wenn das Konto einen hat, und **Abbrechen**.
 
-- Die Sitzung ist eine Minute nach dem Zurücksetzen des Limits fällig, so wie der Anbieter es zuletzt gemeldet hat. Die App liest die Nutzung hin und wieder, während eine Sitzung wartet, öfter, je näher das Zurücksetzen rückt, und verschiebt die Zeit, wenn der Anbieter das Zurücksetzen verschiebt.
-- Wird das Limit früher aufgehoben (du hast einen Reset verwendet oder dich mit einem anderen Konto angemeldet), läuft die Sitzung sofort weiter. Wurde sie auf diese Weise in den letzten 15 Minuten fortgesetzt und hat das Limit erneut erreicht, versucht sie es noch einmal, sobald diese 15 Minuten vorbei sind (oder beim Zurücksetzen, falls das früher kommt), und der Hinweis sagt, wann das ist. Ein Limit-Reset zu verwenden, setzt sie sofort fort.
-- Nur ein Zug, den das Limit wirklich gestoppt hat, wird fortgesetzt, nicht einer, der gerade fertig wurde, als die Nutzung des Tarifs 100 % erreichte. Ein geplantes Fortsetzen entfällt, wenn die Sitzung ohne es weitergeht: Du sendest eine Nachricht oder drückst **Stoppen**, oder ein Zug läuft normal durch. Ein Zug, den der Agent während des Wartens von selbst startet (wenn eine Hintergrundaufgabe oder ein eigener Subagent am selben Limit stoppt), lässt es nicht entfallen. Eine Sitzung, die du mit **Stoppen** angehalten hast, wird nie von selbst fortgesetzt, auch wenn der Fehler des Limits zuerst kam, bis du ihr eine Nachricht sendest.
+![Eine Sitzung, die das Limit gestoppt hat: wessen Limit erreicht wurde, welches, und Läuft von selbst weiter in 1 h 32 min, mit Reset verwenden und Abbrechen](images/usage-resume.webp)
+
+### Wie das Timing funktioniert
+
+Das gilt mit dem Schalter oder mit **Beim Zurücksetzen fortsetzen**.
+
+- **Wann sie weiterläuft.** Die Sitzung ist eine Minute nach dem Zurücksetzen des Limits fällig, so wie der Anbieter es zuletzt gemeldet hat.
+  - Die App liest die Nutzung hin und wieder, während eine Sitzung wartet, öfter, je näher der Reset rückt, und verschiebt die Zeit, wenn der Anbieter den Reset verschiebt.
+- **Wenn das Limit früher aufgehoben wird** (du hast einen Reset verwendet oder dich mit einem anderen Konto angemeldet), läuft die Sitzung sofort weiter.
+  - Wurde sie in den letzten 15 Minuten so fortgesetzt und hat das Limit erneut erreicht, versucht sie es noch einmal, wenn diese 15 Minuten um sind (oder beim Reset, falls dieser früher kommt), und der Hinweis sagt, wann.
+  - Das Verwenden eines Limit-Resets setzt sie sofort fort.
+- **Nur eine Runde, die das Limit wirklich gestoppt hat,** wird fortgesetzt, nicht eine, die gerade fertig wurde, als die Nutzung des Tarifs 100 % erreichte.
+- **Ein geplantes Fortsetzen entfällt,** wenn die Sitzung ohne es weitergeht: Du sendest eine Nachricht oder drückst **Stoppen**, oder eine Runde läuft normal durch.
+  - Eine Runde, die der Agent während des Wartens von selbst startet (wenn eine eigene Hintergrundaufgabe oder ein eigener Subagent am selben Limit stoppt), lässt es nicht entfallen.
+  - Eine Sitzung, die du mit **Stoppen** gestoppt hast, wird nie von selbst fortgesetzt, auch wenn der Limit-Fehler zuerst kam, bis du ihr eine Nachricht sendest.
 - **Abbrechen** im Hinweis stoppt ein geplantes Fortsetzen.
 
-Hast du mehr als ein Konto für den Agenten (Claude Code, Codex oder Grok Build), führt [**Bei erreichtem Limit das Konto wechseln**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) die Sitzung stattdessen sofort mit einem anderen Konto weiter und wartet nur, wenn jedes Konto an seinem Limit ist (siehe [Agents, Konten und Modelle](/guide/agents-models#use-all-your-accounts-switch-at-a-limit)). Bei Claude Code kann [**Bei erreichtem Limit API-Guthaben verwenden**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit) sie dann weiterführen, abgerechnet über einen von dir gespeicherten Anthropic-API-Key, statt zu warten (siehe [API-Guthaben verwenden, wenn jedes Konto an seinem Limit ist](/guide/agents-models#use-api-credit-when-every-account-is-at-its-limit)).
+### Stattdessen mit einem anderen Konto weitermachen
+
+Hast du mehr als ein Konto für den Agenten (Claude Code, Codex oder Grok Build), lässt [**Bei erreichtem Limit das Konto wechseln**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) die Sitzung stattdessen sofort mit einem anderen Konto weiterlaufen und wartet nur, wenn jedes Konto sein Limit erreicht hat (siehe [Agenten, Konten und Modelle](/guide/agents-models#use-all-your-accounts-switch-at-a-limit)).
+
+Bei Claude Code kann [**Bei erreichtem Limit API-Guthaben verwenden**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit) sie dann weiterlaufen lassen, abgerechnet über einen Anthropic-API-Key, den du gespeichert hast, statt zu warten (siehe [API-Guthaben verwenden, wenn jedes Konto sein Limit erreicht hat](/guide/agents-models#use-api-credit-when-every-account-is-at-its-limit)).
 
 ## Einen Limit-Reset verwenden
 
-Manche Tarife geben dir Limit-Resets: Codex-Reset-Credits und Claude-Reset-Gutschriften (Grok Build hat keine). Wenn du einen verwendest, werden die Nutzungslimits des Tarifs sofort gelöscht, statt auf ihr Zurücksetzen zu warten.
+Einige Tarife geben dir Limit-Resets: Codex-Reset-Credits und Claude-Reset-Gutschriften (Grok Build hat keine). Wenn du einen verwendest, werden die Nutzungslimits des Tarifs sofort zurückgesetzt, statt auf das Zurücksetzen zu warten.
 
-Jede Karte listet sie unter **Limit-Resets** auf, mit der Anzahl, die du hast. Jeder Reset zeigt seinen Namen (und wie viele Verwendungen noch übrig sind), „Läuft ab in …“ (in Warnfarbe, wenn es weniger als einen Tag entfernt ist) oder „Läuft nicht ab“ und Hinweise wie „Funktioniert, sobald du ein Limit erreichst“ oder „Noch nicht verwendbar“. Ein Reset, den ein anderes Limit zurückhält, sagt, welches, und wann es aufgehoben wird: „Gesperrt, solange dein Wochenlimit aufgebraucht ist (verwendbar in …)“. Manche Claude-Resets löschen nur einen Teil deines Kontingents, sodass sie nicht verwendet werden können, solange dein Wochenlimit aufgebraucht ist; sie werden verwendbar, sobald es zurückgesetzt wurde. Gibt es keine: „Derzeit keine Limit-Resets“, mit dem Zeitpunkt des nächsten, falls der Tarif ihn nennt. Die App prüft die Resets eines Claude-Kontos etwa alle zehn Minuten, da Anthropic häufigere Prüfungen ablehnt, und zeigt dazwischen die zuletzt gelesene Liste, auch nach einem Neustart der App. Ein Reset kann also einige Minuten brauchen, bis er als verwendbar angezeigt wird. Einer, den du verwendest, verschwindet sofort aus der Liste.
+Jede Karte listet sie unter **Limit-Resets** auf, mit der Anzahl, die du hast. Jeder Reset zeigt:
 
-1. Klicke neben einem Reset auf **Benutzen** oder in einem Limit-Hinweis auf **Reset verwenden** (er nimmt den ersten Reset in der Liste, der jetzt funktioniert).
-2. Lies die Bestätigung. Sie sagt, welcher Reset verwendet wird, wann er abläuft und wie viele übrig bleiben. Bist du an keinem Limit, warnt sie dich („Du bist gerade an keinem Limit“).
+- seinen Namen (und wie viele Verwendungen noch übrig sind);
+- „Läuft in … ab“ (in Warnfarbe, wenn es weniger als einen Tag ist) oder „Läuft nicht ab“;
+- Hinweise wie „Funktioniert, sobald du ein Limit erreichst“ oder „Noch nicht verwendbar“.
+
+Ein Reset, den ein anderes Limit zurückhält, sagt welches und wann es aufgehoben wird: „Gesperrt, solange dein Wochenlimit aufgebraucht ist (verwendbar in …)“. Einige Claude-Resets setzen nur einen Teil deines Kontingents zurück und können daher nicht verwendet werden, solange dein Wochenlimit aufgebraucht ist; sie werden verwendbar, sobald es zurückgesetzt wird. Wenn es keine gibt: „Derzeit keine Limit-Resets“, mit dem Zeitpunkt, wann der nächste kommt, falls der Tarif es angibt.
+
+Die App prüft die Resets eines Claude-Kontos etwa alle zehn Minuten, da Anthropic häufigere Abfragen ablehnt, und zeigt dazwischen die zuletzt gelesene Liste, auch nach einem Neustart der App. Ein Reset kann also einige Minuten brauchen, bis er als verwendbar angezeigt wird. Einer, den du verwendest, verschwindet sofort aus der Liste.
+
+1. Klicke auf **Benutzen** neben einem Reset oder auf **Reset verwenden** in einem Limit-Hinweis (es nimmt den ersten Reset in der Liste, der jetzt funktioniert).
+2. Lies die Bestätigung. Sie sagt, welchen Reset sie verwendet, wann er abläuft und wie viele übrig bleiben. Bist du nicht an einem Limit, warnt sie dich („Du hast derzeit kein Limit erreicht“).
 3. Klicke auf **Reset verwenden**.
 
-Die App sagt, wie es gelaufen ist, zum Beispiel „Die Nutzungslimits von Codex wurden zurückgesetzt.“, „Claude ist gerade an keinem Nutzungslimit, daher wurde nichts zurückgesetzt.“, „Die Resets kühlen noch ab. Versuche es später erneut.“ oder „Dieser Reset wurde bereits verwendet.“ Wenn es klappt, läuft eine Sitzung, die auf das Limit wartet, sofort weiter.
+![Die Frage, bevor ein Reset verwendet wird: Limit-Reset von Claude Code verwenden?, welchen Reset sie verwendet, wann er abläuft und wie viele übrig bleiben](images/usage-reset.webp)
+
+Die App sagt, wie es gelaufen ist, zum Beispiel „Die Nutzungslimits von Codex wurden zurückgesetzt.“, „Claude hat derzeit kein Nutzungslimit erreicht, daher wurde nichts zurückgesetzt.“, „Resets kühlen noch ab. Versuche es später erneut.“ oder „Dieser Reset wurde bereits verwendet.“ Wenn es klappt, läuft eine Sitzung, die auf das Limit wartet, sofort weiter.
 
 Claude-Resets setzen voraus, dass Claude Code mit einem Claude-Abo angemeldet ist (nicht mit API-Abrechnung).
 
-## Sehen, was die Agenten im Lauf der Zeit getan haben
+## Sieh, was die Agenten im Lauf der Zeit getan haben
 
 Der Tab **Aktivität** (`/stats`) zählt, was die Agenten getan haben, aus den Sitzungen, die die App auf diesem Computer kennt.
 
-Oben:
+![Der Tab „Aktivität“: die Auswahl für Zeitraum und Agent, die Kacheln mit ihren Summen und das erste Diagramm](images/usage-activity.webp)
 
-- **Täglich**, **Wöchentlich**, **Monatlich** oder **Jährlich**: der Zeitraum, den die Zahlen zählen, und ein Balken pro Tag, Woche, Monat oder Jahr in den Diagrammen. Die Seite merkt sich deine Wahl.
+### Der obere Teil der Seite
+
+- **Täglich**, **Wöchentlich**, **Monatlich** oder **Jährlich**: der Zeitraum, den die Zahlen zählen, und je ein Balken pro Tag, Woche, Monat oder Jahr in den Diagrammen. Die Seite merkt sich deine Auswahl.
 - **Alle** oder ein Agent: **Claude**, **Codex**, **Custom** und jeder andere Agent, der hier etwas getan hat (Gemini CLI, OpenCode …).
-- Der Chip eines Modells, wenn du unten unter **Nach Modell** ein Modell gewählt hast: Die Seite zählt dann dieses Modell allein. Klicke auf den Chip (sein **✕**), um wieder alle Modelle zu sehen.
-- Der Chip eines Projekts, wenn du ein Projekt allein anzeigst (mit **Nur dieses Projekt anzeigen** unten in **Nach Projekt** oder **In der Aktivität ansehen** auf der Seite eines Projekts): Die Seite zählt dann nur die Sitzungen dieses Projekts. Klicke auf den Chip (sein **✕**), um wieder alle Projekte zu sehen.
+- Der Chip eines Modells, wenn du unten bei **Nach Modell** ein einzelnes Modell gewählt hast: Die Seite zählt dann nur dieses Modell. Klicke auf den Chip (sein **✕**), um wieder alle Modelle zu sehen.
+- Der Chip eines Projekts, wenn du ein einzelnes Projekt allein anzeigst (mit **Nur dieses Projekt anzeigen** unten bei **Nach Projekt** oder mit **In der Aktivität ansehen** auf der Seite eines Projekts): Die Seite zählt dann nur die Sitzungen dieses Projekts. Klicke auf den Chip (sein **✕**), um wieder alle Projekte zu sehen.
 - **Diagramme** oder **Tabelle**.
 
-Die Zeile daneben nennt den Bereich, den die Diagramme und die Tabelle abdecken (die letzten 30 Tage, die letzten 26 Wochen, die letzten 12 Monate oder seit Beginn deines Verlaufs, oder jedes Jahr), und deine Zeitzone. Tage, Wochen und Monate folgen deiner Zeitzone, und eine Woche beginnt am Montag.
+Die Zeile daneben nennt den Bereich, den die Diagramme und die Tabelle abdecken (die letzten 30 Tage, die letzten 26 Wochen, die letzten 12 Monate oder seit Beginn deines Verlaufs, oder alle Jahre), und deine Zeitzone. Tage, Wochen und Monate richten sich nach deiner Zeitzone, und eine Woche beginnt am Montag.
+
+### Die Kacheln
 
 Darunter steht der bisherige Zeitraum, **Heute**, **Diese Woche**, **Diesen Monat** oder **Dieses Jahr**, mit seinen Daten. Die Kacheln zeigen seine Summen:
 
@@ -110,122 +200,178 @@ Darunter steht der bisherige Zeitraum, **Heute**, **Diese Woche**, **Diesen Mona
 - **Eingabetoken** (was die Modelle gelesen haben: neu und aus dem Cache) und **Ausgabetoken** (was sie geschrieben haben)
 - **Ausgabegeschwindigkeit**: Token pro Sekunde, während Antworten geschrieben wurden
 - **API-Kosten (geschätzt)**: was dieselben Token über die API kosten würden
-- **Prompts** (mit der Anzahl der Züge), **Sitzungen**, **Befehle** (mit der Anzahl der Tool-Aufrufe) und **Dateiänderungen**
+- **Prompts** (mit der Anzahl der Durchgänge), **Sitzungen**, **Befehle** (mit der Anzahl der Tool-Aufrufe) und **Dateiänderungen**
 
-Der kleine Pfeil auf einer Kachel vergleicht mit dem Zeitraum davor, bis zum gleichen Punkt: An einem Mittwoch um 15:00 Uhr wird diese Woche mit der letzten Woche von Montag bis Mittwoch 15:00 Uhr verglichen; heute mit gestern bis zur gleichen Uhrzeit. Die Zeile neben dem Namen des Zeitraums sagt das („verglichen mit letzter Woche bis zum selben Tag und zur selben Uhrzeit“). Er ist neutral: Mehr ist weder besser noch schlechter.
+Der kleine Pfeil auf einer Kachel vergleicht mit dem Zeitraum davor, bis zum selben Zeitpunkt: An einem Mittwoch um 15:00 Uhr wird diese Woche mit der letzten Woche von Montag bis Mittwoch 15:00 Uhr verglichen; heute mit gestern bis zur selben Uhrzeit. Die Zeile neben dem Namen des Zeitraums sagt das („im Vergleich zur letzten Woche bis zum selben Tag und zur selben Uhrzeit“). Der Pfeil ist neutral: Mehr ist weder besser noch schlechter.
 
-**Diagramme** zeigt geänderte Zeilen (hinzugefügte nach oben, entfernte nach unten), Eingabetoken (neu und aus dem Cache), Ausgabetoken, Ausgabegeschwindigkeit und kleine Diagramme für Prompts, Sitzungen, Befehle und Dateiänderungen, einen Balken pro Tag, Woche, Monat oder Jahr über den Bereich; der letzte Balken ist der bisherige Zeitraum. **Tabelle** listet dieselben Zahlen pro Zeitraum auf, den neuesten zuerst, mit der Summe für den gesamten Bereich.
+### Diagramme und Tabelle
 
-Weiter unten, in beiden Ansichten, noch einmal der bisherige Zeitraum, so wie ihn die Kacheln zählen:
+**Diagramme** zeigt geänderte Zeilen (hinzugefügte nach oben, entfernte nach unten), Eingabetoken (neu und aus dem Cache), Ausgabetoken, Ausgabegeschwindigkeit sowie kleine Diagramme für Prompts, Sitzungen, Befehle und Dateiänderungen, mit einem Balken pro Tag, Woche, Monat oder Jahr über den Bereich; der letzte Balken ist der bisherige Zeitraum. **Tabelle** listet dieselben Zahlen pro Zeitraum auf, die neuesten zuerst, mit der Summe für den gesamten Bereich.
+
+### Nach Agent, nach Projekt, nach Modell
+
+Weiter unten, in beiden Ansichten, steht noch einmal der bisherige Zeitraum, so wie ihn die Kacheln zählen:
 
 - **Nach Agent**: jeder Agent mit Namen (Claude Code, Codex, Custom, Gemini CLI und die anderen, die etwas getan haben), mit Sitzungen, Prompts, Zeilen, Eingabe und Ausgabe.
-- **Nach Projekt**: Sitzungen, Zeilen, Eingabe, Ausgabe und API-Kosten jedes Projekts, die teuersten zuerst, und zuletzt **Nicht in einem Projekt** für die Sitzungen ohne Projekt. Eine Sitzung zählt für das Projekt, in dem sie ist, und ein Subagent für das seines Leiters. Klicke auf ein Projekt, um darunter seine Modelle zu sehen, jeweils mit Sitzungen, Eingabe, Ausgabe und API-Kosten; mit **Nur dieses Projekt anzeigen** darunter zählt die ganze Seite nur dieses Projekt (**Nur diese Sitzungen anzeigen** für die Sitzungen ohne Projekt). Bei mehr als zwölf Projekten listet **Alle anzeigen** den Rest auf.
-- **Nach Modell**: Sitzungen, Prompts, Eingabe, Eingabe aus dem Cache, Ausgabe und API-Kosten jedes Modells, bei den Modellen von Custom (OpenRouter, Ollama, vLLM …) ebenso wie bei denen von Claude und Codex sowie bei denen von Grok Build und Antigravity CLI, die am Ende jeder Runde melden, was sie verbraucht hat. Klicke auf ein Modell, um die ganze Seite nur für dieses zu sehen. Bei einem Modell ohne bekannten Preis steht stattdessen **einen Preis festlegen**. Fahre mit der Maus über ein Modell für seinen Preis pro Million Token und woher er stammt („dein Preis“ oder „öffentliche Preistabelle“).
+- **Nach Projekt**: die Sitzungen, Zeilen, Eingabe, Ausgabe und API-Kosten jedes Projekts, die teuersten zuerst, und **Nicht in einem Projekt** zuletzt, für die Sitzungen ohne Projekt.
+  - Eine Sitzung zählt für das Projekt, in dem sie ist, und ein Subagent für das Projekt seines Leiters.
+  - Klicke auf ein Projekt, um darunter seine Modelle zu sehen, jeweils mit Sitzungen, Eingabe, Ausgabe und API-Kosten. **Nur dieses Projekt anzeigen** darunter lässt die ganze Seite nur dieses Projekt zählen (**Nur diese Sitzungen anzeigen** für die Sitzungen ohne Projekt).
+  - Bei mehr als zwölf Projekten listet **Alle anzeigen** den Rest auf.
+- **Nach Modell**: Sitzungen, Prompts, Eingabe, zwischengespeicherte Eingabe, Ausgabe und API-Kosten jedes Modells.
+  - Die Liste enthält die Modelle von Custom (OpenRouter, Ollama, vLLM …) ebenso wie die von Claude und Codex sowie die von Grok Build und Antigravity CLI, die am Ende jedes Durchgangs melden, was er verbraucht hat.
+  - Klicke auf ein Modell, um die ganze Seite nur für dieses Modell zu sehen.
+  - Bei einem Modell ohne bekannten Preis steht stattdessen **einen Preis festlegen**. Fahre mit der Maus über ein Modell, um seinen Preis pro Million Token zu sehen und woher er stammt („dein Preis“ oder „öffentliche Preistabelle“).
 
-Auf einem Smartphone stehen die Kacheln zu zweit in einer Zeile, und einige Tabellenspalten entfallen.
+Auf einem Smartphone stehen die Kacheln zu zweit in einer Reihe, und einige Tabellenspalten werden weggelassen.
 
-Die Startseite fasst den heutigen Tag in einer Zeile unter dem Nachrichtenfeld zusammen, sobald die Agenten heute etwas getan haben: „Heute · 7 Sitzungen · 12 Dateiänderungen · 0,84 $“, wobei ein Teil, der null ist, weggelassen wird. Das Geld sind die **API-Kosten (geschätzt)** des Tages: Bei einem Tarif (Claude Code, Codex) zahlst du stattdessen die Gebühr deines Tarifs, wie es der Hover-Text sagt. Fahre mit der Maus über die Zeile, um die hinzugefügten und entfernten Zeilen, die Eingabe- und Ausgabetoken und die Prompts zu sehen; klicke darauf, um Aktivität zu öffnen.
+### Heute auf der Startseite
 
-## Wie Kosten geschätzt werden
+Die Startseite fasst den heutigen Tag in einer Zeile unter dem Nachrichtenfeld zusammen, sobald die Agenten heute etwas getan haben: „Heute · 7 Sitzungen · 12 Dateiänderungen · 0,84 $“, wobei ein Teil, der null ist, weggelassen wird. Das Geld sind die **API-Kosten (geschätzt)** des Tages: Mit einem Abo (Claude Code, Codex) zahlst du stattdessen die Gebühr deines Abos, wie es im Hover-Text steht.
 
-Claude- und ChatGPT-Tarife sind Pauschaltarife. Deshalb zeigt die App, was dieselbe Arbeit zu API-Preisen (Preisen bei Abrechnung nach Nutzung) kosten würde. So siehst du, wie viel du aus einem Tarif herausholst und was ein Modell über die API kosten würde. Dieselbe Schätzung erscheint in der Zeile jeder abgeschlossenen Runde einer Sitzung („≈ $0,12“, mit den Einzelposten unter **Zeit und Kosten**) und in der Zeile **Heute** auf der Startseite; bei einem Tarif weisen beide darauf hin, wenn du mit der Maus darauf zeigst. Sie steht auch bei jedem Projekt: auf seiner Karte auf der Projekte-Seite, für die letzten vier Wochen, und in der Karte **Nutzung** seiner Übersicht (siehe [Übersicht](/guide/projects#overview)).
+Fahre mit der Maus über die Zeile, um die hinzugefügten und entfernten Zeilen, die Eingabe- und Ausgabetoken und die Prompts zu sehen; klicke darauf, um die Aktivität zu öffnen.
 
-- Die Preise stammen aus einer öffentlichen Preistabelle (der von LiteLLM), die die App höchstens einmal am Tag abruft und für den Offline-Fall speichert.
+## So werden Kosten geschätzt
+
+Claude- und ChatGPT-Abos sind Pauschaltarife, deshalb zeigt die App, was dieselbe Arbeit zu API-Preisen (Preisen pro Nutzung) kosten würde. Das zeigt dir, wie viel du aus einem Abo herausholst und was ein Modell über die API kosten würde.
+
+Dieselbe Schätzung erscheint an mehreren Stellen:
+
+- in der Zeile jedes abgeschlossenen Durchgangs in einer Sitzung („≈ 0,12 $“, mit ihren Bestandteilen unter **Zeit und Kosten**);
+- in der Zeile **Heute** der Startseite (bei einem Abo weisen beide darauf hin, wenn du mit der Maus darauf zeigst);
+- für jedes Projekt: auf seiner Karte auf der Projekte-Seite für die letzten vier Wochen und in der Karte **Nutzung** seiner Übersicht (siehe [Übersicht](/guide/projects#overview)).
+
+So werden die Preise berechnet:
+
+- Die Preise stammen aus einer öffentlichen Preistabelle (der von LiteLLM), die die App höchstens einmal am Tag abruft und für den Offline-Betrieb speichert.
 - Preise, die du selbst festlegst, haben Vorrang vor der Tabelle.
-- Die Tokens jeder Sitzung werden zum Preis ihres Modells berechnet; bei einer Sitzung, in der das Modell gewechselt wurde, gilt das zuletzt verwendete.
-- Eingabe aus dem Cache (Text, den das Modell zuvor schon gelesen hat und der aus seinem Cache kommt) wird zum Cache-Preis berechnet, oder zum Eingabepreis, wenn es keinen gibt.
-- Modelle ohne bekannten Preis (ein bloßer Familienname wie „opus“ oder ein Modell, das die Tabelle nicht aufführt) zählen in den Summen nichts und zeigen unter **Nach Modell** **einen Preis festlegen** an.
+- Die Token jeder Sitzung werden zum Preis ihres Modells berechnet; bei einer Sitzung, die das Modell gewechselt hat, zum Preis des zuletzt benutzten.
+- Eingabe aus dem Cache (Text, den das Modell schon einmal gelesen hat und der aus seinem Cache kommt) wird zum Cache-Preis berechnet oder zum Eingabepreis, wenn es keinen gibt.
+- Modelle ohne bekannten Preis (ein bloßer Familienname wie „opus“ oder ein Modell, das die Tabelle nicht führt) zählen in den Summen nichts und zeigen bei „Nach Modell“ **einen Preis festlegen**.
 
-Bei OpenRouter-Modellen werden die Preise automatisch von OpenRouter abgerufen, auch die Preise für Eingaben aus dem Cache. Du musst sie nicht eingeben. Wenn OpenRouter keinen Preis liefert, zeigt **Nach Modell** einen Strich an, statt dich zu bitten, einen festzulegen.
+Für OpenRouter-Modelle werden die Preise automatisch von OpenRouter abgerufen, einschließlich der Preise für Eingabe aus dem Cache. Du musst sie nicht eingeben. Wenn OpenRouter keinen Preis hat, zeigt **Nach Modell** einen Strich, statt dich zu bitten, einen festzulegen.
 
-Ausgabenlimits verwenden dieselben Preise, übernehmen aber den eigenen Wert eines Agents, wenn er einen meldet: die Kosten von Claude Code oder das, was OpenRouter für jeden Custom-Aufruf angibt. Ein Modell auf diesem Computer kostet dort nichts.
+Ausgabenlimits verwenden dieselben Preise, übernehmen aber die eigene Angabe eines Agenten, wenn er eine meldet: die Kosten von Claude Code oder das, was OpenRouter für jeden Custom-Aufruf angibt. Ein Modell auf diesem Computer kostet dort nichts.
 
-## Eigenen Preis für ein Modell festlegen
+## Einen eigenen Preis für ein Modell festlegen
 
-1. Klicke auf dem Tab **Aktivität** oben bei **Nach Modell** auf **Modellpreise** oder neben einem Modell auf **einen Preis festlegen**.
-2. Der Dialog **Modellpreise** listet die angezeigten Modelle auf, dazu alle, für die du schon einmal einen Preis festgelegt hast. Jedes hat **Eingabe**, **Aus dem Cache** und **Ausgabe**, in Dollar pro Million Tokens. Leere Felder verwenden den Preis der öffentlichen Tabelle, der grau angezeigt wird.
-3. Gib deine Preise ein. Eingabe und Ausgabe sind beide erforderlich; der Cache-Preis ist optional (dann kostet er den Eingabepreis).
-4. Um ein Modell zu bepreisen, das nicht aufgeführt ist, gib seine ID unter **Eine andere Modell-ID** ein und klicke auf **Hinzufügen**.
+1. Klicke im Tab **Aktivität** oben bei **Nach Modell** auf **Modellpreise** oder neben einem Modell auf **einen Preis festlegen**.
+2. Der Dialog **Modellpreise** listet die angezeigten Modelle auf und alle, für die du schon einmal einen Preis festgelegt hast. Jedes hat **Eingabe**, **Aus dem Cache** und **Ausgabe**, in Dollar pro Million Token. Leere Felder verwenden den Preis der öffentlichen Tabelle, der grau angezeigt wird.
+3. Gib deine Preise ein. Eingabe und Ausgabe werden beide gebraucht; der Cache-Preis ist optional (dann kostet er den Eingabepreis).
+4. Um ein Modell zu bepreisen, das nicht aufgelistet ist, gib seine ID unter **Eine andere Modell-ID** ein und klicke auf **Hinzufügen**.
 5. Klicke auf **Preise speichern**.
 
-Das Papierkorb-Symbol in einer Zeile (**Preis aus der Tabelle verwenden**) löscht deinen Preis für dieses Modell. Damit ein Modell auf diesem Computer als kostenlos zählt, gib für Eingabe und Ausgabe 0 an.
+![Der Dialog „Modellpreise“: ein Modell mit seinen Preisen für Eingabe, Aus dem Cache und Ausgabe in Dollar pro Million Token, Eine andere Modell-ID und Preise speichern](images/usage-prices.webp)
 
-## Jede Sitzung bleibt erhalten
+Das Papierkorb-Symbol in einer Zeile (**Preis aus der Tabelle verwenden**) löscht deinen Preis für dieses Modell. Um ein Modell auf diesem Computer als kostenlos zu zählen, gib ihm 0 für Eingabe und Ausgabe.
 
-Die App behält jede Sitzung und ihre Zahlen, unabhängig davon, was das Programm des Agents selbst tut. Claude Code löscht seine Unterhaltungen nach 30 Tagen, sofern nichts anderes festgelegt ist. Deshalb weist die App es an, sie zu behalten (in jedem Claude-Code-Konto, dessen Einstellungen keine Dauer vorgeben), und legt zu jeder Unterhaltungsdatei von Claude Code und Codex eine eigene Verknüpfung an: Eine Unterhaltung, die das Programm des Agents (oder jemand anderes) löscht, kommt zurück, aufgelistet und wie zuvor zu öffnen. Die Verknüpfung ist dieselbe Datei unter einem zweiten Namen und braucht deshalb keinen zusätzlichen Speicherplatz.
+## Jede Sitzung wird behalten
 
-Gelöscht wird, was niemand verwendet: Sitzungen, die ein Jahr lang inaktiv waren, werden gelöscht, es sei denn, du änderst das unter [Einstellungen → Allgemein → Inaktive Sitzungen löschen](/settings?s=general&find=Delete%20inactive%20sessions) (siehe [Inaktive Sitzungen löschen](/guide/app#delete-inactive-sessions)). Ihre Zahlen bleiben in der Aktivität erhalten.
+Die App behält jede Sitzung und ihre Zahlen, egal was das Programm des Agenten selbst tut. Claude Code löscht seine Unterhaltungen nach 30 Tagen, wenn man ihm nichts anderes sagt; deshalb weist die App es an, sie zu behalten (in jedem Claude-Code-Konto, dessen Einstellungen nicht festlegen, wie lange).
 
-Unterhaltungen, die Claude Code vorher gelöscht hat, als die App sie noch nicht behielt, können nicht zurückkommen; der Verlauf der Aktivität beginnt dort, wo die App sie zum ersten Mal erfasst hat.
+Die App behält außerdem eine eigene Verknüpfung zu jeder Unterhaltungsdatei von Claude Code und Codex: Eine Unterhaltung, die das Programm des Agenten (oder irgendjemand) löscht, kommt zurück, aufgelistet und zu öffnen wie zuvor. Die Verknüpfung ist dieselbe Datei unter einem zweiten Namen und braucht deshalb keinen zusätzlichen Speicherplatz.
 
-## Eine Sitzung mit einem Limit für Ausgaben versehen
+Gelöscht wird, was niemand benutzt: Sitzungen, die ein Jahr lang inaktiv waren, werden gelöscht, es sei denn, du änderst das unter [Einstellungen → Allgemein → Inaktive Sitzungen löschen](/settings?s=general&find=Delete%20inactive%20sessions) (siehe [Inaktive Sitzungen löschen](/guide/app#delete-inactive-sessions)). Ihre Zahlen bleiben in der Aktivität erhalten.
 
-Ein Ausgabenlimit stoppt eine Sitzung, sobald sie einen festgelegten Betrag zu API-Preisen ausgegeben hat, unabhängig davon, mit welchem Tarif du bezahlst. Subagents, die sie startet, zählen mit.
+Unterhaltungen, die Claude Code früher gelöscht hat, als die App sie noch nicht behielt, können nicht zurückkommen; der Verlauf der Aktivität beginnt dort, wo die App sie zum ersten Mal gezählt hat.
 
-- Für eine neue Sitzung: auf der Startseite **Optionen** → **Ausgabenlimit**. Wähle 1 $, 5 $, 10 $ oder 25 $, oder gib einen Betrag ein und klicke auf **Set**. Mit **Keine Obergrenze** nimmst du es weg.
-- Für eine laufende Sitzung: das Menü der Sitzung (⋯) → **Sitzungseinstellungen** → **Ausgabenlimit**. Der Dialog zeigt, was bisher ausgegeben wurde. Gib ein Limit ein (ab 0,01 $) und klicke auf **Limit festlegen** oder **Veränderung**; mit **Limit entfernen** nimmst du es weg.
+## Begrenzen, was eine Sitzung ausgibt
 
-Solange ein Limit gesetzt ist, zeigt eine Leiste über dem Nachrichtenfeld „1,20 $ von 5,00 $“, mit **Veränderung**. Wenn das Limit erreicht ist, stoppt der Agent direkt nach dem Modellaufruf, der es erreicht hat, unter der Runde steht der Hinweis „Am Ausgabenlimit gestoppt“, und neue Nachrichten warten, bis du das Limit erhöhst (**Limit erhöhen …**) oder entfernst. Mehr dazu findest du unter [Sitzungen](/guide/sessions).
+Ein Ausgabenlimit stoppt eine Sitzung, sobald sie einen festgelegten Betrag zu API-Preisen ausgegeben hat, egal mit welchem Abo du zahlst. Subagents, die sie startet, zählen mit.
+
+- **Für eine neue Sitzung**: auf der Startseite **Optionen** → **Ausgabenlimit**. Wähle 1 $, 5 $, 10 $ oder 25 $ oder gib einen Betrag ein und klicke auf **Set**. **Keine Obergrenze** hebt es auf.
+- **Für eine laufende Sitzung**: das Menü der Sitzung (⋯) → **Sitzungseinstellungen** → **Ausgabenlimit**. Der Dialog zeigt, was sie bisher ausgegeben hat. Gib ein Limit ein (ab 0,01 $) und klicke auf **Limit festlegen** oder **Veränderung**; **Limit entfernen** hebt es auf.
+
+![Der Dialog „Ausgabenlimit“ einer Sitzung: was sie bisher ausgegeben hat, das Limit mit den Kurzwahlen von 1,00 $ bis 25,00 $ und die Checkpoints von „Mich fragen bei“](images/usage-cap.webp)
+
+Solange ein Limit gesetzt ist, zeigt eine Leiste über dem Nachrichtenfeld „1,20 $ von 5,00 $“, mit **Veränderung**. Wenn das Limit erreicht ist, hält der Agent direkt nach dem Modellaufruf an, der es erreicht hat, eine Notiz unter dem Durchgang sagt „Am Ausgabenlimit gestoppt“, und neue Nachrichten warten, bis du das Limit erhöhst (**Limit erhöhen …**) oder entfernst. Mehr dazu unter [Sitzungen](/guide/sessions).
 
 ### Mich bei Checkpoints fragen
 
-Ein Limit, das erst am Ende stoppt, ist ein grobes Werkzeug. Deshalb fragt eine Sitzung mit Limit dich auch unterwegs. Der Dialog **Ausgabenlimit** der Sitzung hat **Mich fragen bei**: die Punkte, an denen der Durchgang anhält und fragt, standardmäßig bei 50 % und 80 % des Limits. Klicke auf einen Punkt, um ihn zu entfernen, oder füge einen eigenen hinzu: einen Anteil („30%“) oder einen Betrag („$2.50“). Du kannst bis zu acht haben, oder gar keinen, wenn du nicht gefragt werden willst. **Checkpoints speichern** übernimmt sie.
+Ein Limit, das nur am Ende stoppt, ist ein grobes Werkzeug. Deshalb fragt eine Sitzung mit Limit dich auch unterwegs. Der Dialog **Ausgabenlimit** der Sitzung hat **Mich fragen bei**: die Punkte, an denen der Durchgang pausiert und fragt, standardmäßig bei 50 % und 80 % des Limits.
 
-Wenn die Sitzung einen Checkpoint erreicht, hält sie an (ihre laufenden Hydor-Subagenten auch), und eine Karte nennt die Sitzung und sagt „Ausgegeben: 3,00 $ von 5,00 $“, mit vier Antworten:
+- Klicke auf einen Punkt, um ihn zu entfernen, oder füge einen eigenen hinzu: einen Anteil („30 %“) oder einen Betrag („2,50 $“).
+- Du kannst bis zu acht haben, und gar keinen, wenn du nicht gefragt werden möchtest.
+- **Checkpoints speichern** behält sie.
+
+Wenn die Sitzung einen Checkpoint überschreitet, pausiert sie (ihre laufenden Hydor-Subagents ebenfalls), und eine Karte nennt die Sitzung und sagt „3,00 $ von 5,00 $ ausgegeben“, mit vier Antworten:
 
 - **Weiterlaufen**: Der Agent macht dort weiter, wo er angehalten hat.
-- **Limit erhöhen auf 10,00 $**: verdoppelt das Limit und macht dann weiter.
-- **Auf Standard (…) wechseln**: stellt die Sitzung auf die nächstgünstigere [Leistungsstufe](/guide/agents-models#tiers-a-model-for-each-kind-of-job) um und macht weiter. Sie fehlt, wenn es keine gibt oder der Agent sein eigenes Modell behält.
+- **Limit auf 10,00 $ erhöhen**: verdoppelt das Limit und macht dann weiter.
+- **Zu Standard wechseln (…)**: wechselt die Sitzung zur nächstgünstigeren [Leistungsstufe](/guide/agents-models#tiers-a-model-for-each-kind-of-job) und macht weiter. Entfällt, wenn es keine gibt oder der Agent sein eigenes Modell behält.
 - **Stoppen**: Die Sitzung bleibt gestoppt, und neue Nachrichten warten, bis du das Limit erhöhst oder entfernst.
 
-Antworte auf der Karte in der Unterhaltung, im [Posteingang](/guide/inbox), mit den Buttons der Benachrichtigung oder in einer verknüpften Chat-App (Telegram, Discord und Slack zeigen alle vier Buttons; die Push-Benachrichtigung eines Smartphones zeigt **Weiterlaufen** und **Stoppen**, der Rest wartet in der App). Eine Nachricht, die du stattdessen an die Sitzung schickst, zählt als **Weiterlaufen**, und die Karte verschwindet.
+```mermaid
+flowchart TD
+  A[Die Sitzung überschreitet einen Checkpoint] --> B[Der Durchgang pausiert und eine Karte fragt]
+  B --> C[Weiterlaufen]
+  B --> D[Limit auf das Doppelte erhöhen]
+  B --> E[Zur nächstgünstigeren Leistungsstufe wechseln]
+  B --> F[Stoppen]
+  C --> G[Der Agent macht weiter]
+  D --> G
+  E --> G
+  F --> H[Die Sitzung bleibt gestoppt, bis du das Limit erhöhst oder entfernst]
+```
 
-Jeder Checkpoint fragt nur einmal. Überspringt ein Sprung zwei Checkpoints, bekommst du eine Karte. Änderst du das Limit oder die Checkpoints später, fragen die, die schon hinter dem Ausgegebenen liegen, nicht erneut. Die Leiste über dem Nachrichtenfeld zeigt die Checkpoints als Striche und „Pausiert: fragt nach“, solange eine Karte wartet.
+Antworte auf der Karte in der Unterhaltung, im [Posteingang](/guide/inbox), auf den Schaltflächen der Benachrichtigung oder in einer verknüpften Chat-App (Telegram, Discord und Slack zeigen alle vier Schaltflächen; die Push-Benachrichtigung auf dem Smartphone zeigt **Weiterlaufen** und **Stoppen**, der Rest wartet in der App). Eine Nachricht, die du stattdessen an die Sitzung schickst, zählt als **Weiterlaufen**, und die Karte verschwindet.
 
-Sitzungen, die von selbst laufen (Hydor-Subagenten, geplante Aufgaben, Apps), haben keine Checkpoints, solange du keine festlegst, weil niemand da wäre, der antwortet; sie stoppen wie bisher am Limit selbst.
+Jeder Checkpoint fragt einmal. Wenn ein einziger Sprung zwei Checkpoints überschreitet, bekommst du eine Karte. Wenn du das Limit oder die Checkpoints später änderst, fragen die, die schon hinter dem bisher Ausgegebenen liegen, nicht erneut. Die Leiste über dem Nachrichtenfeld zeigt die Checkpoints als Striche und „Pausiert: fragt“, solange eine Karte wartet.
 
-**Ein Anteil am Fenster deines Plans.** Bei einem Plan (Claude, ChatGPT, Grok oder Google) kann ein Checkpoint auch ein Anteil am Nutzungsfenster des Plans sein: Gib „w30“ ein, und die Sitzung fragt, sobald sie 30 % von zum Beispiel deinem 5-Stunden-Fenster verbraucht hat. Der Dialog sagt, wie viel davon diese Sitzung verbraucht hat und wie hoch das ganze Fenster steht. Hydor zählt den Anstieg, während die Sitzung arbeitet, aber das Fenster ist eine einzige Zahl für dein ganzes Konto, also zählen andere Sitzungen, die gleichzeitig laufen, mit. Lässt sich die Nutzung des Plans nicht lesen, erscheint der Checkpoint als nicht messbar und fragt nie.
+Sitzungen, die von selbst laufen (Hydor-Subagents, Geplante Aufgaben, Apps), haben keine Checkpoints, solange du keine festlegst, weil niemand da wäre, um zu antworten; sie stoppen wie bisher am Limit selbst.
+
+### Ein Anteil am Fenster deines Abos
+
+Bei einem Abo (Claude, ChatGPT, Grok oder Google) kann ein Checkpoint auch ein Anteil am Nutzungsfenster des Abos sein: Gib „w30“ ein, und die Sitzung fragt einmal, sobald sie 30 % von zum Beispiel deinem 5-Stunden-Fenster verbraucht hat.
+
+- Der Dialog sagt, wie viel davon diese Sitzung verbraucht hat und wie hoch das ganze Fenster steht.
+- Hydor zählt den Anstieg, während die Sitzung arbeitet, aber das Fenster ist eine einzige Zahl für dein ganzes Konto, also erhöhen andere Sitzungen, die gleichzeitig laufen, sie ebenfalls.
+- Wenn die Nutzung des Abos nicht gelesen werden kann, wird der Checkpoint als nicht gemessen angezeigt und fragt nie.
 
 ## Tages- und Monatsbudgets
 
-Ein Budget ist ein Limit über alle deine Sitzungen: Unter [Einstellungen → Nutzung → Budgets](/settings?s=usage) gibt es ein **Tagesbudget** (es beginnt um Mitternacht neu) und ein **Monatsbudget** (es beginnt am Ersten des Monats neu), beide in der Zeitzone deines Computers und zu API-Preisen, mit allen Sitzungen und Subagenten gezählt. Lass eines leer, wenn du kein Budget willst.
+Ein Budget ist ein Limit über alle deine Sitzungen: [Einstellungen → Nutzung → Budgets](/settings?s=usage) hat ein **Tagesbudget** (es beginnt um Mitternacht von vorn) und ein **Monatsbudget** (es beginnt am Ersten des Monats von vorn), beide in der Zeitzone deines Computers und zu API-Preisen, wobei jede Sitzung und jeder Subagent zählt. Lass eines leer, wenn du kein Budget willst.
+
+![Einstellungen → Nutzung → Budgets: das Tages- und das Monatsbudget mit dem bisher Ausgegebenen, die Checkpoints und was am Limit geschieht](images/usage-budgets.webp)
 
 Jedes Budget hat:
 
-- **Checkpoints** (**Tägliche Checkpoints**, **Monatliche Checkpoints**): Anteile oder Beträge des Budgets, standardmäßig 50 % und 80 %. Ein Checkpoint legt eine Karte in den [Posteingang](/guide/inbox) und sendet eine Benachrichtigung; er stoppt nie einen laufenden Durchgang. Die Antworten der Karte sind **Weiterlaufen**, **Tagesbudget erhöhen auf …** (nur für diesen Zeitraum: es verdoppelt sich), **Sitzungen auf günstigere Modelle umstellen** (oder auf die Stufe, die du gewählt hast) und **Neue Durchgänge stoppen**.
-- **Am Tageslimit** / **Am Monatslimit**: Was geschieht, wenn das Budget aufgebraucht ist.
-  - **Neue Durchgänge stoppen**: Laufende Durchgänge werden beendet; neue Nachrichten warten, bis der Zeitraum endet oder du das Budget erhöhst.
+- **Checkpoints** (**Tägliche Checkpoints**, **Monatliche Checkpoints**): Anteile oder Beträge des Budgets, standardmäßig 50 % und 80 %. Ein Checkpoint legt eine Karte in den [Posteingang](/guide/inbox) und sendet eine Benachrichtigung; er stoppt nie einen Durchgang, der gerade läuft.
+  - Die Antworten der Karte sind **Weiterlaufen**, **Heutiges Budget auf … erhöhen** (nur für diesen Zeitraum: Es verdoppelt sich), **Sitzungen zu Schnell-Modellen wechseln** (oder zu der Leistungsstufe, die du gewählt hast) und **Neue Durchgänge stoppen**.
+- **Am Tageslimit** / **Am Monatslimit**: was geschieht, sobald das Budget aufgebraucht ist.
+  - **Neue Durchgänge stoppen**: Durchgänge, die schon laufen, werden beendet; neue Nachrichten warten, bis der Zeitraum endet oder du das Budget erhöhst.
   - **Fragen**: Eine Karte im Posteingang fragt, was zu tun ist, und neue Nachrichten warten auf deine Antwort.
-  - **Zu einem günstigeren Modell wechseln**: Jede Sitzung läuft bei ihrer nächsten Nachricht auf einer günstigeren Stufe weiter. **Günstigeres Modell für das Tageslimit** (und für das Monatslimit) wählt die Stufe: standardmäßig Schnell.
+  - **Zu einem günstigeren Modell wechseln**: Jede Sitzung läuft bei ihrer nächsten Nachricht mit einer günstigeren Leistungsstufe weiter. **Günstigeres Modell für das Tageslimit** (und **… Monatslimit**) wählt die Leistungsstufe: standardmäßig Schnell.
 - Die Seite zeigt, was im Zeitraum bisher ausgegeben wurde und was übrig ist.
 
-**Weiterlaufen** lässt alle Sitzungen für den Rest des Zeitraums weiterlaufen. Beginnt ein neuer Tag oder Monat, zählt die Ausgabe wieder bei null und das Budget ist wieder offen. Auch wer den Betrag, die Checkpoints oder die Aktion eines Budgets ändert, öffnet es für den laufenden Zeitraum wieder.
+**Weiterlaufen** lässt jede Sitzung für den Rest des Zeitraums weiterlaufen. Wenn ein neuer Tag oder Monat beginnt, zählen die Ausgaben wieder bei null, und das Budget ist wieder offen. Auch wenn du den Betrag, die Checkpoints oder die Aktion eines Budgets änderst, ist es für den aktuellen Zeitraum wieder offen.
 
-## Der Tab Arena
+## Der Arena-Tab
 
-Der Tab **Arena** (`/arena`) zeigt, welche Modelle bei deinen eigenen Aufgaben gewinnen. Auf der Startseite schickt **Optionen** → **Arena** deinen Prompt zusätzlich an ein oder zwei weitere Modelle; du behältst die beste Antwort. Der Tab ordnet die Modelle nach einer Wertung (einer Elo-Zahl, die bei 1000 beginnt) über die von dir entschiedenen Duelle, mit der Angabe, wie oft jedes behalten wurde und wie hoch seine Gewinnquote ist, und listet die letzten Duelle auf, ob entschieden oder noch offen. Siehe [Tiefe Recherche, Zweitmeinungen und mehrere Agents](/guide/research).
+Der Tab **Arena** (`/arena`) zeigt, welche Modelle bei deinen eigenen Aufgaben gewinnen. Auf der Startseite sendet **Optionen** → **Arena** deinen Prompt zusätzlich an ein oder zwei weitere Modelle; du behältst die beste Antwort.
+
+Der Tab ordnet die Modelle nach einer Bewertung (einer Elo-Zahl, die bei 1000 beginnt) über die Duelle, die du entschieden hast, mit der Angabe, wie oft jedes behalten wurde und wie hoch seine Gewinnquote ist, und listet die letzten Duelle auf, entschieden oder noch offen. Siehe [Deep Research, zweite Meinungen und mehrere Agenten](/guide/research).
 
 ## Kann ich die Zahlen zurücksetzen?
 
-Es gibt keine Schaltfläche, um die Aktivität zu leeren. Wenn du eine Sitzung selbst löschst (ihr Menü → **Sitzung löschen**), verschwinden auch ihre Zahlen aus der Aktivität; Sitzungen, die wegen Inaktivität gelöscht wurden, behalten ihre. Die Limits auf dem Tab „Limits“ sind die deiner Tarife: Sie werden nach dem Zeitplan des Anbieters zurückgesetzt oder mit einem [Limit-Reset](#use-a-limit-reset).
+Es gibt keine Schaltfläche, um die Aktivität zu löschen. Wenn du selbst eine Sitzung löschst (ihr Menü → **Sitzung löschen**), verschwinden ihre Zahlen auch aus der Aktivität; Sitzungen, die wegen Inaktivität gelöscht wurden, behalten ihre Zahlen. Die Limits im Tab „Limits“ gehören zu deinen eigenen Tarifen: Sie werden nach dem Zeitplan des Anbieters zurückgesetzt oder mit einem [Limit-Reset](#use-a-limit-reset).
 
-## Einen Agent fragen
+## Einen Agenten fragen
 
 - „Wie viel von meinem Claude-Tarif ist diese Woche noch übrig, und wann wird er zurückgesetzt?“
 - „Wie viel von meinem Grok-Tarif ist diese Woche noch übrig?“
 - „Wie viel von meinem Antigravity-CLI-Tarif ist noch übrig, und wann wird er zurückgesetzt?“
-- „Schalte das Fortsetzen von Sitzungen nach Nutzungslimits ein.“
-- „Setze meine Sitzung ‚Auth überarbeiten‘ fort, wenn das Codex-Limit zurückgesetzt wird.“
-- „Was hätte die Arbeit des letzten Monats zu API-Preisen gekostet, aufgeschlüsselt nach Modell?“
+- „Aktiviere das Fortsetzen von Sitzungen nach Nutzungslimits.“
+- „Setze meine Sitzung ‚Refactor auth‘ fort, wenn das Codex-Limit zurückgesetzt wird.“
+- „Was hätte die Arbeit des letzten Monats zu API-Preisen gekostet, aufgeteilt nach Modell?“
 - „Was hat jedes meiner Projekte diesen Monat zu API-Preisen gekostet, und mit welchen Modellen?“
-- „Wie schneidet diese Woche bisher im Vergleich zur letzten ab?“
-- „Warum zeigt die Zeile Heute auf meiner Startseite 3,10 $ an, obwohl ich einen Tarif habe?“
+- „Wie schneidet diese Woche bisher im Vergleich zur letzten Woche ab?“
+- „Warum zeigt die Zeile „Heute“ auf meiner Startseite 3,10 $ an, obwohl ich einen Tarif habe?“
 - „Zähle meine Ollama-Modelle in den Kostenschätzungen als kostenlos.“
 - „Wie viel hat Custom diesen Monat geleistet, und mit welchen Modellen?“
-- „Lösche Sitzungen nach zwei Jahren Inaktivität statt nach einem.“
-- „Zeig mir meine OpenRouter-Nutzung und -Kosten, ohne Modellpreise einzugeben.“
-- „Setze ein Ausgabenlimit von 5 $ auf diese Sitzung und frag mich bei 30 %, 60 % und 90 %.“
+- „Lösche Sitzungen erst nach zwei Jahren Inaktivität statt nach einem Jahr.“
+- „Zeige meine OpenRouter-Nutzung und -Kosten an, ohne dass ich Modellpreise eingeben muss.“
+- „Setze ein Ausgabenlimit von 5 $ für diese Sitzung und frage mich bei 30 %, 60 % und 90 %.“
 - „Frag mich, wenn diese Sitzung 30 % meines 5-Stunden-Fensters bei Claude verbraucht hat.“
 - „Lege ein Tagesbudget von 20 $ für alle meine Sitzungen fest und stelle sie auf Schnell um, wenn es aufgebraucht ist.“
 - „Lege ein Monatsbudget von 300 $ fest, das mich bei 50 % und 80 % fragt.“
-- „Wie viel vom heutigen Budget habe ich schon ausgegeben?“
+- „Wie viel vom heutigen Budget habe ich ausgegeben?“
