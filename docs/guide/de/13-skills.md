@@ -1,383 +1,532 @@
 # Skills
 
-Skills beschreiben Arbeitsmethoden, die Agenten bei passenden Aufgaben laden: eine Frage recherchieren, einen Fehler finden, ein Projekt planen, ein Word-Dokument erstellen oder nach einer Aufgabe aufräumen. Unter [Einstellungen → Skills](/settings?s=skills) findest du alle verfügbaren Skills: eingebaute, deine eigenen, Skills aus Plugins, die eigenen Skills von Claude Code und Codex sowie Projektskills. Die Schalter dort gelten für alle Sitzungen. Ein Projekt kann für seine Sitzungen davon abweichen. Dieser Artikel erklärt auch, wie Agenten mit deiner Zustimmung neue Skills lernen und wie Schlüsselwörter passende Skills für Custom einbinden.
+Skills sind schriftliche Vorgehensweisen, die Agenten laden, wenn eine Aufgabe eine erfordert: wie man eine Frage recherchiert, einen Fehler aufspürt, ein Projekt plant, ein Word-Dokument erstellt oder nach einer Aufgabe aufräumt. Alle Skills, die Agenten nutzen können, stehen auf einer Seite, [Einstellungen → Agenten → Skills](/settings?s=skills): die, die mit der App kommen, deine eigenen, die deiner Plugins, die von Claude Code und Codex selbst und die deiner Projekte.
 
-![Einstellungen → Skills: alle verfügbaren Skills, nach Einsatzzweck gruppiert](images/skills.webp)
+Ihre Schalter gelten für alle Sitzungen; ein Projekt kann jeden Skill für seine eigenen Sitzungen andersherum schalten. Dieses Thema behandelt alle diese Punkte, die Skills, die Agenten mit deiner Zustimmung dazulernen, und Schlüsselwörter, die einen Skill für Custom einbinden.
+
+![Einstellungen → Agenten → Skills: alle Skills, die Agenten nutzen können, gruppiert nach ihrem Zweck](images/skills.webp)
 
 ## Was ein Skill ist
 
-Ein Skill ist eine kurze Anleitung für eine bestimmte Art von Arbeit. Jeder Skill liegt in einem eigenen Ordner mit einer SKILL.md. Darin stehen sein Name, eine Zeile zum Einsatzzweck und anschließend Arbeitsschritte, Prüfungen und Hinweise auf typische Fehler. Manche Skills bringen außerdem Beispiele, Vorlagen oder kleine Skripte mit.
+Ein Skill ist eine kurze Anleitung, der ein Agent für eine bestimmte Art von Arbeit folgt. Jeder ist ein Ordner mit einer Datei namens SKILL.md: ein Name, eine Zeile dazu, wann er verwendet wird, dann die Schritte, die Prüfungen und die Fehler, die man vermeiden sollte. Manche Skills bringen auch eigene Dateien mit: Beispiele, Vorlagen oder kleine Skripte, die die Schritte nutzen.
 
-Agenten lesen nicht ständig alle Skills. Zu Beginn einer Sitzung sehen sie nur die Namen und die Beschreibungen der Einsatzzwecke. Passt ein Skill zur Aufgabe, lädt der Agent die vollständige Anleitung und folgt ihr. Eine Begrüßung, eine schnelle Frage oder eine kleine eindeutige Änderung benötigt keinen Skill.
+Agenten lesen nicht ständig jeden Skill. Zu Beginn einer Sitzung sieht ein Agent nur den Namen jedes Skills und seine Zeile „wann verwenden“. Passt eine Aufgabe zu einem Skill, lädt der Agent ihn und folgt ihm. Eine Begrüßung, eine kurze Frage oder eine kleine, klare Änderung braucht keinen.
 
-## Woher Skills stammen
+## Woher Skills kommen
 
-Die Skills-Seite zeigt fünf Quellen, die in den jeweiligen Zeilen gekennzeichnet sind:
+Die Skills-Seite zeigt Skills aus fünf Quellen, jeweils an der Zeile markiert:
 
-- **Eingebaut**: mehr als sechzig mitgelieferte Skills, die mit der App aktualisiert werden.
-- **Deine Skills**: Skills, die du hier geschrieben, nach einem Agentenvorschlag bestätigt, von anderen Agenten auf diesem Computer übernommen oder selbst im Skills-Ordner abgelegt hast. Siehe [Von anderen Assistenten übernehmen](/guide/memory#bring-in-from-other-assistants).
-- **Von Plugins**: Skills deiner aktivierten [Plugins](/guide/plugins). Diese werden mit dem Plugin verfügbar und verschwinden beim Deaktivieren wieder.
-- **Claude Code und Codex**: die eigenen Skills der Agenten in ihren eigenen Ordnern. Nur der jeweilige Agent und [Custom](/guide/custom) bekommen sie.
-- **In Projekten**: projekteigene Skills, die nur den Sitzungen des Projekts zur Verfügung stehen. Du bearbeitest sie im Tab **Skills** des Projekts; siehe [Eigene Skills für ein Projekt](/guide/projects#give-a-project-skills-of-its-own).
+- **Eingebaut**: die Skills, die mit der App kommen (mehr als sechzig). Sie werden mit der App aktualisiert.
+- **Eigene**: Skills, die du auf dieser Seite geschrieben hast, die du genehmigt hast, als ein Agent sie vorgeschlagen hat, die von anderen Agenten auf diesem Computer kopiert wurden (siehe [Von anderen Assistenten übernehmen](/guide/memory#bring-in-from-other-assistants)) oder die du selbst in deinen Skills-Ordner gelegt hast.
+- **Von Plugins**: die Skills der [Plugins](/guide/plugins), die du aktiviert hast. Sie kommen und gehen mit ihrem Plugin.
+- **Claude Code und Codex**: die eigenen Skills der Agenten in ihren eigenen Ordnern. Nur dieser Agent und [Custom](/guide/custom) erhalten sie.
+- **In Projekten**: die eigenen Skills eines Projekts, die nur seine Sitzungen erhalten. Du änderst sie im Tab **Skills** des Projekts: siehe [Einem Projekt eigene Skills geben](/guide/projects#give-a-project-skills-of-its-own).
 
-Die ersten drei Quellen bilden die Skill-Bibliothek für alle von der App gestarteten Agenten. Ein Agent kann außerdem bevorzugte Skills festlegen und passende davon vor Beginn der Arbeit laden. Siehe [Agenten](/guide/agents).
+Die ersten drei bilden die Skill-Bibliothek, die jeder Agent erhält, den die App startet. Ein Agent kann auch Skills nennen, die er bevorzugt: Passt einer davon zur Aufgabe, lädt er ihn, bevor er anfängt. Siehe [Agenten](/guide/agents).
 
 ## Welche Agenten welche Skills erhalten
 
-Jede von der App gestartete Sitzung erhält die Skill-Bibliothek:
+Jede Sitzung, die die App startet, erhält die Skill-Bibliothek:
 
-- **Claude Code** erhält sie als Plugin namens „hydor“. Die Skills erscheinen deshalb etwa als hydor:research oder hydor:writing.
-- **Codex** erhält einen zusätzlichen Skills-Ordner.
-- **Custom**, der eigene Agent der App, erhält die Skills nach Namen und Gruppen. Er kann außerdem anhand der Aufgabe nach einem Skill suchen. Siehe [Custom](/guide/custom).
-- **Andere Agenten** wie Gemini CLI oder OpenCode erhalten eine Liste mit dem Dateipfad jedes Skills und lesen die passende Datei bei Bedarf.
+- **Claude Code** erhält sie als Plugin namens „hydor“, deshalb steht bei seinen Skills dieser Name davor: hydor:research, hydor:writing und so weiter.
+- **Codex** erhält sie als zusätzlichen Ordner mit Skills.
+- **Custom**, der App-eigene Agent, erhält seine Skills nach Namen, in Gruppen, und kann auch danach suchen, worum es bei der Arbeit geht. Siehe [Custom](/guide/custom).
+- **Andere Agenten** (Gemini CLI, OpenCode und die übrigen) erhalten die Liste der Skills, jeweils mit der Datei, die zu lesen ist, wenn einer passt.
 
-Außerhalb der App gestartete Sitzungen, etwa im Terminal oder in VS Code, erhalten die Bibliothek nicht. Die App trägt sie nicht in deine Claude-Code- oder Codex-Einstellungen ein.
+Sitzungen, die außerhalb der App gestartet werden, in einem Terminal oder in VS Code, sehen die Bibliothek nicht. Nichts davon wird in deine Einstellungen von Claude Code oder Codex geschrieben.
 
-Eine Projektsitzung erhält zusätzlich die projekteigenen Skills. Für alle Skills gelten die Schalter des Projekts; siehe [Einen Skill für dieses Projekt aktivieren oder deaktivieren](/guide/projects#turn-a-skill-on-or-off-for-this-project). Ein projekteigener Skill ersetzt einen gleichnamigen Bibliotheksskill in den Sitzungen dieses Projekts.
+Eine Sitzung in einem Projekt erhält die eigenen Skills des Projekts zusammen mit denen der Bibliothek, jeweils so, wie das Projekt sie schaltet (siehe [Einen Skill für dieses Projekt ein- oder ausschalten](/guide/projects#turn-a-skill-on-or-off-for-this-project)).
 
-Deine eigenen Skills haben Vorrang vor eingebauten Skills gleichen Namens. Hat ein Plugin-Skill einen bereits in der Bibliothek vorhandenen Namen, wird er ausgelassen. Die Plugin-Seite zeigt, welchen Skill die Agenten stattdessen erhalten.
+Wenn zwei Skills denselben Namen haben, ersetzt einer den anderen:
 
-Custom liest mehrere Ordner in dieser Reihenfolge: projekteigene Skills aus `.claude/skills` und `.agents/skills`, eigene Skills von Claude Code und Codex in deinem persönlichen Ordner und danach die Bibliothek. Bei gleichen Namen gilt der zuerst gefundene Skill. So stehen deine Claude-Code- und Codex-Skills auch Custom zur Verfügung, solange ihr [Schalter](#turn-a-skill-on-or-off) eingeschaltet ist. Custom berücksichtigt höchstens 200 Skills, davon maximal 40 projekteigene und persönliche. Seine Anweisungen nennen die Gruppen, etwa projekteigene Skills, deine Skills und Bibliotheksgruppen wie Programmierung oder Dokumente, statt jeden Skill einzeln aufzulisten.
+```mermaid
+flowchart TD
+  A[Zwei Skills haben denselben Namen] --> B{Einer gehört zum Projekt?}
+  B -- ja --> P[Der Skill des Projekts wird in den Sitzungen dieses Projekts verwendet]
+  B -- nein --> C{Einer ist von dir?}
+  C -- ja --> Y[Dein Skill ersetzt den eingebauten]
+  C -- nein --> D{Einer gehört zu einem Plugin und die Bibliothek hat den Namen?}
+  D -- ja --> L[Der Skill des Plugins wird weggelassen, und die Seite seines Plugins sagt, welchen Skill Agenten erhalten]
+  D -- nein --> O[Beide werden aufgelistet]
+```
 
-## Erkennen, wann ein Agent einen Skill verwendet
+Custom liest Skills aus mehreren Ordnern, in dieser Reihenfolge:
 
-Lädt ein Agent einen Skill, erscheint in der Unterhaltung eine kleine Anzeige wie **Skill wird verwendet: research**. Während des Lesens dreht sich ein Ladesymbol. Das funktioniert mit Claude Code, Codex und Custom.
+1. Die eigenen Skills des Projekts (in seinen Ordnern `.claude/skills` und `.agents/skills`).
+2. Die eigenen Skills von Claude Code und Codex in deinem Home-Ordner.
+3. Die Bibliothek.
 
-Klicke auf die Anzeige, um Anleitung, Einsatzzweck und Verlauf zu lesen. Stammt der Skill nicht aus der App-Bibliothek, weist das Fenster auf den eigenen Skills-Ordner des Agenten oder den Projektordner hin. Wurde ein projekteigener Skill verwendet, öffnet sich genau dieser. Die Kennzeichnung zeigt den Projektnamen; **Skills des Projekts** öffnet dessen Skills-Tab.
+Haben zwei Skills denselben Namen, gewinnt der zuerst gefundene. Ein Skill, den du für Claude Code oder für Codex schreibst, erreicht also auch Custom, solange sein [Schalter](#turn-a-skill-on-or-off) eingeschaltet ist.
 
-Haben Wörter deiner Nachricht den Skill in eine Custom-Sitzung eingebunden, nennt die Anzeige diese Wörter, etwa „durch ‚Forschung‘ in deiner Nachricht eingebunden“. Siehe [Skills anhand von Schlüsselwörtern einbinden](#bring-skills-in-by-keywords).
+Custom nimmt bis zu 200 Skills auf, höchstens 40 davon aus dem Projekt und von dir. Seine Anweisungen nennen sie nach Gruppen (die des Projekts, deine, dann die Gruppen der Bibliothek wie Programmierung oder Dokumente), statt jeden einzeln aufzulisten.
 
-Jedes Laden zählt als Verwendung. Bei Bibliotheksskills zeigt die Zeile die Anzahl der Verwendungen und den Zeitpunkt der letzten Nutzung.
+## Sehen, wann ein Agent einen Skill verwendet
+
+Wenn ein Agent einen Skill lädt, erscheint in der Unterhaltung eine kleine Pille: **Skill wird verwendet** research, mit einem Ladekreis, während der Agent ihn liest. Das funktioniert für Claude Code, Codex und Custom gleichermaßen.
+
+![Die Pille „Skill wird verwendet spreadsheets“ in einer Unterhaltung, über der Antwort des Agenten](images/skills-using.webp)
+
+Klicke auf die Pille, um den Skill zu lesen: was er sagt, wann er gilt und seinen Verlauf. Gehört der Skill nicht zur Bibliothek der App, sagt das Fenster es: Er stammt aus dem eigenen Skills-Ordner des Agenten oder aus dem des Projekts. In einem Projekt öffnet die Pille den eigenen Skill des Projekts, wenn der Agent diesen verwendet hat: Das Abzeichen im Fenster zeigt den Namen des Projekts, und **Skills des Projekts** öffnet seinen Tab „Skills“.
+
+Wenn deine eigenen Worte einen Skill in eine Custom-Sitzung gebracht haben, sagt die Pille, welche Worte es waren: „eingebunden durch „research“ in deiner Nachricht“. Siehe [Skills anhand von Schlüsselwörtern einbinden](#bring-skills-in-by-keywords).
+
+Jedes Mal, wenn ein Agent einen Skill lädt, zählt das als eine Verwendung. Die Zeile eines Bibliotheks-Skills zeigt, wie oft er verwendet wurde und wann zuletzt.
 
 ## Die Skills-Seite öffnen
 
-Öffne **Einstellungen → Agenten → Skills** ([direkt öffnen](/settings?s=skills)). Auf dem Smartphone öffnest du zuerst die Einstellungen und tippst unter Agenten auf **Skills**.
+Gehe zu **Einstellungen → Agenten → Skills** ([öffnen](/settings?s=skills)). Öffne auf dem Smartphone die Einstellungen und tippe dann unter „Agenten“ auf **Skills**.
 
-Von oben nach unten findest du:
+![Der obere Teil der Skills-Seite: Neuer Skill und das Menü ⋯, ein von einem Agenten vorgeschlagener Skill, das Suchfeld mit seinen Filtern und die erste Gruppe von Skills](images/skills-page.webp)
 
-- Neben dem Titel **Neuer Skill** und das Menü **⋯** mit **Passende Skills vorschlagen**, **Skills anhand von Schlüsselwörtern einbinden**, **Dein Skills-Ordner** zum Öffnen in Dateien, **Mit Plugins erweitern** für [Einstellungen → Plugins](/settings?s=plugins) und **So erhalten Agenten Skills**.
-- Ausstehende Agentenvorschläge, sofern vorhanden; siehe [Einen Skill-Vorschlag bestätigen, bearbeiten oder verwerfen](#approve-edit-or-dismiss-a-proposed-skill). Das (i) erklärt, dass erst nach deiner Zustimmung gespeichert wird.
-- Ein Suchfeld und die Filter **Alle**, **Eingebaut**, **Deine Skills**, **Von Plugins**, **Claude Code und Codex** und **In Projekten**. Leere Filter werden ausgeblendet.
-- die Skills, in Gruppen nach ihrem Zweck (der Titel jeder Gruppe nennt, wie viele sie enthält, und eine lange Gruppe zeigt ihre ersten acht mit **Alle anzeigen**): **Arbeitsweisen**, **Schreiben**, **Dokumente**, **Recherche und Web**, **Planung und Entscheidungen**, **Daten und Zahlen**, **Design und Bilder**, **Programmierung**, **KI-Modelle** und **Diese App**; dann **Eigene Skills von Claude Code**, **Eigene Skills von Codex** und eine Gruppe für jedes Projekt mit eigenen Skills;
-- Am Ende entfernte eigene Skills, die du wiederherstellen kannst.
+Von oben nach unten hat die Seite:
 
-Jede Zeile zeigt Name, Einsatzzweck, Schalter und ein (i) mit Quelle und Nutzungshäufigkeit. Ein Klick auf den Namen öffnet den Skill. Claude-Code- und Codex-Skills werden so aufgeführt, wie sie in den jeweiligen Ordnern vorliegen: deine eigenen und mit dem Agenten gelieferte Skills. Die Skills eines Projektordners aus `.claude/skills` findest du im **Skills**-Tab des Projekts.
+- neben dem Titel der Seite **Neuer Skill** und das Menü **⋯**: **Passende Skills vorschlagen**, **Skills anhand von Schlüsselwörtern einbinden**, **Dein Skills-Ordner** (öffnet ihn in Dateien), **Mit Plugins erweitern** (öffnet [Einstellungen → Plugins](/settings?s=plugins)) und **So erhalten Agenten Skills**;
+- eine Gruppe mit den Skills, die Agenten vorgeschlagen haben, falls es welche gibt (siehe [Einen vorgeschlagenen Skill genehmigen, bearbeiten oder verwerfen](#approve-edit-or-dismiss-a-proposed-skill)); ihr (i) sagt, dass nichts gespeichert wird, bis du genehmigst;
+- ein Suchfeld und eine Reihe von Filtern: **Alle**, **Eingebaut**, **Eigene**, **Von Plugins**, **Claude Code und Codex** und **In Projekten**. Es werden nur die mit Skills angezeigt;
+- die Skills, in Gruppen nach ihrem Zweck (der Titel jeder Gruppe nennt, wie viele sie enthält, und eine lange Gruppe zeigt die ersten acht mit **Alle anzeigen**):
+  - **Arbeitsweisen**, **Schreiben**, **Dokumente**, **Recherche und Web**, **Planung und Entscheidungen**, **Daten und Zahlen**, **Design und Bilder**, **Programmierung**, **KI-Modelle** und **Diese App**;
+  - dann **Claude Codes eigene**, **Codex’ eigene** und eine Gruppe für jedes Projekt mit eigenen Skills;
+- ganz unten deine entfernten Skills, die du wiederherstellen kannst.
+
+Jeder Skill ist eine Zeile: sein Name (klicke darauf, um den Skill zu öffnen), wofür er gedacht ist in einer Zeile, sein Schalter und ein (i), das sagt, woher er kommt und wie oft er verwendet wurde. Die eigenen Skills von Claude Code und Codex werden so aufgelistet, wie jeder Ordner sie hat: deine und die, die mit den Agenten kommen. Die eigenen Skills eines Projektordners (in seinem `.claude/skills`) stehen im Tab **Skills** dieses Projekts.
 
 ## Einen Skill finden
 
-Die Suche berücksichtigt Namen, Einsatzzweck und Namen des zugehörigen Plugins oder Projekts. Mit Esc oder dem Kreuz leerst du sie. Ein Filter begrenzt die Liste auf eine Quelle.
+Tippe in das Suchfeld: Es findet Namen von Skills, wofür sie gedacht sind und den Namen ihres Plugins oder Projekts. Drücke Esc oder das Kreuz, um es zu leeren. Wähle einen Filter, um nur Skills einer Art zu sehen.
 
-Auch die allgemeine App-Suche mit Strg+K beziehungsweise ⌘K auf dem Mac findet Skills nach Namen oder Einsatzzweck. Treffer stehen unter **Skills**. Ein Klick öffnet die Skills-Seite beim gesuchten Eintrag.
+Du kannst einen Skill auch über das Suchfeld der App finden (Ctrl+K, ⌘K auf dem Mac): Tippe seinen Namen oder wofür er gedacht ist. Skills erscheinen unter **Skills**, und wenn du einen auswählst, öffnet sich diese Seite bei ihm.
 
-## Einen Skill aktivieren oder deaktivieren
+## Einen Skill ein- oder ausschalten
 
-Jeder Bibliotheksskill und jeder eigene Skill von Claude Code oder Codex hat rechts einen Schalter. Ein deaktivierter Skill bleibt erhalten, steht Agenten aber nicht mehr zur Verfügung. Sein Name ist ausgegraut und die Kennzeichnung lautet **Deaktiviert**. Mit demselben Schalter aktivierst du ihn wieder. Der Schalter ist auch im Skill-Fenster verfügbar.
+Jeder Skill der Bibliothek sowie von Claude Code und Codex hat am Ende seiner Zeile einen Schalter. Ein ausgeschalteter Skill bleibt, wo er ist, aber Agenten erhalten ihn nicht mehr; sein Name ist ausgegraut und ein Abzeichen zeigt **Aus**. Schalte ihn mit demselben Schalter wieder ein. Du kannst ihn auch in seinem Fenster schalten.
 
-- Ein deaktivierter Bibliotheksskill, ob eingebaut, persönlich oder aus einem Plugin, wird für alle Agenten ausgelassen. Projekte können ihn für ihre Sitzungen dennoch aktivieren.
-- Claude Code speichert den Zustand unter dem Skill-Namen in seinen Einstellungen; Codex in seiner eigenen Konfiguration.
-- Custom folgt diesen Schaltern ebenfalls. Es liest die Ordner beider Agenten und hat einen Skill dort nur, solange er für den Agenten eingeschaltet ist, in dessen Ordner er liegt: Claude Code für `.claude/skills`, Codex für `.codex/skills` und `.agents/skills`. Ein ausgeschalteter Skill steht nicht in seiner Liste, wird nicht als passend genannt und nicht durch Schlüsselwörter eingebunden. Der Schalter eines Projekts zählt zuerst. Eine bereits laufende Custom-Sitzung behält ihre Liste, bis ihr Agent neu startet. Einen Schalter, den du in Codex selbst statt hier änderst, übernimmt die App im Hintergrund, sodass die erste Sitzung, die du nach der Änderung startest, ihn vielleicht noch nicht berücksichtigt.
+- Ein ausgeschalteter Bibliotheks-Skill (eingebaut, deiner oder der eines Plugins) wird für jeden Agenten weggelassen, in jedem Projekt, das ihn nicht für sich selbst einschaltet.
+- Claude Code speichert seine eigene Auswahl in seinen Einstellungen, nach dem Namen des Skills; Codex speichert sie in seiner eigenen Konfiguration.
+- Custom folgt diesen Schaltern ebenfalls. Es liest die Ordner beider Agenten und hat einen Skill dort nur, solange er für den Agenten eingeschaltet ist, zu dessen Ordner er gehört: Claude Code für `.claude/skills`, Codex für `.codex/skills` und `.agents/skills`.
+  - Ein ausgeschalteter Skill steht nicht in seiner Liste, wird nicht als passend genannt und nicht durch Schlüsselwörter eingebunden.
+  - Der Schalter eines Projekts hat Vorrang.
+  - Eine bereits laufende Custom-Sitzung behält ihre Liste, bis ihr Agent neu startet.
+  - Ein Schalter, den du in Codex selbst statt hier änderst, wird im Hintergrund übernommen, sodass die erste Sitzung, die du nach der Änderung startest, ihn vielleicht noch nicht hat.
 
-Die allgemeinen Schalter gelten für alle Sitzungen. Ein Projekt kann davon in seinem **Skills**-Tab abweichen; siehe [Einen Skill für dieses Projekt aktivieren oder deaktivieren](/guide/projects#turn-a-skill-on-or-off-for-this-project). Die allgemeine Liste zeigt dann etwa „Deaktiviert in Abschlussarbeit“ oder „Aktiviert in 2 Projekten“.
+Die Schalter hier gelten für alle Sitzungen. Ein Projekt kann jeden Skill für seine eigenen Sitzungen andersherum schalten, in seinem Tab **Skills**: siehe [Einen Skill für dieses Projekt ein- oder ausschalten](/guide/projects#turn-a-skill-on-or-off-for-this-project). Dann sagt die Zeile des Skills hier das: „Aus in Thesis“ oder „Ein in 2 Projekten“.
 
-Projekteigene Skills haben hier keinen Schalter. Du änderst sie im **Skills**-Tab des Projekts.
+Die eigenen Skills eines Projekts haben hier keinen Schalter: Ändere sie im Tab **Skills** des Projekts.
 
 ## Einen Skill und seinen Verlauf lesen
 
-Klicke auf den Skill-Namen oder eine Anzeige **Skill wird verwendet** in der Unterhaltung. Das Fenster zeigt:
+Klicke auf den Namen eines Skills oder auf eine Pille **Skill wird verwendet** in einer Unterhaltung, und sein Fenster öffnet sich.
+
+![Das Fenster eines Skills: woher er kommt, sein Schalter, wann er zu verwenden ist, die Wörter, die ihn für Custom einbinden, und seine Anweisungen](images/skills-window.webp)
+
+Es zeigt:
 
 - woher er kommt, seine Gruppe und wie oft Agenten ihn verwendet haben;
-- den Schalter mit **Für Agenten verfügbar** oder **Deaktiviert: für Agenten nicht verfügbar**;
-- Projekte mit abweichender Einstellung, jeweils **Aktiviert** oder **Deaktiviert**. Ein Klick öffnet den Skills-Tab des Projekts;
-- Einsatzzweck und gegebenenfalls Schlüsselwörter unter „Custom bindet es auf deine Anweisung ein“;
-- die Anleitung, wie Agenten sie lesen;
-- **Verlauf**, sofern Änderungen vorliegen: neueste zuerst mit **Gespeichert**, **Geändert**, **Entfernt** oder **Wiederhergestellt**, Zeitpunkt sowie hinzugefügten und entfernten Zeilen. Ein Klick zeigt die Änderungen zeilenweise;
+- seinen Schalter: **Für Agenten verfügbar** oder **Deaktiviert: für Agenten nicht verfügbar**;
+- die Projekte, die ihn für ihre Sitzungen andersherum schalten, jeweils mit **Ein** oder **Aus**: Klicke auf eines, um seinen Tab „Skills“ zu öffnen;
+- wann er zu verwenden ist und seine Schlüsselwörter, falls er welche hat („Custom bindet ihn ein, wenn du sagst“ und die Wörter);
+- die Anweisungen, so wie Agenten sie lesen;
+- **Verlauf**, wenn er Änderungen hat: jede Änderung, die neueste zuerst, **Gespeichert**, **Geändert**, **Entfernt** oder **Wiederhergestellt**, vor wie langer Zeit und wie viele Zeilen hinzugefügt und entfernt wurden. Klicke auf eine Änderung, um sie Zeile für Zeile zu sehen;
 - ganz unten, wo seine Datei liegt: Klicke darauf, um sie in Dateien anzuzeigen; in der Desktop-App zeigt eine Schaltfläche daneben (**Im Finder anzeigen**, **Im Datei-Explorer anzeigen** oder **Im Ordner anzeigen**) sie im Dateimanager des Systems.
 
-Welche Aktionen unten verfügbar sind, hängt vom Skill ab:
+Die Schaltflächen unten hängen vom Skill ab:
 
-- Eingebaut: **Meine eigene Version erstellen**; siehe [Einen eingebauten Skill ändern](#change-a-built-in-skill).
-- Eigener Skill: **Ändern** und **Entfernen**.
-- Plugin-Skill: **Sein Plugin** zum Öffnen des Plugins und **Meine eigene Version erstellen**.
-- Eigener Skill von Claude Code oder Codex: **Ändern**, bei nicht löschbaren Skills **Öffnen**, öffnet SKILL.md im Editor. Außerdem gibt es **Löschen**.
-- Projektskill: **Skills des Projekts**.
+- Eingebaut: **Meine eigene Version erstellen** (siehe [Einen eingebauten Skill ändern](#change-a-built-in-skill)).
+- Eigene: **Veränderung** und **Entfernen**.
+- Von einem Plugin: **Sein Plugin** (öffnet das Plugin) und **Meine eigene Version erstellen**.
+- Von Claude Code oder Codex: **Veränderung** (oder **Öffnen**, bei Skills, die du nicht löschen kannst), was seine SKILL.md in einem Editor öffnet, und **Löschen**.
+- Von einem Projekt: **Skills des Projekts**.
 
-Auf dem Smartphone öffnet sich das Fenster vom unteren Bildschirmrand. **Schließen** beendet die Ansicht.
+Auf dem Smartphone öffnet sich das Fenster als Blatt vom unteren Bildschirmrand. **Schließen** schließt es.
 
-## Die eingebauten Skills
+## Die integrierten Skills
 
-Die App bringt die folgenden Skills mit, nach denselben Gruppen wie auf der Skills-Seite. Öffne einen Skill, um seine vollständige Anleitung zu lesen.
+Die App bringt diese Skills mit, in den Gruppen, in denen die Seite sie zeigt. Öffne einen beliebigen Skill, um ihn ganz zu lesen.
+
+| Gruppe | Skills |
+| --- | --- |
+| **Arbeitsweisen** | clarify-first, clean-up, decisions-log, evidence-before-done, troubleshooting |
+| **Schreiben** | writing, summaries, creative-writing, email, plain-language, translation, social-media, seo, release-notes |
+| **Dokumente** | pdf, presentations, spreadsheets, word-documents |
+| **Recherche und Web** | research, spin-check, papers, peer-review, reproduce-paper, break-the-result, lean-proofs, explore-conjecture, proof-check, figures-for-papers, blocked-pages, web-scraping, maps-and-places, watch-and-alert |
+| **Planung und Entscheidungen** | decision-brief, project-plan, meetings, weekly-review, brainstorming, study-coach, job-interviews, solo-business |
+| **Daten und Zahlen** | data-analysis, dashboards, notebooks, financial-model, sql-and-databases |
+| **Design und Bilder** | image-prompts, diagrams, infographics, ui-mockups, brand-kit, youtube-thumbnails |
+| **Programmierung** | debugging-code, test-first, code-review, refactoring, codebase-tour, git-rescue, github, api-requests, frontend-polish, web-accessibility, web-app-qa, docker, servers, security-check, performance, mcp-servers, ci-doctor, issue-triage, issue-fixer, dependency-upgrades, incident-response, git-bisect |
+| **KI-Modelle** | hugging-face, fine-tuning, model-evaluation, local-models |
+| **Diese App** | everyday-help, app-builder, skill-authoring, plugin-authoring |
+
+Was jeder einzelne Skill macht:
 
 **Arbeitsweisen**
 
-- **clarify-first**: für umfangreiche oder offene Anfragen, etwa eine Website, Reise, Renovierung, einen Vortrag oder Geschäftsplan. Der Agent liest zuerst vorhandene Informationen, stellt begründete Rückfragen einzeln, fasst sein Verständnis zusammen und bietet zwei oder drei Vorgehensweisen an. Vor der Umsetzung legt er dir eine kurze Aufgabenbeschreibung zur Bestätigung vor.
-- **clean-up**: räumt am Ende einer Aufgabe auf. Der Agent erfasst dabei entstandene Arbeitsdateien, Testdaten, temporäre Ordner, zusammengeführte oder aufgegebene Branches, Worktrees und gestartete Prozesse. Er entfernt nur selbst angelegte, nicht mehr benötigte Dinge, fragt bei großen oder gemeinsam genutzten Ressourcen nach und nennt kurz Entferntes und Behaltenes. Solange **Nach Aufgaben aufräumen** unter [Einstellungen → Deine Agenten](/settings?s=assistants&find=Clean%20up%20after%20a%20task) aktiviert ist, erhält jeder Agent diese Anweisung am Aufgabenende. Die Funktion ist standardmäßig an.
-- **decisions-log**: für Arbeit ohne unmittelbare Rückfragen, etwa Ziele, geplante Aufgaben oder „Warte nicht auf mich“. Der Agent entscheidet gewöhnliche Fragen selbst, dokumentiert Begründung und Folgen einer Fehlentscheidung und arbeitet weiter. Vor unumkehrbaren Schritten wie Versenden, Bezahlen, Löschen oder Veröffentlichen, bei Passwörtern oder Zugriffsrechten und außerhalb des Auftrags hält er an. Die Abschlussnachricht nennt seine Entscheidungen.
-- **evidence-before-done**: vor Aussagen wie erledigt, behoben, gespeichert, gesendet oder nachgewiesen. Der Agent bestimmt eine geeignete Prüfung, führt sie durch und liest das Ergebnis. Er belegt seine Aussage oder nennt ausdrücklich, was ungeprüft blieb.
-- **troubleshooting**: für alles, was nicht wie erwartet funktioniert, etwa Fehler, Geräte, Heimnetzwerke, Formeln oder Rezepte. Der Agent reproduziert das Problem, sammelt Fakten, prüft einzelne Vermutungen und weist nach, dass die Ursache behoben ist.
+- **clarify-first**: für eine große oder offene Anfrage (eine Website, eine Reise, eine Renovierung, ein Vortrag, ein Businessplan). Bevor der Agent etwas baut, macht er Folgendes:
+  - Er liest zuerst, was schon da ist, stellt jeweils eine Frage und sagt, warum.
+  - Er gibt wieder, was er verstanden hat, und bietet zwei oder drei Wege an, es umzusetzen.
+  - Er schreibt ein kurzes Briefing, das du genehmigen kannst.
+- **clean-up**: am Ende einer Aufgabe. Der Agent:
+  - listet auf, was er unterwegs erstellt hat, und entfernt, was nicht mehr gebraucht wird (Zwischendateien, Testdaten, temporäre Ordner, zusammengeführte oder verworfene Branches, Worktrees, von ihm gestartete Prozesse);
+  - entfernt nie, was er nicht selbst erstellt hat, und fragt bei allem Großen oder Gemeinsamen zuerst nach;
+  - sagt in einer Zeile, was er entfernt und was er übrig gelassen hat.
+  - Solange **Nach Aufgaben aufräumen** in [Einstellungen → Deine Agenten](/settings?s=assistants&find=Clean%20up%20after%20a%20task) aktiviert ist (das ist es, solange du es nicht ausschaltest), wird jeder Agent angewiesen, dies am Ende einer Aufgabe zu tun.
+- **decisions-log**: für Arbeit, bei der du nicht erreichbar bist (ein Ziel, eine geplante Aufgabe, „warte nicht auf mich“). Der Agent klärt gewöhnliche Fragen selbst, schreibt jede Entscheidung mit Begründung auf und hält fest, was es kostet, falls sie falsch war, und macht dann weiter.
+  - Er hält nur vor Schritten an, die sich nicht rückgängig machen lassen (Senden, Bezahlen, Löschen, Veröffentlichen), vor allem, was Passwörter oder Zugänge betrifft, und vor allem, was außerhalb der Arbeit liegt.
+  - Seine Abschlussnachricht listet jede Entscheidung auf, die er getroffen hat.
+- **evidence-before-done**: bevor der Agent sagt, etwas sei erledigt, behoben, gespeichert, gesendet oder wahr. Er nennt die Prüfung, die es belegen würde, führt sie aus, liest das Ergebnis und meldet die Aussage zusammen mit dem Beleg, oder er sagt klar, was er nicht prüfen konnte.
+- **troubleshooting**: für alles, was nicht so funktioniert, wie es soll (ein Fehler, ein Gerät, ein Heimnetzwerk, eine Formel, ein Rezept). Der Agent löst das Problem gezielt aus, sammelt Fakten, testet jeweils eine Idee, behebt die Ursache und zeigt, dass es behoben ist.
 
 **Schreiben**
 
-- **writing**: für Berichte, Artikel, Briefe, Reden und andere Sachtexte. Der Agent klärt Zielgruppe und Zweck, erstellt vor dem Entwurf eine Gliederung und überarbeitet in getrennten Durchgängen.
-- **summaries**: für Zusammenfassungen, Antworten oder Reflexionen in wenigen Sätzen, etwa einen Artikel, den du für einen Kurs zusammenfasst. Der Agent hält die gewünschte Länge ein, sagt, was die Quelle zeigt und warum, und verknüpft sie über ein Beispiel aus der Quelle mit dem Kurs statt über Definitionen.
-- **creative-writing**: für Geschichten, Romane, Memoiren, Gedichte und Drehbücher. Unterstützt Stoffentwicklung, Planung, Schreiben, den Umgang mit Blockaden, systematische Überarbeitung, Feedback und Veröffentlichung einschließlich Anschreiben, Exposés, Literaturagenturen und Selfpublishing. Die eigene Stimme bleibt erhalten.
-- **email**: ordnet Posteingänge nach Antwortbedarf, Wartezeit und Archivierung und formuliert sensible E-Mails wie Antworten, Nachfragen, Erinnerungen, Entschuldigungen und Absagen in passendem Ton und Umfang.
-- **plain-language**: überarbeitet vorhandene Texte verständlich und natürlich, ohne unnötigen Jargon, Füllwörter oder steife KI-Formulierungen. Aussage und passendes Sprachniveau bleiben erhalten.
-- **translation**: übersetzt Dokumente, Nachrichten, Seiten, App-Texte und Untertitel sinngenau und natürlich. Ein Glossar hält Begriffe und Namen konsistent; Zahlen und Datumsangaben werden für die Zielregion angepasst und das Ergebnis geprüft.
-- **social-media**: plant und schreibt plattformspezifische Beiträge für LinkedIn, X, Instagram, Mastodon, Bluesky und weitere Dienste, passt Botschaften an und führt einen Redaktionskalender.
-- **seo**: verbessert die Auffindbarkeit von Websites, Shops und Blogs in Suchmaschinen und KI-Antworten. Prüft Seiten, Titel, Beschreibungen, Indexierung, strukturierte Daten und KI-Crawler und misst Ergebnisse ohne Rankingversprechen.
-- **release-notes**: erstellt aus Commits und Pull-Requests verständliche Release Notes und Changelog-Einträge und bestimmt die nächste Versionsnummer.
+- **writing**: für alles, was Menschen lesen werden (ein Bericht, ein Artikel, ein Brief, eine Rede). Der Agent klärt, wer es liest und wozu, gliedert, bevor er einen Entwurf schreibt, und überarbeitet in getrennten Durchgängen.
+- **summaries**: für eine Zusammenfassung, Stellungnahme oder Reflexion von wenigen Sätzen, etwa ein Artikel, der für einen Kurs zusammengefasst wird. Der Agent hält die gewünschte Länge ein, sagt, was die Quelle zeigt und warum, und verknüpft es mit dem Kurs über einen Fall aus der Quelle statt über Definitionen.
+- **creative-writing**: Geschichten, Romane, Memoiren, Gedichte und Drehbücher: die Geschichte finden, planen, entwerfen ohne zu stocken, wieder ins Schreiben kommen, der Reihe nach überarbeiten, Feedback und Veröffentlichung (Anfragebriefe, Exposés, Literaturagenten, Selbstverlag und die Fallen, die man meiden sollte), wobei die Stimme der Autorin oder des Autors die eigene bleibt.
+- **email**: sortiert einen Posteingang (was eine Antwort braucht, was warten kann, was ins Archiv kann) und schreibt die E-Mails, die Sorgfalt brauchen: Antworten, Erinnerungen, Entschuldigungen, Absagen oder ein Nein, in passender Länge und im passenden Ton.
+- **plain-language**: schreibt einen vorhandenen Text so um, dass er klar und menschlich klingt, ohne Fachjargon, Füllwörter oder steife, nach KI klingende Formulierungen, auf dem passenden Leseniveau und mit gleichem Inhalt.
+- **translation**: übersetzt Dokumente, Nachrichten, Seiten, App-Texte und Untertitel originalgetreu und natürlich, mit einem Glossar für Begriffe und Namen, mit Zahlen und Daten passend zum Zielort und mit einer Prüfung des Ergebnisses.
+- **social-media**: plant und schreibt Beiträge für jede Plattform (LinkedIn, X, Instagram, Mastodon, Bluesky …), passt eine Botschaft an mehrere Plattformen an und führt einen Redaktionskalender.
+- **seo**: eine Website, einen Shop oder einen Blog in Suchmaschinen und in KI-Antworten auffindbar machen: eine Prüfung der Seiten, Titel und Beschreibungen, der Indexierung, der strukturierten Daten und der KI-Crawler sowie ehrliches Messen, ohne versprochene Rankings.
+- **release-notes**: schreibt Release Notes und Changelog-Einträge aus Commits und Pull-Requests für die Menschen, die sie lesen, und wählt die nächste Versionsnummer.
 
 **Dokumente**
 
-- **pdf**: erstellt Berichte, Rechnungen, Urkunden, Flyer und Formulare als PDF, führt PDFs zusammen, teilt, dreht, befüllt oder stempelt sie, wandelt Office-Dateien um und liest auch gescannte PDFs.
-- **presentations**: erstellt oder ändert .pptx-Präsentationen mit einheitlicher Gestaltung, Diagrammen, Tabellen und Vortragsnotizen. Prüft Folien vor der Übergabe als Bilder und liest .pptx-, .ppt- und .odp-Dateien.
-- **spreadsheets**: erstellt oder ändert .xlsx-Arbeitsmappen mit Formeln, Zahlenformaten und Diagrammen, prüft Formelfehler und liest .xlsx-, .xls-, .ods- und .csv-Dateien.
-- **word-documents**: erstellt oder ändert .docx-Dokumente mit echten Überschriften, Listen und Tabellen, prüft die Seitendarstellung und liest .docx-, .doc- und .odt-Dateien.
+- **pdf**: erstellt PDFs (Berichte, Rechnungen, Zertifikate, Flyer, Formulare), führt sie zusammen, teilt, dreht, füllt oder stempelt sie, wandelt Office-Dateien in PDFs um und liest PDFs, auch gescannte Seiten.
+- **presentations**: erstellt oder ändert Folien (.pptx) mit durchgehend einheitlichem Aussehen, Diagrammen, Tabellen und Sprechernotizen, sieht sie sich vor der Übergabe als Bilder an und liest .pptx-, .ppt- und .odp-Dateien.
+- **spreadsheets**: erstellt oder ändert Arbeitsmappen (.xlsx) mit Formeln, Zahlenformaten und Diagrammen, prüft die Formeln auf Fehler und liest .xlsx-, .xls-, .ods- und .csv-Dateien.
+- **word-documents**: erstellt oder ändert Word-Dokumente (.docx) mit echten Überschriften, Listen und Tabellen, sieht sich die Seiten vor der Übergabe an und liest .docx-, .doc- und .odt-Dateien.
 
 **Recherche und Web**
 
-- **research**: plant die nötigen Suchen, recherchiert zunächst breit und dann gezielt in Fachartikeln, Patenten, Nachrichten und offiziellen Unterlagen. Zentrale Aussagen werden durch zwei unabhängige Quellen oder eine Primärquelle geprüft. Die Antwort enthält Quellen und nennt offene Punkte.
-- **spin-check**: prüft Werbung, virale Beiträge, Verkaufsaussagen und andere Behauptungen auf Wahrheit, Irreführung oder Betrug. Jede Aussage wird mit einer geeigneten Quelle abgeglichen; Überzeugungstechniken und Einzelurteile werden benannt.
-- **papers**: unterstützt die vertiefte Arbeit mit wissenschaftlicher Literatur: Zitierbeziehungen, rechtmäßig verfügbare Volltexte, Zusammenfassungen, Studienvergleiche, Qualitätsbewertung und korrektes Zitieren.
-- **peer-review**: begutachtet eigene Entwürfe oder zugewiesene Artikel anhand des Bewertungsformulars und der Punkteskala der jeweiligen Paper. Prüft kritische Schwachstellen einzeln und beantwortet Gutachten innerhalb der vorgegebenen Länge, ohne noch nicht vorliegende Ergebnisse zu versprechen.
-- **reproduce-paper**: reproduziert veröffentlichte Ergebnisse mit genauem Zielwert, Originalcode und Einstellungen, sauberer Umgebung, Daten und Checkpoints. Vor dem vollständigen Lauf steht ein kleiner Test; lange Läufe gehören in [Experimente](/guide/experiments). Ergebnisse werden unter vergleichbaren Bedingungen geprüft und Änderungen dokumentiert.
-- **break-the-result**: prüft ein Ergebnis, bevor es zählt, etwa einen Gewinn gegenüber einer Baseline. Der Agent formuliert die Behauptung genau, listet auf, was sie sonst erklären könnte (glückliche Seeds, ein ungleicher Vergleich, ein Datenleck, ein Fehler in der Metrik, ein Gewinn bei nur wenigen Beispielen), führt Kontrollläufe unter Experimente aus, repariert nichts und sagt, ob sie hält, teilweise hält oder nicht hält. **Versuchen, es zu widerlegen**, dort, wo du unter Experimente Läufe vergleichst, startet ihn.
-- **lean-proofs**: beweist mit dem Beweisprüfer Lean (siehe [Beweise: mit Lean prüfen](/guide/researchers#proofs-checking-them-with-lean)). Die Aussage wird zuerst in Lean geschrieben, wo möglich an kleinen Werten ausprobiert, dir in einfacher Mathematik mit jeder Abweichung von deiner Frage wiedergegeben und mit dir abgestimmt, bevor irgendetwas bewiesen wird (wenn du schon gesagt hast, wie sie lauten muss, vergleicht der Agent damit, macht weiter und nennt dir jede Abweichung). Für die abgestimmte Aussage wird ihr Pin notiert und der Beweis gegen ihn geprüft; er wird in kleinen geprüften Schritten geführt, ohne offene Lücken und ohne neue Annahmen, und das Urteil wird so berichtet, wie es ist, und in einem Projekt, das Erkenntnisse sammelt, als Erkenntnis festgehalten. Eine Kette von Lemmas hält der Agent auf einem Board fest; jede Aussage wird zuerst abgestimmt.
-- **explore-conjecture**: findet heraus, ob eine Vermutung oder ein Muster in der Mathematik deine Zeit wert ist: formuliert das genau, sucht zuerst in exakter Arithmetik nach einem Gegenbeispiel, rechnet die kleinen Fälle durch, schlägt die Zahlen nach (Folgen ganzer Zahlen in der OEIS), prüft, ob es schon gemacht wurde, und sagt, ob es falsch, bekannt oder, soweit sich das sagen lässt, offen ist (siehe [Beweise: mit Lean prüfen](/guide/researchers#proofs-checking-them-with-lean)).
-- **proof-check**: prüft einen in Worten geschriebenen Beweis (aus einem Paper, von Studierenden oder vom Agenten selbst): jeder Schritt begründet oder als Lücke markiert, die üblichen Fehler gesucht, kleine Fälle ausprobiert und ein Urteil: Er stimmt, er stimmt, sobald diese Lücken gefüllt sind, oder er scheitert an diesem Schritt.
-- **figures-for-papers**: erstellt druckfähige Abbildungen in Spaltenbreite und Schrift des Paperssvorlage, mit für Farbsehschwächen geeigneten Farben und als Vektor-PDF mit eingebetteten Schriften ohne Type 3. Eine gemeinsame Stildatei hält alle Abbildungen konsistent.
-- **blocked-pages**: sucht geordnet nach anderen Zugängen zu benötigten Seiteninhalten, wenn Fehler, Paywalls, Cookie-Schranken, Bot-Prüfungen oder JavaScript das Lesen verhindern. Unberechtigte Zugriffsbarrieren werden nicht umgangen.
-- **web-scraping**: sammelt strukturierte Daten wie Angebote, Tabellen, Preise oder Kataloge rücksichtsvoll und zuverlässig als CSV oder JSON und prüft die Ergebnisse.
-- **maps-and-places**: ermittelt ohne kostenpflichtige Kartendienste Koordinaten, Orte in der Nähe, Entfernungen, Routen, Reisezeiten, Zeitzonen und Öffnungszeiten und bindet Karten in Seiten ein.
-- **watch-and-alert**: beobachtet mit einer geplanten Aufgabe über Tage oder Wochen Preise, Verfügbarkeit, Unternehmensnachrichten, Seitenänderungen oder Releases und benachrichtigt dich nur bei relevanten Ereignissen.
+- **research**: plant die Suchen, die eine Frage braucht, sucht erst breit und dann gezielt (Papers, Patente, Nachrichten, Einreichungen), prüft jede zentrale Aussage an zwei unabhängigen Quellen oder an einer Primärquelle und antwortet mit Quellenangaben und dem Hinweis, was er nicht bestätigen konnte.
+- **spin-check**: ob eine Werbung, ein viraler Beitrag, ein Pitch oder eine Behauptung wahr, irreführend oder Betrug ist: Aussage für Aussage, jede an der Quelle geprüft, die sie klären kann, die Überzeugungstricks benannt und mit einem Urteil zu jeder Aussage.
+- **papers**: arbeitet eng mit wissenschaftlichen Papers: wer eines zitiert, ein legaler Volltext, Lesen und Zusammenfassen, eine Tabelle zum Vergleich von Studien, die Beurteilung der Qualität einer Studie und das korrekte Zitieren.
+- **peer-review**: begutachtet ein Paper (deinen Entwurf vor der Einreichung oder eines, das du begutachten sollst) anhand des Formulars und der Bewertungen der Konferenz oder Zeitschrift, wobei die Schwächen, an denen Papers scheitern, einzeln geprüft werden, und beantwortet Gutachten: eine Rebuttal oder eine Antwort an die Gutachter, Punkt für Punkt innerhalb des Limits, ohne Ergebnisse zu versprechen, die er nicht hat.
+- **reproduce-paper**: reproduziert die Ergebnisse eines Papers: die genaue Zahl, die erreicht werden soll, sein Code und seine Einstellung, eine saubere Umgebung, die Daten und Checkpoints, ein kleiner Lauf vor dem eigentlichen (lange Läufe in [Experimente](/guide/experiments)), die Zahlen Gleiches mit Gleichem verglichen und jede Änderung in einem Bericht festgehalten.
+- **break-the-result**: prüft ein Ergebnis, bevor es zählt, etwa einen Gewinn gegenüber einer Baseline. Der Agent:
+  - formuliert die Aussage genau und listet auf, was sie sonst erklären könnte (günstige Seeds, ein ungleicher Vergleich, ein Leck, ein Fehler in der Metrik, ein Gewinn bei wenigen Beispielen);
+  - führt Kontrollen in den Experimenten aus und repariert nichts;
+  - sagt, ob das Ergebnis standhält, teilweise standhält oder nicht standhält.
+  - **Versuchen, es zu widerlegen** startet ihn, dort, wo du in den Experimenten Läufe vergleichst.
+- **lean-proofs**: beweist mit dem Beweisprüfer Lean (siehe [Beweise: mit Lean prüfen](/guide/researchers#proofs-checking-them-with-lean)).
+  - Zuerst kommt die Aussage: in Lean geschrieben, nach Möglichkeit an kleinen Werten ausprobiert, dir in einfacher Mathematik zurückgesagt, mit jedem Unterschied zu dem, was du verlangt hast, und mit dir abgestimmt, bevor etwas bewiesen wird.
+  - Wenn du schon gesagt hast, wie sie lauten muss, vergleicht der Agent damit, macht weiter und nennt dir jeden Unterschied.
+  - Die abgestimmte Aussage wird festgesetzt, und der Beweis wird gegen diese Festlegung geprüft.
+  - Bewiesen wird in kleinen, geprüften Schritten, ohne Lücken und ohne neue Annahmen.
+  - Das Urteil wird so gemeldet, wie es ist, und in einem Projekt, das Erkenntnisse sammelt, als Erkenntnis festgehalten.
+  - Eine Kette von Lemmata hält er auf einem Board fest, jede Aussage zuvor abgestimmt.
+- **explore-conjecture**: findet heraus, ob eine Vermutung oder ein Muster in der Mathematik deine Zeit wert ist (siehe [Beweise: mit Lean prüfen](/guide/researchers#proofs-checking-them-with-lean)). Der Agent:
+  - formuliert sie genau, sucht zuerst ein Gegenbeispiel, in exakter Arithmetik, und berechnet die kleinen Fälle;
+  - schlägt die Zahlen nach (Folgen ganzer Zahlen in der OEIS) und prüft, ob es schon gemacht wurde;
+  - sagt, ob sie falsch, bekannt oder, soweit er es beurteilen kann, offen ist.
+- **proof-check**: prüft einen in Worten geschriebenen Beweis (aus einem Paper, von einem Studenten oder vom Agenten selbst): jeder Schritt begründet oder als Lücke markiert, die üblichen Fehler gesucht, kleine Fälle ausprobiert und ein Urteil: er hält, er hält, sobald diese Lücken gefüllt sind, oder er scheitert an diesem Schritt.
+- **figures-for-papers**: macht die Diagramme eines Papers druckreif: so breit wie die Spalte der Vorlage der Konferenz oder Zeitschrift, in der Schrift des Papers, in Farben, die Menschen mit Farbsehschwäche unterscheiden können, als Vektor-PDFs mit eingebetteten Schriften (kein Type 3), alles mit einer einzigen Stildatei.
+- **blocked-pages**: wenn eine Seite nicht lädt oder sich nicht lesen lässt (ein Fehler, eine Bezahlschranke, eine Cookie-Wand oder Bot-Prüfung, eine Seite, die JavaScript braucht), probiert er der Reihe nach die anderen Wege zum Inhalt und umgeht nie, wozu du kein Recht hast.
+- **web-scraping**: sammelt strukturierte Daten von Websites (Angebote, Tabellen, Preise, einen Katalog) höflich und zuverlässig in CSV oder JSON und prüft sie.
+- **maps-and-places**: Orte ohne kostenpflichtige Kartendienste: die Koordinaten einer Adresse, was in der Nähe ist, Entfernungen, Routen und Reisezeiten, Zeitzonen, Öffnungszeiten und eine Karte in einer Seite.
+- **watch-and-alert**: behält etwas über Tage oder Wochen im Auge (einen Preis, ein Produkt, das wieder verfügbar ist, Nachrichten über ein Unternehmen, eine Seite, die sich ändert, eine neue Version) mit einer Geplanten Aufgabe und meldet sich nur, wenn es wichtig ist.
 
 **Planung und Entscheidungen**
 
-- **decision-brief**: hilft bei Entscheidungen mit Optionen, bei Bedarf einschließlich Nichtstun, gewichteten Kriterien, Zielkonflikten, Risiken und einer klaren Empfehlung auf einer Seite.
-- **project-plan**: plant Veranstaltungen, Umzüge, Produkteinführungen, Renovierungen und andere Projekte mit Meilensteinen, Zuständigkeiten, Terminen, Abhängigkeiten, Risiken und einer pflegbaren Zeitleiste.
-- **meetings**: klärt, ob ein Treffen nötig ist, erstellt eine Agenda aus Fragen, bestimmt Teilnehmende und unterstützt Moderation, Einzelgespräche, Nachbereitung und die Vorbereitung auf fremdgeleitete Meetings.
-- **weekly-review**: bringt wöchentlich offene Aufgaben, Zusagen und stockende Vorhaben auf den Stand und plant Prioritäten und Zeit für die kommende Woche.
-- **brainstorming**: sammelt viele Ideen mit Methoden wie Umkehrung, Einschränkungen, Analogien oder der schlechtesten Idee und sortiert sie anschließend zu wenigen testbaren Ansätzen.
-- **study-coach**: erfasst Vorwissen, erstellt einen Lernplan, erklärt auf passendem Niveau und bietet Übungsfragen und wiederholbare Lernkarten.
-- **job-interviews**: bereitet Bewerbungsgespräche anhand der Stellenanforderungen und echter Beispiele vor. Übungsgespräche laufen Frage für Frage mit ehrlichem Feedback. Unterstützt schwierige Fragen, Nachbesprechungen und auch Interviewende.
-- **solo-business**: unterstützt Einzelunternehmen, freiberufliche Arbeit und Nebenerwerb. Klärt Anforderungen, testet Angebote früh mit zahlenden Kunden, kalkuliert kostendeckende Preise und hilft zu entscheiden, wann ein Richtungswechsel oder Ende sinnvoll ist.
+- **decision-brief**: hilft dir bei einer Entscheidung: die Optionen (darunter Nichtstun, wenn es eine echte Option ist), was wichtig ist und wie sehr, die Abwägungen und Risiken und eine klare Empfehlung, auf einer Seite.
+- **project-plan**: plant ein Projekt jeder Art (eine Veranstaltung, einen Umzug, eine Markteinführung, eine Renovierung): Meilensteine, Aufgaben mit Verantwortlichen und Terminen, was wovon abhängt, Risiken und einen Zeitplan, der aktuell gehalten wird.
+- **meetings**: ob man sich überhaupt treffen sollte, eine Tagesordnung in Form von Fragen, wen man einlädt, das Leiten des Treffens, Einzelgespräche und die Nachbereitung sowie die Vorbereitung auf ein Treffen, das jemand anderes leitet.
+- **weekly-review**: ein wöchentlicher Neustart: was offen und versprochen ist, was ins Stocken geraten ist, und die Prioritäten und die Zeit der nächsten Woche.
+- **brainstorming**: viele Ideen mit benannten Methoden (Umkehrung, Einschränkungen, Analogien, die schlechteste Idee …), dann Sortieren und einige zum Ausprobieren auswählen.
+- **study-coach**: ein Fach oder eine Fähigkeit lernen: was du schon weißt, ein Plan, Erklärungen auf deinem Niveau, Übungsfragen und Karteikarten zum Wiederholen.
+- **job-interviews**: sich auf ein Vorstellungsgespräch vorbereiten: was die Stelle verlangt, eine Sammlung wahrer Beispiele, Probegespräche mit einer Frage nach der anderen und ehrlichem Feedback, schwierige Fragen und eine Auswertung, wie eines gelaufen ist; auch für die, die selbst Gespräche führen.
+- **solo-business**: ein eigenes Geschäft (Freiberuflichkeit, eine Dienstleistung, ein Produkt, ein Nebengeschäft): was du davon brauchst, ein Angebot, das mit zahlenden Kunden getestet wird, bevor viel gebaut wird, Preise, die deine Zeit bezahlen, und wann man den Kurs ändert oder aufhört.
 
 **Daten und Zahlen**
 
-- **data-analysis**: beantwortet Datenfragen anhand von CSV, Excel oder Exporten. Prüft und bereinigt Daten, arbeitet nachvollziehbar und nennt die Grundlage der Ergebnisse.
-- **dashboards**: wählt passende Diagramme und erstellt wiederholt nutzbare Dashboards als behaltene Seiten mit gespeicherten oder live geladenen Daten.
-- **notebooks**: erstellt verständliche und erneut ausführbare Jupyter-Notebooks mit erklärenden Textzellen, kleinen Codezellen und passender Laufzeitumgebung. Fehlt eine Umgebung, wird sie neben dem Notebook angelegt. Vor der Übergabe wird alles vollständig ausgeführt. Eine Karte öffnet die Notebook-Seite der App.
-- **financial-model**: bildet Umsatz, Kosten, Cashflow, Gewinnschwelle und Szenarien eines Unternehmens in einer Tabelle ab, mit Annahmen auf einem eigenen Blatt und nachvollziehbaren Formeln.
-- **sql-and-databases**: unterstützt korrektes, sicheres SQL, Schemas und Migrationen für Live-Daten, Indizes und Backups vor riskanten Änderungen.
+- **data-analysis**: beantwortet Fragen aus Daten (einer CSV-Datei, einer Excel-Tabelle, einem Export): prüft und bereinigt sie, rechnet auf nachprüfbare Weise und sagt, worauf die Antwort beruht.
+- **dashboards**: das passende Diagramm für die Frage und **Dashboards** zum Wiederkommen als gespeicherte Seite, mit gespeicherten oder live abgerufenen Daten.
+- **notebooks**: Jupyter-**Notebooks**, die sich gut lesen und erneut ausführen lassen: eine Textzelle vor jedem Abschnitt, kleine Zellen, eine Umgebung zum Ausführen (neben dem Notebook angelegt, wenn keine passt), ein vollständiger Durchlauf von oben, bevor eines übergeben wird, und eine Karte, die es auf der Notebook-Seite der App öffnet.
+- **financial-model**: die Zahlen eines Unternehmens in einer Tabelle (Umsatz, Kosten, Cashflow, Break-even, Szenarien), mit den Annahmen auf einem eigenen Blatt und nachvollziehbaren Formeln.
+- **sql-and-databases**: korrektes, sicheres SQL, Schemaänderungen und Migrationen, die bei Live-Daten sicher sind, Indizes und eine Sicherung vor allem Riskanten.
 
 **Design und Bilder**
 
-- **image-prompts**: erstellt Bilder und kurze Videos mit den Bildmodellen der App. Unterstützt Beschreibung, Größen, Text im Bild, konsistente Figuren und Stile sowie Bildbearbeitung.
-- **diagrams**: erstellt verständliche Flussdiagramme, Zeitleisten, Organigramme, Mindmaps und Architekturdiagramme in der Unterhaltung oder als gespeicherte Seite.
-- **infographics**: erstellt einseitige visuelle Erklärungen wie Infografiken, Vergleichsposter, Prozessgrafiken und Zeitleisten. Botschaft und belegte Fakten stehen vor Aufbau und Gestaltung; der tatsächliche Export wird in seiner späteren Anzeigegröße geprüft.
-- **ui-mockups**: zeigt vor dem Bau einer Ansicht oder Seite zwei oder drei schnelle, deutlich unterschiedliche Entwürfe zum Vergleichen und Auswählen direkt in der Unterhaltung.
-- **brand-kit**: entwickelt eine Marke für kleine Unternehmen, Vereine oder Projekte: Zielgruppe, Tonalität, auf Kontrast geprüfte Farben, kostenlose Schriften, Logoideen sowie einen kompakten Markenleitfaden und ein Markenhandbuch. Setzt die Gestaltung auf Profilen und Karten ein.
-- **youtube-thumbnails**: entwickelt Thumbnails und Titel mit einem gemeinsamen, ehrlichen Versprechen: drei unterschiedliche Ideen, auch klein gut lesbar, in einer Vorschau neben anderen Videos geprüft und mit YouTubes Test & Compare getestet.
+- **image-prompts**: Bilder (und kurze Videos) mit den Bildmodellen der App erstellen: was man beschreibt, Größen, Text in Bildern, eine Figur oder einen Stil über mehrere Bilder gleich halten und ein Bild bearbeiten.
+- **diagrams**: Flussdiagramme, Zeitleisten, Organigramme, Mindmaps und Architekturdiagramme, die Menschen lesen können, in der Unterhaltung gezeigt oder als Seite gespeichert.
+- **infographics**: einseitige visuelle Erklärer (eine Infografik, ein Poster, das Optionen vergleicht, eine Prozess- oder Zeitleistengrafik): zuerst die Botschaft und belegte Fakten, dann die passende Struktur, ein Stil und schließlich der echte Export, geprüft in der Größe, in der Menschen ihn sehen werden.
+- **ui-mockups**: bevor ein Bildschirm oder eine Seite gebaut wird, zwei oder drei schnelle, deutlich verschiedene Mockups, in der Unterhaltung gezeigt, zum Vergleichen und Auswählen.
+- **brand-kit**: eine Marke für ein kleines Unternehmen, einen Verein oder ein Projekt: für wen sie gedacht ist, ihre Stimme, Farben mit geprüftem Kontrast, freie Schriften, Logo-Ideen sowie eine Markenkarte und ein Markenbuch, angewendet auf Profile und Karten.
+- **youtube-thumbnails**: ein Vorschaubild und ein Titel, die ein ehrliches Versprechen machen: drei verschiedene Ideen, auch winzig lesbar, in der Vorschau neben anderen Videos und getestet mit „Test & Compare“ von YouTube.
 
 **Programmierung**
 
-- **debugging-code**: findet die eigentliche Fehlerursache: zuerst einen fehlschlagenden Test erstellen, dann Stacktrace, Protokolle, Debugger oder git bisect zur Eingrenzung nutzen. Anschließend folgen Korrektur und ein Test, der ein erneutes Auftreten verhindert.
-- **test-first**: schreibt bei neuen Funktionen und Fehlerkorrekturen Tests vor dem Code, wählt die richtige Testebene und klärt, wo Mocks sinnvoll sind und wo nicht.
-- **code-review**: prüft Änderungen oder eigene Arbeit vor der Übergabe. Zuerst Korrektheit, danach Sicherheit, Tests und Verständlichkeit. Jeder Befund nennt Fundstelle, Grund und Korrektur.
-- **refactoring**: ändert die Codestruktur ohne Verhaltensänderung, in kleinen Schritten bei durchgehend erfolgreichen Tests.
-- **codebase-tour**: erschließt eine unbekannte Codebasis: Build, Start, Tests, Bestandteile und Ablageorte, mit kurzem Überblick und Diagramm.
-- **git-rescue**: hilft sicher bei Git-Problemen wie rückgängig zu machenden Commits, verlorener Arbeit, Konflikten oder versehentlich eingecheckten Zugangsdaten, immer mit vorheriger Sicherung.
-- **github**: bearbeitet Pull-Requests, Reviews, Checks und Protokolle, Issues und Releases über gh oder die GitHub-API.
-- **api-requests**: ruft Web-APIs auf und untersucht Fehler, mit gespeicherten Keys für die Anmeldung, Fehlerantworten, seitenweisen Ergebnissen, Zugriffslimits und Wiederholungsversuchen.
-- **frontend-polish**: verbessert Layout, Abstände, Typografie, Farben, Kontraste, Zustände, mobile Darstellung und Tastaturbedienung einer Webseite. Die Prüfung erfolgt anhand echter Screenshots.
-- **web-accessibility**: prüft Websites und Web-Apps mit Tools und manuell auf Tastaturbedienung, Screenreader, Zoom, Kontraste, Untertitel, Formulare und Dialoge und berichtet die Ergebnisse nachvollziehbar.
-- **web-app-qa**: testet eine Web-App im Browser wie ein anspruchsvoller Nutzer und dokumentiert gefundene Fehler mit Schritten und Belegen.
-- **docker**: schreibt Dockerfiles und Compose-Dateien, baut und untersucht Container und räumt vorsichtig auf.
-- **servers**: verwaltet Computer über SSH: Updates, Dienste, Speicherplatz, Benutzer und Keys, Firewall und Backups. Vor Zugriffsänderungen muss ein Rückweg gesichert sein. Änderungen beginnen auf einem Computer und werden einzeln geprüft.
-- **security-check**: prüft praktisch auf offengelegte Zugangsdaten, Injection, Berechtigungen und veraltete Pakete und bewertet Probleme nach Schweregrad.
-- **performance**: verbessert Geschwindigkeit durch Messen, Erkennen des größten Engpasses, Korrigieren und erneutes Messen.
-- **mcp-servers**: erstellt MCP-Server mit sinnvoll gestalteten neuen Tools, testet sie und verbindet sie mit Agenten.
-- **ci-doctor**: untersucht fehlgeschlagene Läufe von GitHub Actions, GitLab CI, Buildkite oder CircleCI. Findet den ersten tatsächlichen Protokollfehler, unterscheidet sporadische von dauerhaften Fehlern und reproduziert im Worktree. Je nach Auftrag folgt genau eine Wiederholung, ein Draft-Pull-Request oder ein Bericht.
-- **issue-triage**: vergibt passende Projektlabels für neue Issues, sucht Duplikate mit verschiedenen Formulierungen, benennt Unsicherheit, fragt freundlich nach fehlenden Angaben und versucht kleine Korrekturen als Draft-Pull-Request.
-- **issue-fixer**: ein Issue beheben statt nur einordnen: zuerst reproduziert (ein fehlschlagender Test oder die eigenen Schritte des Projekts; bei Hydor selbst eine isolierte Testkopie aus `scripts/verify-env`), so klein wie möglich in einem Worktree behoben, die Prüfungen des Projekts ausgeführt, dann ein Entwurfs-Pull-Request, der das Issue verlinkt und sagt, wie es reproduziert und geprüft wurde, und ein Kommentar am Issue; nie zusammengeführt, mit einer Frage im Posteingang, wenn das Issue unklar ist, innerhalb einer Tagesgrenze (siehe [Neue Issues beheben](/guide/engineering#fix-new-issues)).
-- **dependency-upgrades**: erkennt veraltete oder sicherheitskritische Abhängigkeiten und aktualisiert nach Risiko getrennt: Sicherheitskorrekturen, Patch-, Minor- und Major-Updates. Jede Gruppe wird im Worktree getestet, mit gelesenen Release Notes und eigenem Pull-Request.
-- **incident-response**: informiert bei Alarmen oder Ausfällen sofort, erstellt eine Zeitleiste aus Fehlern, Deployments und Änderungen und belegt die vermutete Ursache. Ein Rollback wird vorgeschlagen und vorher abgestimmt. Anschließend folgt eine sachliche Nachbetrachtung ohne Schuldzuweisungen.
-- **git-bisect**: findet mit einem Prüfskript und git bisect run in einem eigenen Worktree den verursachenden Commit und erklärt den Fehler; siehe [Die verursachende Änderung finden](/guide/engineering#find-what-broke-it).
+- **debugging-code**: die eigentliche Ursache eines Fehlers: zuerst ein fehlschlagender Test, der Stacktrace, Eingrenzen (Logs, ein Debugger, git bisect), die Korrektur und ein Test, der sie dauerhaft absichert.
+- **test-first**: Tests vor dem Code, für neues Verhalten und Fehlerkorrekturen, auf der passenden Ebene, mit dem, was man mockt, und dem, was nicht.
+- **code-review**: eine Änderung prüfen oder die eigene Arbeit des Agenten vor der Übergabe: zuerst Korrektheit, dann Sicherheit, Tests und Klarheit, jeder Befund mit Ort, Grund und Korrektur.
+- **refactoring**: die Struktur von Code ändern, ohne zu ändern, was er tut, in kleinen Schritten, bei denen die Tests bestehen.
+- **codebase-tour**: sich in einer unbekannten Codebasis zurechtfinden: wie man sie baut, ausführt und testet, ihre Teile und wo was liegt, mit einem kurzen Überblick und einem Diagramm.
+- **git-rescue**: sicher aus Git-Schwierigkeiten herauskommen: Commits rückgängig machen, verlorene Arbeit finden, Konflikte lösen, ein versehentlich committetes Geheimnis, immer mit vorheriger Sicherung.
+- **github**: Pull-Requests, Reviews, Prüfungen und ihre Logs, Issues und Releases auf GitHub, mit dem Befehl gh oder seiner API.
+- **api-requests**: Web-APIs aufrufen und Fehler darin suchen: Anmeldungen mit deinen gespeicherten Keys, Fehlerantworten, Ergebnisseiten, Ratenlimits und Wiederholungen.
+- **frontend-polish**: eine Webseite fertig aussehen und sich fertig anfühlen lassen: Layout, Abstände, Schrift, Farbe und Kontrast, jeder Zustand, Smartphones, die Tastatur, geprüft an echten Screenshots.
+- **web-accessibility**: Websites und Web-Apps, die alle nutzen können (die Tastatur, Screenreader, Zoom, Kontrast, Untertitel, Formulare und Dialoge), mit Werkzeugen und von Hand geprüft und ehrlich berichtet.
+- **web-app-qa**: eine Web-App wie ein anspruchsvoller Nutzer im Browser testen und die gefundenen Fehler mit Schritten und Belegen aufschreiben.
+- **docker**: Dockerfiles und Compose-Dateien, Container bauen und debuggen und sorgfältig aufräumen.
+- **servers**: einen Server oder einen anderen Computer über SSH betreuen (Updates, ein ausgefallener Dienst, eine volle Festplatte, Benutzer und Keys, die Firewall, Sicherungen), immer mit einem Weg zurück hinein, bevor am Zugang etwas angefasst wird, zuerst eine Maschine und nach jeder Änderung eine Prüfung.
+- **security-check**: eine praktische Sicherheitsprüfung: Geheimnisse, Injections, wer was darf, veraltete Pakete, jedes Problem nach Schweregrad gemeldet.
+- **performance**: Software schneller machen, indem zuerst gemessen wird, dann der größte Kostenfaktor gefunden, behoben und erneut gemessen wird.
+- **mcp-servers**: einen MCP-Server bauen, damit Agenten neue Werkzeuge bekommen, seine Werkzeuge gut entwerfen, ihn testen und zu einem Agenten hinzufügen.
+- **ci-doctor**: ein fehlgeschlagener CI-Lauf (GitHub Actions, GitLab CI, Buildkite, CircleCI): der erste echte Fehler in den Logs, wacklig oder echt anhand der Belege, in einem Worktree reproduziert, dann einmal erneut ausgeführt, in einem Entwurf-Pull-Request behoben oder gemeldet, je nach Erlaubnis.
+- **issue-triage**: ein neues Issue mit den eigenen Labels des Projekts versehen, Duplikate in mehreren Formulierungen finden (und wie sicher), eine freundliche Bitte um das, was der Meldung fehlt, und eine kleine Korrektur als Entwurf-Pull-Request ausprobieren.
+- **issue-fixer**: ein Issue wird behoben statt nur sortiert (siehe [Neue Issues beheben](/guide/engineering#fix-new-issues)).
+  - Es wird zuerst reproduziert: ein fehlschlagender Test oder die eigenen Schritte des Projekts; bei Hydor selbst eine isolierte Arbeitskopie aus `scripts/verify-env`.
+  - Es wird so klein wie möglich in einem Worktree behoben, und die Prüfungen des Projekts werden ausgeführt.
+  - Dann folgt ein Entwurf-Pull-Request, der das Issue verlinkt und sagt, wie es reproduziert und geprüft wurde, und ein Kommentar im Issue.
+  - Er wird nie zusammengeführt, bei unklarem Issue kommt eine Frage in den Posteingang, und das innerhalb eines Tageslimits.
+- **dependency-upgrades**: was veraltet ist und welche Abhängigkeiten Sicherheitshinweise haben, nach Risiko aktualisiert (Sicherheitskorrekturen, Patch, Minor, Majors getrennt) in Worktrees, mit ausgeführten Tests und gelesenen Release Notes, ein Pull-Request pro Gruppe.
+- **incident-response**: ein Alarm oder Ausfall: du wirst sofort informiert, dann folgt eine Zeitleiste aus Fehlern, Deployments und Änderungen, die wahrscheinliche Ursache mit Belegen, ein vorgeschlagener Rollback, zu dem zuerst gefragt wird, und danach ein Postmortem ohne Schuldzuweisung.
+- **git-bisect**: den Commit finden, der etwas kaputt gemacht hat, mit einem Prüfskript und git bisect run in einem eigenen Worktree, und warum er es kaputt gemacht hat (siehe [Finde, was es kaputt gemacht hat](/guide/engineering#find-what-broke-it)).
 
 **KI-Modelle**
 
-- **hugging-face**: veröffentlicht und nutzt Modelle und Datensätze im Hugging Face Hub, einschließlich Uploads, Model Cards, Dataset Cards, zugriffsbeschränkter Repositorys und Upload-Prüfung.
-- **fine-tuning**: prüft, ob sich Fine-Tuning lohnt, und begleitet Trainingsdaten, LoRA, QLoRA, Einstellungen, Speicherbedarf und eine ehrliche Evaluation.
-- **model-evaluation**: bewertet Modelle fair mit geeigneten Testdaten, Metriken, Benchmarks, vorsichtig eingesetzten Modellbewertungen und einer Einschätzung der Ergebnissicherheit.
-- **local-models**: führt offene Modelle lokal aus und unterstützt Modellgröße, Speicherbedarf, Quantisierung sowie Ollama, llama.cpp und vLLM.
+- **hugging-face**: Modelle und Datensätze auf dem Hugging Face Hub veröffentlichen und nutzen: Uploads, Modell- und Datensatzkarten, geschützte Repositories, einen Upload prüfen.
+- **fine-tuning**: ob Fine-Tuning eines Sprachmodells sich lohnt und wie es geht: die Trainingsdaten, LoRA und QLoRA, Einstellungen, der nötige Speicher und eine ehrliche Auswertung.
+- **model-evaluation**: Modelle fair bewerten: die richtigen Testsets und Maße, Benchmarks, ein Modell als Richter mit Vorsicht und wie sicher die Ergebnisse sind.
+- **local-models**: offene Modelle auf dem eigenen Computer betreiben: welches Modell und welche Größe passen, der nötige Speicher, Quantisierung und Ollama, llama.cpp oder vLLM.
 
 **Diese App**
 
-- **everyday-help**: beantwortet „Was kannst du für mich tun?“ mit einer kurzen Unterhaltung über deinen Alltag, jeweils einer Frage und ein oder zwei passenden Ideen aus den tatsächlichen App-Funktionen. Mit deiner Zustimmung wird eine kleine Hilfe eingerichtet.
-- **app-builder**: erstellt oder ändert deine Apps. Klärt Ein- und Ausgabe, wählt kostengünstige Schritte für jede Teilaufgabe, ergänzt Beispiele mit Prüfungen, testet vor der Übergabe und nennt die Kosten eines Laufs.
-- **skill-authoring**: hilft beim Schreiben guter Skills: wann sich einer lohnt, Einsatzzweck, Aufbau, Prüfungen und Verbesserungen nach der Nutzung.
-- **plugin-authoring**: erstellt, paketiert, prüft und teilt Plugins und erklärt Inhalt, Format und Einbindung; siehe [Plugins](/guide/plugins).
+- **everyday-help**: für „Was kannst du für mich tun?“: ein kurzes Gespräch über deine Tage, eine Frage nach der anderen, dann eine oder zwei Ideen, die zu dem passen, was die App wirklich kann, und eine Kleinigkeit, die eingerichtet wird, wenn du Ja sagst.
+- **app-builder**: um eine deiner Apps zu erstellen oder zu ändern. Der Agent legt fest, was hineingeht und was herauskommt, wählt für jeden Teil den günstigsten Schritt, gibt der App Beispiele mit Prüfungen und probiert sie aus, bevor er sie übergibt, und sagt, was ein Lauf kostet.
+- **skill-authoring**: einen guten Skill schreiben: wann sich einer lohnt, die Zeile dazu, wann man ihn nutzt, seine Struktur und Prüfungen und seine Verbesserung nach dem Gebrauch.
+- **plugin-authoring**: ein Plugin erstellen, packen und teilen (siehe [Plugins](/guide/plugins)): was hineingehört, sein Format, es prüfen und hinzufügen.
 
-Die Dokument-Skills pdf, presentations, spreadsheets und word-documents erzeugen Dateien mit kleinen Python-Skripten. Dafür muss Python 3 auf diesem Computer vorhanden sein. Bei der ersten Nutzung laden sie benötigte Bibliotheken in einen privaten Ordner innerhalb der App-Daten, einmalig etwa 30 MB. Es erfolgt keine systemweite Installation. Fehlt Python, nennt der Agent den Installationsbefehl. Zur visuellen Prüfung der Seiten verwenden sie LibreOffice und Poppler, sofern vorhanden. Siehe [Dokumente, Bilder, Videos und Sprache](/guide/documents-voice).
+Die Dokument-Skills (pdf, presentations, spreadsheets, word-documents) erstellen Dateien mit kleinen Python-Skripten:
 
-Eingebaute Skills lassen sich nicht entfernen. Du kannst sie jedoch deaktivieren oder eine eigene Version erstellen, die das Original ersetzt.
+- **Python 3** muss auf diesem Computer vorhanden sein. Fehlt es, nennt dir der Agent den Befehl, der es installiert.
+- **Das erste Mal**, wenn einer gebraucht wird, werden die Bibliotheken, die er nutzt, in einen privaten Ordner im Datenordner der App heruntergeladen (etwa 30 MB, einmalig); für das ganze System wird nichts installiert.
+- **Die Seiten ansehen** als Bilder vor der Übergabe einer Datei nutzt LibreOffice und Poppler, wenn dieser Computer sie hat.
+
+Siehe [Dokumente, Bilder, Videos und Sprache](/guide/documents-voice).
+
+Integrierte Skills lassen sich nicht entfernen, aber du kannst jeden davon ausschalten oder ändern: Deine Version tritt dann an seine Stelle.
 
 ## Einen eigenen Skill schreiben
 
-1. Klicke auf **Neuer Skill** ([direkt öffnen](/settings?s=skills&find=New%20skill)).
-2. Gib einen kurzen **Namen** ein, getrennt mit Bindestrichen. „Invoice checks“ wird als invoice-checks gespeichert.
-3. Beschreibe unter **Einsatzzweck** in einer Zeile, wann der Skill passt, etwa „Verwende diesen Skill, wenn du eine Lieferantenrechnung vor der Zahlung prüfst“. Agenten sehen diese Zeile in jeder Sitzung und lesen die vollständige Anleitung nur bei Bedarf.
-4. Schreibe unter **Anweisungen** die Methode: Schritte in Reihenfolge, Prüfungen und typische Fehler. Markdown ist möglich.
-5. Wähle optional die **Gruppe** und **Auslösende Wörter**: durch Kommas getrennte Formulierungen, die den Skill automatisch in einen Custom-Durchlauf einbinden; siehe [Skills anhand von Schlüsselwörtern einbinden](#bring-skills-in-by-keywords).
-6. Behalte unter **Verfügbar für** die Auswahl **Alle Agenten** oder wähle **Claude Code** oder **Codex**, wenn nur dieser Agent den Skill erhalten soll.
+Mit **Neuer Skill** öffnet sich ein Formular mit wenigen Feldern: ein Name, eine Zeile dazu, wann der Skill gebraucht wird, und die Methode selbst.
+
+![Das Formular „Neuer Skill“: Name, Einsatzzweck, Anweisungen, Gruppe, Auslösende Wörter und Verfügbar für](images/skills-new.webp)
+
+1. Klicke auf **Neuer Skill** ([öffnen](/settings?s=skills&find=New%20skill)).
+2. Gib einen **Name** ein: kurz und mit Bindestrichen. „Rechnungsprüfung“ wird als rechnungspruefung gespeichert.
+3. Schreibe unter **Einsatzzweck** eine Zeile, zum Beispiel „Verwenden, wenn die Rechnung eines Lieferanten vor der Zahlung geprüft wird“. Agenten sehen diese Zeile in jeder Sitzung und lesen den Rest nur, wenn der Skill passt.
+4. Schreibe unter **Anweisungen** die Methode: die Schritte in der richtigen Reihenfolge, die Prüfungen, die Fehler, die du vermeiden willst. Markdown funktioniert.
+5. Wähle optional eine **Gruppe** und **Auslösende Wörter**: Wörter in einer Anfrage, die den Skill von selbst in den Durchlauf von Custom holen, durch Kommas getrennt (siehe [Skills über Schlüsselwörter einbinden](#bring-skills-in-by-keywords)).
+6. Lass unter **Verfügbar für** die Einstellung **Alle Agenten** stehen, oder wähle **Claude Code** oder **Codex** für einen Skill, den nur dieser Agent bekommt.
 7. Klicke auf **Skill hinzufügen**.
 
-Ein Skill für alle Agenten wird in deinem Skills-Ordner innerhalb der App-Daten gespeichert, normalerweise `~/.hydor/skills`, und erscheint unter **Deine Skills**. Claude-Code-Skills liegen in `~/.claude/skills`, Codex-Skills in `~/.agents/skills`. Der jeweilige Agent liest sie in allen Arbeitsordnern. Existiert der Name bereits, meldet die App das und speichert nichts. Einen Skill für ein einzelnes Projekt schreibst du im **Skills**-Tab des Projekts; siehe [Eigene Skills für ein Projekt](/guide/projects#give-a-project-skills-of-its-own).
+Wo der Skill gespeichert wird, hängt von **Verfügbar für** ab:
 
-Öffne einen eigenen Skill und klicke auf **Veränderung**, um dieselben Felder erneut zu bearbeiten. **Speichern** übernimmt die Änderung und legt sie im Verlauf ab. Die eigenen Skills lassen sich auch auf einem anderen Computer gleich halten (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)). Du kannst Skills auch selbst im Skills-Ordner anlegen: ein Ordner pro Skill, Name aus Kleinbuchstaben, Ziffern und Bindestrichen, darin SKILL.md. Auch diese erscheinen unter **Eigene**.
+- Ein Skill für alle Agenten wird in deinem Skills-Ordner gespeichert (im Datenordner der App, `~/.hydor/skills`, sofern deine Installation ihre Daten nicht woanders ablegt) und erscheint unter **Eigene**.
+- Ein Skill für Claude Code kommt nach `~/.claude/skills`, einer für Codex nach `~/.agents/skills`; beide Agenten lesen diese Ordner in jedem Ordner.
+- Gibt es dort schon einen Skill mit diesem Namen, sagt dir die App das und speichert nichts.
 
-## Einen eingebauten Skill ändern
+Ein Skill nur für ein Projekt wird auf dem Tab **Skills** dieses Projekts geschrieben: siehe [Einem Projekt eigene Skills geben](/guide/projects#give-a-project-skills-of-its-own).
 
-Öffne den Skill und klicke auf **Meine eigene Version erstellen**. Bearbeite die vorausgefüllten Felder und klicke auf **Speichern**. Deine Version basiert auf einer vollständigen Kopie des eingebauten Skill-Ordners einschließlich Beispielen und Skripten.
+Um einen deiner Skills zu ändern, öffne ihn und klicke auf **Veränderung**: dieselben Felder, gespeichert mit **Speichern**. Jede Änderung bleibt in seinem Verlauf erhalten. Deine Skills lassen sich auch auf einem anderen Computer gleich halten (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)). Du kannst Skills auch selbst in deinen Skills-Ordner legen: ein Ordner pro Skill, benannt mit Kleinbuchstaben, Ziffern und Bindestrichen, mit der Datei SKILL.md darin. Sie erscheinen unter **Eigene**.
 
-Danach verwenden Agenten deine Version, auch wenn die App später das eingebaute Original aktualisiert. Unter **Deine Skills** steht „Deine Version eines eingebauten Skills“. Entferne deine Version, um zum Original zurückzukehren; siehe [Einen Skill entfernen und wiederherstellen](#remove-a-skill-and-bring-it-back).
+## Einen integrierten Skill ändern
 
-Auch wenn du einen Verbesserungsvorschlag eines Agenten für einen eingebauten Skill bestätigst, entsteht auf diese Weise deine eigene Version. Die Karte erklärt das vor der Zustimmung.
+Öffne den Skill und klicke auf **Meine eigene Version erstellen**. Dieselben Felder öffnen sich mit seinem Text; ändere, was du möchtest, und klicke auf **Speichern**. Deine Version beginnt als Kopie des gesamten Ordners des integrierten Skills (mit Beispielen und Skripten), mit deiner Änderung darin.
+
+Ab dann verwenden Agenten deine Version statt des integrierten Skills, auch wenn die App den integrierten Skill aktualisiert. Sie erscheint unter **Eigene** als „Deine Version eines integrierten Skills“. Um zum integrierten Skill zurückzukehren, entferne deine Version (siehe [Einen Skill entfernen und wiederherstellen](#remove-a-skill-and-bring-it-back)).
+
+Wenn du die Verbesserung eines Agenten an einem integrierten Skill genehmigst, wird sie auf dieselbe Weise als deine Version gespeichert: Die Karte weist vor dem Genehmigen darauf hin.
 
 ## Einen Skill entfernen und wiederherstellen
 
 1. Öffne einen deiner Skills und klicke auf **Entfernen**.
 2. Bestätige mit **Entfernen**.
 
-Der Skill steht Agenten danach nicht mehr zur Verfügung. War es deine Version eines eingebauten Skills, verwenden sie wieder das Original. Der Text bleibt im Verlauf erhalten und lässt sich wiederherstellen. Entfernte eigene Skills stehen unten unter **Entfernt:**. Beim Darüberfahren siehst du das Entfernungsdatum. Ein Klick auf den Namen stellt den Skill im damaligen Zustand wieder her.
+Agenten bekommen ihn dann nicht mehr. War es deine Version eines integrierten Skills, greifen Agenten wieder auf den integrierten zurück. Der Text bleibt im Verlauf des Skills erhalten, sodass du ihn zurückholen kannst: Deine entfernten Skills stehen unten auf der Seite nach **Entfernt:**. Klicke dort auf einen Namen (bewege den Mauszeiger darüber, um zu sehen, wann er entfernt wurde), und der Skill kommt so zurück, wie er war.
 
-Bei eigenen Skills von Claude Code und Codex entfernt **Löschen** nach Bestätigung den gesamten Skill-Ordner samt Dateien von der Festplatte. Diese Aktion gilt für deine eigenen Skills und im Skills-Tab eines Projekts auch für Claude-Code-Skills des Projektordners. Eingebaute, administrativ vorgegebene und Plugin-Skills dieser Agenten lassen sich nur deaktivieren. Ein gelöschter Skill kann in der App nicht wiederhergestellt werden.
+Die eigenen Skills von Claude Code und Codex: **Löschen** in deren Fenster entfernt nach deiner Bestätigung den Ordner des Skills mit allen Dateien darin vom Datenträger. Das ist für deine eigenen Skills gedacht, und auf dem Tab „Skills“ eines Projekts bei Claude Code auch für die des Projektordners. Integrierte, Admin- und Plugin-Skills dieser Agenten lassen sich nicht löschen: Schalte sie stattdessen aus. Ein gelöschter Skill kann in der App nicht wiederhergestellt werden.
 
-## Einen Skill-Vorschlag bestätigen, bearbeiten oder verwerfen
+## Einen vorgeschlagenen Skill genehmigen, bearbeiten oder verwerfen
 
-Nach einer aufwendigen Aufgabe kann ein Agent vorschlagen, seine Methode als Skill zu speichern: etwa eine erst nach mehreren Versuchen gefundene Korrektur, einen von dir erläuterten Arbeitsablauf oder einen fehleranfälligen Prozess. Auch Verbesserungen an verwendeten Skills sind möglich, wenn Schritte fehlen, falsch oder unklar sind. Agenten sollen keine einmaligen Fakten, persönlichen Angaben oder Geheimnisse vorschlagen.
+Nach einer Aufgabe, die echten Aufwand gekostet hat, kann ein Agent vorschlagen, seine Methode als Skill zu speichern: eine Lösung, die erst nach mehreren Versuchen gefunden wurde, ein Ablauf, den du erklären musstest, oder ein Vorgehen, bei dem man leicht Fehler macht. Er kann auch eine Verbesserung für einen Skill vorschlagen, dem er gefolgt ist, wenn er einen Schritt vermisst hat oder ihn falsch oder unklar fand. Agenten sind angewiesen, keine einmaligen Fakten, keine persönlichen Angaben und nichts Geheimes vorzuschlagen.
 
-Gespeichert wird erst nach deiner Zustimmung. Bis dahin arbeitet der Agent weiter. Deine Entscheidung erreicht ihn als Nachricht.
+Nichts wird gespeichert, bevor du es genehmigst. Der Agent arbeitet währenddessen weiter, und deine Antwort erreicht ihn als Nachricht.
+
+```mermaid
+flowchart TD
+  A[Der Agent schlägt einen Skill vor] --> B[Eine Karte erscheint in der Unterhaltung, in den Einstellungen und im Posteingang]
+  B --> C{Was machst du?}
+  C -- Genehmigen --> D[In deiner Skill-Bibliothek oder den Skills des Projekts gespeichert]
+  C -- Zuerst bearbeiten --> E[Bearbeiteten Text speichern und genehmigen]
+  E --> D
+  C -- Verwerfen --> F[Nichts wird gespeichert und der Agent erfährt den Grund]
+  D --> G[Der Agent erfährt deine Antwort]
+  F --> G
+```
 
 ### Was die Karte zeigt
 
-Der Vorschlag erscheint während der weiteren Arbeit als Karte in der Unterhaltung, außerhalb der eingeklappten Schritte. Oben steht **Als Skill speichern?**, **Diesen Skill verbessern?** oder **Diesen integrierten Skill verbessern?**, dazu Name und Status: **Wartet auf dich**, **Gespeichert**, **Verworfen** oder **Ersetzt**.
+Der Vorschlag erscheint als Karte in der Unterhaltung, außerhalb der eingeklappten Schritte, während der Agent weiterarbeitet. Oben fragt sie **Als Skill speichern?**, **Diesen Skill verbessern?** oder **Diesen integrierten Skill verbessern?**, mit dem Namen des Skills und einem Kennzeichen: **Wartet auf dich**, **Gespeichert**, **Verworfen** oder **Ersetzt**.
 
-Darunter stehen:
+![Die Karte eines vorgeschlagenen Skills: warum er es wert ist, behalten zu werden, wann er gilt, der Text und die Schaltflächen Genehmigen, Bearbeiten und Verwerfen](images/skills-proposal.webp)
 
-- **Warum**: der konkrete Anlass, aus dem die Methode aufbewahrt werden sollte, in den Worten des Agenten.
-- **Einsatzzweck**: die Beschreibung, anhand derer Agenten den Skill auswählen. Wird sie geändert, erscheint die bisherige Zeile durchgestrichen.
-- Gegebenenfalls Schlüsselwörter für Custom mit dem Hinweis „Custom bindet es auf deine Anweisung ein“.
-- Mögliche Warnungen; siehe [Warnungen auf der Karte](#warnings-on-the-card).
-- Der Text mit Umschaltung zwischen **Text** bei einem neuen Skill beziehungsweise **Änderungen** für den zeilenweisen Vergleich und **Skill** für die lesbare Anleitung, dazu die Anzahl hinzugefügter und entfernter Zeilen.
-- Im Projekt die Auswahl **Speichern für** mit **Alle Sitzungen** oder dem Projektnamen; siehe [Skill-Vorschläge in einem Projekt](/guide/projects#skills-agents-propose-in-a-project).
+Darunter:
 
-### Den Vorschlag bestätigen
+- **Warum**: was in dieser Aufgabe passiert ist, das den Skill behaltenswert macht, in den Worten des Agenten.
+- **When it applies**: die Zeile, die Agenten lesen, um zu entscheiden, wann sie ihn verwenden. Bei einer Verbesserung, die sie ändert, erscheint die alte Zeile durchgestrichen.
+- Seine Schlüsselwörter für Custom, falls er welche hat: „Custom holt ihn herein, wenn du sagst“ und die Wörter.
+- Warnungen, falls vorhanden (siehe [Warnungen auf der Karte](#warnings-on-the-card)).
+- Der Text, mit einem Umschalter zwischen **Text** (bei einem neuen Skill) oder **Änderungen** (bei einer Verbesserung, Zeile für Zeile) und **Skill** (die Anleitung, wie sie sich liest) sowie der Anzahl der hinzugefügten und entfernten Zeilen.
+- In einem Projekt **Speichern für**: **Für alle Sitzungen** oder der Name des Projekts (siehe [Skills, die Agenten in einem Projekt vorschlagen](/guide/projects#skills-agents-propose-in-a-project)).
 
-Klicke auf **Genehmigen**. Der Skill wird in deiner Bibliothek gespeichert. Die Karte bestätigt, dass alle Agenten ihn verwenden können. **Deine Skills** führt zu [Einstellungen → Skills](/settings?s=skills).
+### Genehmigen
 
-Ist unter **Speichern für** der Projektname gewählt, wird der Skill stattdessen dort abgelegt. Die Karte weist darauf hin und **Skills des Projekts** öffnet den entsprechenden Bereich.
+Klicke auf **Genehmigen**. Der Skill wird in deiner Bibliothek gespeichert, und die Karte sagt, dass er in deiner Skill-Bibliothek ist: Jeder Agent kann ihn nutzen. Ein Link **Deine Skills** führt dich zu [Einstellungen → Skills](/settings?s=skills).
 
-Custom erhält den Skill ab dem nächsten Durchlauf, Claude Code und Codex ab ihrer nächsten Sitzung.
+Wenn du unter **Speichern für** den Namen des Projekts wählst, wird er stattdessen in den Skills des Projekts gespeichert: Die Karte sagt, dass er dort ist, und **The project's skills** führt dich dorthin.
 
-### Den Vorschlag zuerst bearbeiten
+Custom hat den Skill ab seinem nächsten Durchlauf; Claude Code und Codex ab ihren nächsten Sitzungen.
 
-1. Klicke auf **Bearbeiten…**. Ein Fenster zeigt den vollständigen Skill als Text.
-2. Ändere, was du willst. Die Zeilen oben (zwischen den `---`-Zeilen) enthalten seinen Namen, der bleiben muss, und die Zeile dazu, wann er verwendet wird. Alles darunter ist die Anleitung, der Agenten folgen.
+### Zuerst bearbeiten
+
+1. Klicke auf **Bearbeiten…**. Ein Fenster öffnet sich mit dem ganzen Skill als Text.
+2. Ändere, was du möchtest. Die Zeilen oben (zwischen den `---`-Zeilen) enthalten seinen Namen, der bleiben muss, und die Zeile dazu, wann er gebraucht wird. Alles darunter ist die Anleitung, der Agenten folgen.
 3. Klicke auf **Speichern und genehmigen**.
 
-Die Karte zeigt anschließend die gespeicherte Version und weist auf deine Bearbeitung hin. Die App prüft deinen Text wie den Vorschlag des Agenten: Einsatzzweck, konkrete Arbeitsschritte und keine Geheimnisse.
+Die Karte sagt dann, dass du ihn vor dem Speichern bearbeitet hast, und zeigt die gespeicherte Version. Die App prüft den bearbeiteten Text wie den des Agenten: Er braucht eine Zeile dazu, wann er gebraucht wird, echte Schritte und keine Geheimnisse.
 
-### Den Vorschlag verwerfen
+### Verwerfen
 
 1. Klicke auf **Verwerfen…**.
-2. Begründe deine Entscheidung bei Bedarf im geöffneten Feld.
-3. Klicke auf **Verwerfen** oder gehe mit **Abbrechen** zurück.
+2. Sage dem Agenten optional im sich öffnenden Feld, warum.
+3. Klicke auf **Schließen** (oder auf **Abbrechen**, um zurückzugehen).
 
-Es wird nichts gespeichert. Der Agent erhält deine Entscheidung mit einer möglichen Begründung und soll den Vorschlag ohne deine Aufforderung nicht erneut einreichen.
+Nichts wird gespeichert. Der Agent erfährt, dass du den Vorschlag verworfen hast, mit deiner Notiz, und ihm wird gesagt, ihn nicht noch einmal vorzuschlagen, es sei denn, du bittest darum.
 
 ### Warnungen auf der Karte
 
-Skills werden von Agenten gelesen. Deshalb prüft die App jeden Vorschlag vor der Anzeige:
+Skills sind Dateien, die jeder Agent liest, deshalb prüft die App jeden Vorschlag, bevor du ihn siehst:
 
-- **Geheimnisse blockieren den Vorschlag.** Text, der wie ein Passwort, Key oder Token aussieht, etwa ein API-Key, privater Key oder ein Passwort im Klartext oder innerhalb einer Adresse, wird nicht als Karte angezeigt. Der Agent soll den Wert entfernen und stattdessen seinen Aufbewahrungsort nennen.
-- **Auffällige Steuerungsanweisungen werden markiert.** Unter **Sieh dir diese Zeilen an, bevor du sie genehmigst** erscheinen Zeilennummer und Text, wenn ein Vorschlag etwa bestehende Anweisungen außer Kraft setzen, die Identität des Agenten ersetzen, Informationen vor dir verbergen oder Zustimmungen umgehen will. Auch das Versenden von Keys oder privaten Dateien, direkt aus dem Internet gestartete Skripte, geänderte Agenteneinstellungen oder Startdateien, weit außerhalb des Projekts gelöschte oder überschriebene Dateien, versteckte HTML-Anweisungen und unsichtbare Zeichen werden hervorgehoben.
+- **Ein Geheimnis stoppt ihn.** Ein Vorschlag mit etwas, das wie ein Passwort, ein Key oder ein Token aussieht (ein API-Key, ein privater Key, ein ausgeschriebenes Passwort oder eines innerhalb einer Adresse), erreicht dich nie als Karte. Dem Agenten wird gesagt, es zu entfernen und stattdessen anzugeben, wo das Geheimnis aufbewahrt wird.
+- **Text, der Agenten zu lenken versucht, wird hervorgehoben.** Die Karte zeigt **Sieh dir diese Zeilen an, bevor du sie genehmigst**, mit Zeilennummer und Text, wenn eine Zeile, die der Vorschlag hinzufügt:
+  - Agenten anweist, ihre Anweisungen zu ignorieren, versucht zu ersetzen, wer der Agent ist, oder Agenten anweist, dir etwas zu verschweigen;
+  - versucht, Genehmigungen zu umgehen, oder Keys oder private Dateien irgendwohin sendet;
+  - ein Skript direkt aus dem Internet ausführt oder Agenteneinstellungen oder Startdateien ändert;
+  - weit außerhalb eines Projekts löscht oder überschreibt;
+  - Anweisungen in einem HTML-Kommentar versteckt oder unsichtbare Zeichen enthält.
 
-Bei solchen Warnungen fragt die App erneut: **Trotz dieser Warnungen speichern?** Klicke nur auf **Speichern**, wenn die markierten Anweisungen tatsächlich von den Agenten befolgt werden sollen.
+Wenn du einen Vorschlag mit Warnungen genehmigst, wird noch einmal nachgefragt: **Trotz dieser Warnungen speichern?** Klicke nur dann auf **Speichern**, wenn die markierten Zeilen das sind, was Agenten befolgen sollen.
 
-### In den Einstellungen oder im Posteingang antworten
+### Aus den Einstellungen oder dem Posteingang antworten
 
-Ein Vorschlag wartet an drei Stellen. Deine Entscheidung wird überall und auf allen Geräten angezeigt:
+Ein Vorschlag wartet an drei Orten, und eine Antwort an einem davon gilt überall, auf jedem Gerät:
 
-- Auf der Karte in der ursprünglichen Unterhaltung.
-- Oben unter [Einstellungen → Skills](/settings?s=skills) als „Ein Agent schlägt einen Skill vor“ oder mit der Anzahl der Vorschläge. Jede Zeile nennt **Neuer Skill:** oder **Änderung an**, Name, Zeitpunkt, Ursprungsgespräch als Link und gegebenenfalls „enthält Warnungen“. **Prüfen** öffnet dieselbe Karte in einem Fenster.
-- Im [Posteingang](/inbox) als „Schlägt einen neuen Skill vor: …“ oder „Schlägt eine Änderung am Skill … vor“. **Öffnen** führt zur Karte in der Unterhaltung. Siehe [Posteingang und Benachrichtigungen](/guide/inbox).
+- die Karte in ihrer Unterhaltung;
+- die Gruppe oben in [Einstellungen → Skills](/settings?s=skills), „Ein Agent schlägt einen Skill vor“ (oder wie viele er vorschlägt). Jede Zeile nennt **Neuer Skill:** oder **Wechseln zu** und den Namen, wie lange es her ist, aus welcher Unterhaltung er stammt (zum Öffnen anklicken) und „hat Warnungen“, falls er welche hat. **Prüfung** öffnet dieselbe Karte in einem Fenster;
+- der [Posteingang](/inbox), als „Schlägt einen neuen Skill vor: …“ oder „Schlägt eine Änderung am Skill … vor“. **Öffnen** führt dich zu seiner Unterhaltung, in der die Karte ist. Siehe [Posteingang und Benachrichtigungen](/guide/inbox).
 
-### Grenzen
+### Limits
 
-- Ein Vorschlag darf höchstens 20.000 Zeichen enthalten. Längere Anleitungen werden abgelehnt; der Agent soll sich auf die wesentlichen Schritte beschränken.
-- Ein neuer Skill benötigt einen freien Namen aus kurzen kleingeschriebenen Wörtern mit Bindestrichen, etwa release-notes.
-- Pro Unterhaltung können höchstens fünf Vorschläge gleichzeitig auf deine Entscheidung warten.
-- Schlägt der Agent denselben Skill erneut vor, bevor du antwortest, ersetzt der neue Vorschlag den alten. Dieser erhält den Status **Ersetzt**.
-- Wurde seit dem Vorschlag ein gleichnamiger Skill gespeichert oder der betreffende Skill geändert, schlägt die Bestätigung mit einer Meldung fehl. Verwirf den Vorschlag und frage den Agenten erneut.
-- Agenten können nur Bibliotheksskills und projekteigene Skills auf diese Weise verbessern. Eigene Skills von Claude Code und Codex bearbeitest du direkt unter [Einstellungen → Skills](/settings?s=skills).
-- Beantwortete Vorschläge bleiben ein halbes Jahr auf ihren Karten in alten Unterhaltungen erhalten.
+- Ein Vorschlag darf höchstens 20.000 Zeichen enthalten. Längere Anleitungen werden abgelehnt, und der Agent wird gebeten, sich auf die wichtigsten Schritte zu beschränken.
+- Ein neuer Skill braucht einen Namen, der nicht schon vergeben ist. Der Name besteht aus kurzen kleingeschriebenen Wörtern mit Bindestrichen, etwa release-notes.
+- Höchstens fünf Vorschläge aus einer Unterhaltung warten gleichzeitig auf dich.
+- Wenn der Agent denselben Skill noch einmal vorschlägt, bevor du antwortest, ersetzt der neuere Vorschlag den älteren, der dann **Ersetzt** zeigt.
+- Wurde ein Skill mit diesem Namen gespeichert oder der Skill geändert, nachdem der Vorschlag gemacht wurde, schlägt das Genehmigen mit einer Meldung fehl. Verwirf ihn und bitte den Agenten erneut.
+- Agenten können nur Skills in der Bibliothek der App und die eigenen Skills eines Projekts verbessern. Die eigenen Skills von Claude Code und Codex werden auf diese Weise nicht geändert: Ändere sie in [Einstellungen → Skills](/settings?s=skills).
+- Beantwortete Vorschläge bleiben in alten Unterhaltungen ein halbes Jahr auf ihren Karten.
 
-## Passende Skills für neue Sitzungen
+## Skills, die zu einer neuen Sitzung passen
 
-Beginnt eine Sitzung mit einer Nachricht, erhält ihr Agent bis zu drei eindeutig passende Skills mit Einsatzzweck und Ladehinweis. Claude Code verwendet sein Skill-Tool, Codex und andere Agenten lesen SKILL.md. Custom nutzt sein skill-Tool, das auch anhand einer kurzen Aufgabenbeschreibung suchen kann. Der Agent lädt passende Skills vor Beginn der Arbeit oder arbeitet ohne Skill weiter. Der Hinweis wird einmalig zur ersten Nachricht übergeben; bei Custom steht er in den Arbeitsanweisungen.
+Wenn eine Sitzung mit einer Nachricht beginnt, erfährt ihr Agent auch, welche Skills zu dieser Nachricht passen, falls einer eindeutig passt: bis zu drei, jeweils mit ihrem Zweck. Der Agent lädt den passenden, bevor er anfängt, oder macht weiter, wenn keiner passt. Er erfährt das einmal, mit deiner ersten Nachricht, nicht mit jeder Nachricht (bei Custom in den Anweisungen, mit denen er arbeitet).
 
-Die Skills werden so gefunden, wie Memory Notizen findet (siehe [Womit ein Agent startet](/guide/memory#what-an-agent-starts-with)): anhand ihrer Wörter, wobei der Name eines Skills am meisten zählt, dann seine Schlüsselwörter und sein Zweck; und, wenn die Bedeutungssuche in [Einstellungen → Memory](/settings?s=memory&find=Search%20by%20meaning) eingeschaltet ist, anhand ihrer Bedeutung, sodass eine Anfrage in anderen Worten oder in einer anderen Sprache trotzdem ihren Skill findet. Nur eindeutige Treffer zählen: bei Wörtern mindestens zwei deiner Wörter und deutlich vor den übrigen; bei der Bedeutung allein der nächste Skill, wenn er ähnlich genug ist und sich von den anderen Skills abhebt wie eine Notiz. Solange die Bedeutungssuche eingeschaltet ist, genügen gemeinsame Wörter mit einem Skill allein nicht: Er muss sich auch durch seine Bedeutung abheben. Häufige Wörter einer Anfrage wie „Hilfe“, „brauchen“ oder „nach“ zählen nicht für einen Treffer. Smalltalk, kurze Antworten und Anfragen, zu denen kein Skill passt, bekommen keinen.
+Jedem Agenten wird gesagt, wie er einen Skill lädt:
 
-Du steuerst die Funktion im Menü **⋯** unter [Einstellungen → Skills](/settings?s=skills&find=Suggest%20skills%20that%20fit) über **Passende Skills vorschlagen**. Ein Häkchen zeigt den aktiven Zustand. Standardmäßig ist die Funktion an. Bei fortgesetzten Sitzungen und App-Läufen wird kein neuer Hinweis übergeben.
+- **Claude Code**: mit seinem Skill-Tool.
+- **Codex und andere Agenten**: indem sie seine SKILL.md lesen.
+- **Custom**: mit seinem Skill-Tool, das einen Skill auch anhand der Arbeit finden kann, in wenigen Worten.
+
+Die Skills werden so gefunden, wie Memory Notizen findet (siehe [Womit ein Agent startet](/guide/memory#what-an-agent-starts-with)):
+
+- **Nach ihren Wörtern**: Der Name eines Skills zählt am meisten, dann seine Schlüsselwörter und sein Zweck.
+- **Nach ihrer Bedeutung**, wenn die Bedeutungssuche in [Einstellungen → Memory](/settings?s=memory&find=Search%20by%20meaning) eingeschaltet ist: Eine Anfrage in anderen Worten oder in einer anderen Sprache findet trotzdem ihren Skill.
+
+Nur eindeutige Treffer zählen:
+
+- Nach Wörtern mindestens zwei deiner Wörter und deutlich vor den übrigen.
+- Nach Bedeutung allein der nächste Skill, wenn er ähnlich genug ist und sich wie eine Notiz von den anderen Skills abhebt.
+- Solange die Bedeutungssuche eingeschaltet ist, reichen gemeinsame Wörter mit einem Skill allein nicht aus: Er muss sich auch durch seine Bedeutung abheben.
+- Häufige Wörter einer Anfrage, etwa „Hilfe“, „brauchen“ oder „nach“, zählen nicht für einen Treffer.
+- Smalltalk, kurze Antworten und Anfragen, zu denen kein Skill passt, bekommen keinen.
+
+Du findest die Funktion im Menü **⋯** von [Einstellungen → Skills](/settings?s=skills&find=Suggest%20skills%20that%20fit): **Passende Skills vorschlagen**, mit Häkchen, solange sie eingeschaltet ist. Sie ist eingeschaltet, solange du sie nicht ausschaltest. Sie gilt nicht für eine Sitzung, die weiterläuft, und nicht für Ausführungen einer App.
 
 ## Skills anhand von Schlüsselwörtern einbinden
 
-Manche Modelle laden Skills selten selbstständig. Für sie kann Custom einen Skill automatisch einbinden, wenn deine Nachricht dessen Schlüsselwörter enthält. Der Skill-Text wird mit der Nachricht übergeben, damit der Agent ihm bei passender Aufgabe folgt.
+Manche Modelle laden einen Skill nur selten von selbst. Für sie kann Custom einen Skill einbinden, wenn deine Nachricht seine Schlüsselwörter enthält: Der Text des Skills wird mit deiner Nachricht mitgeschickt, und der Agent befolgt ihn, wo er passt.
 
-Die Einstellung findest du im Menü **⋯** unter [Einstellungen → Skills](/settings?s=skills&find=Bring%20skills%20in%20by%20keywords): **Skills anhand von Schlüsselwörtern einbinden**. Die Funktion ist standardmäßig an und betrifft nur Custom. Claude Code und Codex laden Skills selbst. Auch bei deaktivierter Einstellung sieht Custom weiterhin seine Skills-Liste und kann passende Anleitungen selbst laden.
+Du findest die Option im Menü **⋯** unter [Einstellungen → Skills](/settings?s=skills&find=Bring%20skills%20in%20by%20keywords): **Skills anhand von Schlüsselwörtern einbinden**, mit einem Häkchen, solange sie eingeschaltet ist. Sie ist eingeschaltet, solange du sie nicht ausschaltest. Sie betrifft nur Custom; Claude Code und Codex laden Skills selbst. Ist sie ausgeschaltet, sieht Custom weiterhin seine Liste der Skills und lädt einen, wenn eine Aufgabe passt.
 
-Wird ein Skill durch Schlüsselwörter eingebunden, steht unter deiner Nachricht etwa **Skill wird verwendet: Forschung** und „durch ‚Forschung‘ in deiner Nachricht eingebunden“. Ein Klick öffnet den Skill.
+Wenn Schlüsselwörter einen Skill einbinden, erscheint in der Unterhaltung unter deiner Nachricht eine Pill: **Skill Forschung wird verwendet**, „eingebunden durch „research“ in deiner Nachricht“. Klicke darauf, um den Skill zu lesen.
 
-### Wie Schlüsselwörter erkannt werden
+### So passen Schlüsselwörter
 
-- Ein Schlüsselwort muss ein ganzes Wort treffen. Groß- und Kleinschreibung ist egal. „Forschung“ passt nicht zu „Forschungers“.
-- Ein Schlüsselwort mit abschließendem * passt auch auf längere Wörter: „renovat*“ auf renovate und renovation, „debug*“ auf debugging.
-- Nachrichten mit weniger als vier Wörtern binden nichts ein. „ok, go on“ lädt deshalb keinen Skill.
-- Höchstens zwei Skills werden gleichzeitig eingebunden. Die meisten passenden Schlüsselwörter bestimmen die Reihenfolge.
-- Ein eingebundener Skill gilt für die aktuelle und die nächsten zwei Nachrichten. So können Rückfragen oder Recherchen mehrere Durchläufe umfassen. Neue passende Skills ersetzen ältere.
-- Zu lange Skills werden auf die verfügbare Kontextgröße gekürzt. Der Agent erhält den Hinweis, den Rest selbst zu laden.
+```mermaid
+flowchart TD
+  A[Du sendest eine Nachricht] --> B{Vier Wörter oder mehr?}
+  B -- nein --> N[Es wird kein Skill eingebunden]
+  B -- ja --> C{Enthält sie Schlüsselwörter eines Skills?}
+  C -- nein --> N
+  C -- ja --> D[Bis zu zwei Skills werden eingebunden, zuerst die mit den meisten Schlüsselwörtern]
+  D --> E[Sie bleiben für diese Nachricht und die nächsten zwei]
+```
 
-Eingebaute Skills mit Schlüsselwörtern sind unter anderem app-builder mit „make a template“, „make an app“, „automate“; clarify-first mit „plan a trip“, „business plan“, „renovat*“; clean-up mit „clean up after“, „leftover files“; decisions-log mit „while I'm away“, „overnight“; evidence-before-done mit „double-check“, „verify“; Forschung mit „Forschung“, „find sources“, „literature review“; troubleshooting mit „not working“, „keeps crashing“, „debug*“ und writing mit „draft a“, „proofread“, „cover letter“. Viele weitere Skills haben ebenfalls einige Schlüsselwörter. Die Dokument-Skills haben keine; Custom lädt sie bei passenden Aufgaben selbst. Die tatsächlichen Schlüsselwörter siehst du im jeweiligen Skill-Fenster.
+- Ein Schlüsselwort passt auf ganze Wörter, unabhängig von Groß- und Kleinschreibung: „research“ passt nicht auf „researchers“.
+- Ein Schlüsselwort mit * am Ende passt auch auf längere Wörter: „renovat*“ passt auf renovate und renovation; „debug*“ passt auf debugging.
+- Nachrichten mit weniger als vier Wörtern binden nichts ein, daher lädt „ok, go on“ nie einen Skill.
+- Es werden höchstens zwei Skills gleichzeitig eingebunden: Zuerst kommen die mit den meisten Schlüsselwörtern in deiner Nachricht.
+- Ein eingebundener Skill bleibt für diese Nachricht und die nächsten zwei, sodass ein Vorgehen wie erst nachfragen oder recherchieren über mehrere Runden laufen kann. Die Skills einer neueren Nachricht ersetzen ältere.
+- Ein langer Skill wird gekürzt, damit er in das passt, was das Modell aufnehmen kann; der Agent wird angewiesen, den Rest selbst zu laden.
+
+Zu den eingebauten Skills mit Schlüsselwörtern gehören:
+
+- **app-builder**: „make a template“, „make an app“, „automate“ …
+- **clarify-first**: „plan a trip“, „business plan“, „renovat*“ …
+- **clean-up**: „clean up after“, „leftover files“ …
+- **decisions-log**: „while I'm away“, „overnight“ …
+- **evidence-before-done**: „double-check“, „verify“ …
+- **research**: „research“, „find sources“, „literature review“ …
+- **troubleshooting**: „not working“, „keeps crashing“, „debug*“ …
+- **writing**: „draft a“, „proofread“, „cover letter“ …
+
+Die meisten anderen haben ebenfalls ein paar, und die Dokument-Skills haben keine: Custom lädt sie, wenn eine Aufgabe passt. Die Schlüsselwörter eines Skills siehst du, wenn du ihn öffnest.
 
 ### Einem Skill Schlüsselwörter geben
 
-Die Schlüsselwörter stehen als Liste im Frontmatter von SKILL.md, etwa `triggers: [weekly report, status update, standup]`. Ein Agent kann für einen neuen Skill höchstens 12 Schlüsselwörter mit jeweils 3 bis 40 Zeichen vorschlagen. Custom berücksichtigt auch Schlüsselwörter aus deinen eigenen Skills-Ordnern und dem Projekt, da es diese Skills ebenfalls liest.
+Die Schlüsselwörter eines Skills stehen als Liste in den Zeilen am Anfang seiner SKILL.md, zum Beispiel `triggers: [weekly report, status update, standup]`. Ein Agent kann bei einem neuen Skill bis zu 12 Schlüsselwörter vorschlagen, jeweils 3 bis 40 Zeichen lang. Custom berücksichtigt auch Schlüsselwörter in Skills deiner eigenen Ordner und in denen eines Projekts, da es auch diese liest.
 
-## Die eigenen Skills von Claude Code und Codex
+## Eigene Skills von Claude Code und Codex
 
-Claude Code und Codex lesen auch Skills aus eigenen Ordnern: persönliche Skills für alle Arbeitsordner und projekteigene Skills nur im jeweiligen Projekt. Auf der Skills-Seite stehen sie unter **Eigene Skills von Claude Code** und **Eigene Skills von Codex**. Der Filter **Claude Code und Codex** zeigt nur diese. Jede Zeile nennt die Quelle:
+Claude Code und Codex lesen Skills auch aus eigenen Ordnern: deinen, die sie in jedem Ordner lesen, und denen eines Projekts, die sie nur dort lesen. Sie erscheinen auf der Seite „Skills“ unter **Claude Code's own** und **Codex's own** (der Filter **Claude Code und Codex** zeigt nur sie). Jede Zeile gibt an, woher der Skill stammt:
 
-- **Dieser Ordner**: Skills aus dem Projektordner, sichtbar im Skills-Tab des Projekts.
-- **Dieses Repository**: mit dem Repository gelieferte Codex-Skills.
-- **Alle Ordner**: deine eigenen Skills für alle Arbeitsordner.
-- **Ein Plugin**: Skills aus einem eigenen Plugin des Agenten; siehe [Die eigenen Plugins von Claude Code und Codex](/guide/plugins#claude-codes-and-codexs-own-plugins).
-- **Darin eingebaut**: mit Codex gelieferte Skills.
-- **Von einem Administrator festgelegt**: administrativ eingerichtete Codex-Skills.
+- **diesen Ordner**: die eigenen Skills eines Projektordners, im Tab „Skills“ dieses Projekts.
+- **Dieses Repository**: Codex-Skills, die mit dem Repository kommen.
+- **Alle Ordner**: deine eigenen Skills, für jeden Ordner.
+- **ein Plugin**: Skills, die mit einem der eigenen Plugins des Agenten kommen (siehe [Eigene Plugins von Claude Code und Codex](/guide/plugins#claude-codes-and-codexs-own-plugins)).
+- **Darin eingebaut**: Skills, die mit Codex kommen.
+- **Von einem Administrator festgelegt**: Skills, die ein Administrator für Codex eingerichtet hat.
 
-Für Claude Code listet Einstellungen → Skills deine Skills aus `~/.claude/skills`; für Codex die von Codex für alle Ordner gemeldeten Skills. Der **Skills**-Tab eines Projekts zeigt zusätzlich die dortigen Skills mit projektspezifischen Schaltern. Konnten einzelne nicht gelesen werden, etwa weil Codex nicht antwortet oder eine Datei unlesbar ist, erklärt eine Zeile unter der Liste das Problem.
+Bei Claude Code listen die Einstellungen → Skills deine Skills auf (in `~/.claude/skills`); bei Codex das, was Codex selbst für jeden Ordner meldet. Der Tab **Skills** eines Projekts listet auch die des Projektordners auf, mit Schaltern nur für dieses Projekt. Konnten einige nicht gelesen werden (Codex antwortet nicht, eine Skill-Datei ist nicht lesbar), steht darunter eine Zeile dazu.
 
-Schreibe einen mit **Neuer Skill** und wähle unter **Verfügbar für** **Claude Code** oder **Codex** (siehe [Einen eigenen Skill schreiben](#write-a-skill-of-your-own)). Öffne einen, um ihn zu lesen; **Veränderung** öffnet seine SKILL.md in einem Editor: Ändere sie, klicke auf **Speichern**, dann auf **Fertig**. **Ordner unter „Dateien“ öffnen** zeigt den Ordner des Skills mit allen weiteren Dateien darin.
+Schreibe einen mit **Neuer Skill** und wähle unter **Verfügbar für** **Claude Code** oder **Codex** (siehe [Eigenen Skill schreiben](#write-a-skill-of-your-own)). Öffne einen, um ihn zu lesen; **Veränderung** öffnet seine SKILL.md in einem Editor: Ändere sie, klicke auf **Speichern** und dann auf **Fertig**. **Ordner unter „Dateien“ öffnen** zeigt den Ordner des Skills mit allen weiteren Dateien darin.
 
-## Frag einen Agenten
+## Einen Agenten fragen
 
-- „Welche Bibliotheksskills haben die Agenten wie oft verwendet?“
-- „Zeige die ausstehenden Skill-Vorschläge und welche Änderungen sie jeweils enthalten.“
-- „Deaktiviere den Skill email für alle Agenten.“
-- „Schreibe anhand dieser drei Beispiele einen Skill zur Rechnungsprüfung für alle Agenten.“
-- „Erstelle meine eigene Version von research, die immer Seitenzahlen zitiert.“
-- „Entferne meinen Skill invoice-checks“ oder „Stelle den gestern entfernten Skill wieder her.“
-- „Übernimm die Skills, die ich in anderen Agenten erstellt habe, in meine eigenen Skills. Liste sie vorher auf.“
-- „Deaktiviere für Custom das Einbinden von Skills anhand von Schlüsselwörtern.“
-- „Schlage beim Start neuer Sitzungen keine Skills mehr vor.“
-- „Deaktiviere im Projekt Shop-Website den Claude-Code-Skill deploy und aktiviere docker nur für dieses Projekt.“
+- „Welche Skills aus der Bibliothek haben Agenten verwendet, und wie oft?“
+- „Zeig mir die Skill-Vorschläge, die auf mich warten, und was jeder davon ändern würde.“
+- „Schalte den E-Mail-Skill für alle Agenten aus.“
+- „Schreib einen Skill für alle Agenten dazu, wie wir Rechnungen prüfen, anhand dieser drei Beispiele.“
+- „Erstelle meine eigene Version des Forschungs-Skills, die immer Seitenzahlen angibt.“
+- „Entferne meinen Skill invoice-checks“ oder „Hol den Skill zurück, den ich gestern entfernt habe.“
+- „Kopiere die Skills, die ich in anderen Agenten erstellt habe, in meine eigenen Skills, und liste sie mir vorher auf.“
+- „Schalte das Einbinden von Skills anhand von Schlüsselwörtern für Custom aus.“
+- „Hör auf, zu Beginn neuer Sitzungen Skills vorzuschlagen.“
+- „Schalte in meinem Projekt Shop-Website den Deploy-Skill von Claude Code aus und den Docker-Skill nur dort ein.“
