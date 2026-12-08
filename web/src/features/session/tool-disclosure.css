@@ -1,0 +1,35 @@
+.tool-disclosure-result {
+  display: grid;
+  grid-template-rows: minmax(0, 0fr);
+  opacity: 0;
+}
+
+.tool-disclosure-result[data-open] {
+  grid-template-rows: minmax(0, 1fr);
+  opacity: 1;
+}
+
+.tool-disclosure-result > div {
+  min-height: 0;
+  min-width: 0;
+}
+
+.tool-disclosure-chevron {
+  transform: rotate(0deg);
+}
+
+.tool-disclosure > button[aria-expanded='true'] > .tool-disclosure-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) and (not (pointer: coarse)) {
+  html[data-motion='full'] .tool-disclosure[data-moving] > .tool-disclosure-result {
+    /* A fractional row follows the content's height, including live updates mid-reveal. */
+    overflow: clip;
+    transition: grid-template-rows 220ms var(--ease-app), opacity 220ms var(--ease-app);
+  }
+
+  html[data-motion='full'] .tool-disclosure[data-moving] > button > .tool-disclosure-chevron {
+    transition: transform 170ms var(--ease-app);
+  }
+}

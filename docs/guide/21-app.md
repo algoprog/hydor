@@ -91,13 +91,15 @@ Agents write to you in the language you pick: they are asked to, unless you writ
 
 ## Choose how much moves
 
+When you sort a table in an answer, the rows slide into their new order in **Full** and **Calm**. On a computer with **Full** motion, a pin travels to the confirmation naming the board you chose. Opening or closing a tool result or a project in the session list unfolds or folds its contents beneath its heading.
+
 [Settings → App → General → Appearance → Motion](/settings?s=general&find=Motion) decides how much of the app moves on this device:
 
 - **Full** (at first): all of it. A button dips a little while you press it and springs back, a copy turns into a check that draws itself, a switch springs, the rail's bar glides to the page you opened, a session's dot changes with its status (a ring spreads when work finishes, two pulses when it needs you), lists glide to their new places and close up where something went, numbers count to their new values, the Inbox badge pops, the logo's water rises once when a session finishes, pictures shimmer until they arrive, and a step that finishes draws its check. Five more things move as you open something: the sidebar slides as you hide or show it, the column beside a page (the Browser's right column, the Files page's **Ask an agent** panel) slides in and out, pages cross-fade as you go from one to another (not to or from the Browser), the light and dark looks blend as you switch themes, and windows come in as they open, over a page that dims in behind them. A dialog or a window (a project's details, a file's window, a page opened over the app, the agent editor) rises a little as it grows to its size, and on a phone, where such windows stand at the bottom of the screen, it rises from the bottom edge like a sheet. A panel at the side (a session's details on a narrow screen, a background task's panel) slides in from the right. The search box (Ctrl+K) and the picture and video viewer fade in quickly. They close at once.
 - **Calm**: all of that except the last five. Nothing slides or fades as you open a page or a window.
 - **Off**: none of it. Only work in progress keeps moving: the stream of water running through the Ω while something loads, and the dots of sessions at work.
 
-Each motion lasts about a tenth to a quarter of a second, never holds back what you open, and never repeats except work in progress. Your device's **Reduce motion** setting always wins: with it on, the app acts as if **Off** were picked, whatever it says here. The choice is kept in this browser. On a phone the slides of the sidebar and columns and the cross-fades of pages don't play, but windows still rise from the bottom.
+Each of these interactions takes less than half a second, never holds back what you open, and never repeats except work in progress. Your device's **Reduce motion** setting always wins: with it on, the app acts as if **Off** were picked, whatever it says here. The choice is kept in this browser. On a phone the slides of the sidebar and columns and the cross-fades of pages don't play, but windows still rise from the bottom.
 
 ## Make the text bigger
 
@@ -365,5 +367,5 @@ The rest is kept by the app and is the same on every device: themes you made, **
 - "Give Maria's account edit access to my Thesis project, and view access to the Notes folder."
 - "Disable Alex's account for now."
 - "How does someone with an account sign in, and what can their agents do?"
-- "Set Motion to Calm." or "Turn off the animations on this device."
+- "Keep the rows moving when I sort a table, but open tool results instantly." or "Turn off the animations on this device."
 - "Make the text bigger on this device." or "Set Text size to Larger."

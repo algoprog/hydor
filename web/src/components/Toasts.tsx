@@ -2,10 +2,12 @@
 // small card like its row in the sidebar: its name on one line, the status and a hint of the reply
 // under it; the card opens the session. A toast under the pointer stays until the pointer leaves. Above them, the
 // Mac app's new version about to install (UpdateNotice).
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { BellRing, X } from 'lucide-react';
+import { BellRing, Pin, X } from 'lucide-react';
 import { noticeLine } from '@shared/notice';
 import { useToasts, type Toast, type ToastNotice } from '../lib/store';
+import { motionFull } from '../lib/motion';
 import { AgentIcon } from './AgentIcon';
 import { UpdateNotice } from './UpdateNotice';
 import { SignInPrompt } from '../features/accounts/SignInPrompt';
@@ -52,6 +54,32 @@ function NoticeCard({ t, n }: { t: Toast; n: ToastNotice }) {
   );
 }
 
+/** This pin ends at the center of its own Open button, even if the toast stack shifts. */
+function PinFlight({ from }: { from: { x: number; y: number } }) {
+  const pin = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = pin.current;
+    if (!el || !motionFull() || document.hidden || typeof el.animate !== 'function') return;
+    const { left, top, width, height } = el.getBoundingClientRect();
+    // The toast itself scales in, so convert viewport distances to the pin's local pixels.
+    const scale = width / el.offsetWidth || 1;
+    const dx = (from.x - (left + width / 2)) / scale;
+    const dy = (from.y - (top + height / 2)) / scale;
+    const flight = el.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(.56)`, opacity: 1 },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - 13}px)`, opacity: 1, offset: .42 },
+      { transform: 'none', opacity: 1, offset: .76 },
+      { transform: 'none', opacity: 0 },
+    ], { id: 'pin-to-board', duration: 380, easing: 'cubic-bezier(.35,.05,.2,1)' });
+    return () => flight.cancel();
+  }, [from]);
+  return (
+    <span ref={pin} aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 z-10 -mt-2.5 -ml-2.5 grid size-5 place-items-center rounded-md bg-accent text-accent-fg opacity-0">
+      <Pin size={12} />
+    </span>
+  );
+}
+
 /** `shell`: the app is shown (not a sign-in, setup or machine-down screen), so what it asks of you shows too. */
 export function Toasts({ shell = false }: { shell?: boolean }) {
   const list = useToasts((s) => s.list);
@@ -69,7 +97,8 @@ export function Toasts({ shell = false }: { shell?: boolean }) {
           onPointerLeave={() => hold(t.id, false)}
           className={cx(
             'rounded-xl border bg-elevated text-fg shadow-lg',
-            t.leaving ? 'anim-out pointer-events-none' : 'anim-pop pointer-events-auto',
+            t.leaving ? 'anim-out pointer-events-none' : 'pointer-events-auto',
+            !t.leaving && !t.action?.pinFrom && 'anim-pop',
             t.notice ? 'w-[min(92vw,340px)] border-line' : 'flex max-w-[min(92vw,420px)] items-start gap-2.5 px-3.5 py-2.5 text-[13.5px]',
             !t.notice && (t.level === 'error' ? 'border-err/35' : 'border-line'),
           )}
@@ -85,13 +114,14 @@ export function Toasts({ shell = false }: { shell?: boolean }) {
               </span>
               {t.action && (
                 <button
-                  className="shrink-0 rounded-md px-1.5 text-[13px] font-medium text-accent hover:bg-accent/10"
+                  className="relative shrink-0 rounded-md px-1.5 text-[13px] font-medium text-accent hover:bg-accent/10"
                   onClick={() => {
                     t.action!.run();
                     dismiss(t.id);
                   }}
                 >
                   {t.action.label}
+                  {t.action.pinFrom && !t.leaving && <PinFlight from={t.action.pinFrom} />}
                 </button>
               )}
               <button className="text-fg-3 hover:text-fg" onClick={() => dismiss(t.id)} aria-label="Dismiss">

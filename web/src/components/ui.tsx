@@ -13,6 +13,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
+  type MouseEventHandler,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -371,7 +372,7 @@ export function MenuItem({
   icon?: ReactNode;
   children: ReactNode;
   hint?: ReactNode;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   danger?: boolean;
   checked?: boolean;
   disabled?: boolean;

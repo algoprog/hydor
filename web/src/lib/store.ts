@@ -43,7 +43,12 @@ export interface Toast {
   /** A second, quieter line. */
   detail?: string;
   /** A button on the toast (Open, Undo); it closes the toast. */
-  action?: { label: string; run: () => void };
+  action?: {
+    label: string;
+    run: () => void;
+    /** Viewport point of the picker that pinned this card, when a pin can fly to this action. */
+    pinFrom?: { x: number; y: number };
+  };
   /** A session finished, failed or needs you: shown as a small card for that session. */
   notice?: ToastNotice;
   /** On its way out (it slips away before it is removed). */

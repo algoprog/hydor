@@ -132,7 +132,14 @@ export function CardMenu({ card, title, pictures, pin }: { card: () => HTMLEleme
       </button>
       <Popover anchor={anchor} open={open} onClose={close} align="end" width={pinning ? 280 : 210}>
         {pinning && pin ? (
-          <PinPane card={pin} onBack={() => setPinning(false)} onDone={close} />
+          <PinPane
+            card={pin}
+            onBack={() => setPinning(false)}
+            onDone={(restoreFocus) => {
+              close();
+              if (restoreFocus) anchor.current?.focus({ preventScroll: true });
+            }}
+          />
         ) : (
           <>
             {pin && (

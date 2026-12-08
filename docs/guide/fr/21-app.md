@@ -91,13 +91,15 @@ Les agents vous écrivent dans la langue que vous choisissez : on le leur demand
 
 ## Choisir la part de mouvement
 
+Quand vous triez un tableau dans une réponse, les lignes glissent vers leur nouvelle position avec **Pleine** et **Calme**. Sur ordinateur, avec **Pleine**, une épingle rejoint la confirmation qui indique le nom du tableau de bord choisi. Lorsque vous ouvrez ou fermez le résultat d’un outil ou un projet dans la liste des sessions, son contenu se déplie ou se replie sous son en-tête.
+
 [Paramètres → App → Général → Apparence → Animations](/settings?s=general&find=Motion) détermine la part de mouvement de l’app sur cet appareil :
 
 - **Pleine** (par défaut) : tout bouge. Un bouton s’enfonce un peu quand vous appuyez dessus puis revient, une copie se transforme en coche qui se dessine, un interrupteur rebondit, la barre de la barre d’icônes glisse vers la page ouverte, le point d’une session change selon son statut (un anneau s’étend quand le travail se termine, deux pulsations quand elle a besoin de vous), les listes glissent vers leurs nouvelles places et se referment là où un élément a disparu, les nombres comptent jusqu’à leurs nouvelles valeurs, le badge de la Boîte de réception fait un petit saut, l’eau du logo monte une fois quand une session se termine, les images scintillent jusqu’à leur arrivée, et une étape qui se termine dessine sa coche. Cinq autres choses bougent quand vous ouvrez quelque chose : la barre latérale glisse quand vous la masquez ou l’affichez, la colonne à côté d’une page (la colonne de droite du Navigateur, le panneau **Demander à un agent** de la page Fichiers) glisse pour entrer et sortir, les pages s’enchaînent en fondu quand vous passez de l’une à l’autre (sauf vers ou depuis le Navigateur), les aspects clair et sombre se fondent quand vous changez de thème, et les fenêtres apparaissent à l’ouverture, au-dessus d’une page qui s’assombrit derrière elles. Une boîte de dialogue ou une fenêtre (les détails d’un projet, la fenêtre d’un fichier, une page ouverte par-dessus l’app, l’éditeur d’agent) monte un peu en grandissant jusqu’à sa taille, et sur téléphone, où ces fenêtres se tiennent en bas de l’écran, elle monte depuis le bord inférieur comme une feuille. Un panneau latéral (les détails d’une session sur un écran étroit, le panneau d’une tâche en arrière-plan) glisse depuis la droite. La zone de recherche (Ctrl+K) et la visionneuse d’images et de vidéos apparaissent rapidement en fondu. Elles se ferment aussitôt.
 - **Calme** : tout cela sauf les cinq derniers éléments. Rien ne glisse ni ne se fond quand vous ouvrez une page ou une fenêtre.
 - **Désactivé** : rien de tout cela. Seul le travail en cours continue de bouger : le flot d’eau qui parcourt le Ω pendant un chargement, et les points des sessions au travail.
 
-Chaque mouvement dure environ un dixième à un quart de seconde, ne retarde jamais ce que vous ouvrez et ne se répète jamais, sauf le travail en cours. Le réglage **Réduire les animations** de votre appareil l’emporte toujours : s’il est activé, l’app se comporte comme si **Désactivé** était choisi, quoi que dise ce paramètre. Le choix est conservé dans ce navigateur. Sur téléphone, les glissements de la barre latérale et des colonnes et les fondus entre pages ne se jouent pas, mais les fenêtres montent toujours depuis le bas.
+Chacun de ces mouvements dure moins d’une demi-seconde, ne retarde jamais ce que vous ouvrez et ne se répète jamais, sauf le travail en cours. Le réglage **Réduire les animations** de votre appareil l’emporte toujours : s’il est activé, l’app se comporte comme si **Désactivé** était choisi, quoi que dise ce paramètre. Le choix est conservé dans ce navigateur. Sur téléphone, les glissements de la barre latérale et des colonnes et les fondus entre pages ne se jouent pas, mais les fenêtres montent toujours depuis le bas.
 
 ## Agrandir le texte
 
@@ -365,5 +367,5 @@ Le reste est conservé par l’app et est identique sur tous les appareils : les
 - « Donne au compte de Maria un accès en modification à mon projet Thèse, et un accès en affichage au dossier Notes. »
 - « Désactive le compte d’Alex pour l’instant. »
 - « Comment une personne qui a un compte se connecte-t-elle, et que peuvent faire ses agents ? »
-- « Règle les animations sur Calme. » ou « Désactive les animations sur cet appareil. »
+- « Garde le déplacement des lignes quand je trie un tableau, mais ouvre les résultats des outils instantanément. » ou « Désactive les animations sur cet appareil. »
 - « Agrandis le texte sur cet appareil. » ou « Mets la taille du texte sur Plus grand. »

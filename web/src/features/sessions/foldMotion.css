@@ -1,0 +1,16 @@
+[data-fold-moving] {
+  overflow: clip;
+}
+
+.session-fold-copy {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  background-color: var(--sidebar);
+}
+
+.session-fold-copy,
+.session-fold-copy * {
+  animation: none !important;
+  transition: none !important;
+}

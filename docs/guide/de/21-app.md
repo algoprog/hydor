@@ -91,13 +91,15 @@ Agenten werden gebeten, in deiner gewählten Sprache zu antworten, sofern du kei
 
 ## Festlegen, wie viel sich bewegt
 
+Wenn du eine Tabelle in einer Antwort sortierst, gleiten die Zeilen bei **Voll** und **Ruhig** an ihren neuen Platz. Am Computer wandert bei **Voll** eine Stecknadel zur Bestätigung, in der das gewählte Board steht. Wenn du ein Werkzeugergebnis oder ein Projekt in der Sitzungsliste auf- oder zuklappst, bewegen sich die Inhalte unter der Überschrift.
+
 Unter [Einstellungen → App → Allgemein → Darstellung → Bewegung](/settings?s=general&find=Motion) legst du fest, wie viel sich in der App auf diesem Gerät bewegt:
 
 - **Voll** (zu Beginn): alles. Eine Schaltfläche gibt beim Drücken ein wenig nach und federt zurück, ein Kopieren wird zu einem Haken, der sich selbst zeichnet, ein Schalter federt, der Balken der Leiste gleitet zur geöffneten Seite, der Punkt einer Sitzung ändert sich mit ihrem Status (ein Ring breitet sich aus, wenn die Arbeit fertig ist, zwei Impulse, wenn sie dich braucht), Listen gleiten an ihre neuen Plätze und schließen sich, wo etwas verschwunden ist, Zahlen zählen zu ihren neuen Werten, das Posteingang-Abzeichen poppt auf, das Wasser im Logo steigt einmal, wenn eine Sitzung fertig ist, Bilder schimmern, bis sie da sind, und ein beendeter Schritt zeichnet seinen Haken. Fünf weitere Dinge bewegen sich, wenn du etwas öffnest: die Seitenleiste gleitet, wenn du sie aus- oder einblendest, die Spalte neben einer Seite (die rechte Spalte des Browsers, das Fenster **Agenten fragen** der Dateiseite) gleitet ein und aus, Seiten blenden ineinander über, wenn du von einer zur anderen wechselst (nicht zum oder vom Browser), helles und dunkles Aussehen blenden beim Wechsel des Designs ineinander über, und Fenster kommen beim Öffnen herein, über einer Seite, die hinter ihnen abdunkelt. Ein Dialog oder ein Fenster (die Details eines Projekts, das Fenster einer Datei, eine über der App geöffnete Seite, der Agenten-Editor) steigt ein wenig auf, während es auf seine Größe wächst; auf dem Handy, wo solche Fenster am unteren Bildschirmrand stehen, steigt es wie ein Blatt vom unteren Rand auf. Ein Panel an der Seite (die Details einer Sitzung auf einem schmalen Bildschirm, das Panel einer Hintergrundaufgabe) gleitet von rechts herein. Das Suchfeld (Strg+K) und der Bild- und Videobetrachter blenden schnell ein. Sie schließen sofort.
 - **Ruhig**: alles bis auf die letzten fünf. Beim Öffnen einer Seite oder eines Fensters gleitet oder blendet nichts.
 - **Aus**: nichts davon. Nur laufende Arbeit bleibt in Bewegung: der Wasserstrom durch das Ω, solange etwas lädt, und die Punkte arbeitender Sitzungen.
 
-Jede Bewegung dauert etwa eine Zehntel- bis eine Viertelsekunde, hält nie auf, was du öffnest, und wiederholt sich nie, außer bei laufender Arbeit. Die Einstellung **Bewegung reduzieren** deines Geräts hat immer Vorrang: Ist sie aktiv, verhält sich die App, als wäre **Aus** gewählt, was auch hier steht. Die Wahl gilt für diesen Browser. Auf dem Handy laufen das Gleiten der Seitenleiste und der Spalten und die Überblendungen der Seiten nicht, aber Fenster steigen weiterhin vom unteren Rand auf.
+Jede dieser Bewegungen dauert weniger als eine halbe Sekunde, hält nie auf, was du öffnest, und wiederholt sich nie, außer bei laufender Arbeit. Die Einstellung **Bewegung reduzieren** deines Geräts hat immer Vorrang: Ist sie aktiv, verhält sich die App, als wäre **Aus** gewählt, was auch hier steht. Die Wahl gilt für diesen Browser. Auf dem Handy laufen das Gleiten der Seitenleiste und der Spalten und die Überblendungen der Seiten nicht, aber Fenster steigen weiterhin vom unteren Rand auf.
 
 ## Den Text größer machen
 
@@ -365,5 +367,5 @@ Der Rest wird von der App gespeichert und ist auf jedem Gerät gleich: Designs, 
 - „Gib Marias Konto Bearbeitungszugriff auf mein Projekt Abschlussarbeit und Lesezugriff auf den Ordner Notizen.“
 - „Deaktiviere vorerst Alex' Konto.“
 - „Wie meldet sich jemand mit einem Konto an, und was können seine Agenten tun?“
-- „Stell die Bewegung auf Ruhig.“ oder „Schalte die Animationen auf diesem Gerät aus.“
+- „Lass die Zeilen beim Sortieren einer Tabelle gleiten, aber öffne Werkzeugergebnisse sofort.“ oder „Schalte die Animationen auf diesem Gerät aus.“
 - „Mach den Text auf diesem Gerät größer.“ oder „Stell die Textgröße auf Größer.“

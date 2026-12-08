@@ -35,9 +35,10 @@ export function glideRows(rows: Map<string, { el: HTMLElement; top: number }>, b
 /**
  * Makes the rows (data-flip) of the list that `ref` goes on glide whenever the component renders them in other places.
  * `paused` (a row being dragged: it moves by itself) and `ready` (the list has loaded) hold it back, and nothing glides
- * under Motion: Off or in a tab nobody sees.
+ * under Motion: Off or in a tab nobody sees. An in-progress layout animation can suspend measurement so its
+ * intermediate positions do not become the starting points for the next glide.
  */
-export function useFlip(paused = false, ready = true) {
+export function useFlip(paused = false, ready = true, suspended?: () => boolean) {
   const root = useRef<HTMLElement | null>(null);
   const tops = useRef(new Map<string, number>());
   const ref = useCallback((el: HTMLElement | null) => {
@@ -45,7 +46,7 @@ export function useFlip(paused = false, ready = true) {
   }, []);
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || suspended?.()) return;
     // What is still gliding from the last change is stopped first: the places measured are the real ones.
     for (const a of el.getAnimations({ subtree: true })) if (a.id === 'flip') a.cancel();
     const now = measure(el);

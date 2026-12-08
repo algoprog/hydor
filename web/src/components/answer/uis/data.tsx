@@ -51,6 +51,7 @@ import {
   type Tone,
 } from '../kit';
 import { localPoint, zoomOf } from '../../../lib/convZoom';
+import { motionOn } from '../../../lib/motion';
 import { AbTest, ConfusionMatrix, Likert } from './data-experiments';
 import { Estimate, Scale } from './data-magnitudes';
 import { Themes } from './data-themes';
@@ -163,6 +164,9 @@ interface Col {
 
 const NUMERIC = new Set(['number', 'money', 'percent', 'bar', 'rating']);
 const PAGE = 25;
+type TableSort = { key: string; down: boolean } | null;
+
+const tableRows = (list: HTMLElement) => list.querySelectorAll<HTMLElement>(':scope > [data-table-row]');
 
 function cellText(c: Col, v: unknown): string {
   if (v === null || v === undefined) return '';
@@ -252,28 +256,29 @@ function colWant(c: Col, rows: Data[]): number {
 }
 
 function DataTable({ data, done }: { data: Data; done: boolean }) {
+  const rows = useMemo(() => arr(data.rows).filter(isObj), [data.rows]);
   const cols: Col[] = useMemo(() => {
     const given: Data[] = arr(data.columns).map((c) => (isObj(c) ? c : { key: str(c), label: str(c) }));
-    const rows = arr(data.rows).filter(isObj);
     const list: Data[] = given.length ? given : Object.keys(rows[0] ?? {}).map((k) => ({ key: k, label: k }));
     return list.map((c) => ({ key: str(c.key ?? c.label), label: str(c.label ?? c.key), type: str(c.type).toLowerCase() || 'text', unit: str(c.unit), currency: str(c.currency), link: str(c.link) }));
-  }, [data.columns, data.rows]);
-  const rows = arr(data.rows).filter(isObj);
+  }, [data.columns, rows]);
   const first = str(data.sort);
-  const [sort, setSort] = useState<{ key: string; down: boolean } | null>(first ? { key: first.replace(/^-/, ''), down: first.startsWith('-') } : null);
+  const [sort, setSort] = useState<TableSort>(first ? { key: first.replace(/^-/, ''), down: first.startsWith('-') } : null);
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
   const maxOf = useMemo(() => Object.fromEntries(cols.map((c) => [c.key, Math.max(0, ...rows.map((r) => num(r[c.key]) ?? 0))])), [cols, rows]);
   const shown = useMemo(() => {
-    let list = rows;
+    // The source position identifies each row in this data, even two identical rows. Carry it through filtering,
+    // sorting and paging so a row keeps its DOM node when it moves to another visible position.
+    let list = rows.map((_, i) => i);
     const t = q.trim().toLowerCase();
-    if (t) list = list.filter((r) => cols.some((c) => cellText(c, r[c.key]).toLowerCase().includes(t)));
+    if (t) list = list.filter((i) => cols.some((c) => cellText(c, rows[i][c.key]).toLowerCase().includes(t)));
     if (sort && done) {
       const c = cols.find((x) => x.key === sort.key);
       const numeric = c && NUMERIC.has(c.type);
-      list = [...list].sort((a, b) => {
-        const x = a[sort.key];
-        const y = b[sort.key];
+      list.sort((a, b) => {
+        const x = rows[a][sort.key];
+        const y = rows[b][sort.key];
         const nx = num(x);
         const ny = num(y);
         const r = numeric || (nx !== null && ny !== null) ? (nx ?? -Infinity) - (ny ?? -Infinity) : str(x).localeCompare(str(y), undefined, { numeric: true });
@@ -293,11 +298,66 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
     const text = words.length >= 2 || long;
     return { stacked: text, sideways: !text };
   }, [boxW, cols, rows]);
+  const tableBody = useRef<HTMLTableSectionElement>(null);
+  const stackBody = useRef<HTMLUListElement>(null);
+  const pendingSort = useRef<{
+    next: TableSort;
+    rows: Data[];
+    cols: Col[];
+    list: HTMLElement;
+    top: number;
+    rects: Map<HTMLElement, DOMRect>;
+  } | null>(null);
+
+  const sortBy = (next: TableSort) => {
+    const list = stacked ? stackBody.current : tableBody.current;
+    if (list && done && motionOn() && !document.hidden && typeof list.animate === 'function') {
+      // Read the positions on screen, including any glide still running from the previous sort.
+      const top = list.getBoundingClientRect().top;
+      const rects = new Map(Array.from(tableRows(list), (row) => [row, row.getBoundingClientRect()] as const));
+      pendingSort.current = { next, rows, cols, list, top, rects };
+    } else {
+      pendingSort.current = null;
+    }
+    setSort(next);
+  };
+
+  useLayoutEffect(() => {
+    const before = pendingSort.current;
+    pendingSort.current = null;
+    const list = stacked ? stackBody.current : tableBody.current;
+    if (!list || !before || before.next !== sort || before.rows !== rows || before.cols !== cols || before.list !== list || !done || !motionOn() || document.hidden) return;
+
+    // React has moved the keyed rows and the previous effect has cancelled their old transforms.
+    const listTop = list.getBoundingClientRect().top;
+    const zoom = zoomOf(list);
+    const moves: { row: HTMLElement; dy: number }[] = [];
+    for (const row of tableRows(list)) {
+      const from = before.rects.get(row);
+      if (!from) continue;
+      const to = row.getBoundingClientRect();
+      const dy = from.top - before.top - (to.top - listTop);
+      // Sorting a long expanded table can send hundreds of offscreen rows past the viewport.
+      // Only glide a row that the reader can see at either endpoint.
+      const height = window.innerHeight;
+      const wasVisible = from.bottom > 0 && from.top < height;
+      const isVisible = to.bottom > 0 && to.top < height;
+      if (Math.abs(dy) < 1 || Math.abs(dy) > height || (!wasVisible && !isVisible)) continue;
+      moves.push({ row, dy: dy / zoom });
+    }
+    const animations = moves.map(({ row, dy }) => row.animate([
+      { transform: `translateY(${dy}px)`, backgroundColor: 'var(--panel)' },
+      { transform: 'none', backgroundColor: 'var(--panel)' },
+    ], { id: 'table-sort', duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [all, cols, done, q, rows, sideways, sort, stacked]);
+
   // The stacked row's parts: a picture beside the heading, the heading (the first column that is not a picture), the rest.
   const picCol = cols.find((c) => c.type === 'image');
   const headCol = cols.find((c) => c.type !== 'image') ?? cols[0];
   const detailCols = cols.filter((c) => c !== picCol && c !== headCol);
-  const csv = () => [cols.map((c) => c.label), ...shown.map((r) => cols.map((c) => (c.type === 'number' || c.type === 'money' || c.type === 'percent' ? str(r[c.key]) : cellText(c, r[c.key]))))].map((line) => line.map((v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(',')).join('\n');
+  const csv = () => [cols.map((c) => c.label), ...shown.map((i) => cols.map((c) => (c.type === 'number' || c.type === 'money' || c.type === 'percent' ? str(rows[i][c.key]) : cellText(c, rows[i][c.key]))))].map((line) => line.map((v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(',')).join('\n');
+  const sum = (c: Col) => shown.reduce((total, i) => total + (num(rows[i][c.key]) ?? 0), 0);
   const page = all ? shown : shown.slice(0, PAGE);
   return (
     <Card pad={false} className="overflow-hidden">
@@ -312,7 +372,7 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
               aria-label={tr('Sort by')}
               onChange={(e) => {
                 const c = cols.find((x) => x.key === e.target.value);
-                setSort(c ? { key: c.key, down: NUMERIC.has(c.type) } : null);
+                sortBy(c ? { key: c.key, down: NUMERIC.has(c.type) } : null);
               }}
               className="h-7 max-w-[11rem] rounded-md border border-line bg-bg-1 px-1.5 text-[12.5px] text-fg outline-none focus:border-accent"
             >
@@ -323,11 +383,9 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
                 </option>
               ))}
             </select>
-            {sort && (
-              <button type="button" onClick={() => setSort({ key: sort.key, down: !sort.down })} aria-label={tr('Sort by')} title={sort.down ? '↓' : '↑'} className="grid h-7 w-7 place-items-center rounded-md hover:bg-bg-2 hover:text-fg">
-                {sort.down ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
-              </button>
-            )}
+            <button type="button" disabled={!sort} onClick={() => sort && sortBy({ key: sort.key, down: !sort.down })} aria-label={tr('Sort by')} title={sort?.down ? '↓' : '↑'} className={cx('grid h-7 w-7 place-items-center rounded-md hover:bg-bg-2 hover:text-fg', !sort && 'invisible')}>
+              {sort?.down ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
+            </button>
           </span>
         )}
         {rows.length > 8 && (
@@ -346,12 +404,13 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
         )}
       </div>
       {stacked ? (
-        <ul className="m-0 list-none border-t border-line p-0">
-          {page.map((r, i) => {
+        <ul ref={stackBody} className="m-0 list-none border-t border-line p-0">
+          {page.map((i) => {
+            const r = rows[i];
             const empty = (c: Col) => r[c.key] === null || r[c.key] === undefined || r[c.key] === '';
             const parts = detailCols.filter((c) => !empty(c));
             return (
-              <li key={i} className="border-b border-line/60 px-4 py-2.5 last:border-b-0 @lg:px-5">
+              <li key={i} data-table-row className="border-b border-line/60 px-4 py-2.5 last:border-b-0 @lg:px-5">
                 <div className="flex items-center gap-3">
                   {picCol && !empty(picCol) && (
                     <div className="shrink-0">
@@ -386,7 +445,7 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
                   .map((c) => (
                     <Fragment key={c.key}>
                       <dt className="text-fg-3">{c.label}</dt>
-                      <dd className="m-0 min-w-0 font-semibold tabular-nums">{cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, shown.reduce((m, r) => m + (num(r[c.key]) ?? 0), 0))}</dd>
+                      <dd className="m-0 min-w-0 font-semibold tabular-nums">{cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, sum(c))}</dd>
                     </Fragment>
                   ))}
               </dl>
@@ -396,40 +455,45 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
-            <thead>
+            <thead className="relative z-[2]">
               <tr className="border-y border-line bg-bg-1">
                 {cols.map((c, ci) => {
                   const on = sort?.key === c.key;
                   const right = NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating';
                   return (
                     <th key={c.key} className={cx('px-3 py-1 font-medium whitespace-nowrap text-fg-3 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', right ? 'text-right' : 'text-left', sideways && ci === 0 && 'sticky left-0 z-[1] bg-bg-1')} aria-sort={on ? (sort!.down ? 'descending' : 'ascending') : undefined}>
-                      <button type="button" onClick={() => setSort(on ? { key: c.key, down: !sort!.down } : { key: c.key, down: NUMERIC.has(c.type) })} className={cx('inline-flex min-h-6 min-w-6 items-center gap-1 hover:text-fg', on && 'text-fg')}>
+                      <button type="button" onClick={() => sortBy(on ? { key: c.key, down: !sort!.down } : { key: c.key, down: NUMERIC.has(c.type) })} className={cx('inline-flex min-h-6 min-w-6 items-center gap-1 hover:text-fg', on && 'text-fg')}>
                         {c.label}
-                        {on && (sort!.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
+                        <span aria-hidden className={cx('shrink-0', !on && 'invisible')}>
+                          {on && sort!.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />}
+                        </span>
                       </button>
                     </th>
                   );
                 })}
               </tr>
             </thead>
-            <tbody>
-              {page.map((r, i) => (
-                <tr key={i} className="border-b border-line/60 last:border-b-0 hover:bg-bg-1/60">
-                  {cols.map((c, ci) => (
-                    // Scrolling sideways: the first column stays in view and text columns keep room to read.
-                    <td key={c.key} className={cx('px-3 py-1.5 align-middle first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating' && 'text-right whitespace-nowrap tabular-nums', sideways && (c.type === 'text' || c.type === 'md') && 'min-w-[8rem]', sideways && (c.type === 'tag' || c.type === 'date') && 'min-w-[8rem]', sideways && ci === 0 && 'sticky left-0 z-[1] bg-panel')}>
-                      <TableCell c={c} v={r[c.key]} max={maxOf[c.key] ?? 0} href={c.link ? r[c.link] : undefined} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
+            <tbody ref={tableBody}>
+              {page.map((i) => {
+                const r = rows[i];
+                return (
+                  <tr key={i} data-table-row className="border-b border-line/60 last:border-b-0 hover:bg-bg-1/60">
+                    {cols.map((c, ci) => (
+                      // Scrolling sideways: the first column stays in view and text columns keep room to read.
+                      <td key={c.key} className={cx('px-3 py-1.5 align-middle first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', NUMERIC.has(c.type) && c.type !== 'bar' && c.type !== 'rating' && 'text-right whitespace-nowrap tabular-nums', sideways && (c.type === 'text' || c.type === 'md') && 'min-w-[8rem]', sideways && (c.type === 'tag' || c.type === 'date') && 'min-w-[8rem]', sideways && ci === 0 && 'sticky left-0 z-[1] bg-panel')}>
+                        <TableCell c={c} v={r[c.key]} max={maxOf[c.key] ?? 0} href={c.link ? r[c.link] : undefined} />
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
               {totals.length > 0 && done && (
                 <tr className="border-t-2 border-line bg-bg-1 font-semibold">
                   {cols.map((c, ci) => {
-                    const sum = totals.includes(c.key) ? shown.reduce((m, r) => m + (num(r[c.key]) ?? 0), 0) : null;
+                    const value = totals.includes(c.key) ? sum(c) : null;
                     return (
-                      <td key={c.key} className={cx('px-3 py-1.5 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', sum !== null && 'text-right tabular-nums', sideways && ci === 0 && 'sticky left-0 z-[1] bg-bg-1')}>
-                        {sum !== null ? cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, sum) : ci === 0 ? tr('Total') : ''}
+                      <td key={c.key} className={cx('px-3 py-1.5 first:pl-4 last:pr-4 @lg:first:pl-5 @lg:last:pr-5', value !== null && 'text-right tabular-nums', sideways && ci === 0 && 'sticky left-0 z-[1] bg-bg-1')}>
+                        {value !== null ? cellText({ ...c, type: c.type === 'bar' ? 'number' : c.type }, value) : ci === 0 ? tr('Total') : ''}
                       </td>
                     );
                   })}

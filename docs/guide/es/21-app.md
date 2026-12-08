@@ -91,13 +91,15 @@ Los agentes te escriben en el idioma que elijas: se les pide que lo hagan, salvo
 
 ## Elegir cuánto se mueve
 
+Al ordenar una tabla en una respuesta, las filas se deslizan hasta su nueva posición en **Completo** y **Tranquilo**. En un ordenador con **Completo**, una chincheta se desplaza hasta la confirmación, donde aparece el nombre del tablero que has elegido. Al abrir o cerrar el resultado de una herramienta o un proyecto de la lista de sesiones, su contenido se despliega o se repliega bajo el encabezado.
+
 [Configuración → App → General → Apariencia → Movimiento](/settings?s=general&find=Motion) decide cuánto se mueve la app en este dispositivo:
 
 - **Completo** (al principio): todo. Un botón se hunde un poco mientras lo pulsas y vuelve a su sitio, una copia se convierte en una marca de verificación que se dibuja sola, un interruptor rebota, la barra de la barra de iconos se desliza hasta la página que abriste, el punto de una sesión cambia con su estado (se extiende un anillo cuando termina el trabajo, dos pulsos cuando te necesita), las listas se deslizan a sus nuevas posiciones y se cierran donde algo desapareció, los números cuentan hasta sus nuevos valores, la insignia de la Bandeja de entrada aparece con un salto, el agua del logotipo sube una vez cuando termina una sesión, las imágenes brillan hasta que llegan, y un paso que termina dibuja su marca de verificación. Otras cinco cosas se mueven al abrir algo: la barra lateral se desliza al ocultarla o mostrarla, la columna junto a una página (la columna derecha del Navegador, el panel **Preguntar a un agente** de la página Archivos) entra y sale deslizándose, las páginas se funden entre sí al pasar de una a otra (no hacia o desde el Navegador), los aspectos claro y oscuro se mezclan al cambiar de tema, y las ventanas entran al abrirse, sobre una página que se oscurece detrás. Un diálogo o una ventana (los detalles de un proyecto, la ventana de un archivo, una página abierta sobre la app, el editor de agentes) sube un poco mientras crece hasta su tamaño, y en un teléfono, donde esas ventanas están en la parte inferior de la pantalla, sube desde el borde inferior como una hoja. Un panel lateral (los detalles de una sesión en una pantalla estrecha, el panel de una tarea en segundo plano) entra deslizándose desde la derecha. El cuadro de búsqueda (Ctrl+K) y el visor de imágenes y vídeo aparecen con un fundido rápido. Se cierran de inmediato.
 - **Tranquilo**: todo eso excepto las últimas cinco. Nada se desliza ni se funde al abrir una página o una ventana.
 - **Desactivado**: nada de eso. Solo el trabajo en curso sigue moviéndose: la corriente de agua que recorre la Ω mientras algo carga, y los puntos de las sesiones que trabajan.
 
-Cada movimiento dura entre una décima y un cuarto de segundo, nunca retrasa lo que abres y nunca se repite, salvo el trabajo en curso. El ajuste **Reducir movimiento** de tu dispositivo siempre gana: con él activado, la app actúa como si estuviera elegido **Desactivado**, diga lo que diga aquí. La elección se guarda en este navegador. En un teléfono no se reproducen los deslizamientos de la barra lateral y las columnas ni los fundidos de las páginas, pero las ventanas siguen subiendo desde abajo.
+Cada uno de estos movimientos dura menos de medio segundo, nunca retrasa lo que abres y nunca se repite, salvo el trabajo en curso. El ajuste **Reducir movimiento** de tu dispositivo siempre gana: con él activado, la app actúa como si estuviera elegido **Desactivado**, diga lo que diga aquí. La elección se guarda en este navegador. En un teléfono no se reproducen los deslizamientos de la barra lateral y las columnas ni los fundidos de las páginas, pero las ventanas siguen subiendo desde abajo.
 
 ## Hacer el texto más grande
 
@@ -365,5 +367,5 @@ El resto lo guarda la app y es igual en todos los dispositivos: los temas que cr
 - "Dale a la cuenta de María acceso de edición a mi proyecto Tesis y acceso de lectura a la carpeta Notas."
 - "Desactiva la cuenta de Alex por ahora."
 - "¿Cómo inicia sesión alguien que tiene una cuenta y qué pueden hacer sus agentes?"
-- "Pon Movimiento en Calmado." o "Desactiva las animaciones en este dispositivo."
+- "Quiero que las filas se muevan al ordenar una tabla y que los resultados de las herramientas se abran al instante." o "Desactiva las animaciones en este dispositivo."
 - "Haz el texto más grande en este dispositivo." o "Pon Tamaño del texto en Más grande."

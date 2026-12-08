@@ -379,7 +379,8 @@ On a Mac, the app puts the command on your PATH by itself.
   to work on in your sign-in, with a stop before it sends or deletes anything ([the browser](docs/guide/07-web.md)).
 - Answer UIs open full screen and save as pictures, tables and charts can read a kept spreadsheet or a data file
   and stay current, and a conversation exports as Markdown or a document. File links in replies can open right
-  at the line the agent cited.
+  at the line the agent cited. When you sort an answer table, its rows slide into place so you can follow an entry.
+  [Motion settings](docs/guide/21-app.md#choose-how-much-moves) also control how tools, projects and pins move.
 - **Boards** keep the cards you pin from replies together, each brought up to date by an agent on a schedule if you
   like, within a monthly cap ([pages, documents and pictures](docs/guide/11-library.md)).
 - Pictures, video, music and voice-overs made with AI, and edits to your own.

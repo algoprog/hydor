@@ -3,7 +3,7 @@
 // category, snippet) or to the page's text. Both read back the text the tool answered with
 // (shared/search.ts), so they work for every agent and for sessions long finished.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BookOpen, ChevronRight, ExternalLink, Globe, Info, XCircle } from 'lucide-react';
+import { BookOpen, ExternalLink, Globe, Info, XCircle } from 'lucide-react';
 import type { TimelineItem, ToolItem } from '@shared/types';
 import { parsePage, parseSearch, siteOf, type ParsedSearch } from '@shared/search';
 import { api, enc } from '../../lib/api';
@@ -12,6 +12,7 @@ import { Markdown } from '../../components/Markdown';
 import { Badge, cx } from '../../components/ui';
 import { StepClock } from '../../components/StepClock';
 import { LOCALE } from '../../i18n/locale';
+import { ToolDisclosure } from '../session/ToolDisclosure';
 
 /** The tool's whole answer: a conversation keeps only the start and end of a long one at first. */
 function useFullOutput(item: ToolItem, sessionKey: string, open: boolean): string | undefined {
@@ -31,14 +32,14 @@ function useFullOutput(item: ToolItem, sessionKey: string, open: boolean): strin
   return full ?? t.output;
 }
 
-/** A step's line, as the other steps look: icon, what it did, details; a click opens it. */
-function StepButton({ icon, verb, what, aside, item, open, onClick }: { icon: ReactNode; verb: string; what: ReactNode; aside?: ReactNode; item: ToolItem; open: boolean; onClick: () => void }) {
+/** A search or read step's line: icon, what it did, and how it went. */
+function SearchStepLine({ icon, verb, what, aside, item }: { icon: ReactNode; verb: string; what: ReactNode; aside?: ReactNode; item: ToolItem }) {
   const t = item.tool;
   const running = t.status === 'running' || t.status === 'pending';
   // Asked for but waiting its turn: it says what it will do, quietly, and does not look busy.
   const busy = running && !t.queued;
   return (
-    <button onClick={onClick} className={cx('group flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-bg-2', open && 'bg-bg-2')}>
+    <>
       {icon}
       <span className="flex min-w-0 flex-1 items-baseline gap-2 text-[13px]">
         <span className={cx('shrink-0', busy ? 'text-fg' : 'text-fg-3')}>{verb}</span>
@@ -53,8 +54,7 @@ function StepButton({ icon, verb, what, aside, item, open, onClick }: { icon: Re
       {busy && <span className="mx-1 h-1.5 w-1.5 shrink-0 rounded-full bg-busy" aria-label="Running" />}
       {running && t.queued && <span className="mx-1 h-1.5 w-1.5 shrink-0 rounded-full border border-fg-3" />}
       {t.status === 'error' && <XCircle size={14} className="shrink-0 text-err" />}
-      <ChevronRight size={14} className={cx('shrink-0 text-fg-3 opacity-0 transition group-hover:opacity-100', open && 'rotate-90 opacity-100')} />
-    </button>
+    </>
   );
 }
 
@@ -136,24 +136,27 @@ export function SearchRow({ item, sessionKey }: { item: ToolItem; sessionKey: st
   const failed = t.status === 'error' || (!running && !p && !!output);
   const query = p?.query ?? input.query ?? input.q ?? '';
   return (
-    <div className="tl-item">
-      <StepButton
-        item={item}
-        open={open}
-        onClick={() => setOpen((o) => !o)}
-        icon={<Globe size={14} className={cx('shrink-0', failed ? 'text-err' : running && !t.queued ? 'text-busy' : 'text-fg-3')} />}
-        verb={running ? 'Searching the web' : failed ? 'Web search failed' : 'Searched the web'}
-        what={query ? `“${query}”` : ''}
-        aside={
-          p && (
-            <span className="shrink-0 text-[11.5px] text-fg-3">
-              <span className="max-sm:hidden">{p.provider} · </span>
-              {p.count} result{p.count === 1 ? '' : 's'}
-            </span>
-          )
-        }
-      />
-      {open && (
+    <ToolDisclosure
+      open={open}
+      onOpenChange={setOpen}
+      line={
+        <SearchStepLine
+          item={item}
+          icon={<Globe size={14} className={cx('shrink-0', failed ? 'text-err' : running && !t.queued ? 'text-busy' : 'text-fg-3')} />}
+          verb={running ? 'Searching the web' : failed ? 'Web search failed' : 'Searched the web'}
+          what={query ? `“${query}”` : ''}
+          aside={
+            p && (
+              <span className="shrink-0 text-[11.5px] text-fg-3">
+                <span className="max-sm:hidden">{p.provider} · </span>
+                {p.count} result{p.count === 1 ? '' : 's'}
+              </span>
+            )
+          }
+        />
+      }
+    >
+      {() => (
         <div className="space-y-2 pt-1.5 pb-2 pl-7">
           {p?.filters && (
             <div className="flex flex-wrap gap-1">
@@ -177,7 +180,7 @@ export function SearchRow({ item, sessionKey }: { item: ToolItem; sessionKey: st
           {!p && !output && running && <div className="text-[12.5px] text-fg-3">Searching…</div>}
         </div>
       )}
-    </div>
+    </ToolDisclosure>
   );
 }
 
@@ -195,17 +198,20 @@ export function ReadRow({ item, sessionKey }: { item: ToolItem; sessionKey: stri
   const title = p?.title && p.title !== site ? p.title : site || 'a page';
   const detail = input.question ? `for “${input.question}”` : p?.detail;
   return (
-    <div className="tl-item">
-      <StepButton
-        item={item}
-        open={open}
-        onClick={() => setOpen((o) => !o)}
-        icon={<BookOpen size={14} className={cx('shrink-0', failed ? 'text-err' : running && !t.queued ? 'text-busy' : 'text-fg-3')} />}
-        verb={running ? 'Reading' : failed ? 'Could not read' : 'Read'}
-        what={title}
-        aside={detail && <span className="min-w-0 max-w-[45%] shrink truncate text-[11.5px] text-fg-3 max-sm:hidden">{detail}</span>}
-      />
-      {open && (
+    <ToolDisclosure
+      open={open}
+      onOpenChange={setOpen}
+      line={
+        <SearchStepLine
+          item={item}
+          icon={<BookOpen size={14} className={cx('shrink-0', failed ? 'text-err' : running && !t.queued ? 'text-busy' : 'text-fg-3')} />}
+          verb={running ? 'Reading' : failed ? 'Could not read' : 'Read'}
+          what={title}
+          aside={detail && <span className="min-w-0 max-w-[45%] shrink truncate text-[11.5px] text-fg-3 max-sm:hidden">{detail}</span>}
+        />
+      }
+    >
+      {() => (
         <div className="space-y-2 pt-1.5 pb-2 pl-7">
           {url && (
             <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 text-[12px] text-accent hover:underline">
@@ -224,6 +230,6 @@ export function ReadRow({ item, sessionKey }: { item: ToolItem; sessionKey: stri
           {!output && running && <div className="text-[12.5px] text-fg-3">Reading…</div>}
         </div>
       )}
-    </div>
+    </ToolDisclosure>
   );
 }

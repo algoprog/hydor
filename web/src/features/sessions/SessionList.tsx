@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useRoute } from 'wouter';
 import { AlarmClock, Archive, Ban, Boxes, Check, CheckCheck, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, Search, SquareCheck, SquarePen, Target, Trash2 } from 'lucide-react';
@@ -58,6 +58,7 @@ import { Swap } from '../../components/Swap';
 import { useFlip } from '../../lib/flip';
 import { tr } from '../../i18n/runtime';
 import { markTitle } from '../goal/words';
+import { useFoldMotion } from './foldMotion';
 
 /**
  * Active sessions keep their places: newest to become active on top, then fixed. Working,
@@ -834,6 +835,8 @@ function sourceLines(from: FolderSource[], accounts?: AgentAccount[]) {
   return ['Started outside Hydor', ...lines].join('\n');
 }
 
+type FoldFromHeading = (trigger: HTMLButtonElement, animate?: boolean) => void;
+
 /**
  * A space's or a folder's heading, which drags it to another place among them; its pen starts a new session there, and
  * its ⋯ (or a right-click) renames it. A project's name (with its mark) opens its details in a window, on a phone as on
@@ -841,7 +844,7 @@ function sourceLines(from: FolderSource[], accounts?: AgentAccount[]) {
  * and its ⋯ can make it a project. A folder whose work began outside Hydor shows the marks of the agents its sessions
  * came from after its name, and its tooltip and ⋯ say which apps they were started in.
  */
-function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g: SessionGroup; folded: boolean; home?: string; onFold?: () => void; handle?: PlaceHandle; lifted?: boolean; touch?: boolean; hot?: boolean }) {
+function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g: SessionGroup; folded: boolean; home?: string; onFold?: FoldFromHeading; handle?: PlaceHandle; lifted?: boolean; touch?: boolean; hot?: boolean }) {
   const canAgents = useCanUseAgents();
   // A project's heading takes a session dropped on it (not the copy that follows the pointer).
   const { setNodeRef: dropRef } = useDroppable({ id: PROJ + (g.space?.id ?? ''), disabled: !g.space || !!lifted });
@@ -862,11 +865,12 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
   };
   const project = g.space;
   const shown = <span className="flex w-[15px] shrink-0 justify-center">{project ? <SpaceMark s={project} size={14} /> : <Folder size={14} className="text-fg-3" />}</span>;
-  const chevron = <ChevronRight size={12} className={cx('shrink-0 text-fg-3 transition-transform duration-200', !folded && 'rotate-90')} />;
+  const chevron = <ChevronRight data-fold-chevron="" size={12} className={cx('shrink-0 text-fg-3', !folded && 'rotate-90')} />;
   return (
     <div
       ref={dropRef}
       data-tip="groups"
+      data-fold-heading=""
       className={cx('group/head relative flex items-center py-0.5', lifted ? 'rounded-lg bg-bg-2 shadow-lg ring-1 ring-line-2' : cx('sticky top-0 z-[1] transition-colors', hot ? 'rounded-lg bg-bg-2 ring-1 ring-accent/60 ring-inset' : 'bg-sidebar'))}
     >
       {renaming ? (
@@ -881,7 +885,7 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
               aria-expanded={!folded}
               aria-label={folded ? tr(`Show the sessions of ${project.name}`) : tr(`Hide the sessions of ${project.name}`)}
               title={folded ? 'Show its sessions' : 'Hide its sessions'}
-              onClick={(e) => (e.stopPropagation(), onFold?.())}
+              onClick={(e) => (e.stopPropagation(), onFold?.(e.currentTarget))}
               className="flex h-7 w-5 shrink-0 items-center justify-center rounded-md hover:bg-bg-2 max-md:h-8 max-md:w-6"
             >
               {chevron}
@@ -901,11 +905,11 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
               if (project) return details(project);
               // The second click of a double-click renames instead (the first one folded it: it opens again).
               if (e.detail === 2) {
-                onFold?.();
+                onFold?.(e.currentTarget, false);
                 setRenaming(true);
                 return;
               }
-              onFold?.();
+              onFold?.(e.currentTarget);
             }}
             onContextMenu={(e) => {
               if (lifted) return;
@@ -1009,7 +1013,7 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
  * A folder you made for sessions: its heading folds it (a double-click renames it), takes a session dropped on it, and
  * its ⋯ (or a right-click) renames or deletes it. Deleted, its sessions stay in the list.
  */
-function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: boolean; hot: boolean; touch: boolean; onFold: () => void }) {
+function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: boolean; hot: boolean; touch: boolean; onFold: FoldFromHeading }) {
   const canAgents = useCanUseAgents();
   const { setNodeRef } = useDroppable({ id: g.id });
   const [renaming, setRenaming] = useState(false);
@@ -1023,7 +1027,7 @@ function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: b
     deleteSessionFolder(g.box!.id).catch(toastError);
   };
   return (
-    <div ref={setNodeRef} className={cx('group/head relative flex items-center rounded-lg py-0.5 transition-colors', hot && 'bg-accent/10 ring-1 ring-accent/50 ring-inset')}>
+    <div ref={setNodeRef} data-fold-heading="" className={cx('group/head relative flex items-center rounded-lg py-0.5 transition-colors', hot && 'bg-accent/10 ring-1 ring-accent/50 ring-inset')}>
       {renaming ? (
         <PlaceRename g={g} onDone={() => setRenaming(false)} />
       ) : (
@@ -1037,11 +1041,11 @@ function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: b
               if (Date.now() - lastDragEnd < 300) return;
               // The second click of a double-click renames instead (the first one folded it: it opens again).
               if (e.detail === 2) {
-                onFold();
+                onFold(e.currentTarget, false);
                 setRenaming(true);
                 return;
               }
-              onFold();
+              onFold(e.currentTarget);
             }}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -1050,7 +1054,7 @@ function BoxHead({ g, folded, hot, touch, onFold }: { g: SessionGroup; folded: b
             className="flex h-7 min-w-0 flex-1 cursor-default items-center rounded-lg pr-2 text-left text-[13px] font-medium text-fg-2 transition-colors select-none [-webkit-touch-callout:none] hover:bg-bg-2 hover:text-fg max-md:h-8"
           >
             <span className="mr-1 flex w-5 shrink-0 justify-center max-md:w-6">
-              <ChevronRight size={12} className={cx('shrink-0 text-fg-3 transition-transform duration-200', !folded && 'rotate-90')} />
+              <ChevronRight data-fold-chevron="" size={12} className={cx('shrink-0 text-fg-3', !folded && 'rotate-90')} />
             </span>
             <span className="flex w-[15px] shrink-0 justify-center text-fg-3">{folded ? <Folder size={14} /> : <FolderOpen size={14} />}</span>
             <span className="ml-2 min-w-0 truncate" translate="no">
@@ -1226,8 +1230,20 @@ export function SessionList({ query }: { query: string }) {
   const [overGroup, setOverGroup] = useState<string | null>(null);
   const [confirm, confirmNode] = useConfirm();
   const sensors = useSensors(useSensor(MouseSensor, MOUSE_DRAG), useSensor(AreaTouchSensor, TOUCH_DRAG));
-  // Rows glide to their new places (a session that went into Active or Pinned, a new order), but not while one is dragged.
-  const flip = useFlip(!!dragKey || !!dragPlace, loaded);
+  // Spaces and the folders you picked have groups of their own; how you fold them is kept for this machine.
+  const byFolder = useUI((s) => s.groupByFolder);
+  const folds = useUI((s) => s.groupFolds);
+  const sectionFolds = useUI((s) => s.sidebarSectionFolds);
+  const motion = useUI((s) => s.motion);
+  const { toggle: toggleFold, stop: stopFold, isMoving: foldMoving } = useFoldMotion();
+  useLayoutEffect(stopFold, [stopFold, folds, sectionFolds, dragKey, dragPlace, activeKey, filter, agentFilter, spaceFilter, byFolder, motion, coarse, query]);
+  const previousFoldLayout = useRef({ folds, dragPlace });
+  const groupFoldChanged = previousFoldLayout.current.folds !== folds || previousFoldLayout.current.dragPlace !== dragPlace;
+  useLayoutEffect(() => {
+    previousFoldLayout.current = { folds, dragPlace };
+  }, [folds, dragPlace]);
+  // Group disclosures already move the list in layout. FLIP still handles row moves and sorting.
+  const flip = useFlip(!!dragKey || !!dragPlace || groupFoldChanged, loaded, foldMoving);
   const listRef = useCallback((el: HTMLElement | null) => {
     flip(el);
     return touchDragArea(el);
@@ -1237,10 +1253,6 @@ export function SessionList({ query }: { query: string }) {
   // are never listed on their own).
   const shown = (s: SessionSummary) => (filter === 'all' || programOf(s) === filter) && (!agentFilter || s.extra?.assistant === agentFilter) && (!spaceFilter || s.extra?.space === spaceFilter);
   const nest = useMemo(() => nestChildren(byKey, (s) => !s.archived && shown(s)), [byKey, filter, agentFilter, spaceFilter]);
-  // Spaces and the folders you picked have groups of their own; how you fold them is kept for this machine.
-  const byFolder = useUI((s) => s.groupByFolder);
-  const folds = useUI((s) => s.groupFolds);
-  const sectionFolds = useUI((s) => s.sidebarSectionFolds);
   // Top-level sections are independent of the project and folder folds inside them.
   const foldSection = (section: 'active' | 'pinned' | 'folders' | 'projects') => {
     const current = useUI.getState().sidebarSectionFolds;
@@ -1312,11 +1324,14 @@ export function SessionList({ query }: { query: string }) {
   /** The ids Active's or Pinned's rows drag by, top to bottom. */
   const keysOf = (kind: 'active' | 'pinned') => groups.find((g) => g.kind === kind)?.keys ?? [];
   /** Folds a group or opens it; the 200 changed last are kept. */
-  const fold = (g: SessionGroup) => {
+  const fold = (g: SessionGroup, trigger: HTMLButtonElement, animate = true) => {
+    if (dragPlace || Date.now() - lastDragEnd < 300) return;
     const all = useUI.getState().groupFolds;
     const shut = isFolded(g, all);
     const { [g.id]: _, ...rest } = all;
-    useUI.getState().set({ groupFolds: { ...Object.fromEntries(Object.entries(rest).slice(-199)), [g.id]: !shut } });
+    toggleFold(trigger, !shut, animate && !dragKey, () => {
+      useUI.getState().set({ groupFolds: { ...Object.fromEntries(Object.entries(rest).slice(-199)), [g.id]: !shut } });
+    });
   };
 
   // A space's or a folder's group: the nearest of those groups. Active or Pinned: a folder's or a project's heading it fits
@@ -1582,14 +1597,16 @@ export function SessionList({ query }: { query: string }) {
     const rows = open && !first.includes(open) ? [...first, open] : first;
     return (
       <Fragment key={b.id}>
-        <BoxHead g={b} folded={shutB} hot={overGroup === b.id} touch={coarse} onFold={() => fold(b)} />
-        {(rows.length > 0 || !shutB) && (
-          <div className={NEST}>
-            {rowsOf(rows, { place: true })}
-            {!shutB && !b.items.length && <div className="px-2.5 py-1.5 text-[12px] leading-4 text-fg-3">{coarse ? 'Empty. Put a session in from its ⋯ menu: Move to folder.' : 'Empty. Drag a session here, or use its menu: Move to folder.'}</div>}
-            {!shutB && moreLine(b, b.items.length - rows.length)}
-          </div>
-        )}
+        <BoxHead g={b} folded={shutB} hot={overGroup === b.id} touch={coarse} onFold={(trigger, animate) => fold(b, trigger, animate)} />
+        <div className="relative flow-root">
+          {(rows.length > 0 || !shutB) && (
+            <div className={NEST}>
+              {rowsOf(rows, { place: true })}
+              {!shutB && !b.items.length && <div className="px-2.5 py-1.5 text-[12px] leading-4 text-fg-3">{coarse ? 'Empty. Put a session in from its ⋯ menu: Move to folder.' : 'Empty. Drag a session here, or use its menu: Move to folder.'}</div>}
+              {!shutB && moreLine(b, b.items.length - rows.length)}
+            </div>
+          )}
+        </div>
       </Fragment>
     );
   };
@@ -1603,12 +1620,12 @@ export function SessionList({ query }: { query: string }) {
     const visible = shownRows[i];
     const shutNow = place && shut.has(g.id);
     // Folded spaces and folders close up into a list of them.
-    const prev = groups[i - 1];
-    const afterPlace = !!prev && isPlace(prev);
+    const next = groups[i + 1];
     const frame = cx(
       'px-2 transition-colors',
-      i > 0 && (!tree ? 'mt-2' : afterPlace && !shut.has(prev.id) && 'mt-1.5'),
-      !shutNow && g.kind !== 'box' && 'pb-1',
+      i > 0 && !tree && 'mt-2',
+      place && !shutNow && next && isPlace(next) && 'mb-1.5',
+      !tree && 'pb-1',
       datedDrag && g.kind === 'pinned' && overGroup === 'pinned' && 'rounded-xl bg-accent/[0.06]',
     );
     const body = (handle?: PlaceHandle) => {
@@ -1617,7 +1634,7 @@ export function SessionList({ query }: { query: string }) {
       return (
         <>
           {place ? (
-            <PlaceHead g={g} folded={shutNow} home={home} onFold={() => fold(g)} handle={handle} touch={coarse} hot={!!g.space && overGroup === PROJ + g.space.id} />
+            <PlaceHead g={g} folded={shutNow} home={home} onFold={(trigger, animate) => fold(g, trigger, animate)} handle={handle} touch={coarse} hot={!!g.space && overGroup === PROJ + g.space.id} />
           ) : g.kind === 'active' || g.kind === 'pinned' ? (
             <SectionHead label={g.label} folded={!!sectionFolds?.[g.kind]} count={g.items.length} unread={g.items.some(unreadOf)} onFold={() => foldSection(g.kind as 'active' | 'pinned')} />
           ) : (
@@ -1629,13 +1646,15 @@ export function SessionList({ query }: { query: string }) {
             </SortableContext>
           ) : place ? (
             // A project's folders first, then its other sessions, all set in under its heading.
-            (rows.length > 0 || (!shutNow && !!g.boxes?.length)) && (
-              <div className={NEST}>
-                {!shutNow && g.boxes?.map(boxBlock)}
-                {rows}
-                {!shutNow && moreLine(g, g.items.length - visible.length)}
-              </div>
-            )
+            <div className={cx('relative flow-root', !shutNow && 'pb-1')}>
+              {(rows.length > 0 || (!shutNow && !!g.boxes?.length)) && (
+                <div className={NEST}>
+                  {!shutNow && g.boxes?.map(boxBlock)}
+                  {rows}
+                  {!shutNow && moreLine(g, g.items.length - visible.length)}
+                </div>
+              )}
+            </div>
           ) : (
             rows
           )}
@@ -1660,6 +1679,7 @@ export function SessionList({ query }: { query: string }) {
       sensors={sensors}
       collisionDetection={collision}
       onDragStart={({ active }) => {
+        stopFold();
         const id = String(active.id);
         if (id.startsWith(PLACE)) {
           const el = [...document.querySelectorAll<HTMLElement>('[data-place]')].find((x) => x.dataset.place === id.slice(PLACE.length));

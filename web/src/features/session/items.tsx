@@ -48,6 +48,7 @@ import { DiffStat, DiffView } from '../../components/DiffView';
 import { Button, cx, useConfirm } from '../../components/ui';
 import { StepClock } from '../../components/StepClock';
 import { allAnswered, answerOf, QuestionForm, type Picks } from './QuestionForm';
+import { ToolDisclosure } from './ToolDisclosure';
 import { openLightbox } from '../../components/Lightbox';
 import { commandLabel, commandLine } from '../../lib/commands';
 import { failedWords, toolView } from '../registry';
@@ -498,7 +499,6 @@ export const ToolRow = memo(function ToolRow({
 }) {
   const t = item.tool;
   const [open, setOpen] = useState(false);
-  const isOpen = open || !!forceOpen;
 
   // The app's own tools (show_html, web_search…) show as their capability draws them (registry.tsx).
   // A failed call reads as a step wherever it shows, with the reply too (Timeline.tsx): its answer is for the agent.
@@ -509,17 +509,19 @@ export const ToolRow = memo(function ToolRow({
   if (t.category === 'question') return <QuestionCard t={t} sessionKey={sessionKey} />;
 
   return (
-    <div className="tl-item">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className={cx('group flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-bg-2', isOpen && 'bg-bg-2')}
-      >
-        <ToolLine item={item} />
-        {trailing}
-        <ChevronRight size={14} className={cx('shrink-0 text-fg-3 opacity-0 transition group-hover:opacity-100', isOpen && 'rotate-90 opacity-100')} />
-      </button>
-      {isOpen && <ToolDetail t={t} item={item} sessionKey={sessionKey} />}
-    </div>
+    <ToolDisclosure
+      open={open}
+      forceOpen={forceOpen}
+      onOpenChange={setOpen}
+      line={
+        <>
+          <ToolLine item={item} />
+          {trailing}
+        </>
+      }
+    >
+      {() => <ToolDetail t={t} item={item} sessionKey={sessionKey} />}
+    </ToolDisclosure>
   );
 });
 

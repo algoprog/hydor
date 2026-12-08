@@ -91,13 +91,15 @@ Os agentes escrevem para você no idioma que você escolher: eles são instruíd
 
 ## Escolher quanto se move
 
+Quando você ordena uma tabela em uma resposta, as linhas deslizam até a nova posição nos modos **Total** e **Suave**. No computador, com **Total**, um alfinete se desloca até a confirmação que mostra o nome do painel escolhido. Ao abrir ou fechar o resultado de uma ferramenta ou um projeto na lista de sessões, o conteúdo se expande ou se recolhe abaixo do título.
+
 [Configurações → App → Geral → Aparência → Movimento](/settings?s=general&find=Motion) decide quanto do app se move neste dispositivo:
 
 - **Total** (no início): tudo. Um botão afunda um pouco enquanto você o pressiona e volta com uma mola, uma cópia vira um visto que se desenha sozinho, um seletor dá um pequeno salto, a barra da barra de ícones desliza até a página que você abriu, o ponto de uma sessão muda conforme o status (um anel se espalha quando o trabalho termina, dois pulsos quando ela precisa de você), as listas deslizam para os novos lugares e se fecham onde algo saiu, os números contam até os novos valores, o selo da Caixa de entrada salta, a água do logotipo sobe uma vez quando uma sessão termina, as imagens brilham até chegarem, e uma etapa que termina desenha o seu visto. Outras cinco coisas se movem ao abrir algo: a barra lateral desliza ao ser ocultada ou exibida, a coluna ao lado de uma página (a coluna direita do Navegador, o painel **Perguntar a um agente** da página Arquivos) entra e sai deslizando, as páginas fazem uma transição suave ao passar de uma para outra (não de ou para o Navegador), os visuais claro e escuro se misturam quando você troca de tema, e as janelas entram ao abrir, sobre uma página que escurece atrás delas. Um diálogo ou uma janela (os detalhes de um projeto, a janela de um arquivo, uma página aberta sobre o app, o editor de agentes) sobe um pouco enquanto cresce até o seu tamanho e, no celular, onde essas janelas ficam na parte de baixo da tela, sobe da borda inferior como uma folha. Um painel lateral (os detalhes de uma sessão em uma tela estreita, o painel de uma tarefa em segundo plano) desliza para dentro vindo da direita. A caixa de busca (Ctrl+K) e o visualizador de imagens e vídeos aparecem com um fade rápido. Eles se fecham na hora.
 - **Suave**: tudo isso, exceto as últimas cinco. Nada desliza nem faz transição ao abrir uma página ou uma janela.
 - **Desativada**: nada disso. Apenas o trabalho em andamento continua se movendo: o fluxo de água que percorre o Ω enquanto algo carrega e os pontos das sessões em atividade.
 
-Cada movimento dura cerca de um décimo a um quarto de segundo, nunca atrasa o que você abre e nunca se repete, exceto o trabalho em andamento. A configuração **Reduzir movimento** do seu dispositivo sempre prevalece: com ela ativada, o app age como se **Desativada** estivesse escolhida, seja qual for a opção aqui. A escolha fica salva neste navegador. No celular, os deslizes da barra lateral e das colunas e as transições entre páginas não acontecem, mas as janelas ainda sobem da parte de baixo.
+Cada um desses movimentos dura menos de meio segundo, nunca atrasa o que você abre e nunca se repete, exceto o trabalho em andamento. A configuração **Reduzir movimento** do seu dispositivo sempre prevalece: com ela ativada, o app age como se **Desativada** estivesse escolhida, seja qual for a opção aqui. A escolha fica salva neste navegador. No celular, os deslizes da barra lateral e das colunas e as transições entre páginas não acontecem, mas as janelas ainda sobem da parte de baixo.
 
 ## Aumentar o texto
 
@@ -365,5 +367,5 @@ O restante é guardado pelo app e é igual em todos os dispositivos: os temas qu
 - “Dê à conta da Maria acesso de edição ao meu projeto Tese e acesso de visualização à pasta Notas.”
 - “Desative a conta do Alex por enquanto.”
 - “Como entra quem tem uma conta, e o que os agentes dessa pessoa podem fazer?”
-- "Defina Movimento como Calmo." ou "Desative as animações neste dispositivo."
+- "Mantenha o movimento das linhas quando eu ordenar uma tabela, mas abra os resultados das ferramentas imediatamente." ou "Desative as animações neste dispositivo."
 - "Aumente o texto neste dispositivo." ou "Defina Tamanho do texto como Maior."
