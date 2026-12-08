@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.147.0 · 8 December 2026
+
+Tips for what came in the last two weeks: the app now points out its newer parts the first time you come to them.
+
+- **Ten new tips.** A short card now explains, the first time you see it: a session's plan above the conversation, the tray of subagents, tasks and jobs above the message box, a message from another of your sessions, rules (when an approval card offers to make one, and in Settings → Rules), a zoomed conversation, a data file shown as a table, the Jobs page, your own Browser in the desktop app, Suggestions in the inbox, and a project's Research tab.
+- **Two tips that never showed now do.** The Agents page's tip (now on its **New** button) and the zoom control's tip were attached to names that did not exist.
+- **Tips that say what things do now.** The inbox tip names spending checkpoints; the session menu's names adding a plan, moving and muting; the spending cap's names its checkpoints and the daily and monthly budgets; the session list's says how to select several sessions and drag one onto a heading; and Usage's names what each project costs.
+- **The tours catch up.** The welcome tour's step on the sidebar now names Agents and Jobs, and Browser in the desktop app. The Experiments page's tour tells of Hugging Face Jobs, Try it first, Tonight, rules that stop a run, experiments built on others, and has a new step on evaluations.
+
 ## 0.146.0 · 8 December 2026
 
 Sessions that write to each other on any program, and subagents that run on the program you name.
