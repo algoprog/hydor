@@ -8,11 +8,11 @@ import type { Tool } from './state';
 import type { MarkupTarget } from './surface';
 import type { Markup } from './useMarkup';
 
-const TOOLS: { value: Tool; label: string; icon: React.ReactNode }[] = [
-  { value: 'pick', label: 'Pick', icon: <MousePointerClick size={14} /> },
-  { value: 'box', label: 'Box', icon: <Square size={14} /> },
-  { value: 'arrow', label: 'Arrow', icon: <ArrowUpRight size={14} /> },
-  { value: 'draw', label: 'Draw', icon: <Pencil size={14} /> },
+const TOOLS: { value: Tool; label: string; title: string; icon: React.ReactNode }[] = [
+  { value: 'pick', label: 'Pick', title: 'Pick a part of the page', icon: <MousePointerClick size={14} /> },
+  { value: 'box', label: 'Box', title: 'Draw a box', icon: <Square size={14} /> },
+  { value: 'arrow', label: 'Arrow', title: 'Draw an arrow', icon: <ArrowUpRight size={14} /> },
+  { value: 'draw', label: 'Draw', title: 'Draw freely', icon: <Pencil size={14} /> },
 ];
 
 /** `targets`: where Send can go, the first being what the button does; `onSent`: after a send went through (the layer is closed). */
@@ -26,9 +26,9 @@ export function MarkupBar({ md, targets, onClose, onSent, className }: { md: Mar
   const first = targets[0];
   const hint = md.tool === 'pick' ? tr('Click a part of the page to pick it. ↑ ↓ widen and narrow it.') : md.tool === 'box' ? tr('Drag to draw a box.') : md.tool === 'arrow' ? tr('Drag from where the arrow starts to what it points at.') : tr('Draw freely with the pointer.');
   return (
-    <div className={cx('flex flex-col gap-1.5 rounded-2xl border border-line-2 bg-bg-1/95 p-2 shadow-xl backdrop-blur', className)} onPointerDown={(e) => e.stopPropagation()}>
+    <div data-i18n="markup" className={cx('flex flex-col gap-1.5 rounded-2xl border border-line-2 bg-bg-1/95 p-2 shadow-xl backdrop-blur', className)} onPointerDown={(e) => e.stopPropagation()}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <Segmented<Tool> size="sm" value={md.tool} onChange={md.setTool} options={TOOLS.map((t) => ({ value: t.value, title: tr(t.label), label: <span className="flex items-center gap-1.5">{t.icon}<span className="max-sm:hidden">{t.label}</span></span> }))} />
+        <Segmented<Tool> size="sm" value={md.tool} onChange={md.setTool} options={TOOLS.map((t) => ({ value: t.value, title: tr(t.title), label: <span className="flex items-center gap-1.5">{t.icon}<span className="max-sm:hidden">{t.label}</span></span> }))} />
         <IconButton label="Undo the last mark" size="sm" disabled={!md.marks.length} onClick={md.undo}>
           <Undo2 size={14} />
         </IconButton>

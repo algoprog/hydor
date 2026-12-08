@@ -735,6 +735,7 @@ Cliquez sur une app web pour l’afficher à droite. Sur ordinateur, la premièr
 
 - **Retour**, **Suivant** et **Recharger**, ainsi que la barre d’adresse avec le port et le chemin de la page. Elle suit les liens sur lesquels vous cliquez dans l’app ; saisissez un autre chemin et appuyez sur Entrée pour y aller.
 - **Ordinateur**, **Tablette** et **Téléphone** : l’app à la largeur de cet écran (390 pixels pour un téléphone), réduite pour tenir.
+- **Annoter** (le bouton en forme de stylo) : choisissez des parties de la page, dessinez des cadres, des flèches et des traits libres, et écrivez une note à côté de chacun ; **Envoyer à l’agent** démarre une session dans le dossier de l’app avec une image de la page avec vos annotations et, pour chaque partie choisie, son sélecteur, ses mots et son HTML, ainsi que le fichier et la ligne d’où elle vient quand les source maps du serveur de développement le disent. C’est pour une page affichée en direct, pas en image (voir [Annoter une page](/guide/web#mark-up-a-page)).
 - **Plus** (⋯) : **Ouvrir dans un onglet séparé**, **Interroger un agent sur cet écran** (la page de démarrage s’ouvre avec une image de l’écran jointe, réglée pour travailler dans le dossier de l’app, et « À propos de cet écran de … » à compléter), **Enregistrer une image**, et **Afficher sous forme d’image** ou **Afficher en direct**.
 
 ### En direct, ou sous forme d’images

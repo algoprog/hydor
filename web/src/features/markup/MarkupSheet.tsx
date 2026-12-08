@@ -128,6 +128,7 @@ export function MarkupSheet({ md }: { md: Markup }) {
   return (
     <div
       ref={box}
+      data-i18n="markup"
       className="absolute inset-0 touch-none overflow-hidden select-none"
       style={{ cursor: md.tool === 'pick' ? 'crosshair' : 'crosshair' }}
       onPointerDown={(e) => {
