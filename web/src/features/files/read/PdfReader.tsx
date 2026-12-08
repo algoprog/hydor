@@ -677,6 +677,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
       mark={!!picked}
       hasNote={!!picked?.note?.trim()}
       canAsk={canAsk}
+      compact={mobile || colW < 400}
       onColor={(c) => void highlight(c)}
       onNote={note}
       onAsk={() => void ask()}
@@ -879,10 +880,10 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
     sc.scrollTop = el.offsetTop - PAGE_GUTTER;
     setAt(next);
   };
-  const buttonSize = '[@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9';
+  const buttonSize = '[@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-8';
   return (
-    <div role="group" aria-label="PDF" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-line bg-bg px-2 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2">
-      <div className="flex items-center gap-1">
+    <div role="group" aria-label="PDF" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line bg-bg px-1.5 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2">
+      <div className="flex items-center gap-0.5">
         <IconButton label="Previous page" type="button" size="sm" className={buttonSize} disabled={at <= 1} onClick={() => jump(at - 1)}>
           <ChevronLeft size={15} />
         </IconButton>
@@ -904,7 +905,7 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
             if (e.key === 'Enter' && /^\d+$/.test(value)) jump(Number(value));
             e.currentTarget.blur();
           }}
-          className="tnum h-7 min-w-8 rounded-md border border-line bg-bg-1 px-1 text-center text-[13px] text-fg [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:text-base"
+          className="tnum h-7 min-w-8 rounded-md border border-line-2 bg-bg-1 px-1 text-center text-[13px] text-fg [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:text-base"
           style={{ width: `calc(${String(count).length}ch + 12px)` }}
         />
         <span id={totalId} className="tnum whitespace-nowrap text-xs text-fg-3">/ {count}</span>
@@ -912,7 +913,7 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
           <ChevronRight size={15} />
         </IconButton>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5">
         <IconButton label="Zoom out" type="button" size="sm" className={buttonSize} disabled={zoom <= MIN_ZOOM} onClick={() => zoomTo(zoom / 1.25)}>
           <Minus size={14} />
         </IconButton>
@@ -1108,18 +1109,21 @@ const Words = memo(function Words({ runs, k, off }: { runs: TextRun[]; k: number
 /** The bar's place on its page: over what is picked (under it near the page's top, and on touch screens). */
 function BarAt({ k, rect, last, pageWidth, below, children }: { k: number; rect: PdfRect; last: PdfRect; pageWidth: number; below: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => setW(ref.current?.offsetWidth ?? 0), [children]);
-  const under = below || rect.y * k < 52;
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el) setSize({ width: el.offsetWidth, height: el.offsetHeight });
+  }, [children, pageWidth]);
+  const under = below || rect.y * k < size.height + 8;
   const at = under ? last : rect;
-  const left = Math.max(4, Math.min(pageWidth - w - 4, at.x * k));
-  const top = under ? (at.y + at.h) * k + 8 : rect.y * k - 46;
+  const left = Math.max(4, Math.min(pageWidth - size.width - 4, at.x * k));
+  const top = under ? (at.y + at.h) * k + 8 : rect.y * k - size.height - 8;
   return (
     <div
       ref={ref}
       data-bar
       className="absolute z-10"
-      style={{ left, top }}
+      style={{ left, top, width: 'max-content', maxWidth: Math.max(0, pageWidth - 8) }}
       onPointerDown={(e) => e.stopPropagation()}
       // Keeps the selection while a button is pressed.
       onMouseDown={(e) => e.preventDefault()}
@@ -1136,6 +1140,7 @@ function Bar({
   mark,
   hasNote,
   canAsk,
+  compact,
   onColor,
   onNote,
   onAsk,
@@ -1146,16 +1151,16 @@ function Bar({
   mark: boolean;
   hasNote: boolean;
   canAsk: boolean;
+  compact: boolean;
   onColor: (c: HighlightColor) => void;
   onNote: () => void;
   onAsk: () => void;
   onCopy: () => void;
   onDelete: () => void;
 }) {
-  const mobile = useIsMobile();
   const btn = (label: string, icon: ReactNode, on: () => void, show = true) =>
     show &&
-    (mobile ? (
+    (compact ? (
       <IconButton label={label} onClick={on} className="h-9 w-9">
         {icon}
       </IconButton>
@@ -1166,7 +1171,7 @@ function Bar({
       </button>
     ));
   return (
-    <div role="toolbar" aria-label="Highlight" className="flex items-center gap-0.5 rounded-[12px] border border-line bg-elevated p-1 whitespace-nowrap shadow-lg">
+    <div role="toolbar" aria-label="Highlight" className="flex flex-wrap items-center gap-0.5 rounded-[12px] border border-line bg-elevated p-1 whitespace-nowrap shadow-lg">
       {HIGHLIGHT_COLORS.map((c) => (
         <button
           key={c}
@@ -1175,7 +1180,7 @@ function Bar({
           aria-pressed={color === c}
           title={COLOR_NAMES[c]}
           onClick={() => onColor(c)}
-          className={cx('flex items-center justify-center rounded-lg hover:bg-bg-2', mobile ? 'h-9 w-9' : 'h-7.5 w-7.5')}
+          className={cx('flex items-center justify-center rounded-lg hover:bg-bg-2', compact ? 'h-9 w-9' : 'h-7.5 w-7.5')}
         >
           <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full ring-1 ring-black/15" style={{ background: rgbOf(c) }}>
             {color === c && <Check size={11} strokeWidth={3} className="text-black/70" />}
@@ -1187,7 +1192,7 @@ function Bar({
       {btn('Ask', <Sparkles size={14} className="text-accent" />, onAsk, canAsk)}
       {btn('Copy', <Copy size={14} />, onCopy)}
       {mark && (
-        <IconButton label="Delete" size="sm" onClick={onDelete} className={mobile ? 'h-9 w-9' : 'h-7.5 w-7.5'}>
+        <IconButton label="Delete" size="sm" onClick={onDelete} className={compact ? 'h-9 w-9' : 'h-7.5 w-7.5'}>
           <Trash2 size={14} />
         </IconButton>
       )}
@@ -1200,7 +1205,7 @@ function HoverNote({ h, k, pageWidth }: { h: PdfHighlight; k: number; pageWidth:
   const last = h.rects[h.rects.length - 1];
   const left = Math.max(4, Math.min(pageWidth - 284, last.x * k));
   return (
-    <div className="pointer-events-none absolute z-10 w-[280px] rounded-xl border border-line bg-elevated px-3 py-2 shadow-lg" style={{ left, top: (last.y + last.h * 1.1) * k + 6 }}>
+    <div className="pointer-events-none absolute z-10 w-[280px] rounded-xl border border-line bg-elevated px-3 py-2 shadow-lg" style={{ left, top: (last.y + last.h * 1.1) * k + 6, maxWidth: Math.max(0, pageWidth - 8) }}>
       <div translate="no" className="line-clamp-[8] text-[12.5px] leading-snug whitespace-pre-wrap text-fg">
         {h.note}
       </div>
