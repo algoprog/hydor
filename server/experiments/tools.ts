@@ -1104,6 +1104,7 @@ const candBrief = (c: Candidate) => ({
   ...(c.full ? { mean: c.full.mean, std: c.full.std, values: c.full.values } : {}),
   ...(c.gain !== undefined ? { gain: c.gain } : {}),
   ...(c.bestWhenScored ? { newBest: true } : {}),
+  ...(c.review ? { review: { verdict: c.review.verdict, why: c.review.why, ...(c.review.counted ? { counted: c.review.counted } : {}) } } : {}),
   changed: c.changed,
 });
 
@@ -1129,6 +1130,7 @@ const evolveBrief = (e: Evolution) => ({
   tried: e.tried,
   failed: e.failed,
   modelCalls: e.calls,
+  ...(e.finding ? { finding: e.finding } : {}),
   hoursRun: Number((e.activeMs / 3_600_000).toFixed(2)),
   ...(e.taken ? { taken: { branch: e.taken.branch, commit: e.taken.commit.slice(0, 12) } } : {}),
   page: evolvePage(e.id),
@@ -1203,7 +1205,7 @@ const EVOLVE_GET: RunTool = {
   name: 'evolve_get',
   annotations: { readOnlyHint: true },
   description:
-    'Read an evolution (Evolve, started with evolve_start or from its page): its state and why it ended, the start’s score, how many were tried and failed, the best so far (its summary, scores, gain against the start and its diff, cut to 200 lines) and the last 10 candidates. Without id, the latest evolutions.',
+    'Read an evolution (Evolve, started with evolve_start or from its page): its state and why it ended, the start’s score, how many were tried and failed, the best so far (its summary, scores, gain against the start and its diff, cut to 200 lines) and the last 10 candidates. Each try that would become its island’s best is reviewed first by a model that reads its change and its log (the review: verdict fine, doubtful, gaming or unreviewed, and why). A try marked gaming got its score some other way than by a real improvement: it is not counted (it is neither a best nor a parent), and only the person can count it, on the try’s page. A doubtful one is counted: say so when you report it. The finding the app recorded for the project when it ended is its number in finding. Without id, the latest evolutions.',
   inputSchema: {
     type: 'object',
     properties: { id: { type: 'string', description: 'The evolution (as evolve_start gave it).' } },

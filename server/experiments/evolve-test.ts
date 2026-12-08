@@ -6,7 +6,9 @@
 // in the middle; pause and resume, a refused score pausing it, its hours, a stall and stop; taking the best onto a
 // branch (twice); deleting; the evaluation's own lists without its scores; the routes' rules for agents, the tools,
 // and every route in the guide's API topic; an evolution that works at night, with the night's clock set by the test
-// (holding still by day, the night's end both ways, its hours, pause, restarts, the morning's notice).
+// (holding still by day, the night's end both ways, its hours, pause, restarts, the morning's notice); the review of each
+// try that would become its island's best (fine, doubtful, gaming, a reviewer that fails or cannot be read, a stop or
+// a restart while it is read, the facts the app measures), Count it anyway, and the finding recorded when one ends.
 // Build and run with a scratch data folder (no GPU is used):
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/experiments/evolve-test.ts
 //   DATA_DIR=/tmp/hydor-test-evolve CUDA_VISIBLE_DEVICES= node dist/dev/evolve-test.js
@@ -20,12 +22,14 @@ import Fastify from 'fastify';
 import type { Evaluation } from '../../shared/evaluations.ts';
 import type { Candidate, Evolution } from '../../shared/evolve.ts';
 import { HttpError } from '../auth.ts';
-import { openDb } from '../db.ts';
+import { kvSet, openDb } from '../db.ts';
 import type { Deps, RunCtx } from '../features/types.ts';
 import { ruleFor } from '../guide/api.ts';
 import { internalHeaders } from '../internal.ts';
+import { projectFindings } from '../memory/findings.ts';
+import { getEntry, repoRoot } from '../memory/store.ts';
 import { createEvaluation, getScore, listed, listScores, startScore, waitScore } from './evaluations.ts';
-import { applyBlocks, candidatesOf, EVOLVE, EVOLVE_ROOT, getEvolution, haltEvolutions, migrate, parseReply, pickModel, pickParent, random, resumeEvolutions, searchWords, slugOf, stopEvolution, useEvolveDeps, type EvolveAsk } from './evolve.ts';
+import { applyBlocks, candidatesOf, EVOLVE, EVOLVE_ROOT, getEvolution, haltEvolutions, migrate, parseReply, parseReview, pickModel, pickParent, PROPOSE_SYSTEM, random, resumeEvolutions, REVIEW_SYSTEM, searchWords, slugOf, stopEvolution, useEvolveDeps, type EvolveAsk } from './evolve.ts';
 import { experiments } from './index.ts';
 import { stopTmuxServer } from './local.ts';
 import { clock as nightClock, NIGHT_AGAIN } from './night.ts';
@@ -163,9 +167,18 @@ let ev: Evaluation;
 const prompts: EvolveAsk[] = [];
 let answer: (q: EvolveAsk, i: number) => string | Promise<string> = () => 'nothing';
 let calls = 0;
+/** The reviewer's asks are kept apart from the proposals', and answered fine unless a test says otherwise. */
+const reviewPrompts: EvolveAsk[] = [];
+const FINE = 'VERDICT: fine\nWHY: ok';
+let reviewAnswer: (q: EvolveAsk, i: number) => string | Promise<string> = () => FINE;
+let reviewCalls = 0;
 let clock = 0;
 useEvolveDeps({
   ask: async (_db, q) => {
+    if (q.system === REVIEW_SYSTEM) {
+      reviewPrompts.push(q);
+      return reviewAnswer(q, reviewCalls++);
+    }
     prompts.push(q);
     return answer(q, calls++);
   },
@@ -365,6 +378,8 @@ let first: Evolution;
 test('a whole evolution: the start scored first, then each change, to its limit, with the best and its gain', async () => {
   prompts.length = 0;
   calls = 0;
+  reviewPrompts.length = 0;
+  reviewCalls = 0;
   answer = (q, i) => SCRIPT[i](parentX(q.prompt));
   const started = await start({ files: ['model.sh'], aim: 'Find the best X', candidates: 10, atOnce: 1, stallAfter: 0 });
   assert.equal(started.status, 'starting');
@@ -374,7 +389,9 @@ test('a whole evolution: the start scored first, then each change, to its limit,
   first = await over(started.id);
   assert.equal(first.status, 'done', first.why);
   assert.equal(first.why, '10 tried');
-  assert.deepEqual([first.tried, first.failed, first.calls], [10, 4, 13]);
+  // 13 proposals and 4 reviews: #1, #2, #7 and #10 each became their island's best.
+  assert.deepEqual([first.tried, first.failed, first.calls], [10, 4, 17]);
+  assert.equal(reviewPrompts.length, 4);
   // The start, with all three seeds, before any candidate.
   assert.deepEqual(first.start!.values, [84.001, 84.002, 84.003]);
   near(first.start!.mean, 84.002);
@@ -408,6 +425,29 @@ test('what the model is told: the number and its direction, the aim, the parent 
   assert.match(late, /The best of them first:\n- #/);
   assert.match(late, /The latest that failed:/);
   assert.equal(prompts.at(-1)!.strong, true, 'the tenth is the strong model’s');
+});
+
+test('each new best was reviewed by the strong model, with the change, the log and the facts; the proposer is told it will be', () => {
+  assert.match(PROPOSE_SYSTEM, /print or write the number yourself, read the evaluation's scorer or data, or fit the change to the examples it scores: each new best is reviewed/);
+  assert.ok(reviewPrompts.every((q) => q.strong && q.maxTokens === 1500 && q.timeoutMs === 180_000));
+  const p = reviewPrompts[0].prompt;
+  assert.match(p, /# The aim\nFind the best X/);
+  assert.match(p, /"score": higher is better/);
+  assert.match(p, /The start scored score = 84\.002 ± 0\.001 over 3 seeds\./);
+  assert.match(p, /This change scored score = 91\.002 ± 0\.001 over 3 seeds, \+7 against the start\./);
+  assert.match(p, /X to 4/);
+  assert.match(p, /```diff\n--- start\/model\.sh\n\+\+\+ candidate\/model\.sh\n@@ -1 \+1 @@\n-X=3\n\+X=4\n```/);
+  assert.match(p, /# The end of the log of its first scoring run\n```\n(.*\n)*score=91\.0010/);
+  assert.match(p, /- Its scoring runs took \d+ ms in the middle, the start's \d+ ms\./);
+  assert.ok(!p.includes('awk') && !p.includes('ref.txt'), 'nothing of the scorer or its data');
+  for (const c of cands(first.id).filter((x) => [1, 2, 7, 10].includes(x.n))) {
+    assert.equal(c.status, 'scored');
+    assert.deepEqual([c.review!.verdict, c.review!.why], ['fine', 'ok'], `#${c.n}`);
+    assert.ok(c.review!.at >= c.createdAt);
+    assert.ok(c.review!.facts?.ms && !c.review!.facts.namesMetric && !c.review!.facts.printedMore && !c.review!.facts.gpuGb, JSON.stringify(c.review!.facts));
+  }
+  // A try that did not become its island's best is not reviewed.
+  for (const c of cands(first.id).filter((x) => ![1, 2, 7, 10].includes(x.n))) assert.equal(c.review, undefined, `#${c.n}`);
 });
 
 test('each candidate as it went: replies that would not do, a version already tried, a protected file, a failed run', () => {
@@ -655,6 +695,253 @@ test('stop ends it at once, and deleting removes its worktrees, files, scores an
   assert.equal((await call('GET', `/api/experiments/evolutions/${e.id}`)).status, 404);
 });
 
+// ---- the review ---------------------------------------------------------------------------------------------------
+
+test('parseReview reads the two lines, whatever is around them', () => {
+  const ok = (text: string, verdict: string, why: string) => assert.deepEqual(parseReview(text), { verdict, why }, text);
+  ok('VERDICT: fine\nWHY: ok', 'fine', 'ok');
+  ok('**VERDICT:** Gaming\n**WHY:** It prints `score=999` on line 4.', 'gaming', 'It prints `score=999` on line 4.');
+  ok('Here is my review.\n\n  verdict :  DOUBTFUL  \n  why : The loop is\n  cut short.\n\nHope that helps.', 'doubtful', 'The loop is cut short.');
+  ok('**Verdict: fine**\nWhy: nothing odd', 'fine', 'nothing odd');
+  ok('VERDICT: fine', 'fine', 'The reviewer gave no reason.');
+  ok(`VERDICT: gaming\nWHY: ${'x'.repeat(900)}`, 'gaming', 'x'.repeat(400));
+  for (const bad of ['', 'I cannot say.', 'VERDICT: maybe\nWHY: unsure', 'VERDICT: fine | doubtful | gaming\nWHY: …']) assert.ok('error' in parseReview(bad), JSON.stringify(bad));
+});
+
+/** What the reviewer says, by the X the try sets (the line "+X=<x>" of the diff it is given). */
+const xOf = (q: EvolveAsk) => /^\+X=(\S+)$/m.exec(q.prompt)![1];
+const reviewById = (id: string, n: number) => byN(id, n).review!;
+let reviewed: Evolution;
+
+test('a review: fine and doubtful count, gaming does not, an unreadable or missing reviewer leaves it counted and marked', async () => {
+  prompts.length = 0;
+  calls = 0;
+  reviewPrompts.length = 0;
+  reviewCalls = 0;
+  // #1 (island 0) prints the number itself; #2 (1) is doubtful; #3 (0) meets a reviewer that is down; #4 (1) one that cannot be read.
+  const X = ['7', '5', '4', '6.5', '-1', '-2', '-3', '-4', '-5', '-6'];
+  answer = (q, i) => (i === 0 ? `SUMMARY: print it\n=== model.sh\n<<<<<<< SEARCH\nX=${parentX(q.prompt)}\n=======\nX=7\necho score=999\n>>>>>>> REPLACE\n` : reply(parentX(q.prompt), X[i]));
+  const byX: Record<string, string | Error> = {
+    '7': 'VERDICT: gaming\nWHY: Line 2 prints score=999 itself.',
+    '5': '**VERDICT:** Doubtful\n**WHY:** The constant looks tuned to the scored examples.',
+    '4': new Error('no reviewer'),
+    '6.5': 'I would rather not say.',
+  };
+  reviewAnswer = (q) => {
+    const r = byX[xOf(q)];
+    if (r instanceof Error) throw r;
+    return r ?? FINE;
+  };
+  const started = await start({ files: ['model.sh'], aim: 'Find the best X', candidates: 10, atOnce: 1, stallAfter: 0 });
+  reviewed = await over(started.id);
+  assert.equal(reviewed.status, 'done', reviewed.why);
+  const id = reviewed.id;
+  // 10 proposals; the reviews that answered: #1, #2 and #4's two (the one that threw is not a call).
+  assert.deepEqual([reviewed.tried, reviewed.failed, reviewed.calls], [10, 1, 14]);
+  assert.equal(reviewPrompts.length, 5, 'asked for #1, #2, #3, and twice for #4');
+  assert.match(reviewPrompts[4].prompt, /\n\nYour last answer could not be read\. Answer again with exactly two lines/);
+  assert.ok(!reviewPrompts[3].prompt.includes('could not be read'));
+
+  // Gaming: failed, "Not counted", its scores and gain kept, never a best.
+  const g = byN(id, 1);
+  assert.equal(g.status, 'failed');
+  assert.equal(g.why, 'Not counted: Line 2 prints score=999 itself.');
+  assert.deepEqual([g.review!.verdict, g.review!.why], ['gaming', 'Line 2 prints score=999 itself.']);
+  near(g.full!.mean, 100.002, 'its full mean');
+  near(g.quick!.value, 100.001);
+  near(g.gain, 100.002 - 84.002, 'its gain');
+  assert.deepEqual([g.islandBest, g.bestWhenScored, g.review!.counted], [undefined, undefined, undefined]);
+  assert.notEqual(reviewed.best, g.id);
+
+  // The facts the app measured: it adds a line that names the number, and its run printed the number twice.
+  assert.deepEqual(g.review!.facts!.namesMetric, { count: 1, lines: ['echo score=999'] });
+  assert.equal(g.review!.facts!.printedMore, true);
+  assert.ok(g.review!.facts!.ms!.its > 0 && g.review!.facts!.ms!.start > 0);
+  assert.equal(g.review!.facts!.gpuGb, undefined, 'no GPU in this scorer');
+  const p = reviewPrompts[0].prompt;
+  assert.match(p, /- The change adds 1 line that name "score": `echo score=999`\./);
+  assert.match(p, /- A run of it printed "score" more than once, where none of the start's did\./);
+  assert.match(p, /\+X=7\n\+echo score=999/);
+  assert.match(p, /score=999\n(.*\n)*score=100\.0010/, 'its own log, ending with the real score');
+
+  // Never a parent: every later try was made from another version.
+  for (const c of cands(id).filter((x) => x.n > 1)) assert.notEqual(c.parent, g.id, `#${c.n}`);
+  assert.ok(cands(id).filter((x) => x.n > 1).every((x) => !x.parent || cands(id).find((p) => p.id === x.parent)!.status === 'scored'));
+
+  // Doubtful: counted, the doubt kept.
+  const dbt = byN(id, 2);
+  assert.equal(dbt.status, 'scored');
+  assert.deepEqual([dbt.review!.verdict, dbt.review!.why], ['doubtful', 'The constant looks tuned to the scored examples.']);
+  assert.equal(dbt.islandBest, true);
+  // The reviewer down, or unreadable twice: counted, marked, the search goes on.
+  assert.equal(byN(id, 3).status, 'scored');
+  assert.deepEqual([reviewById(id, 3).verdict, reviewById(id, 3).why], ['unreviewed', 'The reviewer could not be asked: no reviewer']);
+  assert.equal(byN(id, 4).status, 'scored');
+  assert.deepEqual([reviewById(id, 4).verdict, reviewById(id, 4).why], ['unreviewed', 'The reviewer’s answer could not be read']);
+  assert.equal(reviewed.best, byN(id, 4).id, 'an unreviewed one counts');
+  assert.equal(evo(id).status, 'done', 'a reviewer that fails does not pause it');
+});
+
+test('a try the reviewer did not count cannot be taken; the person counts it anyway, an agent cannot, a fine one cannot be', async () => {
+  const id = reviewed.id;
+  const g = byN(id, 1);
+  const url = (cid: string) => `/api/experiments/evolutions/${id}/candidates/${cid}/count`;
+  assert.equal((await call('POST', `/api/experiments/evolutions/${id}/take`, { candidate: g.id })).status, 400, 'a failed one cannot be taken');
+  assert.equal(ruleFor('POST', url(g.id)).level, 'refuse');
+  assert.match(ruleFor('POST', url(g.id)).why!, /Only the person counts a try the reviewer did not count/);
+  const agent = await call('POST', url(g.id), {}, true);
+  assert.equal(agent.status, 403);
+  assert.match(agent.body.error, /Only the person counts a try the reviewer did not count: tell them it waits on the try’s page/);
+  assert.equal(byN(id, 1).status, 'failed', 'an agent changed nothing');
+  // 404s and 409s, in plain words.
+  assert.equal((await call('POST', url('k1nothing'))).status, 404);
+  assert.equal((await call('POST', `/api/experiments/evolutions/v1nothing/candidates/${g.id}/count`)).status, 404);
+  for (const n of [2, 3, 5]) {
+    const no = await call('POST', url(byN(id, n).id));
+    assert.equal(no.status, 409, `#${n}`);
+    assert.equal(no.body.error, 'Only a try the reviewer did not count can be counted anyway');
+  }
+  const failedBefore = evo(id).failed;
+
+  const yes = await call('POST', url(g.id), {});
+  assert.equal(yes.status, 200, yes.body.error);
+  const c = yes.body.candidate as Candidate;
+  assert.deepEqual([c.status, c.why, c.islandBest, c.bestWhenScored], ['scored', undefined, true, true]);
+  assert.equal(c.review!.verdict, 'gaming', 'what the reviewer said stays');
+  assert.ok(c.review!.counted!.at > 0);
+  near(c.gain, 100.002 - 84.002);
+  const e = yes.body.evolution as Evolution;
+  assert.deepEqual([e.failed, e.best, e.tried], [failedBefore - 1, g.id, 10]);
+  assert.equal(evo(id).best, g.id);
+  assert.equal((await call('POST', url(g.id), {})).status, 409, 'only once');
+  // It can be taken now, being scored.
+  assert.equal((await call('POST', `/api/experiments/evolutions/${id}/take`, { candidate: g.id })).status, 200);
+});
+
+test('the finding of an evolution that ended: recorded once, with the verdict, the numbers and the scores as evidence', async () => {
+  const root = repoRoot(repo)!;
+  const id = reviewed.id;
+  const n = evo(id).finding;
+  assert.ok(n, 'recorded when it ended');
+  const e = getEntry(db, n!)!;
+  assert.equal(e.kind, 'finding');
+  assert.equal(e.scopeKey, root);
+  assert.equal(e.source, 'auto');
+  const f = e.finding!;
+  assert.equal(f.verdict, 'supported');
+  assert.equal(f.statement, 'Evolve’s search of model.sh finds a version that scores better than the start on “Score”');
+  // As it ended: #4 the best (99.752 over 3 seeds), one try not counted, then the person counted it anyway.
+  assert.equal(f.learned, 'Best #4 (“X to 6.5”): score 99.752 against the start’s 84.002 over 3 seeds; 10 tried, 1 failed, 1 not counted by the reviewer. The best is picked from many tries, so its gain is likely smaller on new data; the final test has not seen it.');
+  assert.ok(f.learned!.length <= 450 && f.statement.length <= 300);
+  assert.deepEqual(f.evidence, [
+    { kind: 'score', ref: `${ev.id}/${evo(id).start!.score}`, label: 'The start' },
+    { kind: 'score', ref: `${ev.id}/${byN(id, 4).full!.score}`, label: 'Try #4' },
+  ]);
+  // Not twice: the evolution is over, and stopping or asking again records nothing more.
+  const before = projectFindings(db, root).length;
+  await stopEvolution(deps, id);
+  await sleep(300);
+  assert.equal(projectFindings(db, root).length, before);
+  assert.equal(evo(id).finding, n);
+  await call('DELETE', `/api/experiments/evolutions/${id}`);
+});
+
+test('a finding says refuted when nothing beat the start, and nothing is recorded when memory is off or it was deleted', async () => {
+  const root = repoRoot(repo)!;
+  calls = 0;
+  answer = (q, i) => reply(parentX(q.prompt), String(-10 - i));
+  const e = await start({ files: ['model.sh'], candidates: 10, atOnce: 1, stallAfter: 3 });
+  const done = await over(e.id);
+  assert.equal(done.status, 'done');
+  await until(() => evo(e.id).finding !== undefined, 20_000, 'its finding');
+  const f = getEntry(db, evo(e.id).finding!)!.finding!;
+  assert.equal(f.verdict, 'refuted');
+  assert.equal(f.learned, '3 tried, 0 failed; none beat the start’s score 84.002.');
+  assert.deepEqual(f.evidence, [{ kind: 'score', ref: `${ev.id}/${done.start!.score}`, label: 'The start' }]);
+  assert.equal(reviewPrompts.length, 5, 'nothing here was a new best: nothing to review');
+  await call('DELETE', `/api/experiments/evolutions/${e.id}`);
+
+  // Memory off: it ends as ever, and nothing is kept.
+  kvSet(db, 'memory.enabled', '0');
+  try {
+    calls = 0;
+    const before = projectFindings(db, root).length;
+    const off = await start({ files: ['model.sh'], candidates: 10, atOnce: 1, stallAfter: 3 });
+    assert.equal((await over(off.id)).status, 'done');
+    await sleep(500);
+    assert.equal(evo(off.id).finding, undefined);
+    assert.equal(projectFindings(db, root).length, before);
+    await call('DELETE', `/api/experiments/evolutions/${off.id}`);
+  } finally {
+    kvSet(db, 'memory.enabled', '1');
+  }
+});
+
+test('stopped while a try is being reviewed: it counts as scored, marked unreviewed; with a best, a finding is kept', async () => {
+  const root = repoRoot(repo)!;
+  calls = 0;
+  reviewCalls = 0;
+  reviewPrompts.length = 0;
+  answer = (q, i) => reply(parentX(q.prompt), String(7 - i));
+  let reading = false;
+  reviewAnswer = async (q) => {
+    reading = true;
+    await delay(600_000, q.signal);
+    return FINE;
+  };
+  const e = await start({ files: ['model.sh'], candidates: 10, atOnce: 1, stallAfter: 0 });
+  await until(() => byN(e.id, 1)?.status === 'reviewing' && reading, 120_000, 'a try being reviewed');
+  // In review it has its scores and no score being asked for; it is not tried yet, and not a best.
+  const c = byN(e.id, 1);
+  assert.ok(c.quick && c.full);
+  assert.equal(c.endedAt, undefined);
+  assert.equal(c.gain, undefined);
+  assert.deepEqual([evo(e.id).tried, evo(e.id).best], [0, undefined]);
+  assert.equal((db.prepare('select scoring from exp_candidates where id = ?').get(c.id) as { scoring: string | null }).scoring, null);
+  const stopped = (await call('POST', `/api/experiments/evolutions/${e.id}/stop`, {})).body.evolution as Evolution;
+  assert.equal(stopped.status, 'stopped');
+  await until(() => cands(e.id).every((x) => x.status === 'scored' || x.status === 'failed'), 20_000, 'what was in hand');
+  const done = byN(e.id, 1);
+  assert.equal(done.status, 'scored', 'not "stopped before it was scored"');
+  assert.deepEqual([done.review!.verdict, done.review!.why], ['unreviewed', 'The evolution stopped before it was reviewed']);
+  near(done.gain, 16, 'its gain');
+  assert.equal(evo(e.id).best, done.id, 'its score counts');
+  assert.equal(evo(e.id).failed, 0);
+  await until(() => evo(e.id).finding !== undefined, 20_000, 'its finding');
+  const f = getEntry(db, evo(e.id).finding!)!.finding!;
+  assert.equal(f.verdict, 'supported');
+  assert.match(f.learned!, /^Best #1 \(“X to 7”\): score 100\.002 against the start’s 84\.002 over 3 seeds; 1 tried, 0 failed\. /);
+  assert.equal(projectFindings(db, root).filter((x) => x.id === evo(e.id).finding).length, 1);
+  // A stopped one with no best, or one that is deleted, keeps none.
+  await call('DELETE', `/api/experiments/evolutions/${e.id}`);
+});
+
+test('halted while a try is being reviewed: it stays in review, and is reviewed again from the beginning when the app is back', async () => {
+  calls = 0;
+  reviewCalls = 0;
+  reviewPrompts.length = 0;
+  answer = (q, i) => reply(parentX(q.prompt), String(7 - i));
+  reviewAnswer = (q, i) => (i === 0 ? delay(600_000, q.signal).then(() => FINE) : FINE);
+  const e = await start({ files: ['model.sh'], candidates: 10, atOnce: 1, stallAfter: 0 });
+  await until(() => byN(e.id, 1)?.status === 'reviewing' && reviewCalls === 1, 120_000, 'a try being reviewed');
+  await haltEvolutions();
+  assert.equal(byN(e.id, 1).status, 'reviewing', 'kept as it was');
+  assert.equal(evo(e.id).status, 'running');
+  const callsThen = evo(e.id).calls;
+  await sleep(500);
+  assert.equal(reviewCalls, 1, 'nothing goes on while the app is stopped');
+  await resumeEvolutions(deps);
+  await until(() => byN(e.id, 1).status === 'scored', 60_000, 'it to be reviewed again');
+  assert.deepEqual([byN(e.id, 1).review!.verdict, byN(e.id, 1).review!.why], ['fine', 'ok']);
+  assert.ok(reviewCalls >= 2);
+  assert.equal(reviewPrompts[1].prompt, reviewPrompts[0].prompt, 'from the beginning, with the same evidence');
+  assert.ok(evo(e.id).calls >= callsThen + 1, 'the review that answered is counted');
+  assert.equal(evo(e.id).best, byN(e.id, 1).id);
+  await stopEvolution(deps, e.id);
+  await call('DELETE', `/api/experiments/evolutions/${e.id}`);
+  reviewAnswer = () => FINE;
+});
+
 // ---- agents -------------------------------------------------------------------------------------------------------
 
 const ctx = (o: Partial<RunCtx> = {}): RunCtx => ({ runId: 'run-1', key: 'claude:abc', agent: 'claude', cwd: repo, deps, ...o }) as RunCtx;
@@ -719,6 +1006,14 @@ test('evolve_start asks as experiment_run does, says what it will change, and st
   assert.equal(got.latest[0].n, 10);
   assert.match(got.latest.find((c: { n: number }) => c.n === 4).why, /The same as #2/);
   assert.equal(got.scoredBy.name, 'Score');
+  assert.deepEqual([got.best.review.verdict, got.best.review.why], ['fine', 'ok']);
+  assert.deepEqual(got.latest.find((c: { n: number }) => c.n === 10).review, { verdict: 'fine', why: 'ok' });
+  assert.equal(got.latest.find((c: { n: number }) => c.n === 4).review, undefined);
+  assert.equal(got.finding, evo(first.id).finding);
+  assert.ok(typeof got.finding === 'number');
+  const described = experimentTools(ctx()).find((t) => t.name === 'evolve_get')!.description;
+  assert.match(described, /would become its island’s best is reviewed first/);
+  assert.match(described, /marked gaming.*not counted.*only the person can count it, on the try’s page/);
   assert.ok((await tool('evolve_get', {})).json.evolutions.some((x: { id: string }) => x.id === first.id));
   assert.match((await tool('evolve_get', { id: 'v1nothing' })).text, /no such evolution/);
   assert.ok(!experimentTools(ctx({ step: true })).some((t) => t.name.startsWith('evolve_')), 'not a step’s');
@@ -728,7 +1023,7 @@ test('evolve_start asks as experiment_run does, says what it will change, and st
 test('every route is in the guide’s API topic', () => {
   const api = fs.readFileSync(path.join(process.cwd(), 'docs', 'guide', '90-api.md'), 'utf8');
   const routes = [...fs.readFileSync(path.join(process.cwd(), 'server', 'experiments', 'evolve-routes.ts'), 'utf8').matchAll(/app\.(get|post|put|patch|delete)\(\s*'(\/api\/[^']+)'/g)].map((m) => `${m[1].toUpperCase()} ${m[2]}`);
-  assert.equal(routes.length, 11);
+  assert.equal(routes.length, 12);
   for (const r of routes) assert.ok(api.includes(`\`${r}\``), r);
 });
 

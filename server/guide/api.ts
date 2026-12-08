@@ -48,6 +48,7 @@ const RULES: Rule[] = [
   ['*', /^\/api\/experiments\/evaluations\/[^/]+\/final$/, 'refuse', 'Only the person runs the final test and reads its numbers.'],
   ['*', /^\/api\/experiments\/runs\/[^/]+\/let-run$/, 'refuse', 'Only the person lets a held run go past the limit on agents’ GPU hours: tell them it waits (its page has Let it run).'],
   ['*', /^\/api\/experiments\/evolutions\/[^/]+\/let-run$/, 'refuse', 'Only the person lets a held search go past the limit on agents’ GPU hours: tell them it waits (its page has Let it run).'],
+  ['POST', /^\/api\/experiments\/evolutions\/[^/]+\/candidates\/[^/]+\/count$/, 'refuse', 'Only the person counts a try the reviewer did not count: tell them it waits on the try’s page.'],
   // Evolve: agents read; starting one, pausing, resuming, stopping and taking the best ask each time (below).
   ['DELETE', /^\/api\/experiments\/evolutions\//, 'refuse', 'Only the person deletes an evolution: its candidates, their scores and its worktrees go with it.'],
   // What the person has looked at and what they put off is theirs: an agent reading the brief must not mark it seen.
