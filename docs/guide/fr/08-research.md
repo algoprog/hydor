@@ -220,18 +220,20 @@ Le message nomme le relecteur, liste chaque point avec sa gravité et son fichie
 
 ## Comparer des modèles dans l’arène
 
-L’arène des modèles envoie la même demande à deux ou trois modèles à la fois, pour que vous puissiez comparer leurs réponses côte à côte et garder la meilleure. Un Claude Code ou un Codex auquel vous n’êtes pas connecté n’est pas proposé. Chaque réponse que vous gardez compte pour une note qui montre quels modèles gagnent sur vos propres tâches.
+L’arène des modèles envoie la même demande à deux ou trois modèles à la fois, pour que vous puissiez comparer leurs réponses côte à côte et garder la meilleure. Avant d’en garder une, les modèles peuvent débattre de leurs réponses, et l’un d’eux peut les fusionner en une seule. Un Claude Code ou un Codex auquel vous n’êtes pas connecté n’est pas proposé. Chaque réponse que vous gardez compte pour une note qui montre quels modèles gagnent sur vos propres tâches.
 
 ### Démarrer un match
 
 1. Sur la page de démarrage, choisissez l’agent et le modèle comme d’habitude : c’est le premier modèle du match.
-2. Ouvrez **Options** → **Arène** et choisissez **Comparer des modèles** (« La même demande à d’autres modèles, côte à côte »).
+2. Ouvrez **Options** → **Arène** et choisissez **Comparer des modèles** (« La même demande à d’autres modèles, côte à côte ») ou **Débattre** (« Ils lisent les réponses des autres et révisent la leur, puis l’un d’eux les fusionne »).
 3. Sous « En plus du modèle choisi, interroger aussi (jusqu’à 2) », cochez un ou deux modèles supplémentaires. La liste propose quelques modèles de Claude Code, de Codex et de Custom, ainsi que des autres agents que vous avez ajoutés ; quand elle est longue, un champ **Trouver un modèle** permet de la filtrer.
 4. Saisissez la demande et appuyez sur **Début**.
 
-La ligne Arène indique « +1 modèle » ou « +2 modèles », et la pastille Options la mentionne. Ce navigateur se souvient de vos derniers choix, mais l’arène n’est pas conservée pour votre prochaine session.
+La ligne Arène indique « +1 modèle » ou « +2 modèles » (« Débat · +2 modèles » pour un débat), et la pastille Options la mentionne. Ce navigateur se souvient de vos derniers choix, mais l’arène n’est pas conservée pour votre prochaine session.
 
-La première fois que vous choisissez **Comparer des modèles**, une boîte de dialogue intitulée « Avant d’utiliser l’Arène » explique ce qu’elle fait, dans quels cas elle vaut le coup, dans quels cas elle ne le vaut pas et ce qu’elle coûte ; appuyez sur **Utiliser l’Arène** pour continuer, ou sur **Annuler**. Elle ne s’affiche qu’une seule fois pour vous, sur tous vos appareils, que les astuces soient activées ou non. Contrairement à une recherche approfondie ou à un essaim, l’arène se choisit uniquement depuis la page de démarrage : elle envoie votre premier message aux autres modèles, on ne peut donc pas l’ajouter à une session déjà en cours.
+Avec **Débattre**, **Tours** permet d’en choisir de un à trois (deux au départ). Dès que chaque modèle a répondu, le match enchaîne seul les tours puis la fusion, comme décrit plus bas ; c’est toujours vous qui décidez quelle réponse garder.
+
+La première fois que vous choisissez **Comparer des modèles** ou **Débattre**, une boîte de dialogue intitulée « Avant d’utiliser l’Arène » explique ce qu’elle fait, dans quels cas elle vaut le coup, dans quels cas elle ne le vaut pas et ce qu’elle coûte ; appuyez sur **Utiliser l’Arène** pour continuer, ou sur **Annuler**. Elle ne s’affiche qu’une seule fois pour vous, sur tous vos appareils, que les astuces soient activées ou non. Contrairement à une recherche approfondie ou à un essaim, l’arène se choisit uniquement depuis la page de démarrage : elle envoie votre premier message aux autres modèles, on ne peut donc pas l’ajouter à une session déjà en cours.
 
 Chaque modèle travaille dans sa propre session, avec la même demande, les mêmes pièces jointes, le même dossier et les mêmes paramètres de session (agent, mémoire, plafond de dépenses), ainsi que l’effort et les autorisations habituels de son agent. Dans un dépôt Git, activez **Nouveau worktree** dans le menu du dossier pour que chaque modèle ait sa propre copie du code, au lieu de modifier tous le même dossier. Si un modèle ne peut pas démarrer, l’app le signale et le match continue sans lui.
 
@@ -243,11 +245,26 @@ Chaque session d’un match a une barre au-dessus de la zone de message : **Arè
 - **Ouvrir** ouvre la session d’un modèle. Sur celui qui est gardé, le bouton indique **Continuer ici**, pour poursuivre la conversation avec le gagnant.
 - **Quels modèles gagnent** (**Tableau de bord** sur un téléphone) ouvre Utilisation → Arène.
 
+### Débattre et fusionner avant de garder
+
+Quand chaque modèle a répondu, **Débattre** et **Fusionner** apparaissent au-dessus des colonnes. Rien n’est gardé tout seul : c’est toujours vous qui appuyez sur **Garder celle-ci**.
+
+**Débattre** fait discuter les modèles pendant 1, 2 ou 3 tours (à côté, **1 tour**, **2 tours**, **3 tours** ; deux au départ). À chaque tour, chaque modèle lit les dernières réponses des autres, qu’il voit comme Réponse A, B et C sans le nom des modèles, dit où il n’est pas d’accord et pourquoi, puis répond à nouveau. Cela se passe dans la session propre de chaque modèle, donc les messages figurent aussi dans ces conversations. Après chaque tour, un modèle auxiliaire liste les points sur lesquels les réponses s’accordent et ceux qui restent en débat. Un débat s’arrête plus tôt quand plus aucun point n’est discuté ou quand aucune réponse ne change, et un modèle qui s’arrête sur une erreur sort du débat pendant que les autres continuent.
+
+- Les onglets au-dessus des colonnes, **Premières réponses**, **Tour 1**, **Tour 2** et ainsi de suite, montrent chaque tour dans les colonnes. Les parties nouvelles ou modifiées depuis le tour précédent sont marquées sur le côté. **Points de désaccord**, sous le nom d’un modèle, ouvre ce qu’il a contesté.
+- Une bande au-dessus des colonnes liste **D’accord** et **Toujours en désaccord** pour le tour affiché, avec la position de chaque modèle sur un point discuté. Si aucun modèle auxiliaire ne peut répondre, la bande le dit au lieu de lister quoi que ce soit.
+- Avec **Nouveau worktree** activé, un tour est une relecture de code : chaque modèle lit les modifications des autres sous forme de diffs, laisse des **Commentaires de relecture** par fichier et par ligne, et peut modifier ses propres fichiers.
+- **Arrêter** met fin à un débat ou à une fusion en cours ; ce qui a été fait reste. **Débattre à nouveau** en lance un autre après un débat arrêté ou en échec. Un match n’est débattu qu’une fois, et plus après avoir été fusionné ou après qu’une réponse a été gardée.
+
+**Fusionner** fait écrire à un modèle une seule réponse à partir du meilleur de chacune. **écrite par**, à côté du bouton, indique le modèle, qui est au départ le mieux noté dans votre arène, et ouvre une liste pour en choisir un autre. La réponse fusionnée est une session à part entière, affichée sous les colonnes comme **Fusionné**, chaque partie étant marquée du modèle dont elle vient, avec une liste **Toujours en désaccord** de ce que les réponses n’ont pas tranché. Après un débat, elle part de là où le débat a laissé les réponses. Dans un match avec worktree, elle travaille dans le dossier du modèle qui l’écrit et y applique les meilleures idées des modifications des autres. Gardez-la comme n’importe quelle autre réponse. **Fusionner à nouveau** archive la première fusion et en écrit une autre avec le modèle que vous choisissez.
+
+Un débat coûte un tour de plus par modèle à chaque tour, plus un court appel au modèle auxiliaire qui liste les points. Une fusion coûte une session de plus.
+
 ### Voir quels modèles gagnent
 
 [Utilisation → Arène](/arena) (dans la zone de recherche, Ctrl+K, elle s’appelle « Arène des modèles ») affiche **Quels modèles gagnent sur vos tâches** : chaque modèle avec sa **Note**, le nombre de fois où il a été **Gardée** sur les matchs disputés, et son **Taux de victoire** (non affiché sur un téléphone). La note est une note Elo, du type de celle qui sert à classer les joueurs d’échecs, qui part de 1000 : dans chaque match que vous avez tranché, la réponse que vous avez gardée l’emporte sur chacune des autres.
 
-En dessous, **Matchs** liste vos derniers matchs (jusqu’à 100) : la demande, les modèles et la date, avec le gagnant indiqué, ou **Ouvrir** pour un match que vous n’avez pas tranché. Cliquez sur l’un d’eux pour comparer ses réponses.
+Une réponse fusionnée, qu’elle soit gardée ou battue par une autre, compte comme une seule ligne appelée **Fusionné**, quel que soit le modèle qui l’a écrite : vous voyez ainsi si fusionner vaut mieux que choisir. En dessous, **Matchs** liste vos derniers matchs (jusqu’à 100) : la demande, les modèles et la date, avec le gagnant indiqué, ou **Ouvrir** pour un match que vous n’avez pas tranché. Cliquez sur l’un d’eux pour comparer ses réponses.
 
 ## Fixer un plafond de dépenses pour une session
 
@@ -310,3 +327,4 @@ Chaque nouveau sous-agent Hydor reçoit son propre plafond : une part égale de 
 - « Parmi ces sous-agents, lesquels Hydor a-t-il démarrés, et lesquels Claude Code ? »
 - « Demande un deuxième avis sur le dernier tour de ma session “Refonte de la facturation”, et dis-moi ce qu’il a trouvé. »
 - « Quels modèles gagnent dans mon arène ? Dans le dernier match, garde la réponse de Claude Code. »
+- « Fais débattre les réponses de mon dernier match d’arène pendant deux tours, puis fusionne-les avec le modèle le mieux noté. »

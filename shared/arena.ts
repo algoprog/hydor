@@ -152,6 +152,12 @@ export function arenaOf(extra: { arena?: unknown } | null | undefined): Contende
   return out.length ? out : null;
 }
 
+/** The model that writes the merge when none is picked: the one rated highest in the arena (the first of the match on a tie or when none is rated yet). */
+export function defaultMerger<E extends ArenaEntry>(list: E[], board: ArenaStanding[]): E {
+  const rating = (e: E) => board.find((s) => s.id === contenderId(e))?.rating ?? 1000;
+  return list.reduce((best, e) => (rating(e) > rating(best) ? e : best), list[0]);
+}
+
 /** The rounds a start page's settings ask a debate for (1 to DEBATE_ROUNDS_MAX), or null when it asks for none. */
 export function debateOf(extra: { arena?: unknown } | null | undefined): number | null {
   const a = extra?.arena as Partial<ArenaStart> | undefined;
@@ -204,11 +210,11 @@ export function splitMerged(text: string): { body: string; disputed: string[] } 
 }
 
 /** The merged answer's source marks ("[from A, C]", "[new]") with each letter's model named: `names` in the order of the match's authors. */
-export function nameSources(text: string, names: string[]): string {
+export function nameSources(text: string, names: string[], words = { from: 'from', new: 'new' }): string {
   return text
     .replace(/\[from ([A-C](?:\s*(?:,|and|&)\s*[A-C])*)\]/gi, (_, list: string) => {
       const who = (list.match(/[A-C]/gi) ?? []).map((l) => names[l.toUpperCase().charCodeAt(0) - 65]).filter(Boolean);
-      return who.length ? `\`from ${who.join(', ')}\`` : '';
+      return who.length ? `\`${words.from} ${who.join(', ')}\`` : '';
     })
-    .replace(/\[new\]/gi, '`new`');
+    .replace(/\[new\]/gi, `\`${words.new}\``);
 }

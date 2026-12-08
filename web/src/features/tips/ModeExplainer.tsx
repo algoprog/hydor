@@ -40,10 +40,10 @@ const TEXT: Record<CostlyMode, ModeText> = {
   },
   arena: {
     name: 'Arena',
-    does: 'Your message goes to one or two more models as well, each in a session of its own, so you can compare their answers side by side and keep the best one.',
+    does: 'Your message goes to one or two more models as well, each in a session of its own, so you can compare their answers side by side and keep the best one. With Debate, they then read each other’s answers and revise their own for one to three rounds, and one model merges them into a single answer; you still decide which to keep.',
     good: 'Finding out which model does a kind of work best, or a task where a second take is worth paying for.',
     not: 'Everyday tasks: each extra model is a whole extra session doing the same work.',
-    cost: 'Two or three times what one session costs, one share for each model.',
+    cost: 'Two or three times what one session costs, one share for each model. A debate asks every model once more in each round, and the merge is one more session.',
   },
   goal: {
     name: 'Goal',

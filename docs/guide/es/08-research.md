@@ -220,18 +220,20 @@ El mensaje nombra al revisor, enumera cada punto con su gravedad y su archivo, y
 
 ## Comparar modelos en la arena
 
-La arena de modelos envía el mismo mensaje a dos o tres modelos a la vez, para que puedas comparar sus respuestas lado a lado y conservar la mejor. No se ofrece un Claude Code o un Codex en el que no hayas iniciado sesión. Cada respuesta que conservas cuenta para una valoración que muestra qué modelos ganan en tus propias tareas.
+La arena de modelos envía el mismo mensaje a dos o tres modelos a la vez, para que puedas comparar sus respuestas lado a lado y conservar la mejor. Antes de conservar una, los modelos pueden debatir las respuestas de los demás y uno de ellos puede combinar las respuestas en una sola. No se ofrece un Claude Code o un Codex en el que no hayas iniciado sesión. Cada respuesta que conservas cuenta para una valoración que muestra qué modelos ganan en tus propias tareas.
 
 ### Empezar un enfrentamiento
 
 1. En la página de inicio, elige el agente y el modelo como de costumbre: ese es el primer modelo del enfrentamiento.
-2. Abre **Opciones** → **Arena** y elige **Comparar modelos** (“El mismo mensaje a más modelos, lado a lado”).
+2. Abre **Opciones** → **Arena** y elige **Comparar modelos** (“El mismo mensaje a más modelos, lado a lado”) o **Debatir** (“Leen las respuestas de los demás y las revisan, y luego uno las combina”).
 3. En “Junto al modelo que elegiste, pregunta también a (hasta 2)”, marca uno o dos modelos más. La lista ofrece algunos modelos de Claude Code, Codex y Custom, además de los otros agentes que añadiste; cuando es larga, un campo **Buscar un modelo** la filtra.
 4. Escribe el mensaje y pulsa **Inicio**.
 
-La fila de Arena indica “+1 modelo” o “+2 modelos”, y el chip de Opciones la nombra. Este navegador recuerda tus últimas elecciones, pero la arena no se mantiene activada para tu próxima sesión.
+La fila de Arena indica “+1 modelo” o “+2 modelos” (“Debate · +2 modelos” en un debate), y el chip de Opciones la nombra. Este navegador recuerda tus últimas elecciones, pero la arena no se mantiene activada para tu próxima sesión.
 
-La primera vez que eliges **Comparar modelos**, aparece un cuadro de diálogo llamado “Antes de usar Arena” que explica qué hace, para qué vale la pena, para qué no vale la pena y cuánto cuesta; pulsa **Usar Arena** para continuar, o **Cancelar**. Se muestra una sola vez para ti, en todos tus dispositivos, tengas los consejos activados o no. A diferencia de una investigación profunda o de un enjambre, la arena es una opción solo de la página de inicio: envía tu primer mensaje a los otros modelos, así que no se puede añadir a una sesión que ya está en marcha.
+Con **Debatir**, **Rondas** elige de una a tres (dos al principio). Cuando todos los modelos han respondido, el enfrentamiento ejecuta por sí solo las rondas y después la combinación, como se describe más abajo; tú sigues decidiendo qué respuesta conservar.
+
+La primera vez que eliges **Comparar modelos** o **Debatir**, aparece un cuadro de diálogo llamado “Antes de usar Arena” que explica qué hace, para qué vale la pena, para qué no vale la pena y cuánto cuesta; pulsa **Usar Arena** para continuar, o **Cancelar**. Se muestra una sola vez para ti, en todos tus dispositivos, tengas los consejos activados o no. A diferencia de una investigación profunda o de un enjambre, la arena es una opción solo de la página de inicio: envía tu primer mensaje a los otros modelos, así que no se puede añadir a una sesión que ya está en marcha.
 
 Cada modelo trabaja en una sesión propia, con el mismo mensaje, los mismos archivos adjuntos, la misma carpeta y la misma configuración de la sesión (agente, memoria, límite de gasto), y con el esfuerzo y los permisos habituales de su agente. En un repositorio git, activa **Nuevo worktree** en el menú de la carpeta para que cada modelo tenga su propia copia del código en lugar de que todos modifiquen una sola carpeta. Si un modelo no puede arrancar, la app lo indica y el enfrentamiento continúa sin él.
 
@@ -243,11 +245,26 @@ Cada sesión de un enfrentamiento tiene una barra sobre el cuadro de mensaje: **
 - **Abrir** va a la sesión de un modelo. En la conservada dice **Continuar aquí**, para seguir la conversación con la ganadora.
 - **Qué modelos ganan** (**Tablero** en un teléfono) abre Uso → Arena.
 
+### Debatir y combinar antes de conservar
+
+Cuando todos los modelos han respondido, aparecen **Debatir** y **Fusionar** sobre las columnas. Nada se conserva por sí solo: sigues pulsando **Conservar esta**.
+
+**Debatir** hace que los modelos lo discutan durante 1, 2 o 3 rondas (junto al botón, **1 ronda**, **2 rondas**, **3 rondas**; dos al principio). En cada ronda, cada modelo lee las últimas respuestas de los demás, que ve como Respuesta A, B y C sin los nombres de los modelos, dice en qué no está de acuerdo y por qué, y vuelve a responder. Esto ocurre en la sesión propia de cada modelo, así que los mensajes también están en esas conversaciones. Después de cada ronda, un modelo auxiliar enumera los puntos en los que las respuestas coinciden y los que siguen en disputa. Un debate termina antes si ya no queda ningún punto en disputa o si ninguna respuesta cambia, y un modelo que se detiene con un error queda fuera mientras los demás continúan.
+
+- Las pestañas sobre las columnas, **Primeras respuestas**, **Ronda 1**, **Ronda 2** y así sucesivamente, muestran cada ronda en las columnas. Las partes nuevas o cambiadas desde la ronda anterior se marcan a un lado. **En qué no coincide**, bajo el nombre de un modelo, abre aquello a lo que objetó.
+- Una franja sobre las columnas enumera **Acordado** y **Aún en disputa** para la ronda mostrada, con la postura de cada modelo en un punto en disputa. Si ningún modelo auxiliar puede responder, la franja lo dice en lugar de enumerar nada.
+- Con **Nuevo worktree** activado, una ronda es una revisión de código: cada modelo lee los cambios de los demás como diffs, deja **Comentarios de revisión** por archivo y línea, y puede cambiar sus propios archivos.
+- **Detener** termina un debate o una combinación en curso; lo hecho hasta entonces se queda. **Debatir de nuevo** inicia otro después de un debate detenido o fallido. Un enfrentamiento se debate una vez, y no después de combinarlo o de conservar una respuesta.
+
+**Fusionar** hace que un modelo escriba una sola respuesta con lo mejor de cada una. **escrita por**, junto al botón, nombra al modelo, que al principio es el mejor valorado en tu arena, y abre una lista para elegir otro. La respuesta combinada es una sesión propia, que aparece bajo las columnas como **Combinada**, con cada parte marcada con el modelo del que viene y una lista **Aún en disputa** con lo que las respuestas no resolvieron. Después de un debate, parte de donde el debate dejó las respuestas. En un enfrentamiento con worktree trabaja en la carpeta del modelo que la escribe y aplica allí las mejores ideas de los cambios de los demás. Consérvala como cualquier otra respuesta. **Combinar de nuevo** archiva la primera combinación y escribe otra con el modelo que elijas.
+
+Un debate cuesta un turno más por modelo en cada ronda, además de una breve llamada al modelo auxiliar que enumera los puntos. Una combinación cuesta una sesión más.
+
 ### Ver qué modelos ganan
 
 [Uso → Arena](/arena) (en el cuadro de búsqueda, Ctrl+K, es “Arena de modelos”) muestra **Qué modelos ganan en tus tareas**: cada modelo con su **Valoración**, cuántas veces fue **Conservada** de los enfrentamientos que jugó, y su **Porcentaje de victorias** (no se muestra en un teléfono). La valoración es una puntuación Elo, del tipo que se usa para clasificar a los jugadores de ajedrez, que empieza en 1000: en cada enfrentamiento que decidiste, la respuesta que conservaste venció a cada una de las demás.
 
-Debajo, **Enfrentamientos** enumera tus últimos enfrentamientos (hasta 100): el mensaje, los modelos y cuándo, marcados con el ganador, o **Abrir** en un enfrentamiento que no has decidido. Haz clic en uno para comparar sus respuestas.
+Una respuesta combinada que se conserva, o a la que otra vence, cuenta como una fila llamada **Combinada**, sea cual sea el modelo que la escribió: así ves si combinar es mejor que elegir. Debajo, **Enfrentamientos** enumera tus últimos enfrentamientos (hasta 100): el mensaje, los modelos y cuándo, marcados con el ganador, o **Abrir** en un enfrentamiento que no has decidido. Haz clic en uno para comparar sus respuestas.
 
 ## Poner un límite de gasto a una sesión
 
@@ -310,3 +327,4 @@ Cada nuevo subagente de Hydor recibe un límite propio: una parte igual de lo qu
 - “¿Cuáles de estos subagentes inició Hydor y cuáles Claude Code?”
 - “Consigue una segunda opinión sobre el último turno de mi sesión ‘Refactorización de facturación’ y dime qué encontró.”
 - “¿Qué modelos ganan en mi arena? En el último enfrentamiento, conserva la respuesta de Claude Code.”
+- “Debate las respuestas de mi último enfrentamiento de la arena durante dos rondas y luego combínalas con el modelo mejor valorado.”

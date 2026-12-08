@@ -220,18 +220,20 @@ Die Nachricht nennt Prüfer, Befunde mit Schweregrad und Dateien und bittet den 
 
 ## Modelle in der Arena vergleichen
 
-Die Modell-Arena sendet denselben Auftrag gleichzeitig an zwei oder drei Modelle. Du vergleichst Antworten und behältst die beste. Ein Claude Code oder Codex, bei dem du nicht angemeldet bist, wird nicht angeboten. Deine Auswahl zählt für eine Bewertung, die zeigt, welche Modelle deine Aufgaben am besten lösen.
+Die Modell-Arena sendet denselben Auftrag gleichzeitig an zwei oder drei Modelle. Du vergleichst Antworten und behältst die beste. Bevor du eine behältst, können die Modelle über ihre Antworten debattieren, und eines von ihnen kann die Antworten zu einer einzigen zusammenführen. Ein Claude Code oder Codex, bei dem du nicht angemeldet bist, wird nicht angeboten. Deine Auswahl zählt für eine Bewertung, die zeigt, welche Modelle deine Aufgaben am besten lösen.
 
 ### Einen Vergleich starten
 
 1. Wähle auf der Startseite Programm und Modell wie gewohnt; das ist das erste Modell.
-2. Öffne **Optionen** → **Arena** und wähle **Modelle vergleichen** („Derselbe Auftrag an mehrere Modelle, direkt nebeneinander“).
+2. Öffne **Optionen** → **Arena** und wähle **Modelle vergleichen** („Derselbe Auftrag an mehrere Modelle, direkt nebeneinander“) oder **Debattieren** („Sie lesen die Antworten der anderen und überarbeiten ihre eigene, dann führt eines sie zusammen“).
 3. Wähle unter „Zusätzlich zum gewählten Modell fragen, höchstens 2“ ein oder zwei weitere Modelle. Angeboten werden einige Modelle von Claude Code, Codex, Custom und weiteren Agenten. **Modell suchen** grenzt lange Listen ein.
 4. Schreibe den Auftrag und klicke **Starten**.
 
-Die Arena-Zeile zeigt „+1 Modell“ oder „+2 Modelle“, die Optionsschaltfläche nennt den Modus. Der Browser merkt sich die Modellauswahl, aktiviert die Arena aber nicht für die nächste Sitzung.
+Die Arena-Zeile zeigt „+1 Modell“ oder „+2 Modelle“ („Debatte · +2 Modelle“ bei einer Debatte), die Optionsschaltfläche nennt den Modus. Der Browser merkt sich die Modellauswahl, aktiviert die Arena aber nicht für die nächste Sitzung.
 
-Wenn du zum ersten Mal **Modelle vergleichen** wählst, erklärt ein Dialog namens „Bevor du Arena verwendest“, was sie tut, wofür sie sich lohnt, wofür nicht und was sie kostet; drücke **Arena verwenden**, um weiterzumachen, oder **Abbrechen**. Er erscheint einmal für dich, auf allen Geräten, unabhängig davon, ob Tipps an sind oder nicht. Anders als eine tiefgehende Recherche oder ein Schwarm ist die Arena nur auf der Startseite wählbar: Sie schickt deine erste Nachricht an die anderen Modelle, deshalb lässt sie sich nicht zu einer Sitzung hinzufügen, die schon läuft.
+Bei **Debattieren** wählst du unter **Runden** eine bis drei (zu Beginn zwei). Sobald jedes Modell geantwortet hat, führt der Vergleich die Runden und danach die Zusammenführung von selbst aus, wie unten beschrieben; welche Antwort du behältst, entscheidest weiterhin du.
+
+Wenn du zum ersten Mal **Modelle vergleichen** oder **Debattieren** wählst, erklärt ein Dialog namens „Bevor du Arena verwendest“, was sie tut, wofür sie sich lohnt, wofür nicht und was sie kostet; drücke **Arena verwenden**, um weiterzumachen, oder **Abbrechen**. Er erscheint einmal für dich, auf allen Geräten, unabhängig davon, ob Tipps an sind oder nicht. Anders als eine tiefgehende Recherche oder ein Schwarm ist die Arena nur auf der Startseite wählbar: Sie schickt deine erste Nachricht an die anderen Modelle, deshalb lässt sie sich nicht zu einer Sitzung hinzufügen, die schon läuft.
 
 Jedes Modell arbeitet in einer eigenen Sitzung mit demselben Auftrag, Anhängen, Ordner und Sitzungseinstellungen für Agent, Memory und Ausgabenlimit sowie seinen üblichen Denkaufwands- und Berechtigungswerten. Aktiviere in Git-Repositorys **Neuer Worktree** im Ordnermenü, damit die Modelle getrennte Codekopien verwenden. Kann ein Modell nicht starten, meldet die App das; der Vergleich läuft ohne dieses Modell weiter.
 
@@ -243,11 +245,26 @@ Jede Vergleichssitzung zeigt über dem Nachrichtenfeld **Arena** mit „Derselbe
 - **Öffnen** führt zur Sitzung eines Modells. Beim behaltenen steht dort **Hier fortsetzen**, um die Unterhaltung mit dem Gewinner fortzusetzen.
 - **Welche Modelle gewinnen** beziehungsweise auf dem Smartphone **Rangliste** öffnet Nutzung → Arena.
 
+### Debattieren und zusammenführen, bevor du behältst
+
+Haben alle Modelle geantwortet, erscheinen über den Spalten **Debattieren** und **Merge**. Nichts wird von selbst behalten: Du drückst weiterhin **Dieses behalten**.
+
+**Debattieren** lässt die Modelle 1, 2 oder 3 Runden lang ausdiskutieren (daneben **1 Runde**, **2 Runden**, **3 Runden**; zu Beginn zwei). In jeder Runde liest jedes Modell die neuesten Antworten der anderen, die es als Antwort A, B und C sieht, ohne die Namen der Modelle, sagt, wo es widerspricht und warum, und antwortet erneut. Das geschieht in der eigenen Sitzung jedes Modells, die Nachrichten stehen also auch in diesen Unterhaltungen. Nach jeder Runde listet ein Hilfsmodell die Punkte auf, in denen die Antworten übereinstimmen, und die, die noch strittig sind. Eine Debatte endet früher, wenn kein Punkt mehr strittig ist oder sich keine Antwort mehr ändert; ein Modell, das mit einem Fehler stoppt, scheidet aus, während die anderen weitermachen.
+
+- Die Tabs über den Spalten, **Erste Antworten**, **Runde 1**, **Runde 2** und so weiter, zeigen jede Runde in den Spalten. Die Stellen, die seit der vorigen Runde neu oder geändert sind, sind an der Seite markiert. **Wo es widerspricht** unter dem Namen eines Modells öffnet, was es beanstandet hat.
+- Ein Streifen über den Spalten listet **Einig** und **Noch strittig** für die gezeigte Runde auf, mit der Position jedes Modells zu einem strittigen Punkt. Kann kein Hilfsmodell antworten, sagt der Streifen das, statt etwas aufzulisten.
+- Ist **Neuer Worktree** an, ist eine Runde ein Code-Review: Jedes Modell liest die Änderungen der anderen als Diffs, hinterlässt **Prüfkommentare** nach Datei und Zeile und darf eigene Dateien ändern.
+- **Stoppen** beendet eine laufende Debatte oder Zusammenführung; was bis dahin geschehen ist, bleibt. **Erneut debattieren** startet eine neue nach einer gestoppten oder fehlgeschlagenen Debatte. Ein Match wird einmal debattiert, nicht mehr nach einer Zusammenführung oder wenn eine Antwort behalten wurde.
+
+**Merge** lässt ein Modell aus dem Besten jeder Antwort eine einzige Antwort schreiben. **geschrieben von** neben der Schaltfläche nennt das Modell, zu Beginn das in deiner Arena am höchsten bewertete, und öffnet eine Liste, um ein anderes zu wählen. Die zusammengeführte Antwort ist eine eigene Sitzung, unter den Spalten als **Zusammengeführt** gezeigt, jeder Teil mit dem Modell markiert, von dem er stammt, und mit einer Liste **Noch strittig** für das, was die Antworten nicht klären konnten. Nach einer Debatte beginnt sie dort, wo die Debatte die Antworten gelassen hat. In einem Worktree-Match arbeitet sie im Ordner des Modells, das sie schreibt, und wendet dort die besten Ideen aus den Änderungen der anderen an. Behalte sie wie jede andere Antwort. **Erneut zusammenführen** archiviert die erste Zusammenführung und schreibt eine neue mit dem Modell, das du wählst.
+
+Eine Debatte kostet in jeder Runde einen weiteren Durchgang pro Modell, dazu einen kurzen Aufruf des Hilfsmodells, das die Punkte auflistet. Eine Zusammenführung kostet eine weitere Sitzung.
+
 ### Sieger und Bewertungen ansehen
 
 [Nutzung → Arena](/arena), in der Suche per Strg+K als „Modell-Arena“ auffindbar, zeigt **Welche Modelle bei deinen Aufgaben gewinnen** mit **Bewertung**, Anzahl **Behalten** im Verhältnis zu Vergleichen und **Siegquote**, die auf dem Smartphone entfällt. Verwendet wird eine Elo-Wertung wie im Schach, beginnend bei 1000. In jedem entschiedenen Vergleich gewinnt die behaltene Antwort gegen alle anderen.
 
-Darunter stehen unter **Vergleiche** bis zu 100 letzte Vergleiche mit Auftrag, Modellen, Zeitpunkt und Gewinner oder **Offen** bei noch fehlender Entscheidung. Ein Klick öffnet die Antworten.
+Eine zusammengeführte Antwort, die behalten oder von einer anderen geschlagen wird, zählt als eine Zeile namens **Zusammengeführt**, egal welches Modell sie geschrieben hat: So siehst du, ob Zusammenführen besser ist als Auswählen. Darunter stehen unter **Vergleiche** bis zu 100 letzte Vergleiche mit Auftrag, Modellen, Zeitpunkt und Gewinner oder **Offen** bei noch fehlender Entscheidung. Ein Klick öffnet die Antworten.
 
 ## Ein Ausgabenlimit setzen
 
@@ -310,3 +327,4 @@ Jeder neue Hydor-Subagent erhält einen gleichen Anteil des verbleibenden überg
 - „Welche Subagenten hat Hydor gestartet und welche Claude Code?“
 - „Hole eine Zweitmeinung zum letzten Durchlauf der Sitzung ‚Abrechnungsumbau‘ ein und erkläre die Ergebnisse.“
 - „Welche Modelle gewinnen in meiner Arena? Behalte im letzten Vergleich die Antwort von Claude Code.“
+- „Debattiert die Antworten meines letzten Arena-Vergleichs zwei Runden lang und führe sie dann mit dem am höchsten bewerteten Modell zusammen.“

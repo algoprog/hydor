@@ -1,7 +1,7 @@
 // Usage → Arena: which models win on your own tasks, by their rating over the matches you decided (each
 // answer you kept beat the others in its match), and the matches lately, decided or still open.
 import { useCallback, useEffect, useState } from 'react';
-import { Swords } from 'lucide-react';
+import { GitMerge, Swords } from 'lucide-react';
 import type { ArenaState } from '@shared/arena';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Badge, Empty, Throbber } from '../../components/ui';
@@ -54,7 +54,7 @@ export function ArenaBoard() {
                     <td className="px-3 py-2">
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="tnum w-4 shrink-0 text-fg-3">{i + 1}</span>
-                        <AgentIcon agent={s.agent} size={14} name={s.acpAgent === 'console' ? 'Custom' : undefined} />
+                        {s.merged ? <GitMerge size={14} className="shrink-0 text-fg-3" /> : <AgentIcon agent={s.agent} size={14} name={s.acpAgent === 'console' ? 'Custom' : undefined} />}
                         <span className="min-w-0 truncate">{name(s)}</span>
                       </span>
                     </td>
@@ -72,7 +72,7 @@ export function ArenaBoard() {
           <div className="text-[13px] text-fg-3">Keep an answer in a match to start the board.</div>
         )}
         <div className="mt-1.5 text-[12px] text-fg-3">
-          From {decided} match{decided === 1 ? '' : 'es'} you decided: the answer you kept beat the others in its match (an Elo rating, from 1000).
+          From {decided} match{decided === 1 ? '' : 'es'} you decided: the answer you kept beat the others in its match (an Elo rating, from 1000). Merged answers, whichever model wrote them, are one row, Merged.
         </div>
       </section>
       <section>
@@ -85,10 +85,10 @@ export function ArenaBoard() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px]">{m.prompt || 'A match'}</span>
                   <span className="block truncate text-[12px] text-fg-3">
-                    {m.entries.map((e) => name(e)).join(' vs ')} · {timeAgo(m.createdAt)}
+                    {m.entries.filter((e) => !e.merged).map((e) => name(e)).join(' vs ')}{m.entries.some((e) => e.merged) ? ' · merged' : ''} · {timeAgo(m.createdAt)}
                   </span>
                 </span>
-                {w ? <Badge tone="ok">{name(w).split(' · ').pop()}</Badge> : <Badge>Open</Badge>}
+                {w ? <Badge tone="ok">{w.merged ? 'Merged' : name(w).split(' · ').pop()}</Badge> : <Badge>Open</Badge>}
               </button>
             );
           })}

@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { authors, contenderId, DEBATE_ROUNDS_DEFAULT, DEBATE_ROUNDS_MAX, entryId, letterOf, splitMerged, type ArenaDebate, type ArenaEntry, type ArenaMatch, type ArenaStanding, type ArenaState, type Contender, type DebateReply, type DebateRound } from '../../shared/arena.ts';
+import { authors, defaultMerger, DEBATE_ROUNDS_DEFAULT, DEBATE_ROUNDS_MAX, entryId, letterOf, splitMerged, type ArenaDebate, type ArenaEntry, type ArenaMatch, type ArenaStanding, type ArenaState, type Contender, type DebateReply, type DebateRound } from '../../shared/arena.ts';
 import { HttpError } from '../auth.ts';
 import type { DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
@@ -163,12 +163,6 @@ export function arenaState(db: DB): ArenaState {
   const all = (db.prepare('select * from arena_matches order by created_at desc').all() as Row[]).map(toMatch);
   // The list is the board's: a debate's rounds are read with the match itself (GET /api/arena/:id).
   return { matches: all.slice(0, 100).map(({ debate: _d, ...m }) => m), board: standings(all) };
-}
-
-/** The model that writes the merge when none is picked: the one rated highest in the arena (the first of the match on a tie or none yet). */
-export function defaultMerger(list: ArenaEntry[], board: ArenaStanding[]): ArenaEntry {
-  const rating = (e: ArenaEntry) => board.find((s) => s.id === contenderId(e))?.rating ?? 1000;
-  return list.reduce((best, e) => (rating(e) > rating(best) ? e : best), list[0]);
 }
 
 // ---- how the engine talks to sessions ------------------------------------------------------------------------
@@ -560,6 +554,8 @@ export function resume(d: D) {
     }
   }
 }
+
+export { defaultMerger };
 
 export const arena: Feature = {
   id: 'arena',

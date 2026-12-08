@@ -2163,7 +2163,15 @@ agents that speak ACP and take MCP servers.
   the app (skills, connections, search providers) included, and `npm run i18n:translate` translates what is new.
 - **Model arena**: under Options (start page only: it sends the first message to the other models), send the same prompt to one or two more models; their answers show side by
   side, you keep the best one and the others are archived. Usage → Arena shows which models win on your own
-  tasks, as a rating over the matches you decided.
+  tasks, as a rating over the matches you decided. On the compare page, **Debate** (one to three rounds) has each
+  model read the others' answers, under letters without the models' names, say where it disagrees and revise its own, in its own
+  session; the columns show each round with what changed marked, and a strip lists what is agreed and still
+  disputed (the helper model writes the lists, and the debate ends early when nothing is disputed or nothing changes). In a
+  repository with New worktree on, a round is a code review: each model reads the others' diffs and leaves comments by file and line.
+  **Merge** has one model (by default the one rated highest) write a single answer from the best of each, marking which model each part came from and
+  listing what is still disputed, in a session of its own that can be kept like any answer and counts in the ratings as its own entry, Merged.
+  The start page's Options → Arena has a third choice, **Debate**, which runs the rounds and the merge by itself once every model has answered; you still
+  press Keep this one.
 - **A second opinion, and caps**: one click has another company's model check a turn's work against what you
   asked (Claude and Codex offered only when signed in, else a Custom model from another maker); a spending cap stops a session, or a scheduled task's run, at its limit, checked after each model call.
 
