@@ -6,7 +6,7 @@
 // in a tab of its own, be saved as a picture, or go to an agent with a question.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearch } from 'wouter';
-import { ArrowLeft, ArrowRight, Camera, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Globe, Image as ImageIcon, MessageSquarePlus, Monitor, MonitorSmartphone, RotateCw, Server, Smartphone, Tablet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, PenLine, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Globe, Image as ImageIcon, MessageSquarePlus, Monitor, MonitorSmartphone, RotateCw, Server, Smartphone, Tablet } from 'lucide-react';
 import type { BrowserView } from '@shared/browser';
 import { api, post } from '../../lib/api';
 import { tildify } from '../../lib/format';
@@ -21,6 +21,7 @@ import { RefreshIcon } from '../../components/RefreshIcon';
 import { DialogCard, KeyRow } from '../browser/Dock';
 import { LiveView, type LiveViewApi } from '../browser/LiveView';
 import { browserCall, listenBrowser, useBrowser } from '../browser/store';
+import { PreviewMarkup } from './PreviewMarkup';
 
 interface DevServer {
   port: number;
@@ -224,6 +225,9 @@ function Viewer({ s, origin, reach, onBack }: { s: DevServer; origin: string | n
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
   const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
+  // Mark up: the layer over the page, and where its bar goes (under the toolbar, not shrunk with a page shown smaller).
+  const [marking, setMarking] = useState(false);
+  const [barHost, setBarHost] = useState<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const pageRef = useRef<LiveViewApi>(null);
@@ -231,6 +235,11 @@ function Viewer({ s, origin, reach, onBack }: { s: DevServer; origin: string | n
   const live = mode === 'frame';
   const stream = useStream(s.port, mode === 'stream', device, fit);
   useEffect(() => localStorage.setItem('wa.preview.device', device), [device]);
+  // Not on a picture, nor while the page is not there yet; a page that goes elsewhere takes the layer away.
+  const canMark = (mode === 'frame' && !!src) || (mode === 'stream' && !!stream.key);
+  useEffect(() => {
+    if (!canMark) setMarking(false);
+  }, [canMark]);
 
   // The address bar follows the streamed page.
   useEffect(() => {
@@ -360,6 +369,9 @@ function Viewer({ s, origin, reach, onBack }: { s: DevServer; origin: string | n
           <span className="shrink-0 font-mono text-[12px] text-fg-3">:{s.port}</span>
           <input value={field} onChange={(e) => setField(e.target.value)} spellCheck={false} aria-label="Address" className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] outline-none" translate="no" />
         </form>
+        <IconButton label="Mark up" size="sm" active={marking} disabled={!canMark} onClick={() => setMarking((m) => !m)} className="max-sm:hidden">
+          <PenLine size={15} />
+        </IconButton>
         <Segmented size="sm" value={device} onChange={setDevice} options={DEVICES.map((d) => ({ value: d.value, label: <span title={d.label}>{d.icon}</span> }))} />
         <IconButton ref={menuRef} label="More" size="sm" active={menu} onClick={() => setMenu((m) => !m)}>
           {asking ? <Throbber /> : <Ellipsis size={15} />}
@@ -386,11 +398,15 @@ function Viewer({ s, origin, reach, onBack }: { s: DevServer; origin: string | n
           )}
         </Popover>
       </div>
+      <div ref={setBarHost} className={cx(marking ? 'shrink-0 border-b border-line bg-bg px-2 py-1.5' : 'hidden')} />
       <div className="relative min-h-0 flex-1">
         <Stage device={device} onFit={setFit}>
           {live ? (
             src ? (
-              <iframe ref={frame} key={`${s.port}`} src={src} title={title ?? nameOf(s)} className="block h-full w-full border-0 bg-white dark:bg-[#151412]" allow="clipboard-read; clipboard-write; fullscreen" />
+              <>
+                <iframe ref={frame} key={`${s.port}`} src={src} title={title ?? nameOf(s)} className="block h-full w-full border-0 bg-white dark:bg-[#151412]" allow="clipboard-read; clipboard-write; fullscreen" />
+                {marking && <PreviewMarkup port={s.port} cwd={s.cwd} device={device} frame={frame} origin={origin} barHost={barHost} onClose={() => setMarking(false)} />}
+              </>
             ) : (
               <div className="flex h-full items-center justify-center text-fg-3">
                 <Throbber size={26} />
@@ -400,6 +416,7 @@ function Viewer({ s, origin, reach, onBack }: { s: DevServer; origin: string | n
             stream.key && stream.view ? (
               <>
                 <LiveView ref={pageRef} k={stream.key} view={stream.view} driving plain className="h-full w-full" />
+                {marking && <PreviewMarkup port={s.port} cwd={s.cwd} device={device} barHost={barHost} onClose={() => setMarking(false)} />}
                 {stream.view.dialog && <DialogCard k={stream.key} view={stream.view} />}
               </>
             ) : stream.error ? (

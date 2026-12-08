@@ -19,6 +19,7 @@
 // localhost:<port>; the cookies of Hydor and of this proxy are taken off (on the path way the app gets its jar's instead); any x-hydor-person the browser sent is
 // taken off and a fresh one for the session's person is signed on every request (sign.ts); WebSocket upgrades
 // follow the same rules; every request marks the app as used (and so does an open socket, until it closes).
+import { MARKUP_LIB } from "../markup/lib.ts";
 import crypto from "node:crypto";
 import http from "node:http";
 import net from "node:net";
@@ -216,12 +217,18 @@ const POINT_SCRIPT = (to: string) =>
   `var up=el.closest('a,button,input,select,textarea,label,h1,h2,h3,h4,h5,h6,img,tr,li,[role=button],[role=link]');return up||el}` +
   `function mark(el){if(!el){if(box)box.style.display='none';return}var b=mk(),r=el.getBoundingClientRect();` +
   `b.style.display='block';b.style.left=r.left+'px';b.style.top=r.top+'px';b.style.width=r.width+'px';b.style.height=r.height+'px'}` +
-  `document.addEventListener('mousemove',function(e){mark(pick(e.target))},true);` +
-  `document.addEventListener('mouseout',function(e){if(!e.relatedTarget)mark(null)},true);` +
-  `function tap(e){var el=pick(e.target);if(!el)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();mark(el);` +
+  `var ON=true;document.addEventListener('mousemove',function(e){if(ON)mark(pick(e.target))},true);` +
+  `document.addEventListener('mouseout',function(e){if(ON&&!e.relatedTarget)mark(null)},true);` +
+  `function tap(e){if(!ON)return;var el=pick(e.target);if(!el)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();mark(el);` +
   `say({hydor:'hydor-webapp-point',path:where(),text:words(el),kind:kind(el),tag:el.tagName.toLowerCase()})}` +
   `['click','auxclick'].forEach(function(n){document.addEventListener(n,tap,true)});` +
-  `document.addEventListener('submit',function(e){e.preventDefault();e.stopPropagation()},true);` +
+  `document.addEventListener('submit',function(e){if(ON){e.preventDefault();e.stopPropagation()}},true);` +
+  // Mark up (web/src/features/markup): Hydor's page asks what is at a point and how big the page is, and switches pointing on and off.
+  `var L=null;try{L=${MARKUP_LIB}}catch(e){}` +
+  `addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||typeof d!=='object'||d.hydor!=='hydor-markup')return;` +
+  `if(d.op==='point'){ON=d.on===true;if(!ON)mark(null);return}` +
+  `if(!L)return;var r={hydor:'hydor-markup-reply',id:String(d.id||'').slice(0,40),path:where()};` +
+  `try{if(d.op==='at')r.part=L.at(+d.x||0,+d.y||0,+d.level||0);r.view=L.view()}catch(x){r.error=String((x&&x.message)||x).slice(0,200)}say(r)});` +
   `path()})();</script>`;
 
 /** The page with `script` put first in its head (at the very start when it has none). */

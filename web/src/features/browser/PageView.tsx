@@ -92,6 +92,10 @@ export interface DesktopBrowserBridge {
   /** A key for the picker typed in this page. */
   tweakPickKey?(target: string, key: string): Promise<boolean>;
   tweakPickStop?(target: string): Promise<boolean>;
+  /** Mark up: a picture (PNG data URL) of one of your own tabs as it shows now, with the size of its place, its address, title and how far it is scrolled; null when it cannot be (an older app does not have it). */
+  markupBegin?(target: string): Promise<{ picture: string; w: number; h: number; url: string; title: string; scrollY: number } | null>;
+  /** Mark up: the part of that tab's page at a point of its place, `level` parts wider than the one under it: its selector, tag, words, a piece of HTML and its size and place; null when there is none. */
+  markupPick?(target: string, x: number, y: number, level: number): Promise<unknown>;
 }
 
 /** What a tab's state said changed. */

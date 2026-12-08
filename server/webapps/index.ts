@@ -34,7 +34,8 @@
 //   GET    /api/webapps/:id/data/:table  a page of one table's rows (?offset, ?limit)
 //   POST   /api/webapps/:id/flows      link an agent app to it { app? } (flows.ts)
 //   DELETE /api/webapps/:id/flows      unlink it: the agent app stays
-//   POST   /api/webapps/:id/shot       a picture of a page of the running app { path?, as?, device?, scheme? } → image/png (kept: x-picture is its id)
+//   POST   /api/webapps/:id/shot       a picture of a page of the running app { path?, as?, device?, scheme?, size? } → image/png (kept: x-picture is its id)
+//   POST   /api/webapps/:id/markup/source  where marked parts of the app come from in its files { parts: [{ frames }] } → { sources }
 //   GET    /api/webapps/:id/pictures/:pid   a picture kept from a shot or of a design page
 //   GET    /api/webapps/:id/brief      the app's docs/brief.md
 //   GET    /api/webapps/:id/steps      the app's steps (its own git repository), newest first
@@ -123,6 +124,7 @@ import {
   type WebAppRow,
 } from "./store.ts";
 import { sweepOrphans } from "./sweep.ts";
+import { devGet, resolveParts } from "../markup/source.ts";
 import { persistLimits } from "../apps/limits.ts";
 
 /** An app nobody has used for this long is stopped. */
@@ -161,7 +163,7 @@ export interface WebappsOptions {
   /** For tests: a stand-in for SSH when a server created with Hydor's text is connected to. */
   first?: Pick<FirstOptions, "scan" | "connect">;
   /** A picture of an address, as a browser here sees it (default: the one Preview uses for dev servers). */
-  shot?: (url: string, o: { device: "phone" | "desktop"; scheme: "dark" | "light" }) => Promise<{ png: Buffer; width: number; height: number; url: string }>;
+  shot?: (url: string, o: { device: "phone" | "desktop"; scheme: "dark" | "light"; size?: { width: number; height: number; scrollY?: number } }) => Promise<{ png: Buffer; width: number; height: number; url: string }>;
 }
 
 /** The idle time APPS_IDLE_MINUTES gives, in ms: a number above 0 (at most a week); anything else is the usual 15 minutes. */
@@ -223,9 +225,9 @@ function testPerson(v: unknown): Person | null {
 }
 
 /** The picture Preview takes of dev servers, for any address on this computer. */
-async function defaultShot(url: string, o: { device: "phone" | "desktop"; scheme: "dark" | "light" }) {
-  const { pageShot } = await import("../preview.ts");
-  const s = await pageShot(url, o.device, { colorScheme: o.scheme });
+async function defaultShot(url: string, o: { device: "phone" | "desktop"; scheme: "dark" | "light"; size?: { width: number; height: number; scrollY?: number } }) {
+  const { pageShot, pageShotAt } = await import("../preview.ts");
+  const s = o.size ? await pageShotAt(url, { ...o.size, mobile: o.device === "phone", colorScheme: o.scheme }) : await pageShot(url, o.device, { colorScheme: o.scheme });
   return { png: s.data, width: s.width, height: s.height, url: s.url };
 }
 
@@ -1049,7 +1051,9 @@ export function createWebapps(o: WebappsOptions): Webapps {
       const url = `http://${a.slug}.localhost:${o.port}/__hydor/open?t=${encodeURIComponent(t)}&to=${encodeURIComponent(to)}`;
       let shot;
       try {
-        shot = await (o.shot ?? defaultShot)(url, { device: b.device ?? "desktop", scheme });
+        const sz = (b.size ?? undefined) as { width?: unknown; height?: unknown; scrollY?: unknown } | undefined;
+        const size = sz && Number.isFinite(Number(sz.width)) && Number.isFinite(Number(sz.height)) ? { width: Number(sz.width), height: Number(sz.height), ...(Number(sz.scrollY) > 0 ? { scrollY: Number(sz.scrollY) } : {}) } : undefined;
+        shot = await (o.shot ?? defaultShot)(url, { device: b.device ?? "desktop", scheme, ...(size ? { size } : {}) });
       } catch (e) {
         throw new HttpError(502, `The picture could not be taken: ${String((e as Error).message).split("\n")[0].slice(0, 300)}`);
       }
@@ -1060,6 +1064,19 @@ export function createWebapps(o: WebappsOptions): Webapps {
       } catch {}
       reply.header("content-type", "image/png").header("cache-control", "no-store").header("x-shot-size", `${shot.width}x${shot.height}`).header("x-picture", picture).header("x-shot-url", encodeURIComponent(shot.url.replace(/\?.*$/, "")));
       return reply.send(shot.png);
+    });
+    // Mark up: where the parts picked in the app's pane come from in its files, by the source maps its dev server gives (nothing is read but from its own port).
+    app.post("/api/webapps/:id/markup/source", async (req) => {
+      enabled();
+      const a = own(req);
+      const b = B(req);
+      let port: number;
+      try {
+        port = await host!.ensure(hosted(a));
+      } catch {
+        return { sources: [] };
+      }
+      return { sources: await resolveParts(b.parts, { folder: a.folder, get: devGet(`http://127.0.0.1:${port}`) }) };
     });
     // ---- the guide: the brief, the steps, the choices, the checks --------------------------------------------------------------
 

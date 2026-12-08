@@ -195,6 +195,7 @@ and tracker blocker on it (`@ghostery/adblocker`, from the server's packages; th
 to use as `browser-prefs`), with `adblock-lists.cjs` (fetching and keeping the lists), `adblock-build.cjs` (the engine, made in a
 worker thread), `adblock-preload.cjs` (scriptlets and cosmetic filters in every frame) and `adblock-stats.cjs` (what it blocked);
 `desktop/scripts/browser-ipc-check.cjs` checks them with small engines made from text, without a network.
+Mark up (the pen button over a page) picks parts in a page with one plain script, `MARKUP_LIB`: `server/markup/lib.ts` holds it for a web app's helper and Preview's, and `desktop/markup-page.cjs` carries the same text between its `markup-lib:begin` and `end` marks for your own tabs (run in an isolated world, so it sees no framework's source info there); `server/markup/markup-test.ts` fails when the two differ.
 Site tweaks and clean search results share a frame preload too: `desktop/tweaks.cjs` (the index the server sends as `browser-tweaks`,
 answered synchronously to each frame of your own tabs, with the counts handed back as `browser-tweak-health`), `tweaks-preload.cjs`
 (the sheet at document start and, on a search engine's results page, the observer that hides results) and `serp-core.cjs` (the

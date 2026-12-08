@@ -74,6 +74,7 @@ import { getRequestUser, setRequestUser } from './users/request.ts';
 import { getUser, hasUsers, initUsers, setSessionOwner, touchUser, userWorkspaceDir, verifyUserPassword } from './users/store.ts';
 import { assertSessionAccess, catalogForUser, checkSessionBudgetBeforeSend, formatSharedSenderText, isIsolatedKey, isolatedModelChoice, isSharedParticipant, validateUserSessionCreate } from './users/agent-isolation.ts';
 import { carryPathWay } from './webapps/proxy.ts';
+import { browserOf, previewKey } from './browser/session.ts';
 import { carryPreviewPort, devServerShot, listDevServers, livePreview, PREVIEW_CF_PORT, PREVIEW_ORIGIN, PREVIEW_PORT, previewOriginFor, previewToken, startPreviewServer } from './preview.ts';
 import { Kernels } from './notebook/kernels.ts';
 import { moveFileComments } from './pages/filecomments.ts';
@@ -2521,19 +2522,51 @@ const shotArgs = (q: Record<string, unknown>) => {
   const at = typeof q.path === 'string' && q.path.startsWith('/') ? q.path.slice(0, 2000) : '/';
   const device = q.device === 'phone' || q.device === 'tablet' ? q.device : 'desktop';
   const live = q.live === true || q.live === '1' || q.live === 'true';
-  return { port, at, device, live } as const;
+  // Mark up: the window the page was marked in (its size in CSS pixels, and how far down it was scrolled), so the picture is of what was in view.
+  const w = Number(q.w);
+  const h = Number(q.h);
+  const size = Number.isFinite(w) && Number.isFinite(h) && w >= 200 && h >= 200 ? { width: w, height: h, ...(Number(q.sy) > 0 ? { scrollY: Number(q.sy) } : {}) } : undefined;
+  return { port, at, device, live, size } as const;
 };
 app.get('/api/preview/shot', async (req, reply) => {
   const a = shotArgs(req.query as Record<string, unknown>);
-  const png = await devServerShot(a.port, a.at, a.device, a.live).catch((e) => {
+  const png = await devServerShot(a.port, a.at, a.device, a.live, a.size).catch((e) => {
     throw new HttpError(502, `No picture of port ${a.port}: ${(e as Error).message}`);
   });
   return reply.header('Cache-Control', 'no-store').type('image/png').send(png);
 });
+/**
+ * Mark up, in Preview's streamed page (the app's own browser here): what is at a point of the page (its selector, words, a piece of HTML,
+ * size and place) and the page's size, read in an isolated world; nothing of the page is changed.
+ */
+app.post('/api/preview/markup/pick', async (req) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const port = Number(b.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new HttpError(400, 'Pick a port');
+  const t = browserOf(previewKey(port))?.active;
+  if (!t || t.closed) throw new HttpError(409, 'The page is not open here.');
+  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const lib = (await import('./markup/lib.ts')).MARKUP_LIB;
+  const asks = b.x === undefined ? 'null' : `(${lib}).at(${n(b.x)}, ${n(b.y)}, ${Math.max(0, Math.min(12, Math.floor(n(b.level))))})`;
+  const out = await t.evaluate<{ part: unknown; view: unknown }>(`({ part: ${asks}, view: (${lib}).view() })`).catch((e) => {
+    throw new HttpError(502, `The page could not be read: ${(e as Error).message}`);
+  });
+  return out;
+});
+/** Mark up: where the parts picked in a dev server's page come from in its folder, by the source maps the dev server gives. */
+app.post('/api/preview/markup/source', async (req) => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const port = Number(b.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new HttpError(400, 'Pick a port');
+  const found = (await listDevServers()).find((d) => d.port === port);
+  if (!found?.cwd) return { sources: [] };
+  const { devGet, resolveParts } = await import('./markup/source.ts');
+  return { sources: await resolveParts(b.parts, { folder: found.cwd, get: devGet(`http://127.0.0.1:${port}`) }) };
+});
 /** The same picture kept as a file, for a new session to start with (its path). */
 app.post('/api/preview/shot', async (req) => {
   const a = shotArgs((req.body ?? {}) as Record<string, unknown>);
-  const png = await devServerShot(a.port, a.at, a.device, a.live).catch((e) => {
+  const png = await devServerShot(a.port, a.at, a.device, a.live, a.size).catch((e) => {
     throw new HttpError(502, `No picture of port ${a.port}: ${(e as Error).message}`);
   });
   const dir = path.join(config.dataDir, 'shots', 'preview');

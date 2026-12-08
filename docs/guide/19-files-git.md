@@ -735,6 +735,7 @@ Click a web app to show it on the right. On a computer the first one shows at on
 
 - **Back**, **Forward** and **Reload**, and the address bar with the port and the page's path. It follows the links you click inside the app; type another path and press Enter to go there.
 - **Computer**, **Tablet** and **Phone**: the app at that screen's width (a phone's is 390 pixels), scaled down to fit.
+- **Mark up** (the pen button): pick parts of the page, draw boxes, arrows and freehand lines, and write a note beside each; **Send to the agent** starts a session in the app's folder with a picture of the page with your marks, and each picked part's selector, words and HTML, and the file and line it comes from when the dev server's source maps say. It is for a page shown live, not as a picture (see [Mark up a page](/guide/web#mark-up-a-page)).
 - **More** (⋯): **Open in a tab of its own**, **Ask an agent about this screen** (the start page opens with a picture of the screen attached, set to work in the app's folder, and "About this screen of …" for you to finish), **Save a picture of it**, and **Show it as a picture** or **Show it live**.
 
 ### Live, or as pictures

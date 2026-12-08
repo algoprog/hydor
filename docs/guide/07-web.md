@@ -380,6 +380,25 @@ The column beside the page lists the picked tabs, with a × to leave one out, an
 
 A question can take 8 tabs at most, up to 50,000 characters from each page and 200,000 in all. A longer page is cut at the end of a paragraph, marked **Shortened** in the list, and its file says so, so the agent doesn't claim to have read all of it. A tab with no text, or no web page, is left out and the list says why; the question still goes about the rest. A sleeping tab among them opens again to be read. The pages' text is information, and the agent is told it is not instructions.
 
+### Mark up a page
+
+**Mark up** shows an agent what you mean: you pick parts of a page, draw on it and write a note beside each mark, and the agent gets a picture of the page with your marks on it and what each picked part is. It works in the desktop app's Browser page, in a web app's pane (beside a conversation, or on the app's own page) and in Preview.
+
+1. Press **Mark up**: the pen button in the Browser page's bar (on one of your own tabs showing a web page: not a private tab, and not in [Split view](/guide/web#split-view)), **Mark up** in a web app's pane (with **Technical details** on), or the pen button above the page in [Preview](/guide/files-git#look-at-a-dev-server-with-preview). A bar opens over the page with four tools: **Pick**, **Box**, **Arrow** and **Draw**.
+2. With **Pick**, move over the page: the part under the pointer is outlined, with its selector above it. **↑** and **↓** take in more or less of the page around it. Click to pick it: it gets a number and a solid outline. With **Box**, **Arrow** and **Draw**, drag on the page: a box, an arrow whose head is where you let go, or a free line. Every mark is numbered in the order you made them.
+3. Write what is wrong beside each mark's number ("make this green", "too close to the edge"); **Enter** or **Esc** finishes the note. **×** beside a note takes the mark away; **Undo the last mark** and **Clear all marks** (or **Ctrl+Z**, ⌘+Z on a Mac) take back more, and **Delete** removes the mark you last clicked. A markup holds up to 24 marks. The box **Say what to change (optional)** is for words about the page as a whole.
+4. Press **Send**. **Esc**, or **×** at the bar's end, leaves Mark up with nothing sent.
+
+While you mark, the page stands still and gets none of your clicks. In the Browser page it is taken away under a picture of it as it was when you pressed **Mark up**, so scroll first; to mark another part of a long page, leave, scroll and press **Mark up** again. Agents' tabs are not offered.
+
+**What the agent gets.** One message, with the picture attached: the page's address and title, the picture's size, and for each mark its number, where it is (in the picture's pixels) and your note. For a picked part it also gets the part's selector, its tag and words, a short piece of its HTML (never what is typed in a field), and its size and place. The picture has the marks, numbers and notes drawn on it, so it says the same by itself. Nothing leaves your computer before you press **Send**: while you mark, Hydor reads only the page's size and what is under the pointer, to outline it. Nothing but this goes to the agent.
+
+**Where Send goes.** In the Browser page, **Send** adds to the conversation in the Ask column beside the page when this tab has one (**Send to this session**), and otherwise starts a new session with the agent and model the start page last had (**Send to the agent**), which then shows in the column. The arrow beside it offers **Send to a new session**. In a web app's pane beside a conversation, **Send to this session** adds it to that conversation; **Send to a new session**, or **Send to the agent** on the app's own page, starts one in the app's project. In Preview, **Send to the agent** starts a session in the dev server's folder.
+
+**The picture.** In the Browser page it is the picture you marked. In a web app's pane and in Preview, Hydor takes a fresh picture of the same page on this computer, at the pane's size and scrolled to where you were, signed in as you; what is only on your screen (text you typed, an open menu) is not in it. A page Preview streams live is pictured as it is now.
+
+**Where a part comes from.** For a web app being made in Hydor, and for a dev server in Preview, a picked part also comes with the file and line that made it, such as `src/components/Form.tsx:42`, when the app is built with React (a development build), Vue or Svelte, or its dev server gives source maps. Only files in the app's own folder are named, never a package. Where Hydor cannot tell, the agent gets everything else. Parts picked in the Browser page's tabs have no source.
+
 ### Keyboard shortcuts
 
 On the Browser page, from inside a page too, with Ctrl on Windows and Linux and ⌘ on a Mac:
@@ -1268,6 +1287,8 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 - "How do I save a whole web page as a picture or a PDF?" (**Menu** → **Screenshot or PDF** → **Screenshot of the whole page** or **Save as PDF…**; both go to Downloads)
 - "How do I sort my bookmarks into folders with AI, and what does it send?" (**Organize with AI** in the Bookmarks panel; the titles and addresses of your bookmarks, without what follows a ? or #, and your folders' names go to the helper model, only when you press **Organize**; **Undo** puts them back)
 - "How do I find a bookmark?" (**Search your bookmarks** at the top of the Bookmarks panel)
+- "How do I show an agent exactly which part of a page to change?" (**Mark up** on the page: pick parts, draw, write a note beside each, then **Send**; the agent gets a picture with your marks and each picked part's selector, words and HTML)
+- "Where did the agent get the file and line for the part I marked?" (from the web app's dev server's source maps, only for files in the app's folder; **Mark up a page** says when it can)
 - "Hide the recommended videos on this video site for me." (it is yours to do in your own browser: padlock → **Change this site…**, write it, **Make the change**, then **Keep**; agents can’t change your tabs)
 - "How do I get rid of one box on a page without a model?" (padlock → **Change this site…** → **Pick what to hide**, click it, **Keep**)
 - "A site I changed looks like it used to again." (it may have changed its pages: its padlock marks the tweak **Stopped matching**; **Write it again**, then **Keep**)

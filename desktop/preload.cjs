@@ -288,6 +288,10 @@ if (own) {
       tweakPickKey: (target, key) => ipcRenderer.invoke('hydor:browser-tweak-pick-key', { target: String(target), key: String(key) }),
       /** Ends the picking, with nothing picked. */
       tweakPickStop: (target) => ipcRenderer.invoke('hydor:browser-tweak-pick-stop', { target: String(target) }),
+      /** Mark up: a picture (PNG data URL) of one of your tabs as it shows now, with its place's size, address, title and scroll: { picture, w, h, url, title, scrollY }, or null. */
+      markupBegin: (target) => ipcRenderer.invoke('hydor:browser-markup-begin', { target: String(target) }),
+      /** Mark up: the part of that tab's page at a point of its place, `level` parts wider than the one under it: { selector, tag, text, html, rect }, or null. */
+      markupPick: (target, x, y, level) => ipcRenderer.invoke('hydor:browser-markup-pick', { target: String(target), x: Number(x) || 0, y: Number(y) || 0, level: Number(level) || 0 }),
       /** Shows a downloaded file in the system's file manager (a file in your home folder). */
       showFile: (path) => ipcRenderer.invoke('hydor:browser-show-file', String(path)),
     },

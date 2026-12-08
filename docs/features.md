@@ -409,6 +409,16 @@ agents that speak ACP and take MCP servers.
     opened from a tab's menu or by dragging a tab to the page's edge; the side you click into is the one the address bar,
     find, zoom and the keys follow. **Watch beside this page** (Agents at work) shows an agent's tab next to yours. The
     column beside opens over the pages where it does not fit next to them.
+  - **Mark up**: the pen button in the bar, on one of your own tabs showing a web page (not a private tab, not in split
+    view): the page stands still under a picture of it and a bar opens over it with **Pick**, **Box**, **Arrow** and **Draw**.
+    Pick outlines the part under the pointer with its selector (**↑** and **↓** take in more or less around it) and gives
+    it a number; boxes, arrows and freehand lines are drawn by dragging; every mark is numbered in order and has a note
+    beside it, with up to 24 marks and one line about the page as a whole. **Send** gives the agent one message with the
+    picture, marks and notes drawn on it, the page's address and title, and for each picked part its selector, tag and words,
+    a short piece of HTML (never what is typed in a field), size and place: to the conversation beside the page when the tab
+    has one, else to a new session. Nothing leaves the computer before Send. The same layer works in a web app's pane
+    and in Preview, where the picture is a fresh one at the pane's size and scroll and a part also comes with its source
+    file and line when the dev server's source maps tell.
   - **Sleeping tabs** (off at first): a tab out of sight for 30 minutes (or 1, 2 or 4 hours) is closed to save memory
     and opens again where it was, with Back, scroll and typed text (the last two while the app stays open); with it on,
     only the front tab loads at start. Never: the tab on screen, private and agents' tabs, sound, downloads, uploads,
@@ -1267,7 +1277,9 @@ agents that speak ACP and take MCP servers.
   phone, dark and light, and the card shows them side by side: pick one and say what to take from another. A card you
   answer after the agent stopped waiting is recorded as you answer it, and the agent's next message says so. The app runs
   beside the conversation (**Preview** as a phone or a computer, which reloads when a build ends and is there again after a
-  reload of the page; **Point** lets you tap a part of it, and a short reference to it goes into the message box). The
+  reload of the page; **Point** lets you tap a part of it, and a short reference to it goes into the message box; **Mark up** picks
+  parts, draws boxes, arrows and freehand lines and writes a note beside each, then sends the agent a picture with the marks and
+  each part's selector, words, HTML and the file and line it comes from when source maps tell). The
   app's page is the map: **Overview** shows the stages with where it stands, what was decided, the one next step (a button
   that asks the agent in the app's project) and **What changed**; then **Preview**, **Flows** (an app with an agent app),
   **Data** (a SQLite database it names, read only), **Checks**, **Keys**, **Launch** and **Run**. Each app's folder is a
@@ -2799,6 +2811,8 @@ programs shows each program's version and what is out, with Check now, Update no
   nothing to set up. Where the browser can't reach the preview port any other way (behind a tunnel or a proxy with
   one hostname), the page runs in a browser on this computer and streams to Preview live, to click, type, scroll and tap in (with a
   key row on phones); or as still pictures. A screen goes to a new session as a picture, with a question.
+  **Mark up** (the pen button) picks parts of the page, draws on it and writes notes, then starts a session in the dev server's
+  folder with the picture with the marks and each part's selector, words, HTML and source file and line.
 - Terminal: real shells that survive reloads and server restarts, with suggestions as you type (from your
   history, branches, scripts and folders, or written from a plain description) and an extra row of keys on
   phones. A link a program broke over several rows opens and copies whole, and a terminal the app opens for a

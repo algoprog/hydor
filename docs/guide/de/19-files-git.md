@@ -735,6 +735,7 @@ Ein Klick zeigt die App rechts. Am Computer öffnet die erste automatisch, mobil
 
 - **Zurück**, **Vorwärts** und **Neu laden** sowie die Adresszeile mit dem Port und dem Pfad der Seite. Sie folgt den Links, die du in der App anklickst; gib einen anderen Pfad ein und drücke Enter, um dorthin zu gehen.
 - **Computer**, **Tablet**, **Smartphone** für passende Breiten, mobil 390 Pixel, auf den verfügbaren Platz verkleinert.
+- **Markieren** (die Stift-Schaltfläche): Teile der Seite wählen, Rahmen, Pfeile und freie Linien zeichnen und neben jeden eine Notiz schreiben; **An den Agent senden** startet eine Sitzung im Ordner der App mit einem Bild der Seite mit deinen Markierungen und zu jedem gewählten Teil Selektor, Worte und HTML sowie der Datei und Zeile, aus der er stammt, wenn die Source Maps des Dev-Servers es sagen. Es ist für eine live gezeigte Seite, nicht für ein Bild (siehe [Eine Seite markieren](/guide/web#mark-up-a-page)).
 - **Mehr** (⋯) mit **In einem eigenen Tab öffnen**, **Agenten zu dieser Ansicht fragen**, **Als Bild speichern** und **Als Bild anzeigen** beziehungsweise **Live anzeigen**. Die Agentenfrage öffnet die Startseite mit Screenshot, App-Ordner und ergänzbarem Anfang „Zu diesem Bildschirm von …“.
 
 ### Live oder als Bilder

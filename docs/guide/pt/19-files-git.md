@@ -735,6 +735,7 @@ Clique em um app web para mostrá-lo à direita. Em um computador, o primeiro ap
 
 - **Voltar**, **Avançar** e **Recarregar**, e a barra de endereço com a porta e o caminho da página. Ela acompanha os links em que você clica dentro do app; digite outro caminho e pressione Enter para ir até ele.
 - **Computador**, **Tablet** e **Telefone**: o app na largura dessa tela (a de um telefone é de 390 pixels), reduzido para caber.
+- **Marcar** (o botão de lápis): escolha partes da página, desenhe retângulos, setas e linhas livres, e escreva uma nota ao lado de cada uma; **Enviar ao agente** inicia uma sessão na pasta do app com uma imagem da página com suas marcações e, de cada parte escolhida, o seletor, as palavras e o HTML, e o arquivo e a linha de onde ela vem quando os source maps do servidor de desenvolvimento dizem. É para uma página mostrada ao vivo, não como imagem (veja [Marcar uma página](/guide/web#mark-up-a-page)).
 - **Mais** (⋯): **Abrir em uma aba própria**, **Perguntar a um agente sobre esta tela** (a tela inicial abre com uma imagem da tela anexada, configurada para trabalhar na pasta do app, e "Sobre esta tela de …" para você completar), **Salvar uma imagem** e **Mostrar como imagem** ou **Mostrar ao vivo**.
 
 ### Ao vivo ou como imagens

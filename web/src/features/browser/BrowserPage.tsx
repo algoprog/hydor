@@ -50,6 +50,7 @@ import {
   ZoomIn,
   BellRing,
   BotMessageSquare,
+  PenLine,
 } from 'lucide-react';
 import { tr } from '../../i18n/runtime';
 import { enc, patch, post } from '../../lib/api';
@@ -78,6 +79,7 @@ import { pressCheck, ShopCheckPanel, useCheckUI } from './ShopCheck';
 import { ClaimsPanel, pressClaims, showClaim, useClaimsUI } from './Claims';
 import { pressQuiz, QuizPanel, useQuizUI } from './Quiz';
 import { TweakPanel } from './TweakPanel';
+import { BrowserMarkup, canMarkUp } from './BrowserMarkup';
 import { useTweakUI } from './tweaks';
 import { toggleBookmark } from './BookmarkBar';
 import { BookmarksPanel } from './Bookmarks';
@@ -360,6 +362,8 @@ function OwnBrowser() {
     return isPanel(p) ? p : null;
   });
   const [askOpen, setAskOpen] = useState(false);
+  // Mark up: the layer over your own tab's page (BrowserMarkup.tsx).
+  const [marking, setMarking] = useState(false);
   // The picture an image tool of the right-click menu works on (ImageTools.tsx).
   const [imageJob, setImageJob] = useState<ImageJob | null>(null);
   // An agent's browser shown in the page's place, with its conversation in the right column.
@@ -473,6 +477,8 @@ function OwnBrowser() {
   const canAskPage = askMode === 'do' ? !!tab && canDoOn(tab.url) : canAsk;
   const prefsNow = usePrefs((s) => s.prefs);
   const priv = !!tab?.private;
+  // Another tab, or none: what was marked is not there.
+  useEffect(() => setMarking(false), [tab?.id]);
   // Saved passwords (desktop app, this computer): the list, each tab's sign-in fields and the bar's questions, while the page is open.
   usePasswordsLive(passwordsHere());
   const pwPending = usePasswords((s) => (tab && !priv ? s.pending.find((p) => p.target === tab.id) : undefined));
@@ -1274,6 +1280,11 @@ function OwnBrowser() {
                     Ask
                   </Button>
                 )}
+                {!mobile && native && canMarkUp() && (
+                  <IconButton label="Mark up" active={marking} disabled={!canAsk || priv || !!tab?.asleep || !!split} onClick={() => setMarking((m) => !m)}>
+                    <PenLine size={16} />
+                  </IconButton>
+                )}
                 {!mobile && <ExtensionButtons onManage={() => (setClearAt(false), setTranslationAt(0), openPanel('extensions'))} />}
                 {!mobile && store && (
                   <Button
@@ -1348,6 +1359,19 @@ function OwnBrowser() {
                     </div>
                   )}
                   <SplitDropZones view={view} area={area} />
+                  {marking && tab && !priv && !split && !watching && (
+                    <BrowserMarkup
+                      key={tab.id}
+                      tab={tab}
+                      area={area.current}
+                      onClose={() => setMarking(false)}
+                      onSent={() => {
+                        setMarking(false);
+                        setPanel(null);
+                        setAskOpen(true);
+                      }}
+                    />
+                  )}
                   <AgentDialog k={KEY} view={view} />
                 </div>
                 {mobile && !native && <KeyRow live={live} />}
