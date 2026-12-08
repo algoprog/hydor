@@ -51,6 +51,17 @@ the tools' own tests (`server/agent-tools-test.ts`) run with `npm test`, and wit
 folder changes. They need nothing installed beyond Node.js; the parser and grammars `sym` uses are copied into the folder, with
 their licences in `NOTICE`. To try the tools from a shell of your own, put the folder's `bin/` on your `PATH`.
 
+`scripts/verify-env` starts that scratch copy for you from a built tree and stops it again, so an agent (the issue fixer's
+reproduction step, a reviewer) and you get one the same way every time: `scripts/verify-env start` makes a folder under `/tmp`
+with a `HOME`, `TMPDIR`, `DATA_DIR`, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` of their own, picks free ports for the app, its
+preview and its web apps, runs `dist/server/index.js` with `NODE_ENV=development` (so it never installs a service), `HYDOR_EMBED=off`,
+`HYDOR_SUGGEST=off` and no graphics card, and an environment made from a short list rather than copied from yours (inside a
+Hydor session `HYDOR_SERVER_PORT` and `HYDOR_DATA_DIR` would aim the copy at the real app), sets a password the way a first run does
+(`node dist/server/cli.js setup-token`, then `POST /api/auth/setup`) and prints the address, the password and a session cookie.
+`scripts/verify-env stop` ends exactly what it started, by the PID it saved checked against the process's start time, never by
+name. `scripts/verify/README.md` says how to build the tree, drive the main features with curl or `scripts/guide-shots/cdp.mjs`, and
+what spoils a check; `server/verify-env-test.ts` tests it against a stand-in for a built tree.
+
 A scratch copy of the app (its own `DATA_DIR` and `PORT`, to try a change in a browser) shares your computer with the
 app you use. Give it a `HOME`, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` of its own under `/tmp` too: its agents keep their
 sign-ins and sessions there, so they never carry on with yours, and nothing it starts shows up in the app you use.

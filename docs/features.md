@@ -2428,10 +2428,13 @@ agents that speak ACP and take MCP servers.
 
 ## For engineers
 
-- Scheduled tasks' examples, grouped (Everyday, Watch, Engineering), with four for engineering, each with a webhook
+- Scheduled tasks' examples, grouped (Everyday, Watch, Engineering), with five for engineering, each with a webhook
   filter, switches for what it may do and a skill of its own: **CI doctor** (a failed GitHub Actions, GitLab CI,
   Buildkite or CircleCI run: the logs read, reproduced in a worktree, flaky told from real, re-run or a draft fix PR),
-  **Issue triage** (labels, duplicates, what a report lacks, easy fixes tried as draft PRs), **Dependency gardener**
+  **Issue triage** (labels, duplicates, what a report lacks, easy fixes tried as draft PRs), **Fix new issues** (a new or
+  labelled issue on GitHub, Gitea or GitLab, by webhook or a watcher: reproduced first, fixed in a worktree, the project's
+  checks run, a draft PR that links the issue and says how it was reproduced and checked, a comment; never merged, a
+  question in the Inbox when the issue is unclear, a limit of issues a day and a spending cap for each), **Dependency gardener**
   (weekly upgrades in groups of risk, advisories first, tests run, a PR per group or a report) and **Incident first
   responder** (Sentry, Grafana, Datadog or Better Stack alerts: errors, deploys and the diff since the last good release
   in one timeline, a notice at once, a rollback only after your yes).
@@ -2440,7 +2443,11 @@ agents that speak ACP and take MCP servers.
 - **Campaign** (Options → Swarm → Campaign, or a running session's menu → Session settings → Swarm): one big change in many parts, each made by a member in its own worktree
   with its tests, on a board of parts and their status; a failed part is tried once more, and the lead merges the parts
   in order or opens pull requests.
-- New skills for every agent: ci-doctor, issue-triage, dependency-upgrades, incident-response and git-bisect.
+- Webhook and watcher tasks take **At most N runs a day** (a webhook call past it is answered and starts nothing; a watcher's find
+  waits for the next day), and a webhook filter can hold more than one condition.
+- `scripts/verify-env`: an isolated scratch Hydor from a built tree (its own home, data folder, agent folders and ports, a
+  password set the way a first run does) to reproduce a problem or check a fix in; `verify-env stop` ends exactly what it started.
+- New skills for every agent: ci-doctor, issue-triage, issue-fixer, dependency-upgrades, incident-response and git-bisect.
 
 ## Custom: any model
 
