@@ -63,6 +63,8 @@ export interface Tool {
   description: string;
   parameters: Record<string, unknown>;
   kind: AcpKind;
+  /** An MCP server's tool: the server and the tool's own name (the person's rules read it by them). */
+  mcp?: { server: string; tool: string };
   /** Changes files or runs things: left out in plan mode. */
   writes?: boolean;
   /** Only reads (files, the web): runs alongside the other such calls of a step. */

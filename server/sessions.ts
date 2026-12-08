@@ -7,7 +7,7 @@ import path from 'node:path';
 import { isAppNotice } from '../shared/app-notice.ts';
 import { isChildNews } from '../shared/children.ts';
 import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, WorktreeInfo } from '../shared/types.ts';
-import { ClaudeLive, CLAUDE_MODES, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
+import { ClaudeLive, CLAUDE_MODES, claudeHooksOff, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
 import { acpControl } from './agents/acp-accounts.ts';
 import { startRefusal } from './agents/programs.ts';
 import { agyGroup, antigravityControl } from './agents/antigravity.ts';
@@ -83,6 +83,10 @@ import { sessionCaptureEnabled } from './wiki/session/store.ts';
 import { captureWithStatus, clearCheckpointStatus } from './wiki/session/status.ts';
 import { wikiHookToken } from './wiki/session/hook-auth.ts';
 import { codexWikiHookCommand } from './wiki/session/codex-hook.ts';
+import { setCodexHooks, setHook } from './rules/enforce.ts';
+import { codexRulesHookCommand, rulesHookToken } from './rules/hook.ts';
+import { allowsStep, countApproval, dropSessionRules, noteVerdict, offerFor, safeVerdict } from './rules/store.ts';
+import type { RuleCall, RuleVerdict } from '../shared/rules.ts';
 import { wikiSettings } from './wiki/settings/settings.ts';
 import { helper } from './helper.ts';
 import { countSubagents, isAgentTask, leadOf, pendingClaudeSubagent, pendingSummary, refuseSubagent, runningTask, subagentKeyOf, subagentLive, subagentMeta, type Leads } from './subagents.ts';
@@ -1665,7 +1669,33 @@ export class SessionManager extends EventEmitter {
     // Forms an agent asked that outlived its step: the same cards, until answered or put away (openForms.ts).
     const standing = standingForms(this.db, key).filter((f) => !snap.overlay.approvals.some((a) => a.id === f.id));
     if (standing.length) snap.overlay = { ...snap.overlay, approvals: [...snap.overlay.approvals, ...standing] };
+    // A kind of step the person has allowed three times: its card offers to make it a rule (server/rules).
+    if (l && snap.overlay.approvals.some((a) => a.calls?.length && !a.rule))
+      snap.overlay = {
+        ...snap.overlay,
+        approvals: snap.overlay.approvals.map((a) => {
+          if (!a.calls?.length || a.rule) return a;
+          try {
+            const offer = offerFor(this.db, key, a.calls, l.cwd);
+            return offer ? { ...a, offer } : a;
+          } catch {
+            return a;
+          }
+        }),
+      };
     return snap;
+  }
+
+  /** The rules' verdict for a step a program asks about, with the quiet line a Block or an Ask leaves in the session. */
+  private ruleCheck(l: Live, calls: RuleCall[], o: { via: string; quiet?: boolean }): RuleVerdict {
+    const v = safeVerdict(this.db, l.key, calls, l.cwd);
+    if (!o.quiet) {
+      const items = this.timelines.get(l.key)?.parser.items ?? [];
+      let anchor: string | undefined;
+      for (let j = items.length - 1; j >= 0 && !anchor; j--) if (opensTurn(items[j])) anchor = items[j].id;
+      noteVerdict(this.db, l.key, v, { via: o.via, anchor });
+    }
+    return v;
   }
 
   /** A session's standing forms changed: its pages hear it. */
@@ -1706,6 +1736,8 @@ export class SessionManager extends EventEmitter {
     }
     this.lives.set(l.key, l);
     const { adapter, key } = l;
+    // The person's rules (server/rules), for the steps its program asks about.
+    adapter.rules = { check: (calls, o) => this.ruleCheck(l, calls, o) };
     if (adapter instanceof AcpLive) {
       adapter.ownTools = () => new Set([CALL_TOOL, ...runTools({ runId: l.runner.meta.runId, key, agent: 'acp', acpAgent: l.acpAgent, cwd: l.cwd, deps: featureDeps() }).map((t) => t.name)]);
       // Auto, for an agent whose Auto is the app's (agents/acp-modes.ts): the check Custom's Auto asks for.
@@ -2013,6 +2045,8 @@ export class SessionManager extends EventEmitter {
       const runner = await Runner.start(meta, claudeSpec({ ...o, ownMcp }, env));
       const adapter = new ClaudeLive(runner, o);
       await runner.connect();
+      // Whether the person's rules are checked before every step (its hook) or only where Claude Code asks (server/rules).
+      if (env.HYDOR_RULES_HOOKS === '1') setHook(meta.key!, !claudeHooksOff({ ...o, ownMcp }, env), 'Claude Code’s settings here turn hooks off');
       const l: Live = { key: meta.key!, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined, apiCredit: !!credit || undefined };
       if (!opts.detached) this.attach(l);
       try {
@@ -2031,7 +2065,10 @@ export class SessionManager extends EventEmitter {
     // Keep the bearer in the runner environment, never in the command or run metadata.
     const wikiHookCommand = env.HYDOR_WIKI_AUTO_HOOKS === '1' ? codexWikiHookCommand() : undefined;
     if (wikiHookCommand) env.HYDOR_WIKI_HOOK_TOKEN = wikiHookToken(runId);
-    const o = { cwd, threadId: opts.threadId, forkFrom: opts.forkFrom, forkLastTurn: opts.forkFrom ? opts.forkAt : undefined, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, wikiHookCommand };
+    // The person's rules: Codex's hook before every step, where its version and settings take one (server/rules).
+    const rulesHookCommand = env.HYDOR_RULES_HOOKS === '1' ? codexRulesHookCommand() : undefined;
+    if (rulesHookCommand) env.HYDOR_RULES_HOOK_TOKEN = rulesHookToken(runId);
+    const o = { cwd, threadId: opts.threadId, forkFrom: opts.forkFrom, forkLastTurn: opts.forkFrom ? opts.forkAt : undefined, model: opts.model, effort: opts.effort, mode: opts.mode, pageServer: pageServerUrl(runId), add, wikiHookCommand, rulesHookCommand };
     const meta: RunMeta = { runId, agent, key: opts.key, nativeKey: opts.key ? '' : undefined, createdAt: Date.now(), cwd, opts: { ...o, account } };
     const booted = this.markBooting(runId);
     try {
@@ -2050,6 +2087,10 @@ export class SessionManager extends EventEmitter {
       meta.opts = { ...o, account, threadId: adapter.sessionId, forkFrom: undefined, forkLastTurn: undefined };
       runner.meta = meta;
       runner.saveMeta();
+      if (adapter.rulesHook) {
+        setHook(meta.key, adapter.rulesHook.on, adapter.rulesHook.why);
+        if (adapter.rulesHook.on || adapter.rulesHook.version) setCodexHooks(adapter.rulesHook.on);
+      }
       const l: Live = { key: meta.key, agent, cwd, adapter, runner, account, firstNotes: add.notes.join('\n\n') || undefined };
       if (!opts.detached) this.attach(l);
       return l;
@@ -4899,8 +4940,15 @@ export class SessionManager extends EventEmitter {
       return;
     }
     const ad = this.live(key).adapter;
+    // A step allowed that the rules read: counted by its kind, for the offer to make it a rule.
+    const card = ad.approvals?.get(approvalId);
+    const counted = card?.calls?.length && !card.rule && allowsStep(card, a.decision) ? card.calls : null;
     if (ad.answerAside(approvalId, a)) return;
     await ad.answer(approvalId, a);
+    if (counted)
+      try {
+        countApproval(this.db, counted, this.lives.get(key)?.cwd ?? '');
+      } catch {}
     if (a.decision === 'allow_accept_edits' && agentFor(this.db, key) === 'claude') {
       this.db
         .prepare(
@@ -5311,6 +5359,7 @@ export class SessionManager extends EventEmitter {
     // Its transcript belongs to its lead: deleted with it.
     refuseSubagent(leadsOf(this), key);
     dropNotes(this.db, key);
+    dropSessionRules(this.db, key);
     dropSignInSession(key);
     if (this.gates.delete(key)) this.saveGates();
     const l = this.lives.get(key);

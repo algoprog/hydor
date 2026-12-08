@@ -30,6 +30,7 @@ import { config } from '../config.ts';
 import type { Deps } from '../features/types.ts';
 import { runOf } from '../mcp.ts';
 import { askMarked, gateCall, heldResult, isDry } from '../outbox/index.ts';
+import { noteMade, ruledTools } from '../rules/store.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import { actsOutside } from '../../shared/outbox.ts';
 import { askTools, authHeaders, connection, localCommand, onFor, remoteUrl, setStatus, toolFilter, toolOn, toolState, type Conn } from './apps.ts';
@@ -68,7 +69,10 @@ function launchSpec(d: Deps, token: string, app: string): { status: number; body
   // `ask`: the tools on Ask first now, marked so in its list; `hold`: those whose calls are refused should the gate
   // (which decides each call) be out of reach, with every tool that acts outside during a test that sends nothing.
   const ask = askTools(c);
-  const hold = isDry(d.db, live.key) ? [...new Set([...ask, ...(c.tools ?? []).filter((t) => toolOn(c, t.name) && actsOutside(t)).map((t) => t.name)])] : ask;
+  // Those held when Hydor cannot be asked: on Ask first, acting outside in a test that sends nothing, and those a rule of
+  // the person's blocks or asks about (a rule that cannot be checked is not skipped).
+  const ruled = ruledTools(d.db, live.key, live.cwd, c.id, (c.tools ?? []).filter((t) => toolOn(c, t.name)).map((t) => t.name));
+  const hold = [...new Set([...(isDry(d.db, live.key) ? [...ask, ...(c.tools ?? []).filter((t) => toolOn(c, t.name) && actsOutside(t)).map((t) => t.name)] : ask), ...ruled])];
   return { status: 200, body: { name: c.entry.name, command: lc.command, args: lc.args, env: lc.env, only: f?.only ?? null, skip: f?.skip ?? [], mask: lc.secrets, ask, hold } };
 }
 
@@ -78,14 +82,21 @@ function gateSpec(d: Deps, token: string, app: string, raw: string): { status: n
   const live = runId ? d.sessions.liveByRun(runId) : null;
   const c = connection(d.db, app);
   if (!runId || !live || !c) return { status: 404, body: { error: 'No session runs with that address' } };
-  let m: { name?: unknown; arguments?: unknown };
+  let m: { name?: unknown; arguments?: unknown; made?: unknown };
   try {
     m = JSON.parse(raw);
   } catch {
     return { status: 400, body: { error: 'Not JSON' } };
   }
+  // What a call made (the bridge tells it after the app answered): for the rules that cover only what this session made.
+  if (m?.made !== undefined) {
+    try {
+      noteMade(d.db, live.key, c.id, String(m.name ?? ''), m.made);
+    } catch {}
+    return { status: 200, body: {} };
+  }
   const held = gateCall(d, { key: live.key, conn: c, tool: String(m?.name ?? ''), args: m?.arguments });
-  return { status: 200, body: held ? { hold: held.text } : {} };
+  return { status: 200, body: held ? { hold: held.text, ...(held.error ? { error: true } : {}) } : {} };
 }
 
 export function startLaunchSocket(d: Deps) {
@@ -290,9 +301,11 @@ export function relayRoutes(d: Deps) {
       // One on Ask first (or that acts outside, in a test that sends nothing) is held in the Outbox: the agent hears so at once.
       const held = m.method === 'tools/call' ? gateCall(d, { key: run.key, conn: c, tool, args: m.params?.arguments }) : null;
       if (held) {
-        if (isRequest(m)) replies.push({ jsonrpc: '2.0', id: m.id, result: heldResult(held.text) });
+        if (isRequest(m)) replies.push({ jsonrpc: '2.0', id: m.id, result: held.error ? { ...heldResult(held.text), isError: true } : heldResult(held.text) });
       } else forward.push(m);
     }
+    // What each call made (a file it created): for the rules that cover only what this session made.
+    const calling = new Map(forward.filter((m) => m.method === 'tools/call' && isRequest(m)).map((m) => [String(m.id), String(m.params?.name ?? '')]));
     let sessionId: string | undefined;
     if (forward.length) {
       try {
@@ -309,6 +322,11 @@ export function relayRoutes(d: Deps) {
         }
         replies.push(...r.replies);
         sessionId = r.sessionId;
+        for (const x of r.replies)
+          if (calling.has(String(x.id)) && x.result && !x.result.isError)
+            try {
+              noteMade(d.db, run.key, c.id, calling.get(String(x.id))!, x.result);
+            } catch {}
       } catch (e) {
         if (e instanceof Unauthorized) {
           const oauth = c.entry.auth.type === 'oauth';

@@ -23,6 +23,8 @@ import { addNote, getNote, updateNote } from '../notes.ts';
 import { opensTurn } from '../opinion/turns.ts';
 import { sessionExtra } from '../sessionExtra.ts';
 import { callTool } from './call.ts';
+import { ruleLine } from '../rules/line.ts';
+import { blockedText, safeVerdict } from '../rules/store.ts';
 
 /** How long held calls (and their outcomes) are kept. */
 export const KEEP_MS = 30 * 24 * 3600_000;
@@ -137,11 +139,12 @@ export function isDry(db: DB, key: string): boolean {
   return false;
 }
 
-/** What the agent gets back for a held call, at once, in place of the tool's answer. */
-export function heldText(appName: string, tool: string, dry: boolean): string {
+/** What the agent gets back for a held call, at once, in place of the tool's answer. `rule`: the person's rule that asks first. */
+export function heldText(appName: string, tool: string, dry: boolean, rule?: string): string {
   if (dry)
     return `Not sent: this is a test that sends nothing, so this call to ${appName}'s ${tool} was not made. It is kept as one it would have sent, and the user sees it in the run's history. Carry on as if it had gone through; do not call it again or try another way to send it.`;
-  return `Held for the user's OK: this call to ${appName}'s ${tool} was not made. The tool is set to Ask first, so the call waits in the user's Outbox (in their Inbox), where they can change it, then send or drop it; Hydor makes it when they send it. Do not call it again or try another way to do the same. Carry on with the rest of the task, or end your turn, and say in your reply that it waits for their OK.`;
+  const why = rule ? `A rule the user set asks first (“${rule}”)` : 'The tool is set to Ask first';
+  return `Held for the user's OK: this call to ${appName}'s ${tool} was not made. ${why}, so the call waits in the user's Outbox (in their Inbox), where they can change it, then send or drop it; Hydor makes it when they send it. Do not call it again or try another way to do the same. Carry on with the rest of the task, or end your turn, and say in your reply that it waits for their OK.`;
 }
 
 /** An MCP tools/call result for a held call. */
@@ -152,13 +155,20 @@ export const heldResult = (text: string) => ({ content: [{ type: 'text', text }]
  * otherwise the call is held (Ask first, or anything that acts outside during a test that sends nothing) and this is
  * the answer the agent gets in its place.
  */
-export function gateCall(d: Deps, o: { key: string; conn: Conn; tool: string; args: unknown }): { text: string } | null {
+export function gateCall(d: Deps, o: { key: string; conn: Conn; tool: string; args: unknown }): { text: string; error?: boolean } | null {
   const state = toolState(o.conn, o.tool);
   if (state === 'off') return null;
   const dry = isDry(d.db, o.key);
-  if (!(state === 'ask' || (dry && actsOutside(toolFacts(o.conn, o.tool))))) return null;
+  // The person's rules (server/rules): a Block refuses the call, an Ask holds it here as Ask first does. An Allow does not
+  // lift the tool's own Ask first: the stricter of the two holds.
+  const args = o.args && typeof o.args === 'object' && !Array.isArray(o.args) ? (o.args as Record<string, unknown>) : {};
+  const v = safeVerdict(d.db, o.key, [{ kind: 'tool', app: o.conn.id, tool: o.tool, args }], d.sessions.summary(o.key)?.cwd ?? '');
+  if (v.action === 'block' || (v.action === 'ask' && !dry)) void ruleLine(d, o.key, v, o.conn.entry.name).catch(() => {});
+  if (v.action === 'block') return { text: blockedText(v), error: true };
+  const ruled = v.action === 'ask';
+  if (!(ruled || state === 'ask' || (dry && actsOutside(toolFacts(o.conn, o.tool))))) return null;
   hold(d, { key: o.key, conn: o.conn, tool: o.tool, args: o.args, dry });
-  return { text: heldText(o.conn.entry.name, o.tool, dry) };
+  return { text: heldText(o.conn.entry.name, o.tool, dry, ruled ? v.rule?.words : undefined) };
 }
 
 /** Keeps a call instead of making it: in the Outbox (or as "would have sent"), with a line in its session and a notice. */

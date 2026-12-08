@@ -183,6 +183,8 @@ export interface TurnInfo {
   external: boolean;
 }
 
+export type AroundTool = { refuse?: string; note?: string } | null | undefined;
+
 export interface Feature {
   id: string;
   /** Routes; those under /api/ need the sign-in like all others. */
@@ -193,9 +195,10 @@ export interface Feature {
   allowTool?(name: string, ctx: RunCtx): boolean;
   /**
    * Just before a tool of the session's own server runs, any capability's: `refuse` answers the agent in its
-   * place (a budget spent), `note` is added to what it returns (how much of the budget is left).
+   * place (a budget spent, a rule of the person's), `note` is added to what it returns (how much of the budget is
+   * left). It may wait (a card asking the person); `args`: what the tool was given.
    */
-  aroundTool?(name: string, ctx: RunCtx): { refuse?: string; note?: string } | null | undefined;
+  aroundTool?(name: string, ctx: RunCtx, args: Record<string, any>): AroundTool | Promise<AroundTool>;
   /** What an agent gets when it starts (or resumes). */
   spawn?(s: SpawnInfo, d: Deps): SpawnAdditions | undefined | Promise<SpawnAdditions | undefined>;
   /**

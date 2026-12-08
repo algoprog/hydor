@@ -116,14 +116,14 @@ export function commandOf(tc: Json): string {
 const quoted = (s: string) => (/^[\w./~-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 
 /** That command as it runs: from the folder the step names, when that is not the session's. */
-function commandThere(tc: Json, cwd: string): string {
+export function commandThere(tc: Json, cwd: string): string {
   const command = commandOf(tc);
   const dirs = given(tc, ['cwd', 'workdir', 'workingdirectory']).filter((d) => path.resolve(cwd, d) !== path.resolve(cwd));
   return command ? [...dirs.map((d) => ['cd', quoted(d)].join(' ')), command].join(' && ') : command;
 }
 
 /** The files a step reads or changes, as far as it says. */
-function filesOf(tc: Json): string[] {
+export function filesOf(tc: Json): string[] {
   const out = given(tc, ['path', 'filepath', 'targetfile', 'absolutepath']);
   for (const c of Array.isArray(tc.content) ? tc.content : []) if (c?.type === 'diff') out.push(str(c.path));
   for (const l of Array.isArray(tc.locations) ? tc.locations : []) out.push(str(l?.path));
@@ -131,7 +131,7 @@ function filesOf(tc: Json): string[] {
 }
 
 /** The MCP tool a step calls, as mcp__server__tool; '' for any other step. The program's own name of it, where it gives one. */
-function mcpToolOf(tc: Json): string {
+export function mcpToolOf(tc: Json): string {
   const named = str(tc.name) || str(tc.title);
   const name = named === 'use_tool' ? str(tc.rawInput?.tool_name) : named;
   const m = /^mcp__(.+?)__(\w+)$/.exec(name) ?? /^mcp_([^_]+)_(\w+)$/.exec(name) ?? /^(\w+?)__(\w+)$/.exec(name);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CodexLive, cachedWikiHook, codexProjectHooksMayExist, codexWikiHookConfig, codexWikiHooksMayOverlap, summarizeCodexHooks } from './codex.ts';
+import { CodexLive, cachedRulesHook, cachedWikiHook, codexProjectHooksMayExist, codexRulesHookConfig, codexWikiHookConfig, codexWikiHooksMayOverlap, mergeHookTables, summarizeCodexHooks } from './codex.ts';
 import { RpcError } from './rpc.ts';
 
 const secretCommand = 'private-command-never-exposed';
@@ -48,6 +48,23 @@ assert.equal(codexWikiHooksMayOverlap({ data: [{ hooks: [], warnings: [], errors
 assert.equal(codexWikiHooksMayOverlap(fixture), true);
 assert.equal(codexWikiHooksMayOverlap({ data: [{ hooks: [{ source: 'plugin', enabled: true }], warnings: [], errors: [] }] }), true);
 assert.equal(codexWikiHooksMayOverlap({ data: [{ hooks: [], warnings: [], errors: ['unavailable'] }] }), true);
+// The rules hook (server/rules/hook.ts): only Hydor's own PreToolUse hook in the session-flags layer, for every tool, with the
+// day-long wait it was given (an Ask holds it until the person answers).
+const rulesOwn = { ...own, eventName: 'preToolUse', key: '/<session-flags>/config.toml:pre_tool_use:0:0', timeoutSec: 86_400 };
+const rulesTable = codexRulesHookConfig(own.command, 86_400, { data: [{ hooks: [rulesOwn], warnings: [], errors: [] }] })!;
+assert.deepEqual(rulesTable.hooks.PreToolUse, [{ hooks: [{ type: 'command', command: own.command, timeout: 86_400 }] }]);
+assert.deepEqual(rulesTable.hooks.state, { [rulesOwn.key]: { trusted_hash: rulesOwn.currentHash } });
+for (const change of [{ timeoutSec: 20 }, { source: 'user' }, { matcher: 'Bash' }, { command: 'other' }, { trustStatus: 'trusted' }, { async: true }, { key: '/<session-flags>/config.toml:pre_tool_use:1:0' }]) {
+  assert.equal(codexRulesHookConfig(own.command, 86_400, { data: [{ hooks: [{ ...rulesOwn, ...change }], warnings: [], errors: [] }] }), null, JSON.stringify(change));
+}
+assert.equal(codexRulesHookConfig(own.command, 86_400, { data: [{ hooks: [rulesOwn, rulesOwn], warnings: [], errors: [] }] }), null);
+assert.equal(codexRulesHookConfig(own.command, 86_400, { data: [{ hooks: [rulesOwn], warnings: ['x'], errors: [] }] }), null);
+// With the wiki's: one hooks table, each keeping its own event and trust.
+const merged = mergeHookTables([rulesTable, proposed]);
+assert.deepEqual(Object.keys(merged.hooks).sort(), ['PreCompact', 'PreToolUse', 'state']);
+assert.deepEqual(merged.hooks.state, { ...rulesTable.hooks.state, ...proposed.hooks.state });
+assert.deepEqual(merged.hooks.PreToolUse, rulesTable.hooks.PreToolUse);
+assert.equal((await cachedRulesHook('codex 9', 'node rules.js', async () => null)), null, 'a Codex that cannot: no hook, and the session says so');
 // What discovery finds is found once per Codex version and command, however many sessions start (it starts a second app server).
 let discoveries = 0;
 const discover = async (command: string) => { discoveries++; return { hooks: { PreCompact: [{ command }] } }; };

@@ -1,6 +1,6 @@
 // Script tests for how ClaudeLive answers permission requests in Bypass mode: allowed at once (questions and plans still
-// asked), a request read back after a restart answered only if still open once the replay is read, and a subagent's result
-// settling its approval:
+// asked), a request read back after a restart answered only if still open once the replay is read, a subagent's result
+// settling its approval, and the person's rules (server/rules) on the steps Claude Code asks about:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/agents/bypass-test.ts && node dist/dev/bypass-test.js
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -51,7 +51,76 @@ const init = { type: 'system', subtype: 'init', session_id: 's', model: 'm', per
 const mainResult = (toolUseId: string) => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'ok' }] } });
 const subResult = (toolUseId: string) => ({ ...mainResult(toolUseId), parent_tool_use_id: 'toolu_task' });
 
+const ruleRef = (action: string, words: string) => ({ id: `r-${action}`, words, layer: 'everyone', action });
+const BY_COMMAND: Record<string, any> = {
+  'git push origin main': { action: 'block', rule: ruleRef('block', 'never push to main') },
+  'npm publish': { action: 'ask', rule: ruleRef('ask', 'ask before npm publish') },
+  'npm test': { action: 'allow', rule: ruleRef('allow', 'npm test is fine') },
+};
+/** The rules' stand-in: a verdict by the command, and what it was asked with. */
+const rulesBy = (asked: any[] = []) => ({
+  check: (calls: any[], o: any) => {
+    asked.push({ calls, ...o });
+    return BY_COMMAND[calls[0]?.command] ?? { action: null };
+  },
+});
+const bash = (id: string, command: string) => req(id, `toolu_${id}`, { input: { command } });
+
 const tests: [string, () => void | Promise<void>][] = [
+  [
+    'Rules: a Block refuses at once, an Ask is a card naming its rule, an Allow goes ahead; a mode switch to Bypass leaves the Ask',
+    async () => {
+      const { written, a, line } = make('default');
+      const asked: any[] = [];
+      a.rules = rulesBy(asked);
+      line(bash('r1', 'git push origin main'));
+      assert.equal(written.length, 1);
+      assert.equal(written[0].response.response.behavior, 'deny');
+      assert.match(written[0].response.response.message, /never push to main/);
+      assert.deepEqual(asked[0].calls, [{ kind: 'command', command: 'git push origin main', cwd: undefined }]);
+      assert.equal(asked[0].via, 'Claude Code');
+      line(bash('r2', 'npm publish'));
+      assert.equal(written.length, 1, 'nothing answered for the Ask');
+      const card = a.approvals.get('r2')!;
+      assert.equal(card.rule?.words, 'ask before npm publish');
+      assert.equal(card.calls?.[0].kind, 'command');
+      line(bash('r3', 'npm test'));
+      assert.deepEqual(written.at(-1), { type: 'control_response', response: { subtype: 'success', request_id: 'r3', response: { behavior: 'allow', updatedInput: { command: 'npm test' } } } });
+      await a.configure({ mode: 'bypassPermissions' });
+      assert.ok(a.approvals.has('r2'), 'the rule’s card waits for the person in every mode');
+      assert.equal(a.state.status, 'waiting');
+    },
+  ],
+  [
+    'Rules in Bypass and Plan: Bypass does not answer a rule’s Ask; Plan never takes an Allow',
+    () => {
+      const by = make('bypassPermissions');
+      by.a.rules = rulesBy();
+      by.line(bash('r1', 'npm publish'));
+      assert.deepEqual(by.written, []);
+      assert.equal(by.a.approvals.get('r1')!.rule?.words, 'ask before npm publish');
+      by.line(bash('r2', 'ls'));
+      assert.equal(by.written.length, 1, 'a step no rule speaks of: Bypass as before');
+      const plan = make('plan');
+      plan.a.rules = rulesBy();
+      plan.line(bash('r1', 'npm test'));
+      assert.deepEqual(plan.written, []);
+      assert.ok(plan.a.approvals.has('r1'));
+      assert.equal(plan.a.approvals.get('r1')!.rule, undefined, 'an Allow does not mark the card');
+    },
+  ],
+  [
+    'Rules: a request read back after a restart is checked quietly (no second line) and never answered by the rule',
+    () => {
+      const { written, a, line } = make('default');
+      const asked: any[] = [];
+      a.rules = rulesBy(asked);
+      line(bash('r1', 'git push origin main'), true);
+      assert.deepEqual(written, []);
+      assert.equal(asked[0].quiet, true);
+      assert.equal(a.approvals.get('r1')!.rule?.words, 'never push to main');
+    },
+  ],
   [
     'Bypass: a live command is allowed at once, with no approval card',
     () => {

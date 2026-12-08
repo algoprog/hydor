@@ -97,6 +97,9 @@ const RULES: Rule[] = [
   ['POST', /^\/api\/usage\/antigravity\/read$/, 'refuse', 'Antigravity CLI’s plan usage is read when the user looks at it (the Usage page, its Refresh). GET /api/usage has the last reading and its time.'],
   ['*', /^\/api\/accounts\/claude\/api-keys\//, 'refuse', 'An API key is the user’s to add, in Settings → Agents → Accounts (an account’s ⋯ menu → Add API key…).'],
   ['W', /^\/api\/budget\//, 'ask', CAP],
+  // The person's rules bind the agents that would change them: a card each time, Full access too. Drafting, examples and tests change nothing.
+  ['POST', /^\/api\/rules\/(draft|examples|test)$/, 'free'],
+  ['W', /^\/api\/rules(\/|$)/, 'ask', 'This changes the rules on what agents may do (Settings → Capabilities → Rules): what they may not do, and what waits for your OK.'],
   // Reaching the app from other devices: a card each time, Full access too (Settings → App → Use on your phone).
   ['POST', /^\/api\/phone\/serve$/, 'ask', 'This publishes the app with Tailscale Serve: every device signed in to your Tailscale account can then open it over HTTPS (never the public internet), and the password is still asked.'],
   ['POST', /^\/api\/phone\/stop$/, 'always', 'This stops serving the app on your tailnet: your phone and other devices no longer reach it.'],

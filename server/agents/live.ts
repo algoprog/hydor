@@ -10,6 +10,7 @@ import type {
 } from '../../shared/types.ts';
 import { HttpError } from '../auth.ts';
 import type { Runner } from '../runner/client.ts';
+import type { RulesCheck } from '../rules/enforce.ts';
 
 export interface ImageInput {
   mediaType: string;
@@ -68,6 +69,8 @@ export abstract class LiveAdapter extends EventEmitter {
   overlayItems = new Map<string, TimelineItem>();
   patches = new Map<string, Partial<ToolInfo>>();
   approvals = new Map<string, ApprovalRequest>();
+  /** The person's rules for this session's steps (server/rules), for the steps the program asks about. */
+  rules?: RulesCheck;
   tasks = new Map<string, BackgroundTask>();
   /** Session id once known (Claude: given or from init; Codex: the thread id). */
   sessionId?: string;

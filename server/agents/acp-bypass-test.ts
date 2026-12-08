@@ -1181,6 +1181,61 @@ test('calling live.configure({ mode: "bypass" }) while boot() is awaiting sessio
   live.stop();
 });
 
+// ---- the person's rules (server/rules) ------------------------------------------------------------------------------------------
+
+const ruleRef = (action: string, words: string) => ({ id: `r-${action}`, words, layer: 'everyone' as const, action: action as 'block' });
+const BY_COMMAND: Record<string, any> = {
+  'rm -rf build': { action: 'block', rule: ruleRef('block', 'never delete build output') },
+  'pip install x': { action: 'ask', rule: ruleRef('ask', 'ask before installing') },
+  'ls -la': { action: 'allow', rule: ruleRef('allow', 'listing is fine') },
+};
+const rulesBy = (asked: any[] = []) => ({
+  check: (calls: any[], o: any) => {
+    asked.push({ calls, ...o });
+    return BY_COMMAND[calls[0]?.command] ?? { action: null };
+  },
+});
+
+test('Rules: a step a rule blocks is refused with the program’s own “reject”, one it asks about is a card even in Bypass', async () => {
+  const { live, f } = await open(agyDef, { mode: 'bypass' });
+  const asked: any[] = [];
+  live.rules = rulesBy(asked);
+  const blocked = await f.ask(CMD, OPTS);
+  assert.deepEqual(f.outcome(blocked.id), ['deny']);
+  assert.equal(asked[0].via, 'Antigravity CLI');
+  assert.equal(asked[0].calls[0].kind, 'command');
+  const pip = await f.ask(PIP, OPTS);
+  assert.equal(f.outcome(pip.id), undefined, 'Bypass does not answer a rule’s Ask');
+  assert.equal(live.approvals.get(pip.id)?.rule?.words, 'ask before installing');
+  // A mode switch considers it again, and it stays.
+  await live.configure({ mode: 'default' });
+  await f.tick();
+  assert.equal(live.approvals.get(pip.id)?.rule?.words, 'ask before installing');
+  live.stop();
+});
+
+test('Rules: an Allow lets a step through where the program asks; Grok Build’s options; Custom checks its own steps itself', async () => {
+  const a = await open(agyDef);
+  a.live.rules = rulesBy();
+  const ls = await a.f.ask(LS, OPTS);
+  assert.deepEqual(a.f.outcome(ls.id), ['allow']);
+  a.live.stop();
+  const g = await open(grokDef);
+  g.live.rules = rulesBy();
+  const rm = await g.f.ask(CMD, GROK_OPTS);
+  assert.deepEqual(g.f.outcome(rm.id), ['reject-once'], 'once, not always');
+  const lsG = await g.f.ask(LS, GROK_OPTS);
+  assert.deepEqual(g.f.outcome(lsG.id), ['allow-once']);
+  g.live.stop();
+  const c = await open(customDef, { ownTools: false });
+  const asked: any[] = [];
+  c.live.rules = rulesBy(asked);
+  const cRm = await c.f.ask(CMD, OPTS);
+  assert.deepEqual(asked, [], 'Custom asked Hydor before it asked here (server/agent/main.ts)');
+  assert.ok(c.live.approvals.has(cRm.id));
+  c.live.stop();
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();

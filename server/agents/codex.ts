@@ -21,6 +21,10 @@ import { asCalled } from '../features/registry.ts';
 import type { GivenAdditions } from '../features/types.ts';
 import { PAGE_SERVER } from '../mcp.ts';
 import { signedOutText } from '../signin.ts';
+import { RULES_HOOK_TIMEOUT } from '../rules/hook.ts';
+import { codexCalls } from '../rules/calls.ts';
+import { slimCalls } from '../rules/enforce.ts';
+import type { RuleCall } from '../../shared/rules.ts';
 
 type Json = Record<string, any>;
 
@@ -73,6 +77,30 @@ export interface CodexOpts {
   add?: GivenAdditions;
   /** Hydor-owned, credential-free command for the native automatic compaction checkpoint. */
   wikiHookCommand?: string;
+  /** Hydor's check of each step against the user's rules (server/rules/hook.ts): its PreToolUse hook command. */
+  rulesHookCommand?: string;
+}
+
+/** Accept only Hydor's rules hook, alone in the isolated session-flags layer, exactly as defined. */
+export function codexRulesHookConfig(command: string, timeout: number, response: unknown): Json | null {
+  const rows = (response as Json)?.data;
+  if (!Array.isArray(rows) || rows.length !== 1 || !Array.isArray(rows[0].hooks) || !Array.isArray(rows[0].errors) || !Array.isArray(rows[0].warnings) || rows[0].errors.length || rows[0].warnings.length) return null;
+  const hooks = rows[0].hooks.filter((h: Json) => h.source === 'sessionFlags' && h.eventName === 'preToolUse');
+  if (hooks.length !== 1) return null;
+  const h = hooks[0];
+  if (h.command !== command || h.handlerType !== 'command' || h.async !== false || h.matcher !== null || h.timeoutSec !== timeout || h.enabled !== true || h.isManaged !== false || h.trustStatus !== 'untrusted' || !/^\/<session-flags>\/config\.toml:pre_tool_use:0:0$/.test(h.key) || !/^sha256:[a-f0-9]{64}$/.test(h.currentHash)) return null;
+  return { hooks: { PreToolUse: [{ hooks: [{ type: 'command', command, timeout }] }], state: { [h.key]: { trusted_hash: h.currentHash } } } };
+}
+
+/** Several hooks' definitions with their trust, as one `hooks` table (each keeps its own event and key). */
+export function mergeHookTables(tables: Json[]): Json {
+  const hooks: Json = { state: {} };
+  for (const t of tables)
+    for (const [k, v] of Object.entries((t.hooks ?? {}) as Json)) {
+      if (k === 'state') Object.assign(hooks.state, v);
+      else hooks[k] = [...(Array.isArray(hooks[k]) ? hooks[k] : []), ...(v as unknown[])];
+    }
+  return { hooks };
 }
 
 /** Accept only the uniquely identified command from the isolated session-flags layer. */
@@ -115,12 +143,21 @@ export function codexProjectHooksMayExist(cwd: string): boolean {
 }
 
 /** Discover the exact hook hash without loading a user's configuration or executing their hooks. */
-async function discoverWikiHook(command: string): Promise<Json | null> {
+function discoverWikiHook(command: string): Promise<Json | null> {
+  // TOML basic strings use JSON-compatible quoting; each override is a distinct argv item, never shell text.
+  return discoverHook(`hooks.PreCompact=[{hooks=[{type="command",command=${JSON.stringify(command)},timeout=20}]}]`, (r) => codexWikiHookConfig(command, r));
+}
+
+/** The same for the rules hook (server/rules/hook.ts). */
+function discoverRulesHook(command: string): Promise<Json | null> {
+  return discoverHook(`hooks.PreToolUse=[{hooks=[{type="command",command=${JSON.stringify(command)},timeout=${RULES_HOOK_TIMEOUT}}]}]`, (r) => codexRulesHookConfig(command, RULES_HOOK_TIMEOUT, r));
+}
+
+/** One hook's definition as an isolated Codex app server reads it (no user configuration), checked by `accept`. */
+async function discoverHook(definition: string, accept: (response: unknown) => Json | null): Promise<Json | null> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-codex-hook-'));
   const keep = ['PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP'];
   const env = Object.fromEntries(keep.filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]!])) as Record<string, string>;
-  // TOML basic strings use JSON-compatible quoting; each override is a distinct argv item, never shell text.
-  const definition = `hooks.PreCompact=[{hooks=[{type="command",command=${JSON.stringify(command)},timeout=20}]}]`;
   const child = spawn(config.codexBin, ['app-server', '-c', 'features.hooks=true', '-c', definition], { cwd: home, env: codexEnv({ ...env, CODEX_HOME: home }), stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
   // Spawn failures remain an unavailable hook rather than crashing the Hydor server.
   child.on('error', () => {});
@@ -133,7 +170,7 @@ async function discoverWikiHook(command: string): Promise<Json | null> {
   try {
     await rpc.call('initialize', { clientInfo: { name: 'hydor-wiki-discovery', version: config.version }, capabilities: { experimentalApi: true } }, 8000);
     rpc.notify('initialized');
-    return codexWikiHookConfig(command, await rpc.call('hooks/list', { cwds: [home] }, 8000));
+    return accept(await rpc.call('hooks/list', { cwds: [home] }, 8000));
   } catch {
     return null;
   } finally {
@@ -158,6 +195,15 @@ const HOOK_RETRY_MS = 10 * 60_000;
  * of its own that holds nothing else), per thread; what the user's Codex has is never trusted this way.
  */
 export function cachedWikiHook(version: string, command: string, discover: (command: string) => Promise<Json | null> = discoverWikiHook): Promise<Json | null> {
+  return cachedHook(version, command, discover);
+}
+
+/** The rules hook's definition with its trust, found once per Codex version as the wiki's is. */
+export function cachedRulesHook(version: string, command: string, discover: (command: string) => Promise<Json | null> = discoverRulesHook): Promise<Json | null> {
+  return cachedHook(version, command, discover);
+}
+
+function cachedHook(version: string, command: string, discover: (command: string) => Promise<Json | null>): Promise<Json | null> {
   const key = `${version}\0${command}`;
   const known = hookDiscoveries.get(key);
   if (known) return known.found;
@@ -419,6 +465,8 @@ export class CodexLive extends LiveAdapter {
   private serverReqs = new Map<string, { id: string | number; method: string; params: Json }>();
   private next: Json = {};
   private threadHookQuerySupported?: boolean;
+  /** Whether Hydor's rules hook went in at the start, and why not (server/rules/enforce.ts). */
+  rulesHook?: { on: boolean; why?: string; version?: boolean };
 
   constructor(
     runner: Runner,
@@ -474,16 +522,43 @@ export class CodexLive extends LiveAdapter {
       ...(mode.reviewer ? { approvalsReviewer: mode.reviewer } : {}),
     };
     // Do not overwrite a capability's hook configuration or enable hooks against an explicit user setting.
-    if (this.opts.wikiHookCommand && !codexProjectHooksMayExist(this.opts.cwd) && !Object.keys(common.config).some((key) => key === 'hooks' || key.startsWith('hooks.'))) {
+    const capabilityHooks = Object.keys(common.config).some((key) => key === 'hooks' || key.startsWith('hooks.'));
+    const hooksOn = (current: Json) => current?.config?.features?.hooks !== false && (common.config as Json)['features.hooks'] !== false && (common.config as Json).features?.hooks !== false;
+    let read: Promise<Json> | undefined;
+    const readConfig = () => (read ??= this.rpc.call('config/read', { cwd: this.opts.cwd }, 5000));
+    const tables: Json[] = [];
+    // The user's rules: Hydor's PreToolUse hook, beside the user's own hooks (Codex keeps each layer's), trusted for its
+    // exact command alone. Without it Hydor sees only the steps Codex asks about, and the session's rules say so.
+    if (this.opts.rulesHookCommand) {
+      let why: string | undefined;
+      let version = false;
       try {
-        const current = await this.rpc.call('config/read', { cwd: this.opts.cwd }, 5000);
+        if (capabilityHooks) why = 'Another capability sets this session’s Codex hooks';
+        else if (!hooksOn(await readConfig())) why = 'Hooks are turned off in this Codex’s settings';
+        else {
+          const found = await cachedRulesHook(codexVersion(initialized), this.opts.rulesHookCommand);
+          if (found) tables.push(found);
+          else {
+            why = 'This Codex version does not let Hydor check each step first';
+            version = true;
+          }
+        }
+      } catch {
+        why = 'Hydor could not set up its check of each step in this Codex';
+      }
+      this.rulesHook = why ? { on: false, why, ...(version ? { version } : {}) } : { on: true };
+    }
+    if (this.opts.wikiHookCommand && !codexProjectHooksMayExist(this.opts.cwd) && !capabilityHooks) {
+      try {
+        const current = await readConfig();
         const existing = await this.rpc.call('hooks/list', { cwds: [this.opts.cwd] }, 5000);
-        if (current?.config?.features?.hooks !== false && (common.config as Json)['features.hooks'] !== false && (common.config as Json).features?.hooks !== false && !codexWikiHooksMayOverlap(existing)) {
+        if (hooksOn(current) && !codexWikiHooksMayOverlap(existing)) {
           const wikiHook = await cachedWikiHook(codexVersion(initialized), this.opts.wikiHookCommand);
-          if (wikiHook) Object.assign(common.config, wikiHook);
+          if (wikiHook) tables.push(wikiHook);
         }
       } catch { /* Continue without automatic coverage if discovery is unavailable. */ }
     }
+    if (tables.length) Object.assign(common.config, mergeHookTables(tables));
     const r = this.opts.forkFrom
       ? await this.rpc.call('thread/fork', { threadId: this.opts.forkFrom, ...(this.opts.forkLastTurn ? { lastTurnId: this.opts.forkLastTurn } : {}), ...common }, 120_000)
       : this.opts.threadId
@@ -876,7 +951,8 @@ export class CodexLive extends LiveAdapter {
   /** Settles any open approval cards that the new mode allows right away. */
   private reconsiderPending() {
     for (const [id, req] of [...this.serverReqs.entries()]) {
-      if (!this.bypasses(req.method, req.params)) continue;
+      // A card a rule of the person's asks with waits for them in every mode.
+      if (!this.bypasses(req.method, req.params) || this.approvals.get(id)?.rule) continue;
       this.rpc.respond(req.id, this.autoAllowResult(req.method, req.params));
       this.serverReqs.delete(id);
       this.approvals.delete(id);
@@ -884,15 +960,45 @@ export class CodexLive extends LiveAdapter {
     if (!this.approvals.size && this.state.status === 'waiting') this.state.status = 'working';
   }
 
+  /** What a command or an edit Codex asks about does, as the rules read it. */
+  private approvalCalls(method: string, p: Json): RuleCall[] {
+    if (method === 'item/commandExecution/requestApproval') return codexCalls('bash', { command: unwrapShellString(String(p.command ?? '')), workdir: typeof p.cwd === 'string' ? p.cwd : undefined }, this.opts.cwd);
+    if (method !== 'item/fileChange/requestApproval') return [];
+    const item = this.overlayItems.get(String(p.itemId));
+    const files = item?.kind === 'tool' ? (item.tool.files ?? []) : [];
+    return files.length ? files.map((f) => ({ kind: 'file' as const, op: 'write' as const, path: path.resolve(this.opts.cwd, f.path), cwd: this.opts.cwd })) : [{ kind: 'file', op: 'write', path: '', cwd: this.opts.cwd }];
+  }
+
   private onServerRequest(m: Json) {
     const id = String(m.id);
     const p: Json = m.params ?? {};
-    if (!this.replaying && this.bypasses(m.method, p)) {
+    // The person's rules (server/rules), for the commands and edits Codex asks about. Where its hook is in, every step was
+    // checked before (a Block refused, an Ask asked): here only an Allow counts then, so the person is not asked twice.
+    const hooked = this.rulesHook?.on === true;
+    const calls = this.rules ? this.approvalCalls(m.method, p) : [];
+    const v = calls.length ? this.rules!.check(calls, { via: 'Codex', quiet: this.replaying || hooked }) : null;
+    if (!this.replaying && v?.action === 'allow') {
+      this.rpc.respond(m.id, this.autoAllowResult(m.method, p));
+      return;
+    }
+    if (!this.replaying && !hooked && v?.action === 'block') {
+      this.rpc.respond(m.id, { decision: 'decline' });
+      return;
+    }
+    const ruled = !hooked && (v?.action === 'ask' || v?.action === 'block') ? v : null;
+    if (!this.replaying && !ruled && this.bypasses(m.method, p)) {
       this.rpc.respond(m.id, this.autoAllowResult(m.method, p));
       return;
     }
     const now = Date.now();
     this.serverReqs.set(id, { id: m.id, method: m.method, params: p });
+    // The card, whichever kind it is, carries what the rules read of it, and the rule that asks.
+    const mark = () => {
+      const card = this.approvals.get(id);
+      if (!card) return;
+      if (calls.length) card.calls = slimCalls(calls);
+      if (ruled?.rule) card.rule = { ...ruled.rule, ...(ruled.unsure ? { unsure: true } : {}) };
+    };
     switch (m.method) {
       case 'item/commandExecution/requestApproval': {
         const cmd = unwrapShellString(String(p.command ?? ''));
@@ -981,6 +1087,7 @@ export class CodexLive extends LiveAdapter {
         this.rpc.respondError(m.id, -32601, `${m.method} is not supported by this client`);
         return;
     }
+    mark();
     this.state.status = 'waiting';
   }
 
