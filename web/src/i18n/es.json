@@ -34313,5 +34313,6 @@
   "Not reviewed": "No revisado",
   "Reviewed": "Revisado",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "El revisor encontró que podría obtener su puntuación sin una mejora real. Si se cuenta, puede convertirse en el mejor y los intentos posteriores pueden basarse en él.",
-  "The reviewer had a doubt:": "El revisor tuvo una duda:"
+  "The reviewer had a doubt:": "El revisor tuvo una duda:",
+  "Failed or not counted": "Fallido o no contado"
 }

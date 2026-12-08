@@ -95,6 +95,7 @@ export const EvolutionChart = memo(function EvolutionChart({ data, onPick }: { d
     full: data.points.some((p) => p.full),
     quick: data.points.some((p) => !p.full),
     failed: data.failed.length > 0,
+    notCounted: data.failed.some((f) => f.notCounted),
     best: data.steps.length > 1,
     off: drawn.out !== '',
   };
@@ -131,7 +132,7 @@ export const EvolutionChart = memo(function EvolutionChart({ data, onPick }: { d
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 pt-1 text-[11.5px] text-fg-3">
         {kinds.full && <Key mark={<span className="h-2 w-2 rounded-full bg-[var(--viz-1)]" />}>All seeds</Key>}
         {kinds.quick && <Key mark={<span className="h-2 w-2 rounded-full bg-[var(--viz-1)] opacity-35" />}>First seed only</Key>}
-        {kinds.failed && <Key mark={<span className="h-2.5 w-[2px] rounded bg-err" />}>Failed</Key>}
+        {kinds.failed && <Key mark={<span className="h-2.5 w-[2px] rounded bg-err" />}>{kinds.notCounted ? 'Failed or not counted' : 'Failed'}</Key>}
         {kinds.off && <Key mark={<span className="border-x-4 border-b-[7px] border-x-transparent border-b-[var(--viz-1)] opacity-60" />}>Off the chart</Key>}
         {kinds.best && <Key mark={<span className="h-[2px] w-4 rounded bg-[var(--viz-3)]" />}>Best so far</Key>}
         {data.start !== undefined && <Key mark={<span className="w-4 border-t-2 border-dashed border-fg-3" />}>{trIn('evolve', 'Start')}</Key>}

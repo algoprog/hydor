@@ -36141,5 +36141,6 @@
   "Not reviewed": "未审查",
   "Reviewed": "已审查",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "审查者发现它可能没有真正改进就拿到了分数。计入后，它可能成为最佳结果，之后的尝试也可以基于它来构建。",
-  "The reviewer had a doubt:": "审查者有疑虑："
+  "The reviewer had a doubt:": "审查者有疑虑：",
+  "Failed or not counted": "失败或未计入"
 }

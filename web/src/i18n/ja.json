@@ -34314,5 +34314,6 @@
   "Not reviewed": "未レビュー",
   "Reviewed": "レビュー済み",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "レビュアーは、実際の改善がないままスコアを得た可能性があると判断しました。カウントすると、最良の試行になり、以後の試行のベースにできるようになります。",
-  "The reviewer had a doubt:": "レビュアーが疑問を示しました："
+  "The reviewer had a doubt:": "レビュアーが疑問を示しました：",
+  "Failed or not counted": "失敗またはカウント対象外"
 }

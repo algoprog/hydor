@@ -34313,5 +34313,6 @@
   "Not reviewed": "Non relu",
   "Reviewed": "Relu",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Le relecteur a constaté qu’il pourrait obtenir son score sans amélioration réelle. S’il est compté, il peut devenir le meilleur et les essais suivants peuvent s’appuyer sur lui.",
-  "The reviewer had a doubt:": "Le relecteur a eu un doute :"
+  "The reviewer had a doubt:": "Le relecteur a eu un doute :",
+  "Failed or not counted": "Échec ou non compté"
 }

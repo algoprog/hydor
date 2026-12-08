@@ -36144,5 +36144,6 @@
   "Not reviewed": "Δεν αξιολογήθηκε",
   "Reviewed": "Αξιολογήθηκε",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Ο αξιολογητής διαπίστωσε ότι μπορεί να παίρνει τη βαθμολογία του χωρίς πραγματική βελτίωση. Αν μετρηθεί, μπορεί να γίνει η καλύτερη και οι επόμενες δοκιμές μπορούν να βασιστούν σε αυτήν.",
-  "The reviewer had a doubt:": "Ο αξιολογητής είχε αμφιβολία:"
+  "The reviewer had a doubt:": "Ο αξιολογητής είχε αμφιβολία:",
+  "Failed or not counted": "Απέτυχε ή δεν μετρήθηκε"
 }

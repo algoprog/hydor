@@ -34314,5 +34314,6 @@
   "Not reviewed": "Não revisada",
   "Reviewed": "Revisada",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "O revisor constatou que ela pode obter a pontuação sem uma melhoria real. Se for contada, pode se tornar a melhor e as próximas tentativas poderão ser baseadas nela.",
-  "The reviewer had a doubt:": "O revisor teve uma dúvida:"
+  "The reviewer had a doubt:": "O revisor teve uma dúvida:",
+  "Failed or not counted": "Falhou ou não contada"
 }
