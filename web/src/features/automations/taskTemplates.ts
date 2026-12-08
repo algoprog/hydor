@@ -263,7 +263,7 @@ export const TEMPLATES: Template[] = [
         kind: 'choice',
         default: 'opened',
         options: [
-          { value: 'opened', label: 'Opened' },
+          { value: 'opened', label: 'Newly opened' },
           { value: 'labelled', label: 'Given a label' },
         ],
         hint: 'On a public repository, pick a label: then only people who can label issues start a run.',

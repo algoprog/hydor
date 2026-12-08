@@ -241,6 +241,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['tasks', 'Review new pull requests', 'pull requests code review github', 'A ready-made scheduled task'],
   ['tasks', 'CI doctor', 'ci failed build flaky tests github actions gitlab buildkite circleci logs fix rerun webhook', 'A ready-made scheduled task'],
   ['tasks', 'Issue triage', 'new issues labels duplicates bug reports reproduction github gitea webhook', 'A ready-made scheduled task'],
+  ['tasks', 'Fix new issues', 'fix issues reproduce bug draft pull request worktree issue fixer github gitea gitlab webhook label daily limit verify', 'A ready-made scheduled task'],
   ['tasks', 'Dependency gardener', 'dependencies upgrades outdated packages npm pip security advisories pull requests weekly', 'A ready-made scheduled task'],
   ['tasks', 'Incident first responder', 'incident alert outage sentry grafana datadog better stack rollback postmortem on call', 'A ready-made scheduled task'],
   ['tasks', 'New files in a folder', 'folder watch new files', 'A ready-made scheduled task'],

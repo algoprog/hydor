@@ -206,66 +206,51 @@ interface IssueHost {
   label: string;
   /** Where the task's address goes. */
   where: string;
-  /** What the issue's call says, per field, at the paths this service puts them. */
-  facts: [string, string][];
   /** The calls that start a run: an issue opened; or one given a label (the named one when the form names it). */
   opened: PayloadFilter;
   labelled(label: string): PayloadFilter;
-  /** For a watcher: the command that lists the open issues (and the ones with a label), when the service has a command line for it. */
-  list?(label: string): string;
-  /** How the agent reads and answers on the service. */
-  tools: string;
+  /** For the run's prompt (words for the agent, not the pages'): what the issue's call says, per field, at the paths this service puts them; for a watcher, the command that lists the open issues (and the ones with a label) when the service has a command line for it; and how the agent reads and answers on the service. */
+  prompt: { facts: [string, string][]; list?(label: string): string; tools: string };
 }
 
 const quoteArg = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+const issueFacts = (at: { repo: string; url: string; number: string; title: string; by: string; labels: string; text: string }): [string, string][] => [
+  ['Repository', at.repo],
+  ['Issue', at.url],
+  ['Number', at.number],
+  ['Title', at.title],
+  ['Opened by', at.by],
+  ['Labels', at.labels],
+  ['What it says', at.text],
+];
 
 export const ISSUE_HOSTS: Record<IssueService, IssueHost> = {
   github: {
     label: 'GitHub',
     where: 'In the repository on GitHub: Settings → Webhooks → Add webhook. Paste the task’s address as the Payload URL, pick application/json, and under “Let me select individual events” tick only Issues.',
-    facts: [
-      ['Repository', 'body.repository.full_name'],
-      ['Issue', 'body.issue.html_url'],
-      ['Number', 'body.issue.number'],
-      ['Title', 'body.issue.title'],
-      ['Opened by', 'body.issue.user.login'],
-      ['Labels', 'body.issue.labels'],
-      ['What it says', 'body.issue.body'],
-    ],
     opened: { path: 'body.action', value: 'opened' },
     labelled: (label) => ({ path: 'body.action', value: 'labeled', ...(label ? { and: [{ path: 'body.label.name', value: label }] } : {}) }),
-    list: (label) => `gh issue list --state open --limit 30 --json number,title,url,labels,createdAt${label ? ` --label ${quoteArg(label)}` : ''}`,
-    tools: 'gh issue view <number> --comments, gh pr create --draft, gh issue comment',
+    prompt: {
+      facts: issueFacts({ repo: 'body.repository.full_name', url: 'body.issue.html_url', number: 'body.issue.number', title: 'body.issue.title', by: 'body.issue.user.login', labels: 'body.issue.labels', text: 'body.issue.body' }),
+      list: (label) => `gh issue list --state open --limit 30 --json number,title,url,labels,createdAt${label ? ` --label ${quoteArg(label)}` : ''}`,
+      tools: 'gh issue view <number> --comments, gh pr create --draft, gh issue comment',
+    },
   },
   gitea: {
     label: 'Gitea',
     where: 'In the repository on Gitea: Settings → Webhooks → Add Webhook → Gitea. Paste the task’s address as the Target URL, pick application/json, and under “Custom events” tick only Issues (opened, and label changes).',
-    facts: [
-      ['Repository', 'body.repository.full_name'],
-      ['Issue', 'body.issue.html_url'],
-      ['Number', 'body.issue.number'],
-      ['Title', 'body.issue.title'],
-      ['Opened by', 'body.issue.user.login'],
-      ['Labels', 'body.issue.labels'],
-      ['What it says', 'body.issue.body'],
-    ],
     opened: { path: 'body.action', value: 'opened' },
     // Gitea says a label changed, not which one: the issue's labels are looked at for the name.
     labelled: (label) => ({ path: 'body.action', value: 'label_updated', ...(label ? { and: [{ path: 'body.issue.labels', value: `"name":${JSON.stringify(label)}`, contains: true }] } : {}) }),
-    tools: 'tea issues, tea pulls create, or Gitea’s API with a key from the vault',
+    prompt: {
+      facts: issueFacts({ repo: 'body.repository.full_name', url: 'body.issue.html_url', number: 'body.issue.number', title: 'body.issue.title', by: 'body.issue.user.login', labels: 'body.issue.labels', text: 'body.issue.body' }),
+      tools: 'tea issues, tea pulls create, or Gitea’s API with a key from the vault',
+    },
   },
   gitlab: {
     label: 'GitLab',
     where: 'In the project on GitLab: Settings → Webhooks → Add new webhook. Paste the task’s address as the URL and tick only Issues events.',
-    facts: [
-      ['Project', 'body.project.path_with_namespace'],
-      ['Issue', 'body.object_attributes.url'],
-      ['Number', 'body.object_attributes.iid'],
-      ['Title', 'body.object_attributes.title'],
-      ['Opened by', 'body.user.username'],
-      ['Labels', 'body.labels'],
-      ['What it says', 'body.object_attributes.description'],
-    ],
     // A confidential issue is never worked on in public: its call is skipped.
     opened: { path: 'body.object_attributes.action', value: 'open', and: [{ path: 'body.object_kind', value: 'issue' }, { path: 'body.object_attributes.confidential', value: 'true', skip: true }] },
     // GitLab says an issue was updated, with `changes.labels` when its labels were: that, and the label among its labels now.
@@ -279,8 +264,11 @@ export const ISSUE_HOSTS: Record<IssueService, IssueHost> = {
         ...(label ? [{ path: 'body.labels', value: `"title":${JSON.stringify(label)}`, contains: true }] : []),
       ],
     }),
-    list: (label) => `glab issue list -F json${label ? ` --label ${quoteArg(label)}` : ''}`,
-    tools: 'glab issue view <number> --comments, glab mr create --draft, glab issue note',
+    prompt: {
+      facts: issueFacts({ repo: 'body.project.path_with_namespace', url: 'body.object_attributes.url', number: 'body.object_attributes.iid', title: 'body.object_attributes.title', by: 'body.user.username', labels: 'body.labels', text: 'body.object_attributes.description' }),
+      list: (label) => `glab issue list -F json${label ? ` --label ${quoteArg(label)}` : ''}`,
+      tools: 'glab issue view <number> --comments, glab mr create --draft, glab issue note',
+    },
   },
 };
 
@@ -305,11 +293,11 @@ export function issueFixerTask(v: { folder?: string; service?: string; how?: str
   const perDay = Math.min(1000, Math.max(1, Math.round(Number(v.perDay)) || FIXER_PER_DAY));
   const cap = Number(v.cap);
   const capUsd = v.cap === undefined || v.cap === '' ? FIXER_CAP_USD : Number.isFinite(cap) && cap > 0 ? Math.round(cap * 100) / 100 : undefined;
-  const list = v.how === 'watch' ? host.list?.(labelled ? label : '') : undefined;
+  const list = v.how === 'watch' ? host.prompt.list?.(labelled ? label : '') : undefined;
   const schedule: TaskSchedule = list
     ? { kind: 'watch', minutes: Math.max(1, Math.round(Number(v.minutes)) || 15), watch: { kind: 'command', command: list, on: 'output' }, perDay }
     : { kind: 'webhook', filter: labelled ? host.labelled(label) : { ...host.opened }, perDay };
-  const trigger = labelled ? (label ? `labelled “${label}”` : 'labelled') : 'opened';
+  const said = { prompt: { trigger: labelled ? (label ? `labelled “${label}”` : 'labelled') : 'opened' } };
   return {
     name: `Fix new issues · ${host.label}`,
     origin: originOf('issue-fixer', which + (list ? ':watch' : '')),
@@ -317,7 +305,7 @@ export function issueFixerTask(v: { folder?: string; service?: string; how?: str
     ...(capUsd ? { extra: { capUsd } } : {}),
     schedule,
     prompt: [
-      `An issue was ${trigger} on ${host.label} for the repository in this folder. Try to fix it as the issue-fixer skill says: load it first.`,
+      `An issue was ${said.prompt.trigger} on ${host.label} for the repository in this folder. Try to fix it as the issue-fixer skill says: load it first.`,
       '',
       ...(list
         ? [
@@ -325,12 +313,12 @@ export function issueFixerTask(v: { folder?: string; service?: string; how?: str
           ]
         : [
             `The issue, as ${host.label} sent it:`,
-            factLines(host.facts),
+            factLines(host.prompt.facts),
             '',
             'If the issue above was not filled in (the task was run by hand, so it still reads {{…}}), take the oldest open issue of this repository that has no pull request or branch for it yet; if there is none, say so and report done.',
           ]),
       `Daily limit: at most ${perDay} ${perDay === 1 ? 'issue' : 'issues'} a day (your task notes say how many you took today); spending cap: ${capUsd ? `$${capUsd} an issue` : 'none set'}. Past either, stop and say so.`,
-      `Reproduce it first: a failing test, or the steps this repository’s guide or AGENTS.md gives for checking that feature (for Hydor itself, scripts/verify-env starts an isolated copy to try it in). Fix it in a new worktree (git worktree add), never in this folder’s own checkout, and run the project’s own checks. Read the issue with ${host.tools}.`,
+      `Reproduce it first: a failing test, or the steps this repository’s guide or AGENTS.md gives for checking that feature (for Hydor itself, scripts/verify-env starts an isolated copy to try it in). Fix it in a new worktree (git worktree add), never in this folder’s own checkout, and run the project’s own checks. Read the issue with ${host.prompt.tools}.`,
       'If the issue is unclear, cannot be reproduced, asks for a decision or a new feature, or the fix would be large, change nothing: ask the person your question in the Inbox with ask_form, say what you tried, and wait.',
       allowed(
         [
