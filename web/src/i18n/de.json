@@ -34946,5 +34946,18 @@
   "Reviewed": "Geprüft",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Der Prüfer hat festgestellt, dass er seine Punktzahl möglicherweise ohne echte Verbesserung erreicht. Wenn du ihn zählst, kann er der Beste werden und spätere Versuche können darauf aufbauen.",
   "The reviewer had a doubt:": "Der Prüfer hatte einen Zweifel:",
-  "Failed or not counted": "Fehlgeschlagen oder nicht gezählt"
+  "Failed or not counted": "Fehlgeschlagen oder nicht gezählt",
+  "An experiment cannot be built on itself ({0}).": "Ein Experiment kann nicht auf sich selbst aufbauen ({0}).",
+  "Built on this:": "Darauf aufgebaut:",
+  "Changes:": "Änderungen:",
+  "Learned": "Gelernt",
+  "Learned:": "Gelernt:",
+  "Parent experiment": "Übergeordnetes Experiment",
+  "The one thing it changes from its parent": "Das Einzige, was sich gegenüber dem übergeordneten Experiment ändert",
+  "There is no experiment “{0}” to build on: no run carries that group and nothing is kept of it. experiment_list shows the experiments’ names.": "Es gibt kein Experiment „{0}“, auf dem aufgebaut werden könnte: Kein Lauf gehört zu dieser Gruppe und nichts davon wurde behalten. experiment_list zeigt die Namen der Experimente.",
+  "What its runs showed, with the numbers": "Was die Läufe gezeigt haben, mit den Zahlen",
+  "level with its parent": "auf gleicher Höhe mit dem übergeordneten Experiment",
+  "{0} over its parent": "{0} über dem übergeordneten Experiment",
+  "{0} under its parent": "{0} unter dem übergeordneten Experiment",
+  "“{0}” is already built on “{1}”, directly or through other experiments: that would make a loop.": "„{0}“ baut bereits direkt oder über andere Experimente auf „{1}“ auf: Das würde eine Schleife ergeben."
 }

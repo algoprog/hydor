@@ -369,6 +369,8 @@ export function ExperimentsPage() {
               loading={runs === null || expPending}
               info={groups.get(experiment!)}
               categories={categories}
+              groups={groups}
+              onOpenExperiment={openExperiment}
               tab={expTab}
               onTab={onExpTab}
               placeOf={placeOf}

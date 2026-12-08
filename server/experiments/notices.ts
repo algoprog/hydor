@@ -41,7 +41,29 @@ export interface Ending {
     names: string[];
     /** How long it took, in words: '' for a run done in under a minute. */
     took: string;
+    /** Its first number against the reference run of its experiment's parent, when it has a parent. */
+    over?: Over;
   };
+}
+
+/** A run's first key number against the reference run of its experiment's parent: the line says how far over it is. */
+export interface Over {
+  /** The parent experiment's title (or its name). */
+  title: string;
+  metric: string;
+  /** The reference run's value. */
+  reference: number;
+  direction: 'max' | 'min';
+}
+
+/** "+0.012 over its parent “BM25 base”": how far a value is over (or under) the reference, and "worse" when that is the wrong way (a lower loss says "better"). */
+export function overPhrase(o: Over, value: number): string {
+  const diff = value - o.reference;
+  const size = fmt(Math.abs(diff));
+  const of = `its parent “${o.title}”`;
+  if (diff === 0 || size === '0') return `level with ${of}`;
+  const better = o.direction === 'max' ? diff > 0 : diff < 0;
+  return `${diff > 0 ? '+' : '-'}${size} ${diff > 0 ? 'over' : 'under'} ${of}${!better ? ', worse' : o.direction === 'min' ? ', better' : ''}`;
 }
 
 /** A number as the notices write it. */
@@ -127,7 +149,10 @@ function seedsLine(entries: Ending[]): string {
   const counts = [...new Set(others.map((x) => word(x.record.status)))].map((w) => `${others.filter((x) => word(x.record.status) === w).length} ${w}`);
   const numbers = (done.find((x) => x.names.length)?.names ?? []).flatMap((k) => {
     const values = done.map((x) => x.record.metrics?.last[k]).filter((v): v is number => v !== undefined);
-    return values.length ? [`${k} ${spread(values)}${values.length < done.length ? ` (${values.length} of ${done.length})` : ''}`] : [];
+    // The first number, against the parent's reference: the mean of the seeds that have it.
+    const over = done.find((x) => x.names.length)?.over;
+    const gain = over && over.metric === k && values.length ? ` (${overPhrase(over, mean(values))})` : '';
+    return values.length ? [`${k} ${spread(values)}${gain}${values.length < done.length ? ` (${values.length} of ${done.length})` : ''}`] : [];
   });
   const longest = [...done].filter((x) => x.took).sort((a, b) => b.record.endedAt! - b.record.startedAt! - (a.record.endedAt! - a.record.startedAt!))[0];
   const head = `${name} (${runs.length} seeds${counts.length ? `, ${counts.join(', ')}` : ''})`;

@@ -22,6 +22,7 @@ import { toastError } from '../../lib/store';
 import { Meter } from '../../components/charts';
 import { cx, inputCls } from '../../components/ui';
 import { useExperimentMarks } from './marksStore';
+import { branch, nest } from './lineage';
 import { earlierWords, standingsOf } from './runList';
 
 /** One experiment as the page lists it: the group its runs share, what it is, and its runs counted. */
@@ -32,6 +33,10 @@ export interface Entry {
   title: string;
   description: string;
   category: string;
+  /** The experiment (its group) it is built on, when it is; the one thing it changes from it and what its runs showed. */
+  parent?: string;
+  changes?: string;
+  learned?: string;
   /** Its runs that are loaded (this computer's and other machines'), in the order they came. */
   runs: RunRecord[];
   /** How many runs show: of the loaded ones, and of the older of this computer's that are not loaded (the group's own count). Archived runs and earlier attempts apart. */
@@ -73,6 +78,9 @@ export function entriesOf(runs: RunRecord[], groups: Map<string, ExperimentGroup
     title: info?.title?.trim() || group,
     description: info?.description?.trim() ?? '',
     category: info?.category?.trim() ?? '',
+    ...(info?.parent ? { parent: info.parent } : {}),
+    ...(info?.changes ? { changes: info.changes } : {}),
+    ...(info?.learned ? { learned: info.learned } : {}),
     ...(info?.verdict ? { verdict: info.verdict } : {}),
   });
   const unloaded: Entry[] = [];
@@ -108,13 +116,13 @@ export function entriesOf(runs: RunRecord[], groups: Map<string, ExperimentGroup
 /** An entry that matched a search, and how many of its runs did when only they did. */
 export type Found = Entry & { viaRuns?: number };
 
-/** The experiments that match what was typed: by title, description, category, group name, and the names and commands of their runs (an experiment matched only by its runs says how many). */
+/** The experiments that match what was typed: by title, description, category, what it changes and learned, group name, and the names and commands of their runs (an experiment matched only by its runs says how many). */
 export function findEntries(entries: Entry[], text: string): Found[] {
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return entries;
   const out: Found[] = [];
   for (const e of entries) {
-    const own = e.group ? [e.title, e.description, e.category, e.group].join('\n').toLowerCase() : '';
+    const own = e.group ? [e.title, e.description, e.category, e.group, e.changes, e.learned].join('\n').toLowerCase() : '';
     if (own && words.every((w) => own.includes(w))) {
       out.push(e);
       continue;
@@ -287,8 +295,8 @@ export function ArchivedExperiments({ entries, onOpen, className }: { entries: E
   );
 }
 
-/** An experiment in the list: its title, and under it how many runs and what is going (or when the last was). */
-function Item({ e, selected, onOpen }: { e: Found; selected: boolean; onOpen: () => void }) {
+/** An experiment in the list: its title, and under it how many runs and what is going (or when the last was). `depth`: how far down the experiments built on one another it stands. */
+function Item({ e, selected, onOpen, depth = 0 }: { e: Found; selected: boolean; onOpen: () => void; depth?: number }) {
   const active = e.going + e.waiting > 0;
   return (
     <button
@@ -296,7 +304,8 @@ function Item({ e, selected, onOpen }: { e: Found; selected: boolean; onOpen: ()
       onClick={onOpen}
       aria-current={selected ? 'page' : undefined}
       title={e.group && e.title !== e.group ? `${e.title}\n${e.group}` : e.title || undefined}
-      className={cx('block w-full min-w-0 rounded-lg px-2.5 py-1.5 text-left transition-colors', selected ? 'bg-bg-2' : 'hover:bg-bg-1')}
+      style={depth ? { marginLeft: `${depth * 12}px`, width: `calc(100% - ${depth * 12}px)` } : undefined}
+      className={cx('block w-full min-w-0 rounded-lg px-2.5 py-1.5 text-left transition-colors', depth > 0 && 'border-l border-line', selected ? 'bg-bg-2' : 'hover:bg-bg-1')}
     >
       <div translate="no" className="truncate text-[13px] font-medium text-fg">
         {e.group ? e.title : <span translate="yes">Runs without an experiment</span>}
@@ -371,7 +380,9 @@ export function Sidebar({ runs, entries, queue, q, onQ, current, onOverview, onO
   const listed = useMemo(() => entries.filter((e) => !e.archivedAt), [entries]);
   const archived = useMemo(() => entries.filter((e) => e.archivedAt), [entries]);
   const found = useMemo(() => findEntries(listed, q), [listed, q]);
-  const { blocks, none } = useMemo(() => byCategory(found), [found]);
+  // Those built on another that is listed stand under it; the categories sort the rest.
+  const tree = useMemo(() => nest(found), [found]);
+  const { blocks, none } = useMemo(() => byCategory(tree.tops), [tree]);
   const hasCategories = blocks.some((b) => b.label !== null);
   const onOverviewNow = current === null && !evaluation;
   return (
@@ -432,9 +443,9 @@ export function Sidebar({ runs, entries, queue, q, onQ, current, onOverview, onO
                   ) : (
                     <div className="truncate px-2.5 pt-2 pb-1 text-[11px] font-medium tracking-wide text-fg-3 uppercase">Other experiments</div>
                   ))}
-                {b.items.map((e) => (
-                  <Item key={e.group} e={e} selected={current === e.group} onOpen={() => onOpen(e.group)} />
-                ))}
+                {b.items.flatMap((top) =>
+                  branch(top, tree.kids).map(({ e, depth }) => <Item key={e.group} e={e} depth={depth} selected={current === e.group} onOpen={() => onOpen(e.group)} />),
+                )}
               </div>
             ))}
             {none && <Item e={none} selected={current === ''} onOpen={() => onOpen('')} />}

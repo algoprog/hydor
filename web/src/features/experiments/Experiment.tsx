@@ -6,7 +6,8 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, ArrowLeft, CheckSquare, ListFilter, MoreHorizontal, Pencil, Plus, Search, SlidersHorizontal, Sparkles, Table2, Waypoints, X } from 'lucide-react';
 import type { ExperimentGroup, RunRecord } from '@shared/experiments';
-import { betterOf } from '@shared/experiments';
+import { betterOf, LINEAGE_MAX } from '@shared/experiments';
+import { tr } from '../../i18n/runtime';
 import { post, put } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { toast, toastError } from '../../lib/store';
@@ -125,26 +126,90 @@ function useShown(group: string, runs: RunRecord[]) {
   };
 }
 
+// ---- built on other experiments --------------------------------------------------------------------------------------
+
+/** What an experiment is built on, what it changes, what it showed, and what is built on it: each only when there is one. */
+function LineageLines({ group, info, groups, onOpen, className }: { group: string; info?: ExperimentGroup; groups: Map<string, ExperimentGroup>; onOpen: (group: string) => void; className?: string }) {
+  const kids = useMemo(() => [...groups.values()].filter((g) => g.parent === group && !g.archivedAt), [groups, group]);
+  const parent = info?.parent ? groups.get(info.parent) : undefined;
+  if (!info?.parent && !info?.changes && !info?.learned && !kids.length) return null;
+  const link = 'inline max-w-full text-left text-accent hover:underline';
+  return (
+    <div className={cx('mt-2 max-w-[820px] space-y-0.5 text-[12.5px] leading-snug text-fg-2', className)}>
+      {info?.parent && (
+        <p>
+          <span className="text-fg-3">Built on</span>{' '}
+          {parent ? (
+            <button type="button" onClick={() => onOpen(parent.name)} translate="no" className={link}>
+              {parent.title || parent.name}
+            </button>
+          ) : (
+            <span translate="no" className="font-mono">
+              {info.parent}
+            </span>
+          )}
+        </p>
+      )}
+      {info?.changes && (
+        <p>
+          <span className="text-fg-3">Changes:</span> <span translate="no">{info.changes}</span>
+        </p>
+      )}
+      {info?.learned && (
+        <p>
+          <span className="text-fg-3">Learned:</span> <span translate="no">{info.learned}</span>
+        </p>
+      )}
+      {kids.length > 0 && (
+        <p>
+          <span className="text-fg-3">Built on this:</span>{' '}
+          {kids.map((k, i) => (
+            <Fragment key={k.name}>
+              {i > 0 && <span className="text-fg-3">, </span>}
+              <button type="button" onClick={() => onOpen(k.name)} translate="no" className={link}>
+                {k.title || k.name}
+              </button>
+            </Fragment>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ---- the edit window -----------------------------------------------------------------------------------------------
 
-/** Title, description and category of an experiment, to change (PUT /api/experiments/groups). */
-function EditInfo({ group, info, categories, open, onClose }: { group: string; info?: ExperimentGroup; categories: string[]; open: boolean; onClose: () => void }) {
+/** Title, description, category, the experiment it is built on, what it changes and what it showed, to change (PUT /api/experiments/groups). */
+function EditInfo({ group, info, groups, categories, open, onClose }: { group: string; info?: ExperimentGroup; groups: Map<string, ExperimentGroup>; categories: string[]; open: boolean; onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  const [parent, setParent] = useState('');
+  const [changes, setChanges] = useState('');
+  const [learned, setLearned] = useState('');
   const [busy, setBusy] = useState(false);
-  const changed = title.trim() !== (info?.title ?? '') || description.trim() !== (info?.description ?? '') || category.trim() !== (info?.category ?? '');
+  const changed =
+    title.trim() !== (info?.title ?? '') || description.trim() !== (info?.description ?? '') || category.trim() !== (info?.category ?? '') || parent !== (info?.parent ?? '') || changes.trim() !== (info?.changes ?? '') || learned.trim() !== (info?.learned ?? '');
   const list = useId();
   useEffect(() => {
     if (!open) return;
     setTitle(info?.title ?? '');
     setDescription(info?.description ?? '');
     setCategory(info?.category ?? '');
+    setParent(info?.parent ?? '');
+    setChanges(info?.changes ?? '');
+    setLearned(info?.learned ?? '');
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The experiments it may be built on: every other one (the one it is now, though it is gone from the list).
+  const parents = useMemo(() => {
+    const out = [...groups.values()].filter((g) => g.name !== group && !g.archivedAt).map((g) => ({ name: g.name, label: g.title || g.name }));
+    if (info?.parent && !out.some((o) => o.name === info.parent)) out.push({ name: info.parent, label: groups.get(info.parent)?.title || info.parent });
+    return out.sort((a, b) => a.label.localeCompare(b.label));
+  }, [groups, group, info?.parent]);
   const save = async () => {
     setBusy(true);
     try {
-      await put('/api/experiments/groups', { name: group, title: title.trim(), description: description.trim(), category: category.trim() });
+      await put('/api/experiments/groups', { name: group, title: title.trim(), description: description.trim(), category: category.trim(), parent, changes: changes.trim(), learned: learned.trim() });
       onClose();
     } catch (e) {
       toastError(e);
@@ -186,6 +251,27 @@ function EditInfo({ group, info, categories, open, onClose }: { group: string; i
               <option key={c} value={c} />
             ))}
           </datalist>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[12px] text-fg-3">Parent experiment</span>
+          <select value={parent} onChange={(e) => setParent(e.target.value)} translate="no" className={cx(inputCls, 'pr-8')}>
+            <option value="">None</option>
+            {parents.map((o) => (
+              <option key={o.name} value={o.name}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {parent && (
+          <label className="block">
+            <span className="mb-1 block text-[12px] text-fg-3">Changes</span>
+            <input value={changes} onChange={(e) => setChanges(e.target.value)} maxLength={LINEAGE_MAX.changes} placeholder={tr('The one thing it changes from its parent')} className={inputCls} />
+          </label>
+        )}
+        <label className="block">
+          <span className="mb-1 block text-[12px] text-fg-3">Learned</span>
+          <textarea value={learned} onChange={(e) => setLearned(e.target.value)} maxLength={LINEAGE_MAX.learned} rows={3} placeholder={tr('What its runs showed, with the numbers')} className={cx(inputCls, 'h-auto resize-y py-2 leading-snug')} />
         </label>
       </div>
     </Dialog>
@@ -458,6 +544,9 @@ export function ExperimentView(props: {
   info?: ExperimentGroup;
   /** Every category in use, for the edit window's suggestions. */
   categories: string[];
+  /** Every experiment, by group: the one it is built on and those built on it. */
+  groups: Map<string, ExperimentGroup>;
+  onOpenExperiment: (group: string) => void;
   tab: ExperimentTab;
   onTab: (t: ExperimentTab) => void;
   /** Where a run runs, as the page names it ({ id: 'local', name: 'This computer' }…). */
@@ -481,7 +570,7 @@ export function ExperimentView(props: {
 }
 
 function Experiment(props: Parameters<typeof ExperimentView>[0]) {
-  const { group, runs, loading, info, categories, tab, onTab, placeOf, picked, onPick, onPickMany, onOpenRun, onNewRun, onTable, onCompare, wide, onBack } = props;
+  const { group, runs, loading, info, categories, groups, onOpenExperiment, tab, onTab, placeOf, picked, onPick, onPickMany, onOpenRun, onNewRun, onTable, onCompare, wide, onBack } = props;
   const [earlierToo, setEarlierToo] = useState(false);
   const stand = useMemo(() => standingsOf(runs), [runs]);
   // What the charts, Hyperparameters and the menu are of: no archived runs, and no earlier attempts unless asked for.
@@ -643,6 +732,7 @@ function Experiment(props: Parameters<typeof ExperimentView>[0]) {
             )}
           </div>
         )}
+        {group !== '' && <LineageLines group={group} info={info} groups={groups} onOpen={onOpenExperiment} className={onBack ? 'pl-8' : undefined} />}
         {archivedAt && (
           <p className={cx('mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-fg-2', onBack && 'pl-8')}>
             <span>This experiment is archived: it is out of the list.</span>
@@ -685,7 +775,7 @@ function Experiment(props: Parameters<typeof ExperimentView>[0]) {
       {!loading && at === 'charts' && <ChartsTab runs={base} ordered={ordered} picked={picked} shown={shown} wide={wide} />}
       {!loading && at === 'params' && <Params runs={base} onOpenRun={onOpenRun} onTable={onTable} canTable={canTable} onCompare={onCompare} />}
 
-      <EditInfo group={group} info={info} categories={categories} open={edit} onClose={() => setEdit(false)} />
+      <EditInfo group={group} info={info} groups={groups} categories={categories} open={edit} onClose={() => setEdit(false)} />
     </div>
   );
 }

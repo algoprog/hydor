@@ -36,7 +36,8 @@ import { clock, clockTime, endedAtNight, isNightAgain, morningDue, NIGHT_AGAIN, 
 import { addEvent, eventsOf, eventsSince, getInfo, getRun, getSweep, insertRun, isScoringRun, listRuns, listSweeps, listTables, newId, offsetsOf, ranIn, resetRun, runFolder, saveSeries, seriesOf, specOf, updateRun, waitDone, waitStarted, type RunInfo } from './records.ts';
 import { repairRecord, repairRecordSoon } from './repair.ts';
 import { remoteMachine, type RemoteRun } from './remote.ts';
-import { fmt, spread, tellEnded } from './notices.ts';
+import { gainOf } from './lineage.ts';
+import { fmt, overPhrase, spread, tellEnded } from './notices.ts';
 import { earlyStop, fillCommand, paramsOf, runFile, settingsLine, type Value } from './sweeps.ts';
 import { keyNumbers } from '../../shared/metric-rank.ts';
 import { defaultProgram } from '../agents/programs.ts';
@@ -1080,15 +1081,15 @@ function namedMetrics(db: DB, r: RunRecord): string[] {
 }
 
 /** The names of a run's numbers, the ones that matter most first, `n` at most (shared/metric-rank.ts keyNumbers). */
-const numbersOf = (db: DB, r: RunRecord, n?: number) => keyNumbers(Object.keys(r.metrics?.last ?? {}), { named: namedMetrics(db, r), repeated: r.metrics?.repeated, settings: Object.keys(r.params ?? {}), n });
+export const numbersOf = (db: DB, r: RunRecord, n?: number) => keyNumbers(Object.keys(r.metrics?.last ?? {}), { named: namedMetrics(db, r), repeated: r.metrics?.repeated, settings: Object.keys(r.params ?? {}), n });
 
-/** The run's key numbers in a line: their last values, the best where it differs. */
-export function metricsLine(db: DB, r: RunRecord, n = 6): string {
+/** The run's key numbers in a line: their last values, the best where it differs (`after`: what follows a number's value). */
+export function metricsLine(db: DB, r: RunRecord, n = 6, after?: (metric: string) => string): string {
   const last = r.metrics?.last ?? {};
   return numbersOf(db, r, n)
     .map((k) => {
       const b = r.metrics?.best?.[k];
-      return `${k} ${fmt(last[k])}${b !== undefined && b !== last[k] ? ` (best ${fmt(b)})` : ''}`;
+      return `${k} ${fmt(last[k])}${b !== undefined && b !== last[k] ? ` (best ${fmt(b)})` : ''}${after?.(k) ?? ''}`;
     })
     .join(', ');
 }
@@ -1108,11 +1109,16 @@ const tookLong = (r: RunRecord) => (r.startedAt && (r.endedAt ?? Date.now()) - r
 const experimentOf = (db: DB, group?: string) => (group ? { group, title: getInfo(db, group)?.title } : {});
 
 /** What the session that started a run is told of its end. */
-function reportOf(db: DB, r: RunRecord) {
+export function reportOf(db: DB, r: RunRecord) {
   const long = tookLong(r);
-  const m = metricsLine(db, r);
+  const names = numbersOf(db, r, 6);
+  // Over the experiment it is built on: its first number against the parent's best run.
+  const g = gainOf(db, r, names);
+  const first = g?.metrics[0];
+  const over = g && first ? { title: g.parentTitle ?? g.parent, metric: first.metric, reference: first.parent, direction: first.direction } : undefined;
+  const m = metricsLine(db, r, 6, (k) => (over && first && k === first.metric ? ` (${overPhrase(over, first.value)})` : ''));
   const how = r.status === 'done' ? `Done${long ? ` in ${long}` : ''}${m ? `: ${m}` : ''}` : endLine(db, r);
-  const run = { record: r, names: numbersOf(db, r, 6), took: r.status === 'failed' || r.status === 'lost' ? took(r) : long };
+  const run = { record: r, names, took: r.status === 'failed' || r.status === 'lost' ? took(r) : long, ...(over ? { over } : {}) };
   return { runs: [r.id], line: `“${r.name ?? r.id}” (${r.id}) ended. ${how}`, at: r.endedAt ?? Date.now(), ...experimentOf(db, r.group), run };
 }
 

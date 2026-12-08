@@ -54,9 +54,9 @@ export function enableExperimentDescriptions(ask: typeof helper = helper) {
   asker = ask;
 }
 
-/** Whether the helper may write this experiment's info on its own now: it has none, or the helper's own has grown (and is old enough). */
+/** Whether the helper may write this experiment's info on its own now: it has none (an agent or a person who wrote only its parent, changes or learned left it a title to write), or the helper's own has grown (and is old enough). */
 function wanted(info: StoredInfo | null, runs: number): boolean {
-  if (!info) return true;
+  if (!info || (!info.title && !info.description && !info.category)) return true;
   return info.by === 'helper' && runs >= 4 && runs >= 2 * Math.max(info.runs, 1) && Date.now() - (info.at ?? 0) >= timing.again;
 }
 
@@ -80,7 +80,7 @@ export function describeBackfill(d: D) {
   if (!enabled) return;
   const t = setTimeout(() => {
     const names: string[] = [];
-    for (const r of listRuns(d.db, { limit: 5000, plain: true })) if (r.group && !names.includes(r.group) && !getInfo(d.db, r.group)) names.push(r.group);
+    for (const r of listRuns(d.db, { limit: 5000, plain: true })) if (r.group && !names.includes(r.group) && wanted(getInfo(d.db, r.group), 0)) names.push(r.group);
     for (const n of names.slice(0, 30)) queue(d, n);
   }, timing.backfill);
   t.unref?.();
