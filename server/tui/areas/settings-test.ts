@@ -337,7 +337,7 @@ test('Tab completion lists option ids with their labels, sections, and a choiceâ
     secs.find(([v]) => v === 'users'),
     ['users', 'Users'],
   );
-  assert.equal(secs.length, 33);
+  assert.equal(secs.length, 34);
   assert.deepEqual(await LOADERS.value(load('', ['general.resume'])), [['on'], ['off']]);
   assert.deepEqual((await LOADERS.value(load('', ['voice.speech-recognition-on-the-server']))) as Candidate[], [
     ['off', 'Off'],
