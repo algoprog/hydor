@@ -79,6 +79,10 @@ class Sessions extends EventEmitter {
     return { parser: { items: this.items.get(key) ?? [] }, readMore: async () => {} };
   }
   queueSummary() {}
+  planUsage() {
+    return null;
+  }
+  formsChanged() {}
   resumeQueue(key: string) {
     this.resumed.push(key);
   }
@@ -213,7 +217,7 @@ test('the routes set, raise and clear a cap; a queue held by the cap goes on onc
 
 test('each model call counts at once: the turn stops right after the call that reaches the cap, before the indexer sees it', async () => {
   budget.start!(deps);
-  appSession('claude:live1', { capUsd: 1 });
+  appSession('claude:live1', { capUsd: 1, checkAt: [] });
   indexed('claude:live1', { model: 'test-model', tin: 10_000 }); // $0.10 so far
   sessions.run('claude:live1');
   const call = (c: ModelCall) => sessions.emit('call', 'claude:live1', c);
@@ -236,7 +240,7 @@ test('each model call counts at once: the turn stops right after the call that r
   indexed('claude:live1', { model: 'test-model', tin: 60_000, tout: 15_000 });
   assert.ok(Math.abs(spending(db, 'claude:live1').spentUsd - 1.05) < 1e-9);
   // A call's own figure (Custom's) is taken as it is.
-  appSession('acp:live2', { capUsd: 0.5 });
+  appSession('acp:live2', { capUsd: 0.5, checkAt: [] });
   sessions.run('acp:live2');
   sessions.emit('call', 'acp:live2', { id: 'c1', model: 'openrouter/x', usd: 0.6, tokens: { in: 1, cached: 0, out: 1 } } satisfies ModelCall);
   await tick();

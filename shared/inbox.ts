@@ -5,7 +5,7 @@
 import type { HeldCall } from './outbox.ts';
 import type { Agent, ApprovalOption, ApprovalRequest } from './types.ts';
 
-export type InboxKind = 'approval' | 'question' | 'form' | 'browser' | 'key' | 'skill' | 'elsewhere' | 'comment' | 'outbox' | 'watch';
+export type InboxKind = 'approval' | 'question' | 'form' | 'browser' | 'key' | 'skill' | 'elsewhere' | 'comment' | 'outbox' | 'watch' | 'budget';
 
 export interface InboxItem {
   /** Stable while it waits: "approval:<session>:<id>", "browser:<session>:<ask>"… */
@@ -24,6 +24,8 @@ export interface InboxItem {
   path: string;
   /** An approval card, answered right in the inbox. */
   approval?: ApprovalRequest;
+  /** A budget's card (Settings → Usage → Budgets): its options, answered right in the inbox (POST /api/budget/limits/:period/answer). */
+  budget?: { period: 'daily' | 'monthly'; card: ApprovalRequest };
   /** A call held in the Outbox: a draft to change, then send or drop, right in the inbox. */
   outbox?: HeldCall;
   /** Of your own browsing (a watch that fired): left out of what agents read of the inbox. */
@@ -39,6 +41,8 @@ export interface QuickAnswer {
   detail?: string;
   approve: ApprovalOption;
   deny: ApprovalOption;
+  /** More answers a chat can offer as buttons between the two (a spending checkpoint's Raise the cap and Switch to a cheaper model); a notification shows the two. */
+  more?: ApprovalOption[];
 }
 
 const YES = /^(allow|allow_once|accept|approve|yes|ok|once)$/i;
@@ -56,3 +60,15 @@ export function quickAnswer(a: ApprovalRequest): QuickAnswer | null {
 
 /** How an approval shows in the inbox. */
 export const approvalKind = (a: ApprovalRequest): InboxKind => (a.kind === 'question' || a.questions?.length ? 'question' : a.form ? 'form' : 'approval');
+
+/**
+ * The notification's answers for a card that an app capability holds itself (a spending checkpoint): its primary option is
+ * the yes, its danger option the no, and the options between them are more answers for the chats.
+ */
+export function heldQuick(a: ApprovalRequest): QuickAnswer | null {
+  const approve = a.options.find((o) => o.style === 'primary');
+  const deny = a.options.find((o) => o.style === 'danger');
+  if (!approve || !deny) return null;
+  const detail = a.detail?.split('\n').find((l) => l.trim())?.trim().slice(0, 160);
+  return { id: a.id, title: a.title, detail, approve, deny, more: a.options.filter((o) => o !== approve && o !== deny) };
+}

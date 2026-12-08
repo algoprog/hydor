@@ -565,7 +565,7 @@ test('a sweep: every option that can be changed makes calls to its own endpoint'
       case 'choice':
         return (await choicesOf(f.ctl, r))[0]?.value ?? 'auto';
       case 'list':
-        return r.id === 'browser.sites' ? 'allow:a.com' : r.id === 'general.limit-each-session' ? 'cpus=2' : r.id === 'search.providers' ? 'duckduckgo' : 'Sample';
+        return r.id === 'browser.sites' ? 'allow:a.com' : r.id === 'general.limit-each-session' ? 'cpus=2' : r.id === 'search.providers' ? 'duckduckgo' : /^usage\..*-checkpoints$/.test(r.id) ? '50%' : 'Sample';
       case 'secret':
         return r.id === 'chat.slack' ? 'xoxb-1 xapp-2' : 'key-value';
       default:

@@ -22,6 +22,7 @@ import { spending } from './budget/spend.ts';
 import { config, paths } from './config.ts';
 import type { DB } from './db.ts';
 import { kvGet, kvSet } from './db.ts';
+import { answerHeld, heldCards } from './heldCards.ts';
 import { answersText, dropForm, recordStandingAnswer, standingForm, standingForms } from './openForms.ts';
 import { formContent } from '../shared/forms.ts';
 import { acpAccountAgent, accountAgentOf, isAcpAccountAgent, OWN_ACCOUNT, ownAccountName } from '../shared/account-agents.ts';
@@ -45,7 +46,7 @@ import { beforeSend, featureDeps, isolatedSession, messageNotes, runTools, setSe
 import { addNote, dropNotes } from './notes.ts';
 import { parseExtra, sessionExtra, setSessionExtra } from './sessionExtra.ts';
 import type { SessionExtra } from '../shared/features.ts';
-import { approvalKind, quickAnswer, type InboxItem } from '../shared/inbox.ts';
+import { approvalKind, heldQuick, quickAnswer, type InboxItem } from '../shared/inbox.ts';
 import { accountById, accountEnv, accountOfPath, accountPool, apiCreditOn, apiKeyOf, autoSwitchOn, claudeTranscriptOf, clearRefused, clearWay, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, shareTrust, subscriptionRefused } from './accounts.ts';
 import { deletePath } from './files.ts';
 import { AcpLive, acpAgent, acpAgents, acpSessionOf, acpTranscriptPath, ACP_DIR, CONSOLE_ID, findCommand } from './agents/acp.ts';
@@ -1046,7 +1047,9 @@ export class SessionManager extends EventEmitter {
         const ext = s.external;
         // An approval that is a plain yes or no: the notification's buttons can answer it.
         const first = ext ? undefined : [...(this.lives.get(s.key)?.adapter.approvals.values() ?? [])][0];
-        const quick = first ? (quickAnswer(first) ?? undefined) : undefined;
+        // A card the app holds itself (a spending checkpoint) answers with its own buttons.
+        const held = ext || first ? undefined : heldCards(s.key)[0];
+        const quick = first ? (quickAnswer(first) ?? undefined) : held ? (heldQuick(held) ?? undefined) : undefined;
         const n: NotifyEvent = {
           ...base,
           kind: 'waiting',
@@ -1663,7 +1666,7 @@ export class SessionManager extends EventEmitter {
     const gate = this.gates.get(key);
     if (gate) snap.overlay = { ...snap.overlay, items: [...snap.overlay.items, this.heldItem(key, gate)], approvals: [...snap.overlay.approvals, cardOf(gate)] };
     // Forms an agent asked that outlived its step: the same cards, until answered or put away (openForms.ts).
-    const standing = standingForms(this.db, key).filter((f) => !snap.overlay.approvals.some((a) => a.id === f.id));
+    const standing = [...standingForms(this.db, key), ...heldCards(key)].filter((f) => !snap.overlay.approvals.some((a) => a.id === f.id));
     if (standing.length) snap.overlay = { ...snap.overlay, approvals: [...snap.overlay.approvals, ...standing] };
     return snap;
   }
@@ -2975,6 +2978,20 @@ export class SessionManager extends EventEmitter {
     return times.length ? Math.min(...times) : own;
   }
 
+  /**
+   * The plan a session runs on and what it last said of its usage windows, for a checkpoint that is a share of the plan's window
+   * (server/budget): null when the session is not on a plan (API credit, a model on this computer, a program with no plan limits)
+   * or the account's usage has not been read. `fresh`: read again when older than that many ms (it is not waited for).
+   */
+  planUsage(key: string, fresh = 60_000): AgentUsage | null {
+    const agent = this.accountAgentOf(key);
+    if (!agent || this.lives.get(key)?.apiCredit) return null;
+    const account = this.accountOf(key);
+    const last = this.lastUsageOf(agent, account);
+    if (!last || Date.now() - last.fetchedAt > fresh) void this.usageOf(agent, account, fresh).catch(() => {});
+    return last?.ok && last.windows.length ? last : null;
+  }
+
   /** An account's usage as it last said, read again when that is older than `fresh` ms. */
   private async usageOf(agent: AccountAgent, account: string | undefined, fresh = 120_000): Promise<AgentUsage | undefined> {
     const last = this.lastUsageOf(agent, account);
@@ -4097,7 +4114,13 @@ export class SessionManager extends EventEmitter {
   private liveState(key: string): LiveState | null {
     const l = this.lives.get(key);
     const g = this.gates.get(key);
-    if (!g) return l ? { ...l.adapter.state } : null;
+    if (!g) {
+      // A card the app holds itself (a spending checkpoint) waits on you as an approval does.
+      const held = heldCards(key).length;
+      if (!held) return l ? { ...l.adapter.state } : null;
+      const own: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: Date.now(), pendingApprovals: 0 };
+      return own.status === 'working' ? own : { ...own, status: 'waiting', pendingApprovals: own.pendingApprovals + held };
+    }
     const base: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: g.at, pendingApprovals: 0 };
     if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building' };
     return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state };
@@ -4880,6 +4903,8 @@ export class SessionManager extends EventEmitter {
   async answer(key: string, approvalId: string, a: ApprovalAnswer): Promise<{ key: string } | void> {
     // The question of building the project's memory first: answered here, not by the agent.
     if (approvalId === MEMORY_CARD && this.gates.has(key)) return this.answerGate(key, a.decision);
+    // A card a capability holds itself (a spending checkpoint): it takes the answer.
+    if (await answerHeld(key, approvalId, a)) return;
     // A standing form: its answers go to the session as your message (the agent reads them in its next turn).
     const f = standingForm(this.db, key, approvalId);
     if (f) {

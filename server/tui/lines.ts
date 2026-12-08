@@ -341,7 +341,7 @@ export function itemLines(item: TimelineItem, look: Look): string[] {
 
 /** What a tier note says (kind "tier"): Automatic picked a tier, or a subagent stepped up one. */
 export interface TierNote {
-  event: 'auto' | 'stepUp';
+  event: 'auto' | 'stepUp' | 'cheaper';
   tier: string;
   label?: string;
   why?: string;
@@ -363,12 +363,13 @@ export function noteLines(n: SessionNote, look: Look): string[] | null {
   if (n.kind === 'tier') {
     const t = n.data as TierNote;
     const which = `${tierName(t.tier)}${t.label ? ` (${t.label})` : ''}`;
-    const words = t.event === 'stepUp' ? `Stepped up to ${which}` : `Automatic picked ${which}`;
+    const words = t.event === 'stepUp' ? `Stepped up to ${which}` : t.event === 'cheaper' ? `Moved to a cheaper model: ${which}` : `Automatic picked ${which}`;
     return wrap(`${words}${t.why ? p.dim(`: ${t.why}`) : ''}`, look.width, { first: `${INDENT}${p.accent('◆')} `, indent: `${INDENT}  ` });
   }
   if (n.kind === 'budget') {
     const b = n.data as BudgetNote;
     const whose = b.parent ? `its lead’s spending cap (${b.parent.title})` : 'its spending cap';
+    if (b.event === 'checkpoint') return [truncate(`${INDENT}${p.yellow('■')} Paused at a spending checkpoint${b.at ? ` (${b.at})` : ''}: ${money(b.spentUsd)} of ${money(b.capUsd)}`, look.width)];
     return [truncate(`${INDENT}${p.yellow('■')} Stopped at ${whose}: ${money(b.spentUsd)} of ${money(b.capUsd)}`, look.width)];
   }
   if (n.kind === 'browser') {

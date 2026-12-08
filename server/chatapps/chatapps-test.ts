@@ -410,6 +410,35 @@ test('Discord: what an agent asks comes with buttons; a press answers it once an
   assert.equal(dcSent.length, own, 'its own session’s “Finished” is the reply the turn sends');
 });
 
+test('Discord: a spending checkpoint comes with its four answers, Keep going and Stop first', async () => {
+  const n: NotifyEvent = {
+    key: 'claude:made-1',
+    kind: 'waiting',
+    title: 'Plan a weekend in Rome',
+    body: 'Spent $3.00 of $5.00',
+    agent: 'claude',
+    at: Date.now(),
+    approval: {
+      id: 'ck1',
+      title: 'Spent $3.00 of $5.00',
+      approve: { id: 'keep', label: 'Keep going' },
+      deny: { id: 'stop', label: 'Stop' },
+      more: [
+        { id: 'raise', label: 'Raise the cap to $10.00' },
+        { id: 'cheaper', label: 'Switch to Standard' },
+      ],
+    },
+  };
+  await discordNotice(d, n);
+  const m = lastDc();
+  assert.deepEqual(m.body.components[0].components.map((b: { label: string }) => b.label), ['Keep going', 'Stop']);
+  const [raise, cheaper] = m.body.components[1].components;
+  assert.deepEqual([raise.label, cheaper.label], ['Raise the cap to $10.00', 'Switch to Standard']);
+  dcPress(raise.custom_id);
+  await until('answered', () => did.at(-1)?.what === 'answer' && did.at(-1)?.text === 'ck1');
+  assert.deepEqual(did.at(-1), { what: 'answer', key: 'claude:made-1', text: 'ck1', a: { decision: 'raise' } });
+});
+
 test('Discord: slash commands answer in the channel: /sessions to go on with another, /status, /stop, /new', async () => {
   summaries.set('codex:other', { key: 'codex:other', agent: 'codex', title: 'Review the pull request', live: { status: 'working' } } as unknown as SessionSummary);
   const calls = dcCalls.length;

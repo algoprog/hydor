@@ -401,8 +401,11 @@ async function onCallback(d: Deps, token: string, q: TgCallback) {
   actions.delete(q.data!);
   await call(token, 'answerCallbackQuery', { callback_query_id: q.id, text: a.label });
   if (q.message) {
-    setChatOfSession(d.db, a.key, q.from.id);
-    startTyping(token, q.from.id);
+    // A budget's card is no session's: nothing works on after it.
+    if (!a.key.startsWith('budget:')) {
+      setChatOfSession(d.db, a.key, q.from.id);
+      startTyping(token, q.from.id);
+    }
     await call(token, 'editMessageReplyMarkup', {
       chat_id: q.message.chat.id,
       message_id: q.message.message_id,
@@ -478,6 +481,8 @@ export async function notice(d: Deps, n: NotifyEvent) {
         button(a.approve.label, { kind: 'answer', key: n.key, id: a.id, decision: a.approve.id, label: a.approve.label }),
         button(a.deny.label, { kind: 'answer', key: n.key, id: a.id, decision: a.deny.id, label: a.deny.label }),
       ]);
+      // The answers between them (a spending checkpoint's Raise the cap and Switch to a cheaper model).
+      if (a.more?.length) rows.push(a.more.map((o) => button(o.label, { kind: 'answer', key: n.key, id: a.id, decision: o.id, label: o.label })));
     }
     rows.push(openButton(d, path));
     await call(token, 'sendMessage', {

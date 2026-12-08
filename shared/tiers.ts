@@ -29,8 +29,8 @@ export const AUTO_MODEL = 'auto';
 
 /** A note of kind "tier" in a conversation: the session moved to a tier's model by itself. */
 export interface TierNote {
-  /** stepUp: its agent stepped itself up; auto: Automatic started it there because its request read as a hard problem (before 0.57.0). */
-  event: 'auto' | 'stepUp';
+  /** stepUp: its agent stepped itself up; auto: Automatic started it there because its request read as a hard problem (before 0.57.0); cheaper: a spending checkpoint or budget moved it to a cheaper tier. */
+  event: 'auto' | 'stepUp' | 'cheaper';
   tier: Tier;
   /** The model it thinks with now, as people read it ("Fable 5.2"). */
   label: string;
@@ -304,6 +304,9 @@ export const tierRank = (t: Tier): number => RANK[t];
 
 /** The tier one step up; none above Max. */
 export const nextTier = (t: Tier): Tier | undefined => (t === 'quick' ? 'standard' : t === 'standard' ? 'best' : t === 'best' ? 'max' : undefined);
+
+/** The tier one step down; none below Quick. */
+export const prevTier = (t: Tier): Tier | undefined => (t === 'max' ? 'best' : t === 'best' ? 'standard' : t === 'standard' ? 'quick' : undefined);
 
 /** A tier no higher than `max` ("never above"); `max` unset leaves it as it is. */
 export const clampTier = (t: Tier, max?: Tier): Tier => (max && RANK[t] > RANK[max] ? max : t);
