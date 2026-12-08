@@ -1304,996 +1304,968 @@ agents that speak ACP and take MCP servers.
   endpoint; Settings → Images, video and audio → Captions for what you keep). A kept picture, video or sound shows in its project's Files
   as a tile (with a video's length and a sound's play button), and the app finds, plays, downloads and edits them; **Start a session with it** opens
   a new session with one in the message box, and agents can work from them.
-- **Web apps without code**: web apps are shown in plain words unless **Technical details** is on (Settings →
-  General, or an app's More menu; each browser keeps its own, and the agent speaks the same way). Starting is one box
-  with three sentences to tap and ideas under it. In the conversation five steps show where it is (Describe it, Pick a
-  look, It gets built, Try it, Put it online), the agent's work folds into one line (**Show the work**), and every card,
-  those for a server and for backups too, is in plain words with **You decide** where there is a choice. An app's page
-  shows only what you act on: its state in a line, what needs you, the app, Try it (three to five things the agent
-  writes, each **Works** or **Something is wrong**, with pointing at the part; folded to the count once all work), one
-  box to say what should be different, Put it online or Share it, Undo the last change, the checks (run by themselves
-  after each change) with **Fix them**, and More (What it keeps, Backups, Keys and services, Checks, Earlier versions).
-  **Put it online** is one screen per step: only here, or on a server you rent. For a new rented server Hydor makes the
-  server's identity beforehand and gives one text to paste as you create it (cloud-init user data: DigitalOcean's
-  **Startup scripts**): you paste the address and Hydor connects only to a machine that shows and proves that identity,
-  nothing to compare, nothing to prepare. Over that first connection the server makes itself a new identity, and only that one
-  is recorded, so the text the provider keeps cannot pose as it. Apps on a server cannot reach the provider's metadata
-  address. In a web app's conversation a permission card says in one sentence what for, with the command behind **Show
-  the command** (answers that go on counting are offered once it is shown). **I already have a server** is the
-  other way (paste a key, compare the code, set it up). Then a web address (your own, a new one, or a test address from
-  sslip.io), the keys and four steps of progress. The weekly check says what needs you in one sentence that opens the
-  app's page. With Technical details on, everything described below, and the folder in Files, the editor and a
-  terminal, the code as an archive, hydor.json to edit, the names each place is started with, the servers' keys and each
-  step's diff.
-- **Web apps**: whole apps with pages and data of their own, written from scratch by an agent in whatever stack suits
-  each, to a short contract, and kept running on this computer (Apps → Web apps). Each is a folder; Hydor builds it,
-  starts it when someone opens it, stops it after 15 minutes with nobody, restarts it when it falls, signs you in to it
-  when the app asks for that (inside Hydor you are the only person signed in to an app), and shows it at an address of
-  its own that cannot reach Hydor's pages. Through a tunnel that gives Hydor one hostname only, an app is shown, in its
-  Preview too, at Hydor's own address under a path of its own (`/w/…`), sandboxed apart from Hydor, which keeps its cookies
-  and localStorage for it; its addresses must be relative there, and the check "It works under any path" lists those that
-  start with `/` (`APPS_DOMAIN` gives each app an address of its own instead). An app is a
-  project, with the web developer agent.
-  **Why from scratch**: Hydor had a framework of its own for these apps and measured it (26 November 2026): six apps
-  built both ways, and a change made to two of them. Every build passed every check, and building on the framework cost
-  two to three times as much in model use every time (medians, with the framework against without: a one-list page \$2.67
-  and \$1.29, a small tool \$1.35 and \$0.45, an app with a few parts \$1.86 and \$0.96, one with many \$3.14 and \$1.38,
-  a later change \$1.13 and \$0.60) and about two to three times as long. So there is no framework: what Hydor keeps is the
-  guidance for building, checking, launching and running an app.
-  **What do you want to make?** (New app → **Choose what to make**, `/apps/make`) is the one front door for a new app:
-  ideas to start from, as cards, each with a drawing of its first screen, a sentence on who it is for and what such an app
-  usually needs (a landing page with a waitlist, an internal tool, a SaaS, an app with agents at work, a content site, an
-  AI app, a portfolio, a directory, a shop, booking, courses, a marketplace, a community, a real-time app), **Something
-  else**, and the small tool an agent runs with no pages of its own under them (**Describe it to an agent**, **Start from
-  scratch**, **Install from a file**). They are ideas, not templates: every one can be started. A portfolio or personal
-  site that keeps nothing is made as static pages published at a link of their own (no server, no sign-in, no keys); a
-  contact form that keeps messages is what would make it a web app. In the sketch, a choice that brings in an outside
-  service with a key of its own (mail sent out, payments, texts) says so. Choosing one opens a short
-  sheet (the app's name and what it is for) whose **Start** makes the app (a folder, a git repository, a project and its
-  card) and opens the App builder's conversation in that folder, already knowing the idea and your words. An agent asked
-  for an app without a kind can put the same ideas in the conversation (`webapp_kinds`). Route: `GET /api/webapps/kinds`.
-  **The stages.** Someone who does not program describes an app to the **App builder**, which says whether it is a small
-  tool an agent runs or a web app (people sign in, come back, keep things in it) and, for a web app, answers with a sketch
-  (who uses it and what they do, what it keeps and who may see it, where it runs, what it assumed, three questions at most
-  to tap; nothing is built until **Build it**). It then takes them through Brief, Design, Build, Check, Launch and Run with
-  the `web-app-builder` skill, putting real options on cards (`webapp_choose`). **Design** is two or three directions, each
-  a small page of the app's own first screen that the agent writes; Hydor takes their pictures, on a computer and on a
-  phone, dark and light, and the card shows them side by side: pick one and say what to take from another. A card you
-  answer after the agent stopped waiting is recorded as you answer it, and the agent's next message says so. The app runs
-  beside the conversation (**Preview** as a phone or a computer, which reloads when a build ends and is there again after a
-  reload of the page; **Point** lets you tap a part of it, and a short reference to it goes into the message box; **Mark up** picks
-  parts, draws boxes, arrows and freehand lines and writes a note beside each, then sends the agent a picture with the marks and
-  each part's selector, words, HTML and the file and line it comes from when source maps tell). The
-  app's page is the map: **Overview** shows the stages with where it stands, what was decided, the one next step (a button
-  that asks the agent in the app's project) and **What changed**; then **Preview**, **Flows** (an app with an agent app),
-  **Data** (a SQLite database it names, read only), **Checks**, **Keys**, **Launch** and **Run**. Each app's folder is a
-  git repository of its own: each accepted change is a step with words about what changed for you, and **Back to before
-  this** returns the files to before a step (the later steps stay in the list) and builds again.
-  **The contract**: one file at the app's root, `hydor.json` (how to build it and the one command that starts it, the
-  variables it reads its port, data folder, address, listening address and secret from, a ready address, who signs people
-  in (Hydor's signed header or its own accounts), the keys it needs with how to get each, which of the models, search
-  vectors and mail it calls, and its database file; optionally a development command, a smoke test (one request or one
-  command) a launch tries it with, and for its own accounts how to sign up and sign in a test person). Add an app that is
-  already there from its folder (**New app** → **Add a web app from a folder**). A **check** tries each thing the file
-  claims on a copy, the app in the sandbox, with made-up keys and stand-ins (**Checks** tab, `webapp_contract_check`, and
-  before every launch), including that it listens only where it is told; the same check of the file is one script with
-  nothing beyond Node that a builder runs in the app's folder
-  (`skills/web-app-builder/references/hydor-check.mjs`, made by `npm run webapps:checker`). The builders' page is
-  `references/hydor-contract.md` of the same skill. While the checked copy runs, Hydor also looks at its **pages** in a
-  browser, posting their forms (nothing there is real): phone layout (sideways scrolling, small text, small taps, covered
-  things), reading (contrast, titles, descriptions, language, headings, labels, names, the keyboard), weight and other
-  sites, safety (keys in a page or file, forms another site can post, the sign-in cookie's flags, headers, development
-  parts) and broken things (server errors, links, console errors, pictures). Signed-in pages are seen with Hydor's header
-  or a test person; otherwise the tab says they were not looked at, and it ends with what no script can judge. The
-  **Checks** tab shows failed lines first, then each group; the agent gets the pages in at most a dozen lines. Before a
-  launch, every failed line of the file stops it, and of the pages only a key in a page, a form another site can post to,
-  an unprotected sign-in cookie and a server error; each can be let through on a card. The agent also tries the app by
-  hand, at a phone's width.
-  **Builds run in a sandbox**: the Build button, a launch's installs and builds, and the check's build read and write only
-  the app's folder and a home of the build's own, and reach only the package registry the folder needs (npm, PyPI, Go,
-  crates.io, RubyGems, or the one `npm_config_registry` or `PIP_INDEX_URL` names): the build has a network of its own with
-  loopback only, and a proxy of Hydor's passes on nothing else, saying in the build's output what was refused. Where
-  bubblewrap cannot cut the network the build may use it, and where there is no sandbox the build runs with the owner's
-  own access; the line under Build says which before you build. A build that was refused a download says where it tried
-  to go, on the app's page and in its log, with what to do. The folder's `.git` is read and never written there.
-  **Launch and Run** (the app's **Launch** tab, and **Run** once something is launched). **Inside this Hydor** is one job
-  with named steps shown as they end: the commit, the app's build, the check (a failed line stops it; a card lets you let
-  one through, which is written down), a data folder of its own and a backup of what the version before wrote, the start,
-  its ready address, a look. After the first launch the app has two sides at once: **the launched version** (the launched
-  commit, in a folder of its own, at `<slug>.localhost`, with its own data) and **the one being changed** (Preview, its own
-  data, at `<slug>--preview.localhost`): editing never changes what people use until **Launch again**. **Back to the launch
-  before** starts the one before on the data as it is; a failed launch puts it back by itself. **Launch history** lists
-  each launch (when, who, the commit, the lines let through, how long). **A server of your own** (not for an app with
-  Hydor's sign-in, and the card says why): add it as `user@address`, put the key Hydor makes for it on it (never your
-  `~/.ssh`), accept the machine's fingerprint yourself, check it and **Prepare** it (Docker and a firewall, after a card).
-  A launch sends the saved commit over SSH after the check, builds it on the server (the app's own Dockerfile, or one
-  written for Node, Python or Go), serves it over https by Caddy, gives it its keys for that place and no other, backs up
-  the data, switches, looks at it (and runs its smoke test) and reads a backup back, in fourteen steps shown as they end; a
-  failure after the switch puts the version before back by itself, data too when the new one changed it. **Back to the
-  launch before** and **Take it off the server** are on the same tab; Hydor remembers each deployment (place, host, name,
-  address, commit) and writes nothing into the app. **Run** shows, for each place, whether it is up (since when, last
-  launch, last backup and its age, disk, errors and requests, a server's services), its log (a server's app, Caddy or
-  backup lines) as rows (time, level, what, status, how long; errors first on request; the raw line on request; never
-  a secret), **Restart**, backups (SQLite's online backup of the file the app names, otherwise stopped, copied and started,
-  and said; the rest of the data folder and a manifest of the rows of each table, read back before one counts; **Back up
-  now**, a daily time and days kept, **Put this one back**, **Download**) and the weekly check, which tells you only when
-  something needs you. Agents get `webapp_host`, `webapp_new`, `webapp_get`, `webapp_run`, `webapp_look` (a picture of a page),
-  `webapp_choose`, `webapp_kinds`, `webapp_steps`, `webapp_contract_check`, `webapp_places`, `webapp_launch`,
-  `webapp_status` and `webapp_backup`; those that change something ask you on a card first.
-  **Keys**: a web app's are its own, never usable by agents; inside Hydor and each place on a server have values of their
-  own. It names them in `hydor.json`; the keys card asks for them
-  with each provider's steps and page, what a right value looks like and a warning for a paste that is plainly something
-  else; a value of the same name elsewhere is offered, never taken, and only where a test and a live key cannot differ; a
-  payments key inside Hydor must be a test key; keys marked as made (a signing secret) Hydor makes. Preview gets the same
-  keys as the launched version and restarts to pick up a new one. The **Keys** tab lists each with who gives it and where
-  it stands, **How to get it**, **Add**, **Replace** and **Remove**; forgetting an app removes its keys after naming them.
-  **Services** (a web app's Overview, or `webapp_services`): a catalog of outside services for a database, mail, a place to
-  run, web search, files and backups, a model, payments, sign-in with another account, texts, visits, errors, uptime, a
-  domain, bot checks and maps: one where one is better overall, at most three otherwise with one recommended, each with
-  the sentence it is chosen by, what a small app pays and the day that was read (older than ninety days: **Check the
-  current price**, never a figure), its catch, where it does not fit and why others are left out. A need with one service
-  is not a question; a need an app can do without says so first. Choosing gives the agent the lines for `hydor.json` and
-  puts up the keys card with that service's steps; the choice stays with the app, with **Change**.
-  The card that asks before a web app's function changes something (in a run and in a session) shows what it would be
-  given as labels and values read from the function's input schema, long text folded, the input as it was sent on request.
-  **An agent app with pages of its own**: a web app can be linked to an agent app (Hydor's agents do the work), kept as
-  files in the web app's own `flows` folder. The web app is started with the address of Hydor, of that agent app and a key
-  of its own (never in its folder), and its pages start the agent app's runs, follow them (steps as they go, or a stream of
-  events), answer what a run asks a person and stop them, through the agent apps' API for programs with a key; a run can
-  act for the person at the web app's screen, which Hydor checks from the signed header it put on that request, so the web
-  app cannot claim anyone else; a run may carry a reference of the app's own (`ref`), and the app's flows, with their forms
-  and answers, can be read by key (`GET /api/apps/<address>/flows`). The web app's own **functions** (`functions.json` at
-  its root) can be tools for its agents: the maker allows them one by one in the agent app's tools (`fn:<name>`; a new link
-  allows none), each call is made as the person the run acts for with a header Hydor signs, so the app's own access rules
-  decide what it may touch, the app is started with the run and held awake until it ends, a run for nobody gets none, and
-  every call is a step of the run's page. **Give it an app of its own**, on an agent app (**More** (⋯), ready-made apps
-  too), opens a sheet (a name, what it is for) whose **Start** makes the web app and starts the App builder with a brief
-  saying which agent app it is, its questions and answer fields, and that the pages start and follow runs through these
-  routes. The web app's **Flows** tab shows its flows in plain words, the recent runs and who they acted for, the functions
-  its agents may use (off until the owner allows each; one that changes things asks the person on a card the first time in
-  a run, unless allowed without asking), what the runs spent today against the cap, and **Unlink**; **Add agents' work** on
-  its Overview links a starting recipe or an agent app from the other side. A session's card for such an app gains **Open
-  the app**, and agents get `webapp_add_work` and `webapp_functions` for the same.
-  **The models of a web app**: a web app whose `hydor.json` lists `ai` carries no key inside Hydor: it asks `POST /api/apps/:slug/ai` with the key Hydor made for it, for a tier (Quick, Standard, Best) that its file lists, and Hydor answers with the owner's own models: the tier is the model Settings → Models → Tiers names for Custom (else the helper model, else Automatic, which cannot call tools). Nothing is used until the owner allows it on the card **What it may use** on the app's Overview ("It would use your models (Standard), up to $1 a day"); it has a switch for each tier, the most a day (the one cap its agent app's runs are held to as well), what it spent today and for how many people, and when the cap is reached the app tells the person and when it lifts. Answers are a stream of text pieces (server-sent events) or one JSON, with an answer to fit a schema when asked, and tool calls the model asks for passed back to the app (Hydor never calls the app); the person is proven by the header Hydor signed and counted for them; what is kept is counts, never a word. A model that costs no money here counts as nothing against the cap, so a day's ceiling of tokens stops it too.
-  **A web app's mail**: a web app whose `hydor.json` lists `mail` carries no mail account inside Hydor, where only the owner is signed in and it has no sign-up, password or invitation mail of its own (only an app launched to a server of its own mails those); what it sends beyond accounts (a form's notice and reply, a welcome or a reminder, a newsletter) goes through `POST /api/apps/:slug/mail`, from a mail account connected in Apps → Connected apps → Email. Nothing is sent until the owner allows it on the card **Mail it may send** on the app's Overview, where they pick the account and the most a day (100 to start, UTC) and can turn it off; the card warns that a link in such a mail opens only for someone who opened the app from Hydor, and, with no `APPS_DOMAIN`, only on this computer; only the launched version sends (Hydor marks its key), while mail from the version being made (Preview, an app not launched yet) is kept in the app unless the second switch, **Also send while it is being made**, off by default, says otherwise, each side with its own idempotency keys and counts; each person is sent a mail of their own, with limits a minute and on sizes, header injection refused, and a repeat with the same Idempotency-Key within a day sending nothing. A slow or busy mail server is answered "queued" and tried again. The card and the app's JSON show today's count and the last requests; Hydor keeps when, how many people, the subject's length and the outcome, never an address or the text. Agents cannot send through that route, and allowing an app asks on a card every time. Without an account, or before the owner allows it, the app keeps its mail and says it was not delivered.
-  **Functions in sessions**: each function also has a second switch on the Flows tab, **In sessions**; agents in a session then find the functions offered, by app, with `webapp_list_functions` and call one with `webapp_call_function`, as the person the session belongs to, with the header Hydor signs as for a run; one that changes things asks on a card the first time in a session unless it was offered without asking, Plan mode refuses it, and the call shows as a step of the conversation. The app is called at the version people use (the launched one when it is launched inside Hydor, else the version being made). **Search by meaning in a web app**: a web app whose `hydor.json` lists `embed` asks Hydor for its vectors (`POST /api/apps/<address>/embed`, with a key that opens only that) and Hydor makes them with the model memory and the search box use, on the processor, without ever downloading it for an app; when search by meaning is off or the model is not set up the app searches by words and says so. Hydor's own work goes first (an app's texts go to the model four at a time, one such piece at a time in all, each only while Hydor is not answering its own search), and each app has limits (64 texts a call, 30 calls a minute, 20,000 texts a day, counted on its page).
-- **Connected apps**: on the Apps page, the last place in its column after your agent apps (Apps → Connected apps, which was Settings →
-  Connections), a marketplace of services (Notion, Linear, GitHub, Google, Stripe and more), signed
-  in once for every agent and app; anyone can add one with a pull request to `catalog/`. **Email** connects any
-  mail account (Gmail, iCloud, Fastmail, Yahoo, GMX, Zoho, Proton Mail through its Bridge, most work and school mail)
-  with its address and an app password, several at once: the servers fill in by themselves (the app's own list of
-  providers with how to make an app password at each, else what the provider publishes for mail programs, else
-  typed by hand), and signing in to read and to send is checked before anything is saved. Agents get tools to list
-  folders, search, read (HTML as text, attachments' names), save attachments, mark, move, save drafts, send (replies
-  in their thread, files from the session's folder attached, a copy in Sent) and delete; the server can send with
-  `sendMail` (server/mail/send.ts). Outlook.com and Microsoft 365 are not possible this way: Microsoft turned off app
-  passwords for them. Keys and sign-ins live in an
-  encrypted vault: when a task needs one that isn't there, the agent asks with a card (one key, or a sign-in's
-  fields), and uses it by name without ever seeing it, in API calls and site sign-ins on the hosts you allow, and
-  in commands on this computer that you allow (what they print comes back masked). Several keys come on **one card**,
-  a tab each (rows on a phone), with who gives each, how to get it in short steps, a link to the provider's page, a
-  quiet warning when a paste plainly is not it, **Skip for now** where it may be, and a saved one offered as it is or
-  replaced, never shown; the agent hears once every needed one is saved, per key saved, skipped or left. Removing a key
-  names the apps that use it, and web apps that keep their own value under that name. When an app needs something from
-  you partway through (a date, a choice, a page to approve on), its form shows as a card in the session,
-  whichever agent is working; Codex's own servers ask the same way. Each of an account's tools is On, Ask first or
-  Off: a call to a tool on Ask first is never made straight away, but held in the Outbox for your OK, whichever
-  program or permission mode the agent runs in (Full access too), while the agent goes on. Tools that send, post,
-  publish, reply, invite, share, delete or pay are marked as acting outside, and start on Ask first in an account
-  connected now; one connected before Ask first keeps its tools as they were, and its card offers to set them all
-  to Ask first in one click. A scheduled task can start for each new item in an account (a deal, a file, a ticket,
-  a payment) or before each event in a connected calendar (see Scheduled tasks).
-- **Subagents**: an agent hands parts of a job to subagents and gets their results back. A Hydor subagent is a
-  session of its own that Hydor starts, on the program of the session that started it (another, such as Codex in a
-  Claude Code session or one of Custom's models, only when the person names it in that conversation: what they typed,
-  never the app's notes or an agent's words, and never because a usage limit stopped the session's own program, whose
-  subagents wait for the limit to lift); it shows under its parent in the sidebar while it
-  works or waits for you (and while you have it open), and in the work tray above the prompt bar, it opens to its
-  reply, and you can talk to it. It goes with its lead when you archive, unarchive, delete or move the lead to another project. Its reply wakes its parent, or goes into the parent's running turn between two steps
-  (Claude Code, Codex, Custom, Antigravity CLI, Grok Build and Hermes; until the parent has it, it waits above the prompt bar with “goes in at the next
-  step”, and Stop loses none); other ACP agents get the replies that came during a turn in one message when it ends. In
-  the sessions Hydor runs, every subagent is a Hydor one: the programs' own are
-  switched off (Claude Code's Agent tool, its workflows and its cloud agents, Codex's multi-agent tools) and other
-  agents are told to use Hydor's. A subagent is never started on a Claude Code or Codex that is not signed in: the
-  agent is offered only those that are, and asked for another it is told so. A Claude Code or Codex subagent that a session in VS Code or a terminal (or an
-  earlier one) started is one the program runs inside the session, and it shows the same way. The subagents one turn started show together as one card under that turn (the Hydor ones in
-  one, the program's own in another): its top line says how many and of what kind, with what they share (“6 Claude
-  Code subagents · Sonnet 5.5”, “3 Hydor subagents · Claude Code · Sonnet 5.5”, “4 researchers” in a deep research)
-  and how they stand (“5 working · 1 done”, “1 needs you”), and folds or unfolds on a click; it is open while any
-  works or needs you and folds to that line once all have finished. Under it, a line for each: a dot in its state's
-  colour, its title, on a wide screen its kind, model, agent and tier, and how it stands (how long it has worked,
-  “Needs you”, “3 min ago”, “Stopped”, “Failed”), with a Hydor subagent's cost, and “Stepped up from” its first tier
-  and why on hover; a click opens it. While others work, the finished ones fold into one line (“4 finished: …”),
-  failed ones stay, and past six at work the card shows five with **Show 3 more**. A turn with one subagent shows it
-  as a one-line card. **Stop** shows on a line you point at (a small stop button on a touch screen): a Hydor
-  subagent stops at once, a Claude Code one asks first, a Codex one cannot be stopped one by one; the card's **⋯**
-  menu has **Stop 5 subagents**, which stops them all without asking. The sidebar gathers them with the Hydor
-  ones in one line under their lead (“5 subagents · 1 needs you”), the tray has a row for each, and a program's
-  subagent opens as a page with its whole conversation, read-only and live while it works, with a bar that leads
-  back to its lead (**Open parent**). When one that worked in the background comes back, its lead's conversation shows “Reply from …” (a
-  Codex subagent's reply is fetched when you open the line), in place between the steps it came among. You cannot
-  talk to a program's subagent, resume, fork or delete it (its lead can talk to it), its spending is its lead's own
-  and it has no share of a spending cap, and Codex's cannot be stopped one by one. A Codex session counts its
-  subagents as running work, as Claude Code's does: “Working · 2 subagents running”, no Done marker until they end.
-- **Tiers and the team** (Settings → Models → Tiers): four tiers name a model and an effort for Claude Code, Codex,
-  Custom, Grok Build and Antigravity CLI: Quick for small, very clear jobs, Standard for clear tasks of medium size, Best for a session's main
-  agent, Max for the hardest problems. Until you change one it is the newest model of its kind the program offers
-  (Haiku, Sonnet, Opus and Fable for Claude Code; Luna, Terra, Sol and Astra for Codex; the newest Grok at four efforts
-  for Grok Build; Gemini 4 Hydrogen at low, Gemini 4 Neon at medium and high, and Gemini 4 Carbon at high for Antigravity CLI). Custom's tiers fill
-  themselves in the same way from the models it has: your Claude plan's (Haiku, Sonnet, Opus, the newest Fable),
-  else your ChatGPT plan's (Luna, Terra, Sol, Astra), else your Grok plan's (its newest Grok, and a mini one for Quick where there is one), else the models you added that are not on this computer
-  (OpenRouter, an endpoint) whose names say one of those families; a model on this computer is never picked for you
-  (its name does not say how strong it is), and a small model (Haiku, Luna) never becomes Best, so with only small or
-  local models the tiers stay empty until you choose. Once Best names a model, Custom has Automatic and its sessions
-  lead Hydor subagents. Back to the defaults puts these picks back. The start page's Model
-  opens on Automatic: the session starts on Best. The main agent is told to lead: it plans, hands clear parts to
-  subagents on Standard and Quick (a subagent asked for with no tier gets Standard, and none thinks with a tier above
-  its lead's), checks what comes back, and may move itself to Max with step_up_session when a problem proves harder
-  than Best can manage (a line in the conversation says why); a request is not sent to Max on its wording alone.
-  A scheduled task's Model menu offers Automatic first too, and
-  a new task starts on it; an app, and each agent step of its flow, can think with a tier instead of a model by name.
-  Two switches, **Lead with subagents** and **Max for hard
-  problems**, turn the team and stepping up to Max off. `scripts/tier-bench` measures what each tier and the team cost
-  and how their results compare on your own setup, on tasks of its own, recent contest problems and LiveCodeBench.
-- **Deep research**: one switch under Options, or in a running session from its menu → Session settings → Deep
-  research (it takes effect from the next message; the agent restarts with the new instructions and the conversation
-  carries on). The agent plans the searches a question needs, sends researchers
-  (Hydor subagents) after each part, digs into what they leave open, has the key claims checked against two
-  sources, and delivers a cited report as a page or a Word document. How many researchers at a time, how many
-  rounds and how many searches in all are yours to set; a bar in the session says what it is doing and the
-  searches used, and opens the report once it is ready.
-- **Swarm** (Options → Swarm, or a running session's menu → Session settings → Swarm; **Campaign** is the same for one
-  big change in parts, below): a lead agent splits a hard problem into different angles, starts a member for each,
-  and has the answer checked; members share a board. Each time it hears from them, the lead first looks for idle, stuck
-  or duplicated members, runs that are clearly losing (it stops them) and a promising result nobody builds on, and acts
-  without asking; it answers members' questions itself, and near the end of its time or budget it opens no new angles
-  and has the best result checked and finished. Like Deep research it takes effect from the next message, turning
-  one on turns the other off, and neither is offered for a confidential session or one another session started. A swarm goes with a goal (each round is the whole swarm's work); a campaign does not.
-  The first time someone picks Swarm, Campaign, Deep research, Arena or Goal (on the start page, in a scheduled task's
-  options or in a session's dialog; a scheduled task has no Goal), a dialog says what it does, what it is worth it for and not, and what it costs;
-  it shows once per mode, on every device, whether tips are on or not.
-- **Pages and apps**: pages the agents show can answer back (pick an option, fill in a form), are kept with pictures, storage of their own and an address for a phone's home screen, and pages and folders publish at a
-  link (a published page with a description and a social picture where its link is shared; **Published**, `/published`, lists them, from a page's Share menu or the search box). Kept things go by project: what an agent saves goes in its session's project, where it shows in the project's Files (on the project's page, or in its details window from the sidebar), and Keep
-  asks which project when there are projects (the session's first, or No project); a thing kept in a session with no project stays with its conversation, whose card opens it, and the search box finds it. New (in a project's Files, or the search box's New document, New slides…) makes it in the project you look at, and Move to
-  another project, in a kept thing's menu or its own page's ⋯, moves it. Everything kept has a description (at most 100 words): the agent that
-  saves something writes one (save_page and the other save tools' description, changed alone with an id), the helper
-  model writes one for files added and pages kept from a conversation, models that see images write those of
-  pictures and videos, and you can write your own (Write its title and description again). The search box (its Kept files) and agents (get_page's query) find things by title and description with hybrid search: by words (BM25) and by
-  meaning, joined by rank. Files and whole folders dropped on a project's Files, or added with Upload, are put in the
-  folder shown as they are, sent in pieces up to 1 GB with a tray of
-  each file's progress (Upload files in the + of a phone's Files does the same). A page shows as the agent writes it (beside the conversation on a wide screen), and so does every other kind of
-  document: slides, documents, spreadsheets, LaTeX, notebooks and diagrams the app keeps, and files (Markdown, Word,
-  Excel, PowerPoint, PDF, LaTeX, CSV, notebooks), Markdown, LaTeX and CSV files as their text comes and the others
-  once they are there, each change an agent makes landing as it is made. A page or document already open there (or full screen, or in the file window) shows the agent's changes to it as they are written: a Markdown file's edits lit in place (a change that comes all at once lit where it landed), a LaTeX file's source with the agent's caret, a page shown or saved again as it is written, and a Word or Excel file the agent changes with commands where you were reading. The first page or document a turn makes or
-  changes opens there by itself, asked for or not; a turn that goes on to a second one puts the panel back as it
-  was, and each opens from its card (a page with the title of one the turn made already, such as a mock-up written to
-  an HTML file to check and then shown, is that page again, and the panel moves on to it); one you close does not open by itself again until the agent writes or edits it once more. Full screen in the panel's top line shows it over the whole app, and back. A page fills the width it gets,
-  looks like part of the app (its theme, light or dark as the app is, your colours and the app's font, unless you
-  ask for another look), and you can change it in a visual editor that works on a phone too, written in as in Notion:
-  Enter makes the next block, "/" adds headings, lists, to-dos, toggles, callouts, quotes, code, tables, pictures,
-  videos, columns, cards, maths, a table of contents, a button, an embed (maps, Google Docs and Sheets, Figma, Spotify,
-  CodePen, Loom… or any page that may be framed), a bookmark card (its title, description and picture read by the
-  server), a file to download, a sound, a PDF shown in the page, a Mermaid diagram drawn as you type, a chart of a
-  database's numbers or a small table, breadcrumbs or tabs, and blocks come in from Markdown, a web page, a Word file,
-  a CSV or a Notion export (its databases with their rows' pages); AI on the page as Notion AI (Space on an empty line,
-  /ai, Ctrl+J, Ask AI in a block's menu or over picked words) continues, writes about a topic, summarizes, makes shorter
-  or longer, improves, fixes spelling and grammar, simplifies, changes the tone, translates, explains, makes a table or a
-  list, brainstorms or finds action items, its answer shown in place as blocks to replace or insert below, try again,
-  change in words or discard, one step to undo; Markdown turns into blocks as you type, a ⋮⋮ beside
-  each block drags it or turns it into another kind and colours it, several blocks are picked at once (with a drag from
-  either margin, as in Notion), an item of a nested list turned into another block keeps its place under its parent,
-  a right-click on any part picks it and opens that menu with what is under it (a link's Open, Change and Remove, a
-  picture's Replace, Edit and Description, Place freely, Bring forward and Send backward; while writing, Cut, Copy, Paste,
-  Paste without formatting, Select all, Link, Bold and Italic), a part placed freely is dragged with pink guides and the
-  distances on small pills (snapping to the other parts' edges and middles, their gaps, the box and the page; Shift keeps
-  it straight, Alt turns snapping off, Ctrl drags a copy) and moved by the arrow keys, one that sticks when scrolled is
-  dragged to where it sticks on the screen (under a header that stays there, with a dashed outline until the page is
-  scrolled), a long press on a phone opens the same menu, parts are sized from any side or
-  corner (Shift keeps the proportions, edges snap to other parts' edges and sizes), Ctrl+A picks every part, parts
-  reach the system clipboard as HTML and words while pasted HTML keeps bold, italic, links, headings and lists (Ctrl+Shift+V
-  pastes only the words, an address pasted over words links them), PDFs, videos, sounds and any other file dropped on the
-  page become their blocks in the order dropped, the view zooms from 50 to 200 % (Ctrl+wheel) and takes any width, Ctrl+F
-  and Ctrl+H find and replace words (never tags or addresses, one step to undo), a link typed as example.com goes to
-  https://example.com and an address that runs code is refused,
-  code blocks are coloured in about twenty languages (a language picker, or Auto; agents' plain code blocks too), "@"
-  links to another kept page, databases as in Notion (a table of typed columns: text, number, select,
-  multi-select, date, checkbox, URL, email, phone, files and pictures, a formula over the row's other columns, created
-  and last edited time, and an AI column the helper model fills from each row when asked; sorted, filtered, grouped,
-  a calculation under each column (sum, average, median, count, percent checked, earliest date…), shown as a table, a
-  board of cards dragged between lanes, a gallery with pictures, a list, a calendar by a date column or a timeline of
-  bars from a start to an end date; each row opens as a page of its own with blocks; rows in from a CSV and out as one;
-  its rows kept with the page's own data on every device and changed in Use and Edit, by agents too), blocks and words take comments with replies that agents answer (kept beside the page, not in it), and a
-  page gets an icon and a cover; click or tap a part to rewrite its words (bold, italic, code, links, colours), restyle it (this part, every part of its kind or class, on hover, or for tablets and
-  phones only), move, size, copy, wrap or delete it, pick it from its layers, add parts and ready-made sections,
-  set the whole page's colours, fonts, width and the look of its headings, links and buttons, ask the agent about
-  a part, or edit its HTML with the page beside it. When you save changes to a page linked to a conversation,
-  the editor leaves a note with the page title and version, and the agent hears what changed with your next message.
-  **Versions** shows **Edited** for editor saves, **Saved via API** for direct API or CLI saves, and
-  **by the agent** for saves made with the agent's page save tools.
-  HTML files an agent writes open the same way. Pictures go into a page made with AI (Make with AI, A drawing (SVG)),
-  as free photos with their credit under them, or as a cover made with AI; a picked picture is changed with AI or
-  edited in the picture editor; Add has Add a block made with AI (a pricing table, questions and answers…); and
-  pictures an agent saves into a page from its folder (a picture, a drawing, a plot) go inside it, made smaller where
-  this computer can (a page up to 2 MB). Make pages of your own in New, each starting point drawn as it will look:
-  a blank page, notes, a checklist, a tracker or a template made of blocks and databases (meeting notes, a project
-  plan, a wiki, a journal, a reading list, a trip plan, a habit tracker), or import one (Markdown, a Notion export, a
-  Word file, a web page), or describe it in the box at the top for an agent to make at once; lock a page so
-  it doesn't change by accident, see the pages that link to it and how many words it has, and see or clear the
-  data a page keeps. Export a page as a PDF, a Word document (headings, lists,
-  tables, links, charts as pictures) or a web page; ask an agent to change the page, slides, document, spreadsheet
-  or LaTeX you have open (this slide, every slide, a section, the cells picked, the part picked, all of it) and
-  watch it change as it saves. Apps are small tools for one job that find things out and show them clearly, each
-  with a form and a view of its answer: ready-made or your own (described to the App builder, built from scratch,
-  or installed from a file, all under one New app menu). On a computer the Apps page has a column of places beside the
-  rail, the same kind as the sessions' (the logo, New app and Hide sidebar, then All apps, Pinned, Recently used and
-  Your own apps, a Kinds label over a row for each kind of app with its count, and, after a divider, Connected apps);
-  the place is in the address (/apps, /apps?place=pinned, /apps?kind=Research), and the open one fills the page under
-  a row with its name and the find box. All apps has the apps you pin at its very top (big
-  tiles in your order, dragged or moved from a tile's menu, up to 12, the same on every device; Pin to the top and
-  Unpin in each card's menu and an app's own page's), a find box that stays at the top and finds any app as you type
-  (its name, kind and what it does, plurals too; Enter opens the best fit; on a phone or in a narrow window, with no
-  column, its kinds are chips with their counts under it), the
-  apps you ran lately (each once, up to 8: how its last run went and when, Open the result or Answer it, Run again
-  with the same answers; the latest runs folded beside them), four ready-made apps to start with for someone new,
-  your own apps (Most used, A to Z or Newest), the ready-made ones under their kinds (cards of one size, with what
-  each asks for and marks for its own view, working in chats and a key it needs) and the ready-made apps you
-  uninstalled, to install again; on a phone, one column with the two tabs Agent apps and Connected apps, the pinned and recent apps scrolling sideways. They run
-  from the Apps page, the API, MCP, a public page, or once for each row of a CSV. An app thinks with a tier or a model
-  by name (Edit → Who does it, a step's What it thinks with, or Change beside a ready-made app's "runs with": the
-  Model menu lists Quick, Standard, Best and Max first, each with the model it means now for that program, then the
-  models by name; a tier follows Settings → Models → Tiers and works whichever program runs the app, a model by name
-  wins, an agent step's own pick replaces the app's). A ready-made app takes what a run picks, else the program, model,
-  effort and mode kept for it on its page (Keep for this app, on the server, for every device and for scheduled tasks,
-  agents and the API; Back to default forgets it), else Settings → Apps → Ready-made apps run with (Automatic: the first
-  of Claude Code, Codex and Custom signed in here), and thinks with its own tier on that program. A new app of yours
-  starts on the first program signed in. A run that needs a Claude Code or Codex not signed in here does not start, and
-  says which and where to change it. The agents that build apps pick
-  the lowest tier that does the job well, and so do the ready-made apps with an agent step (Best for Deep research
-  report, Reproduce a paper and Research sprint, Standard for most, Quick for Document Q&A's look; no step names a tier,
-  so what you pick on the page reaches all of an app's agents). Ready-made apps come installed; Uninstall puts one aside (what it kept stays, to read and download), and Install brings it back after a card
-  that says in plain words what it asks, gives and does. A session is told of the few apps pinned or run most with
-  what they do (the pinned ones first) and of the others by name (up to 40 in all), and a message one app clearly does tells the agent which, with its
-  form (a clear lead by words, so "best upcoming games for switch 2" runs the Game finder); past 40, agents find the
-  right one with find_apps: a few words on what the user wants, searched by
-  words (BM25 over names, kinds, descriptions and form questions, plurals and word starts matching) and by meaning
-  (the search box's vectors), fused by rank, the user's own and those run lately lifted, the best twenty with
-  their forms, those pinned on the Apps page first and those used lately next, each marked so. An app that needs a model through OpenRouter asks for OpenRouter's key with its other keys (kept
-  in Settings → Models) and adds the model by itself when it first runs; one for Ollama, vLLM or an endpoint is
-  refused until it is set up. Agents in any session run your apps for you (use_app):
-  ask to plan a trip and the Trip planner runs there. The app's own card asks first (what it does, its steps, what it
-  took from your message, how long and what its last run cost, a way to the app's page): Run it, Always run it or Don’t run,
-  with the questions your message left out on it too (the optional ones may stay empty); an app you chose to always
-  run, or added under Settings → Capabilities → Apps → Run without asking (remove it there to be asked again), shows its
-  card only when it needs details your message left out, and a scheduled task's own session runs apps without asking.
-  Its run and its view show in the conversation, and when its answer does not fit and the agent answers itself, the
-  card is taken out so there is one answer; a change you then ask of what it gave (another order, shorter, one
-  thing for another) goes to the app's run, and its card moves under the reply with the new answer. Each app's Agents can
-  use it switch keeps agents from running it, and blocks and apps made for their own page stay out. About you
-  (Settings → Apps) is one short record apps read instead of asking every run: where you live, country, language,
-  units, currency, diet, people at home, streaming services, teams, research fields, topics, venues, you as an author
-  (with an ORCID or OpenAlex id) and what you can run on; what is left empty is worked out where it can be (the country
-  from the time zone, units and currency from the country, the language from the app's) and shown greyed with where
-  it came from. Only you change it (an agent asks first, each time), and public pages never see it. A question can
-  start from a field of it (Filled in from), and those not needed fold into one line under the form ("For Thessaloniki
-  · metric · EUR", with Change); one About you has nothing for offers Remember for all apps; another can start from
-  your last answer to it in that app (Remember the last answer, kept on the server for every device). Runs from the
-  API, rows of a CSV, schedules and agents take those starting values for what they leave out. A question can also
-  be one of your projects (Project): the run then works in that project's folder, its agents' sessions belong to the
-  project, and its look-ups through your documents search the project's knowledge. Only you choose it
-  freely: a run started with an app's key, from a public page or by a webhook call uses the project the app sets
-  (Filled in at first), or none, and naming another is refused. An app can need Hydor plugins
-  (requires.plugins): a run starts only while each is on for the program the run uses (its page, with Add the plugin, Turn the plugin on
-  or Set the plugin up, its card on the Apps page, use_app and app_try say which and what to do), its agents get their skills
-  and tools, its tool steps call their MCP tools (plugin:<plugin>/<tool>, the server started when a step needs it and stopped while
-  the run waits for you, after ten idle minutes and when the run ends), and a public page does not run it. Each run writes in a
-  language: the page's, a public visitor's, the one you write to an agent in, else About you's, else English, kept
-  for Run again from here; an app with Answers in the person’s language (on for new apps) has its models and agents
-  write in it, steps read {{language}}, {{lang}} and {{me.units}}…, and code steps get ctx.locale (language,
-  country, time zone, currency, units) with Intl's data for every language. An app's page has its form beside what you get, its latest
-  runs and how it works, with a way to its graph; a ready-made one's agent and model wait behind one Change. The
-  ready-made ones work in steps (Deep research plans its questions, searches them a few at a time, ranks the
-  sources in code, reads the best in parallel, searches again for gaps and writes a cited report). The ten first ready-made tasks
-  start from About you and from your last answers (Compare products' and the news digest's region from your country; a
-  cover letter's background, a tone, a depth, a pace, a lesson's learners are remembered), write in your language
-  (a cover letter in the posting's, meeting notes and their email in the notes', a lesson in the one it is taught in),
-  and keep no English-only logic: Intl for weekdays and money, Intl.Segmenter to find passages in Japanese or Chinese,
-  clauses by § and Άρθρο as well as Article, and the shops, testers and established sources of many countries. Explore, one
-  click from the top right of the start page, is a magazine made for you: it reads your profile, memory's notes about
-  you and the titles of up to 1,000 of your latest sessions, has the helper model pick about six topics you would
-  enjoy (half from your work, half from the rest of your life), finds each one's news of the past two weeks and long
-  reads, reads the best pages side by side and lays them out as an edition with a cover line, a cover story and a
-  section for each topic, each story with its picture, what it says and why it is there (opening one marks it read;
-  Dig deeper starts a research report on it; a story an edition showed is left out of the next ones for three weeks,
-  and the magazine is written in your language). It opens on its own page rather than in chats, with Update and its
-  settings at the top: Update automatically (every day, on weekdays or once a week, at a time you pick: a scheduled task, off until you turn it on), how many sessions it reads,
-  what to always cover and what to leave out. An app of your own whose view has pages for its own page gets the same
-  Update and settings. Beside those come sixteen small, quick apps for everyday things that get real data from free services, no key needed, and show it
-  as charts, maps and cards: a weather outlook and the best time to go somewhere (Open-Meteo), a team tracker and
-  match previews (TheSportsDB and the web), recipes from what is in your fridge and a week of dinners (swapped for the diet where one does not fit) with one
-  shopping list by aisle, its amounts scaled to the people (TheMealDB), gift ideas, what to watch tonight and where it streams (TVmaze), a game finder
-  for games out now or coming soon (Nintendo Switch 2 too), each with its picture and trailer, and PC prices with
-  their lowest ever, for the game asked for and no other (CheapShark), a quiz on any topic to play on its page, a book finder (Open
-  Library), what's on in a city by day and on a map, a savings plan, your own spreadsheet or numbers as charts, a
-  topic as a timeline (Wikipedia) and a place explored on a map in walking order, the kinds of place you name (dog parks, cafés, playgrounds) first from OpenStreetMap, then its best-known sights (Wikidata, Wikipedia). They start their questions from About you
-  (units, where you live, currency, diet, people at home, streaming services and country, the teams you follow) or from your last answer, and write in your
-  language: the sky in words, weekdays, months and money by Intl, Wikipedia in your language first and English when it has no page, a fridge list in
-  any language read as English ingredient names with your own words shown back, numbers with a decimal comma and dates in your language read in your own
-  data, and a game's US dollar price with its worth in your currency at the day's Frankfurter rate. Many
-  show pictures and videos of what they find, through find_media: each game's cover and trailer, each film's or show's
-  trailer, each product, gift idea, news story and event, a picture for each day of a trip, a photo of the place to
-  go. Each hands back its answer in a view of its own: pages of elements made for it (the Trip planner's timeline of days to tick
-  off, a page for each day, a map of the days with each area looked up, a Good to know page with the weather, what is on and getting around, a list to book and a budget chart at the day's Frankfurter rate; Compare products' pick, and the products side by side with their scores on a chart;
-  the news digest's stories by topic), with buttons that run it again with a change (a slower pace, one more day,
-  a more formal letter, new questions about the same document) or start another app on part of it (research a
-  story, a finding or a product). An app's view is part of it: elements (HTML templates its values fill, each
-  with its own style), pages of them (tabs, and pages a click opens) and events (go to a page, tick something off
-  and keep it with the run, set a filter, copy, open, ask its agent, run a flow, run it again with changed
-  answers, start another app, keep a record), designed in its Edit's Design tab (seen with its latest run or a
-  made-up answer, what to fix listed under it; asked of an agent, started from its answer, or changed as code)
-  or by an agent, checked when it is saved, drawn in the pages' sandbox, shown on the run's page (Plain answer
-  shows the card and tables), in its session and on its public page (where nothing reaches the app), and kept in
-  its versions, its file and its folder. Views show media too: pictures (side by side, opening large), videos
-  (files, YouTube, Vimeo) and sounds, maps of the places in an answer (Leaflet on OpenFreeMap's map, light or dark with the app; numbered and
-  joined in order) and plots in 2D and 3D (Plotly: lines, stacked bars, areas, scatter, pies, histograms, boxes,
-  heatmaps, 3D points, lines and surfaces); and widgets, elements drawn by a script of their own that imports
-  npm packages at exact versions from jsDelivr (a 3D scene with three.js, a chart library, a game), reaching the
-  app only through the view's events. An answer field can be a card too (A card… in its Answer tab: any of the
-  answer UIs a conversation shows, picked from the catalog with each drawn small, its Preview drawn with the card's
-  example; ui(<name>) as a step's output): its agent or model is told the card's type and an example and must give
-  real pictures, what it hands in is checked as save_board checks a card, and the card shows wherever the answer
-  does, as in a conversation (Copy as text, Full screen, Pin to a board from the run), the API giving its data and a
-  CSV of rows, the tool other agents call and a chat's agent its text; so an app of short fields and cards looks as
-  good as an answer in a chat without a view (a view cannot place a card yet: Plain answer shows it). An answer can
-  hold pictures, videos and files (a media field, a picture column): what an agent hands in from this computer, a picture it found on the web or one it drew is kept as a
-  copy, served at an address nobody can guess that never runs as a page of the app. An app has files of its own
-  too (pictures, videos, data, added in its Design tab or by app_save), shown by name in its view and travelling
-  in its file. An app names the keys it needs (API keys, tokens) and never their values: they are asked for on
-  its form, on its install card or on its card in a session when an agent runs it, and kept in the vault, where
-  its runs use them by name; a run without one does not start. Follow-ups refine a run's
-  result, asked on its page, in its session (which opens on that result with a switch to the conversation) or by
-  its view's buttons: the agent hands in what changed and the rest stays. A finished run with steps takes them too:
-  the first starts a session for it with the app's agent, told what the app did, with the form's answers, the
-  result and what each step gave as files in the run's folder, and what it spends adds to the run's cost.
-  An app can also work in steps (an agent, a quick model answer, a tool, a decision by a rule or in words, a
-  repeat over a list or until something holds, branches side by side, another app, its own data, a question
-  to you that it waits for (a short form whose choices can be what the run found, to tick one or several),
-  built-in values (today, now, the day of the week, the time zone where you are, what
-  started the run), a program in JavaScript, TypeScript or Python in a sandbox, which can be the whole
-  flow: its ctx calls to models, agents, tools, people, its data and other apps are steps of the run, kept
-  and replayed after a restart, and values worked out at once and at no cost: the first, a count, a sum, a field
-  of each, a join, a sort), each handing typed values to the next, laid out in its Edit (tabs for what it does, its
-  form, its answer, examples and settings folded to a line each; what it does as one task, a list or a graph, which
-  runs from the form and the built-in values at the top to the answer at the end; steps added from a short
-  menu, values put in from the form and the steps before, checks shown as you go, and a graph of nodes and wires
-  to build in on a computer: a step's settings beside it, a + on a wire, values wired by dragging from one step
-  to another or into empty space for a new step, nodes placed by hand or laid out by Tidy, value wires bent where
-  you double-click, groups with notes, full screen, and Try it there: steps lighting up as a test run goes, what
-  each value's wire carried, pausing before a step to go on or take one step, and frozen steps that give what
-  they gave in the last try; and Collapse to a block, steps that follow one another made an app of their own,
-  called in their place, which other apps can call too; Add a step offers these blocks, yours and ready-made
-  ones to sum up a page, translate, answer from the web, sort into kinds or pull out facts) or by an agent, shown
-  step by step on the run's page, run again from any step there (the steps before it giving what they gave, also
-  from a test run in its Edit) and resumed after a restart, its result filling in under the status card as its
-  steps end (a view draws the parts whose answer is there, the rest when it is, opens on a page with something
-  to show and holds its buttons that would start another run until it is done; on its page, in a conversation
-  and on its public page); keep records between runs that its steps, its agents
-  and the API share (lists named in its Edit, with the fields their records hold); remember across runs in a
-  memory of its own; and install the Node and Python packages it needs in a folder of its own. Examples (answers
-  with checks on what a run gives) try it as it is on screen, each saying how its last try went. Each save that
-  changes it is a version (who saved it, what changed, how its examples went with it), any of which can be
-  brought back, and each run keeps the version it ran. An app can live as a folder of files too (app.json,
-  each step's instructions, code steps as functions, its screens, with a schema for editors), changed in any
-  editor or by a coding agent, each saved change coming back as a version. The command line's app commands make a
-  app and its folder, try its examples as you save, and export and import it. Describe one on the Apps or New
-  app page (a box that grows, Make it), or search for what no app does yet and press Describe it to an agent, and
-  a session with the App builder starts at once on your words, thinking with Best on the program and permissions you
-  picked last (Ask an agent to design it and Ask an agent to fix it start one too). The App builder reads the
-  ready-made apps closest to yours first, then shows a sketch before it makes anything: a card in the conversation
-  with the app's face, What it asks (its form), What it does (its steps in words, with their kinds' icons), What
-  you get (a made-up answer in its view or the plain card), a rough time and cost a run, the keys it needs, what it
-  assumed and up to three questions to click, with Build it (which sends your picks) and Change it. Before an app
-  has run, its What it does says what a run takes and costs, roughly, from its steps (by kind, and an agent's by its
-  tier; a repeat by its rounds, steps side by side by the longest); once it has finished runs, from the middle of
-  those. Do this again… under the last reply of a turn that used a tool or showed a card
-  (or Save as an app in a session's menu, for its latest turn) turns that turn into an app: the helper model finds the
-  message the work began with, the corrections after it ("in euros", "shorter") become the task's standing
-  instructions, the reply's cards its card fields (its words beside them a Summary), this request's answers its first
-  example with checks from the reply, and What changes each time? on top shows the request with each question's
-  words as a chip (a click keeps them as they are; selected words become a new question); steps are drafted from the
-  tools it called (read a page, search the web) when they check out. Its Run it every… opens a new scheduled task
-  with the turn's request. Agents build
-  apps with tools of their own: app_get (the user's apps, and the ready-made ones as worked examples: all in a line
-  each, the three closest to a description, or one whole with its code steps cut short), app_sketch (a new app's
-  sketch for the user, checked as a save is and saving nothing), app_save (checked first; whole, a patch or one
-  step; its view too), app_try (its examples or a set of answers, waited for, with the names its view uses that a
-  try did not give, and with look pictures of its view on a computer in the dark and the light and on a phone, drawn
-  by the capture browser), app_screen, app_data (the records it keeps: read, or added to) and app_services (the
-  free data services the ready-made apps use, each with a request to start from). A
-  app an agent saves opens beside its conversation, where what you change and save reaches the agent with
-  your next message (its next save reads your version first). A tool, model, code, data or app step that fails
-  can have an agent do its work, so the run goes on; Edit shows the steps that had to, with Ask an agent to fix
-  it, and offers Firm it up for an agent step that did the same in each of its last runs: fixed steps in its
-  place (the tools it called, with the values it called them with, then a model step), tried on its examples
-  first, with what a run takes and costs either way. Beside a conversation, a step's menu has Ask the agent about
-  it. When the web lets a step down, its tool calls (and a program's ctx.tool) are tried again while the failure
-  may pass (a service limiting requests, one down or slow for a moment, a dropped connection: three tries, after
-  the wait it asks for, else about 1 s and 3 s, at most 20 s a call), spaced per service for every run (Semantic
-  Scholar and Nominatim once a second, arXiv every 3 s; a service that says wait holds every caller), look-ups kept
-  for five minutes (a day for places and encyclopedias; a tool step's cache: false or seconds), and a page that
-  keeps programs out read once in the computer's own headless browser; what still could not be had shows on the
-  run's page as one folded line (3 things could not be had: each step, what it wanted and why, such as "it needs
-  the key …" or "it would do more with the key … (optional)"), reaches its view (run.misses, run.missed), the API,
-  and the agent that ran it in a session. A model step with grounded: true checks its numbers: each number of its answer must be in what it was given
-  (the same value at its precision, a percentage of a fraction, the difference or ratio of two numbers for +0.012 or 2x; years, dates,
-  counts up to 12 and names such as GPT-4 are left out); it is asked once more with the missing ones named, keeps the answer with fewer, and
-  notes the rest on the run (2 numbers not found in what it read: 0.83, 12%). The weekly report, the lab notebook and the apps that
-  write up your own numbers use it. Its steps, its agents and programs search its records by words and by meaning, as knowledge bases are
-  searched. An app can have a screen of its own in place of its form: a page made from its parts (its form,
-  its answer, a table for each list it keeps, its earlier runs) that runs it and changes as its records do,
-  edited in the app's page editor (whose Add has an App tab with those parts) or by an agent, with buttons for its other
-  flows and a conversation with its agent, who finds and changes its records and runs its flows for you (the
-  latest conversation shows on return; earlier ones a click away). Apps travel as one file (.hydor-app or .json, with their records, screens, own files and the apps they
-  call; the keys they need by name only), downloaded from an app's page or its card's More, the ready-made ones too (a ready-made app's file brings it
-  back where it was uninstalled), and installed from New app or by dropping the file on the Apps page, after a card that says what they ask, give and do, in plain words, with the keys they need,
-  then what they will use here (folded: their files, their view's scripts and libraries, models, packages), offering one of your models for any they ask for that is not set up here; uninstalling one deletes it.
-- **Slides**: decks kept in a project's files, made by an agent (save_slides, from layouts or parts placed by position) or
-  from eight ready-made looks, and edited as in PowerPoint, Google Slides or Keynote: menus (Edit, View, Insert,
-  Format, Arrange, Slide, Tools) with Search the menus, slides to reorder, copy and skip, 15 layouts, text boxes with
-  rich text, bullets and numbering, 20 shapes, pictures (cropped, with brightness, contrast, saturation, blur, black
-  and white and see-through), lines and arrows, tables (merged cells, cell fills) and charts (column, bar, line, area,
-  pie, doughnut), about 1,900 icons and emoji, equations in LaTeX (drawn without the internet wherever the deck shows),
-  YouTube and Vimeo videos with their stills and videos from this device (up to 200 MB), connectors that stay joined to
-  shapes as they move (straight or elbowed), comments on a slide or a part of it with replies that agents answer and
-  resolve; groups (a part in one placed where it is on the slide), find and replace across slides, speaker notes,
-  charts and equations, zoom, the format painter, a grid, rulers and guides, smart guides as in PowerPoint and Keynote (lines
-  between the parts that line up, distances to the parts beside and the slide's edges, equal gaps, equal sizes, the place,
-  size or angle by the pointer, every resize snapping, a turned part by the box it shows, Alt to move freely, Ctrl to drag
-  a copy, View → Snap to parts and guides), alignment (with each other or the slide), stacking, lock, undo, copy and paste
-  through the system clipboard (words, pictures), right-click menus on a part, the empty slide, a table's cell (rows and
-  columns put in or taken out anywhere, merging, fills) and a slide in the list (several slides picked together); parts
-  drawn on the slide at the size you drag (text boxes, shapes, lines), several parts sized and turned together; animations in order (on a click, with or after the one before, a
-  paragraph at a time) and transitions, Morph among them (what two slides share glides into place); slide numbers
-  and a footer; themes of colours and fonts; speaker notes; a slideshow (keys, swipes, black and white screens,
-  every slide at once, a laser pointer, a pen and live captions) and a presenter's view with notes, the next slide,
-  a timer and an audience window that follows it. They export as PowerPoint (every part still editable, native
-  charts, groups, icons, equations, notes, transitions with Morph, animations, connectors still joined, videos that
-  play and comments; looking in PowerPoint as here: the deck's fonts inside the file, compressed as PowerPoint keeps
-  its own, words that wrap and fit the same, each layout one of PowerPoint's for New Slide and Reset Slide, the footer
-  in its Header & Footer boxes, charts with their data for Edit Data), PDF, pictures of the slides
-  (PNG) or a web page that presents itself, and open as a slideshow at their own address or a published link. PowerPoint files (.pptx) open as decks to edit,
-  their layouts, text, pictures, tables, charts, groups, connectors, videos, notes and comments brought in.
-  Decks are made for the web unless made PowerPoint compatible (Theme → Made for, or Tools → PowerPoint compatible,
-  which first lists what changes, slide by slide; a deck opened from a .pptx starts so). The web format adds
-  interactive parts (Insert → Interactive: custom code, a small web page of HTML, CSS and JavaScript in a sandboxed
-  frame, from four starters or written by an agent; a web page or a site's embed code; quizzes and polls with what
-  is said for each choice, and a quiz score; 3D shapes, words or your own .glb or .gltf models, with materials,
-  lighting, turning and viewers turning them; and code shown coloured, in both formats), seventeen more effects
-  (Typewriter, Count up, Draw the lines, Confetti burst…), started by a click on a part, word by word or letter by
-  letter, kept going, with springs and bounces; cube, flip, dissolve, circle, blinds and glitch transitions; moving
-  backgrounds and a video behind a slide; text effects, frosted glass and effects when the pointer is on a part;
-  and a progress bar. Live parts run in the slideshow, the presenter's and audience's windows and the deck's own
-  page, and show their picture in the editor until Run; the deck's web page is one small file with its fonts,
-  pictures, 3D models and videos inside; its PowerPoint file has live parts as pictures of them running (a quiz as
-  text boxes, its answer in the notes) and effects as PowerPoint's nearest, with a note of what changed. Pictures go
-  in shapes (fourteen) or device frames (an instant photo, a phone, a laptop, a browser window); free photos come
-  from Openverse (Wikimedia Commons when it cannot answer), their credits in the notes and a caption where the
-  licence asks; QR codes; slides from another deck (their look kept or this deck's); charts from a kept
-  spreadsheet that update from it; My themes (colours, fonts and a logo on every slide, also in New → Slides); a
-  video's end as well as its start; and an eyedropper in the colour pickers. Design ideas lay the slide out anew
-  from its own words, pictures and numbers (thirteen designs, by the helper model); Rewrite makes picked words
-  shorter, longer, simpler, more formal, friendlier, correct or in another language; Animate every slide is
-  Subtle, Lively or Striking; Check accessibility lists missing titles, reading order, pictures without a
-  description (written with AI on request), low contrast, small words, videos with sound that start by themselves
-  and tables without a header row, fixing what it can; Translate the slides asks the agent. Each slide may have a
-  narration, recorded from its notes or made with AI (priced first), played by a narrated show that goes on by
-  itself and kept in the PowerPoint file; Rehearse with coach times each slide, hears the pace, filler words (in six
-  languages) and slides read out, and can give each slide its rehearsed time; Record a video records the slideshow
-  with your voice and a camera bubble (Keep or Download); the camera bubble (V) shows in the
-  slideshow, the presenter's view and the audience's window; and a phone opened from a QR code is the remote (next,
-  back, any slide, a black screen, notes, a timer and the next slide).
-- **Documents, spreadsheets and LaTeX**: kept in a project's files beside slides, each with versions, a picture in the list,
-  its own address, menus with Search the menus, find and replace, a list of its keyboard shortcuts, and an agent that
-  changes it on request, whose work you watch as it writes (slides too: the agent's caret where its words arrive, the
-  page read-only meanwhile, your unsaved changes never overwritten), in steps (a section, some slides, some cells) as
-  well as whole, its saves in one turn kept as one version. Documents (save_doc, written in Markdown, or opened from a Word, PDF (its title, headings, paragraphs and lists, two columns read in order, page numbers and running headers left out), Markdown, text or HTML file)
-  are edited as in Word or Google Docs on real pages of their paper (what does not fit goes on to the next page, a long
-  table's header row again, each page with its own header, footer and number): paragraph styles, fonts, sizes, colours and
-  highlights, links, alignment, line and paragraph spacing, bullets, numbers and checklists, callouts, tables (column
-  widths dragged, merged and coloured cells), pictures with captions, equations in LaTeX, a table of contents that
-  keeps up, headers and footers with page numbers, lines and page breaks, a "/" menu and Markdown shortcuts as you
-  type, blocks dragged by their handles (a click on the handle: turn into, duplicate, delete, move, comment, copy a link to a heading), a right-click menu for what is under the pointer (words, links, table cells with the rows and columns picked counted, pictures, comments, suggestions, footnotes and equations), words tidied as you type as in Google Docs (web addresses become links, curly quotes, dashes, signs, arrows, fractions; Undo takes back just that change; Tools turns them off), words dragged to move or copy them, the format painter and Ctrl+Alt+C / Ctrl+Alt+V for the look of words, size and indent keys, numbered lists in five formats (1. a. i. A. I.) that restart, continue or start at a number, paper in A4, Letter, Legal, A3 or A5 with a margin for each side (pages, print, PDF, Word and OpenDocument files, both ways with Word), the document's language (spell check, Word), special characters and emoji, comments with replies
-  that agents read, answer and resolve (a Word file's keep their authors), Suggesting as Word's track changes and
-  Google Docs' suggestions (accepted or rejected one by one or all at once, kept as Word's tracked changes both ways,
-  and made by agents too), a comparison with any earlier version, paste from Word and Google Docs cleaned, an outline, zoom, a word count and
-  printing, pictures, drawings and plots made with AI (Insert, "/", and a table's Make a plot of this table), free
-  photos with their credit as the caption, a picked picture changed with AI (in words, its background taken out,
-  part of it erased) or edited in the picture editor, Rewrite of the words picked, and a Section made with AI (an
-  executive summary, a table of risks…); AI that writes with you, by the helper model: Write with AI at the caret
-  (Ctrl+J, or Space on an empty line: a paragraph about…, continue writing, a summary of what is above, a conclusion,
-  a list or a table of…; for words picked, explained, summed up or made a table), kept, tried again or discarded,
-  a suggestion while suggesting; Proofread, a new tone or a translation of the whole document as suggestions by AI
-  (a translation as a copy too); suggestions as you type (Tab takes them); and a panel that answers questions from the
-  document with links to the passages they rest on; footnotes at the foot of their page, citations found by DOI,
-  arXiv id or title in APA, MLA, Chicago or IEEE with a bibliography that keeps up, numbered captions of pictures,
-  tables and equations with cross-references that keep up, bookmarks and links to headings and bookmarks, page setup
-  (landscape, one to three columns, a page colour, a watermark of words or a picture), paragraph styles of the
-  document's own (Update to match, Reset), voice typing with the app's dictation and reading aloud with the sentence
-  marked; all of them kept in the PDF and the Word file as Word's own (footnotes, citations with their sources and the
-  bibliography, captions, cross-references and bookmarks, sections, the page's colour, a watermark, styles) and read
-  back from Word files, and done by agents too (save_doc, page_action); a picture, table or line put in from a table's
-  cell goes after the table;
-  they export as Word (styles, lists, tables, pictures, comments, tracked changes, equations, the table of
-  contents and headers and footers as Word's own; laid out so Word's pages break where the editor's do, the
-  document's fonts inside the file), OpenDocument for LibreOffice (its page, styles, lists, tables, pictures, footnotes and table of contents as LibreOffice's own), PDF on their paper, Markdown, EPUB (a chapter at each Heading 1, its footnotes, pictures and maths inside), plain text or a web page. Spreadsheets (save_sheet, with
-  formulas, or opened from an Excel, ODS, CSV or TSV file) work as in Excel, Google Sheets or Airtable: a grid that
-  stays quick with thousands of rows, frozen (up to any row: Freeze up to here) and hidden rows and columns, sizes to drag or typed exactly, a right-click menu on letters and numbers (resize, fit, freeze, group, move), nearly three hundred (290)
-  of Excel's functions worked out as you type (lookups, criteria, SUBTOTAL, dates, text, loans and depreciation,
-  the normal distribution, number systems, FILTER, SORT, UNIQUE and
-  SEQUENCE that spill, and the newer ones: LET and LAMBDA with MAP, REDUCE, SCAN, BYROW and MAKEARRAY, VSTACK,
-  HSTACK, TAKE, DROP, CHOOSECOLS, TOCOL and WRAPROWS, TEXTSPLIT, TEXTBEFORE and TEXTAFTER, regular expressions,
-  TREND, LINEST, FORECAST and the statistics, Google Sheets' SPLIT, JOIN and ARRAYFORMULA, HYPERLINK, IMAGE and
-  SPARKLINE drawn in the cell) with each function's arguments shown, named ranges (and named LAMBDAs) in formulas
-  and the name box, references that move as cells are copied, filled, inserted and deleted, the fill handle with
-  its series, number formats with Excel's own codes (and Excel's quick keys: Ctrl+Shift+1 to 6, $ and % buttons),
-  AutoSum (Alt+= and a Σ button: sum, average, count, max, min),
-  a format painter (a double click keeps it on), borders, merged cells, filters, sorting by several columns,
-  conditional formatting (rules, colour scales, data bars), dropdowns with coloured chips, checkboxes, star ratings
-  and a calendar for dates, links on cells, protected ranges and sheets that warn or refuse changes, groups of rows
-  and columns folded with + and −, gridlines on or off, notes and comment threads that agents answer, charts (eleven
-  kinds, combo, histogram, bubble and radar among them, with 100% stacking, trendlines, data labels, a second axis
-  and the axis's limits) that sit on their cells and move with them, of one range or of several (Ctrl+click), Paste
-  special, removing duplicates, splitting text into columns, summaries and a pivot table editor (rows, columns,
-  values, filters) of formulas that keep up, Goal seek, Trace precedents and dependents, a row opened as a card,
-  a Kanban board kept with its sheet (what it groups by, its cards' fields, its lanes' order), several sheets (tabs
-  with colours, hidden sheets and drag to reorder, kept in Excel files), copy
-  and paste with Excel, Google Sheets and web tables (their bold, italic, underline, colours, alignment and number
-  formats come along; cells cut move for real: the formulas, names, charts and rules that used
-  them follow), cells, rows and columns moved by dragging (Ctrl to copy; references follow), and the sum, average and
-  count of what is picked. Compare with the version before (or any version, or See what changed under the agent's turn
-  that changed it): the sheet with what changed marked in place (cells whose value or formula changed, number formats
-  and looks alone, formulas whose results changed with them, rows and columns added and the ones removed where they
-  were, tabs added, removed or renamed), the changes listed with what each was and is and a click to its cell, counts on
-  top, rows lined up by a key column or by what they hold so a row put in marks only itself, Put back the version (a new
-  version: nothing is lost) and Put this back on one cell, row, column or tab (a change to undo or save); agents get the
-  same list in words (page_action compare). Find and replace with regular expressions, within the cells picked or across sheets; a list of every
-  function with its help (Insert → Function → All functions…); Ctrl+wheel to zoom; Ctrl+P for the print setup; an
-  Excel, ODS, CSV or TSV file dropped on the editor adds its sheets. AI in them uses the
-  helper model, saying what it costs: the AI function (=AI(prompt, cells…), as Google Sheets has it: each answer
-  worked out once and kept with the sheet, cells asked together, asked again only when they change or with
-  Refresh, never just by opening the sheet), Write a formula from words, Explain this formula, Fill with AI
-  (Ctrl+E: a pattern found in a few examples, for nothing, else the helper model), Analyze the data (questions
-  answered, charts and pivot tables put in with a click), Clean up the data (spaces, numbers and dates kept as
-  words, different spellings, duplicate and empty rows, each fixed with a click, for nothing) and a table made
-  with AI. They print and export as PDF with their own setup (orientation, fitting, a print area, header rows
-  repeated on each page, gridlines), and as Excel (formulas, the newer functions as Excel writes them, formats,
-  filters, conditional formatting, dropdowns and checkboxes, long lists of options among them, merged cells, groups,
-  named ranges, links, a sheet's protection, notes, threaded comments, the print setup and charts on their cells
-  kept, with the editor's column widths and row heights) or CSV. LaTeX documents (save_latex, from nine templates, a conference
-  paper as IEEE, ACM or Springer LNCS ask among them, or opened from a .tex file or a project's .zip) keep their source files and pictures, typeset on this computer (pdfLaTeX, XeLaTeX
-  or LuaLaTeX, with BibTeX) as you type, beside the pages: a Visual mode that shows the source as a document while
-  you type, formulas drawn as you write them, completion of commands, environments, packages, citations, labels and
-  pictures, a symbols panel, tables made in a grid, references found by DOI, arXiv id or title, folding, spelling,
-  the engine under Recompile's arrow (Typeset with) and Recompile beside the pages' zoom, giving way as that side narrows,
-  quick checks before TeX runs, errors and warnings at their lines, the log, an outline, snippets, a word count,
-  comments agents answer (on .tex files opened from Files too): select words in Preview and choose Add a PDF comment, or choose it in the preview toolbar and then click or tap a spot on the page. On a desktop, the PDF right-click menu adds a comment at the pointer or on selected text; write it in Comments. Resolve with AI sends the page, position and quote, plus the source location when SyncTeX can map it; saving revised LaTeX recompiles the preview. If changed rendered text cannot be matched, the thread stays in Comments without a potentially wrong old pin. Comments stay with the LaTeX project (local .tex files use existing comment storage), and pins do not affect exported PDFs; Track changes as in Overleaf (an agent's
-  edits too, each accepted or rejected), versions compared, dark pages, the pages presented full screen, and a jump between a place
-  on a page and its line; Find in the typeset pages (the matches marked, each taking the source to its line) and words picked on
-  a page going to their place in the source; right-click menus in the source and on the pages; Go to definition (Ctrl+click or F12 on a
-  \ref, \cite, \input or \includegraphics name); citation and label completions that say who wrote it and what it is ("Knuth 1984 — The
-  TeXbook", "Figure: The model"); Find and replace in every file of the document (regular expressions, one change); editor settings (text
-  size, line wrap, line numbers); Vim and Emacs keys; Tidy the source (environments indented, table columns lined
-  up at &); labels and citation keys that point nowhere marked as you type; Draft (pictures as boxes), Stop on the first
-  error, Clear the cached files and the time each typesetting took; named versions ("Sent to ICML", kept past the newest
-  40); and Tidy the bibliography (sorted, duplicates merged, keys fixed, fields filled from DOIs, unused entries out).
-  With AI, outside any session: Rewrite the words picked (shorter, clearer, more academic, grammar, translated, as you
-  say) with every command, formula, key and comment checked kept, as a change to accept (by AI while Track changes is
-  on); Write with AI at the cursor (Ctrl+K: an equation, a table, an algorithm, a TikZ figure, a paragraph, the packages
-  it needs said first); LaTeX from a pasted or dropped picture of an equation or a table (or the picture as a figure
-  under figures/); Explain and Fix beside each error; Find a citation for this (papers from OpenAlex and arXiv judged
-  against their abstracts, Cite adding the BibTeX and the \cite); and Proofread, as a list or as tracked changes by AI.
-  Agents tidy a document's source and bibliography with page_action. A compile that finds a missing TeX class or package
-  tries to install it and retries in the same sandbox. Debian and Ubuntu use known TeX bundles and the TeX file index
-  when available. Fedora uses DNF. These system installs require existing noninteractive install permission. On macOS
-  and Linux, native TeX Live including BasicTeX uses `tlmgr` in user mode. MiKTeX uses its configured automatic installer.
-  A missing project file or an
-  install that cannot finish still gets a diagnostic. TeX runs in a folder of its own, with no shell escape and, where
-  bubblewrap is installed, in its sandbox. They export as the PDF, the main .tex file or the whole project as a .zip. Jupyter notebooks
-  (save_notebook, from an .ipynb an agent wrote and ran, or opened from one) show in the notebook page's own view,
-  with their outputs: cells edited and run in a kernel of the Python environment picked, in a folder of their own in
-  the app's data folder, Ask on the whole notebook or a cell, and versions with their outputs; right-click menus on cells
-  (run it, the cells above or below it, copy, cut, paste, duplicate, split, merge, clear or fold an output), cells picked
-  together, an outline of the Markdown headings, a shortcuts list, and a run asked while the kernel starts waiting for it; they export as the
-  .ipynb, a Python script with # %% cells, a PDF or a web page.
-- **Resolve comments with AI**: comment on words as you read (a part of a slide, a cell, a block), then Resolve with AI on
-  one comment, Resolve N comments with AI at the top of the comments for all the open ones (a LaTeX document's every
-  file, a spreadsheet's sheet), or Ask AI (Ctrl+Shift+Enter) as a new one is written: an agent gets them at once, nothing
-  to type, makes the change each asks for, and in the same save replies saying what it changed and resolves it (a
-  question gets an answer and stays open, and so does one it cannot do, with why); meanwhile each says "AI is working on
-  this" and the top counts them. In documents, LaTeX documents (and .tex files opened from Files), slides, spreadsheets
-  and pages, through the Ask panel (going on with its conversation, after its turn while the agent works), the
-  conversation a page is beside, or Files' Ask panel; a document being suggested gets the agent's changes as
-  suggestions, a LaTeX document with Track changes on as tracked changes. The LaTeX source shows Comment over the words
-  picked, as documents do.
-- **Pictures, drawings, plots and videos in the editors**: slides, documents and pages make them where you put one
-  in (Insert → Picture, "/", a page's picture and cover, a slide's background, a table's or a chart's Make a plot of
-  this), each in a dialog that shows the price before anything is spent and the result before it is used, a sheet on
-  a phone. A picture: what it is for (a picture, photo, illustration, background, icon, diagram, texture or logo,
-  each asked for in its own way), a look, a shape, Quick or Best (Auto picks by what is asked), how many, a
-  see-through background, a deck's colours, a picked picture to follow. A change: in words (everywhere, or only
-  where you paint), the background taken out, or part of it erased with a brush, shown before and after, with Do it
-  with AI instead under a result made on this computer. A drawing (SVG): what it is, its shape and colours, Quick
-  (written by Claude or the helper model, free) or Best (Recraft's vector model). A plot: its data from the table or
-  the chart it comes from, a file or pasted, its Python written by the same writer and run on this computer, changed
-  in words or by editing its code (Run again), and in a web deck also a Plotly version that answers the pointer. A
-  video (slides): its length, shape, sound and a picture to start from, its price range first, made while you work
-  on (a note with Insert when it is done). Without an OpenRouter key the dialog asks for one in place, with Skip and
-  a way that needs none (a drawing instead, or Quick). Settings → Images, video and audio has the Best and Quick
-  models and the picture tools on this computer (Set up, what they are doing, Remove).
-- **The picture and video editors**: pictures and videos open in editors of their own, in tabs inside the app (the
-  page you came from first, a dot on a tab with changes not saved, Open editors on a phone), from a picture shown
-  large (Edit), the picture and video pages, Files (Edit, and Edit the picture or Edit the video in a
-  file's menu), slides (Edit picture, Edit video), documents (Edit picture), pages (Edit picture on a picked picture's
-  bar and in its Part tab, Edit video), designs (Edit picture, Edit video) and an agent's video. The picture editor is
-  laid out as Photoshop is (menus with their keys, the tool's options, a rail of tools in groups, dockable panels, a
-  status bar; on a phone, tools along the bottom and panels in a sheet) and works in layers: pixel layers, words and
-  shapes, and adjustment layers, each shown or hidden, locked, renamed, reordered by dragging, with sixteen blend
-  modes and an opacity; duplicate, layer via copy or cut, merge down, merge visible, flatten, free transform (move,
-  size, turn); a layer snaps to the canvas's edges and middle, the guides and the other layers while it is moved
-  (thin pink lines, gaps in small pills; Shift straight, Ctrl drags a copy, Alt no snap; View → Snap) and Align puts it
-  at the canvas's left, centre, right, top, middle or bottom; right-click menus on the picture and on each layer (and a
-  touch held still); File → New (and a project's Files → New → Picture, which saves it in that project) makes a
-  blank picture (Square post, Story, HD, A4 at 300 dpi or any size; white, see-through or a colour). Selections (rectangle, ellipse, lasso, polygon lasso, magic wand, the subject found by AI,
-  all, invert, feather, grow, shrink; marching ants; dragged to move, Transform selection to size and turn) keep painting, fills, adjustments and the AI tools inside them, and cut, copy
-  and paste to new layers. Painting and retouching: brush, eraser, clone stamp, spot healing brush, gradient, paint
-  bucket, dodge and burn, eyedropper, foreground and background colours; brushes draw a straight line with Shift+click,
-  take a colour with Alt+click, change hardness with { and }, opacity with the number keys, and size and flow with a pen's
-  pressure. The zoom in the status bar opens a list (fit, 25 to 400%) and takes a size typed in. Adjustments on layers: light and colour,
-  curves, levels, hue, saturation and lightness by colour range, colour balance, clarity, dehaze, sharpness, noise
-  reduction, blur, vignette, grain, invert, posterize, threshold, thirteen looks and Auto enhance, with a live
-  histogram. Crop (eight shapes, straighten, turns, mirror), crop to the selection, image size and canvas size,
-  rulers, guides and a grid, history with every step by name, Photoshop's keys (a list in Edit → Keyboard shortcuts),
-  words in seventy fonts (the app's, Google's and the computer's own where the browser allows) with bold, italic,
-  alignment, line height, an outline and a shadow, the same when an agent edits a picture; pictures added as layers (a file, your kept pictures, the clipboard, dropped). Its AI: remove the background, erase, change
-  with AI (a new layer, inside the selection), expand, make it 2× or 4× larger and select the subject, free on this
-  computer where the picture tools can do it. It saves at a size and as PNG, JPEG or WebP, over the original (the old
-  file to the Trash) or as a copy, and exports to this device. The video editor is laid out as a professional one (a
-  menu bar with shortcuts, the workspaces Edit, Colour, Audio and Export, panels sized and remembered): a media panel
-  (videos, pictures and sounds from this device, your kept things or Files, a voice-over recorded), a WebGL viewer
-  (timecode, In and Out, safe areas and a grid, J/K/L), an inspector, and a multi-track timeline (T1 words, V3 and V2
-  overlays, V1 clips with transitions, A1 their sound with its shape, A2 music, A3 voice; show, mute, solo, lock;
-  Select, Blade, Trim and Hand tools, snapping by a part's start or end, markers with a menu, right-click menus built
-  from the menu bar's own lists, several things picked at once with a box or Shift/Ctrl-click and moved, cut and
-  deleted together, cut, copy, paste, duplicate and paste attributes, trim to the playhead and jump between cuts,
-  files dropped from the desktop onto the panel or a track, a list of keyboard shortcuts; the viewer's pink guides
-  while words or an overlay are moved or sized, Shift/Alt/Ctrl while dragging; locked tracks left alone by every
-  command). Clips have their own part, speed (pitch
-  kept or not), backwards, steadied, held frames, crop and turn, fitted or filling the output's shape (16:9, 9:16,
-  1:1, 4:5), a picture's slow zoom and pan, their own sound or another in its place, unlinked (J and L cuts) and
-  linked again; every sound (clips' own, music, voice-over) with its shape, trimmed, cut, silenced in parts, faded by
-  handles (crossfades where two overlap), a volume line to click and drag, its channels (left or right only, one side
-  on both, mono, swapped: a lapel microphone) and its own clean-up, evening out and normalizing, the sound editor for
-  the rest; fourteen transitions; overlays placed, sized, see-through, keyed (green screen) and faded; words and
-  captions made from what is said (whisper.cpp here) or imported from .srt and .vtt files, in five styles, saved as .srt or .vtt. Colour as Resolve's Color page:
-  wheels (lift, gamma, gain, offset), primaries, curves, twelve looks, vignette, sharpen, denoise, grain, before and
-  after, and scopes (waveform, vectorscope, histogram), the preview exactly as made (one 3D table for the browser and
-  ffmpeg). Audio: a mixer (levels, meters, pan, mute, solo) and quick fixes (clean up voices, even out the loudness,
-  lower the music under speech, fade the music). Export: ready-made settings (YouTube, Reels and TikTok, square and
-  portrait posts), MP4, MOV, WebM or GIF, H.264, H.265 or AV1, size, frames a second, quality, In to Out, with
-  progress and time left. Made with ffmpeg here (the picture tools bring one), on the graphics card when there is one
-  that works (NVENC, VA-API, Quick Sync, VideoToolbox, AMF, Media Foundation; Settings → Images, video and audio), the
-  processor taking over at once if it fails. Agents have edit_image and edit_video.
-- **The sound editor**: sounds open in an editor of their own, in a tab like the others ("Sound · its name"), laid
-  out as Audition or Audacity lay theirs: menus (File, Edit, Effects, Generate, View, Help, with their shortcuts, and a list of every key in Help), a
-  transport (play, stop, record, loop, the time, the part picked to type or drag, snapping, zoom, a meter of peaks
-  and loudness), the tracks as lanes (a header each with mute, solo, record, volume and pan; stereo waveforms or a
-  spectrogram; clips to move, trim, fade by their handles and drag a copy of; a volume line on a clip with points to
-  add, drag and remove, heard as it is saved; straight or smooth fades; a ruler with markers; zoom along and up;
-  right-click menus, a long press on a phone, on a clip, the part picked, a lane, the ruler and a marker; sounds and
-  videos dropped on a track or a new one), a dock of
-  panels that fold and size (Effects, Properties, History, AI) and a status line. Edges snap to clips, markers, the
-  playhead and a time grid (seconds, or beats at a tempo), and a part's edges and splits to the nearest zero
-  crossing; J, K and L shuttle backwards and forwards at up to four times; a deletion or paste on some tracks keeps
-  every track and the markers in step (as Audacity's sync-lock), or ripples all with Ripple delete. Moving an
-  effect's slider while playing changes the running sound without a break. It opens MP3, WAV, M4A, AAC, OGG,
-  Opus, FLAC and WebM sounds, and the sound of a video, from your kept sounds (Edit; a video's Edit its sound), Files
-  (Edit, Edit the sound or Edit its sound in a file's menu) and a sound an agent made (Edit). Edits: cut, copy,
-  paste (between sound editors too), delete (closing the gap) or silence, duplicate, split, trim to the part picked,
-  insert silence, change speed with the pitch kept, shorten long pauses; tracks to mix in a kept sound, one from
-  the device, a recording (record at the playhead, on an armed track or a new one) or music, a voice or a sound
-  effect made with AI (its price first, the OpenRouter key asked for in place). Effects in a rack, each a card with
-  its settings and presets, on and off, in order, on a track or the whole sound, on all of it or a part: volume,
-  fades, normalize, loudness (podcast −16 LUFS, streaming −14, broadcast −23), noise reduction, equalizer (Clearer
-  voice, Telephone, Radio and more), high- and low-pass, compressor, limiter, pitch, reverse, echo, reverb (four
-  rooms, the same in the browser and in the file) and mono, heard as you edit. Speech recognition on this computer
-  shows the words under the waveform, to cut by the word and to take out filler words. Undo and History go back any
-  step. Saved with ffmpeg as MP3, M4A, Ogg Opus, WAV or FLAC (quality, bits, mono or stereo, sample rate), over the
-  original (the old file to the Trash), kept in its place, or as a copy; a video's sound keeps the video's
-  length (a deletion leaves silence) and goes back to the video. Agents have edit_audio.
-- **Designs, as in Canva or Adobe Express**: New → Design makes a poster (A4, A3, US Letter, 18 × 24 in), a flyer, an
-  Instagram post (square or portrait), a story, reel or TikTok, a Facebook post or cover, an X post, a LinkedIn
-  banner, a YouTube thumbnail or banner, an invitation, a business card, a certificate, a menu, a postcard, a logo or
-  any size in pixels, millimetres or inches, from 22 ready-made designs drawn for its size (with words and picture
-  places to replace, in their own colours, your theme's, your brand's or a palette's), blank, or described for an
-  agent (19 design kinds). Still a kept page (versions, its own address fitted to the screen, publishing),
-  of one or several fixed-size artboards. Its editor places anything anywhere: drag with smart guides that snap to
-  the page's edges and middle and to every other part (those inside groups too; equal gaps and the distance to the
-  nearest part on each side shown in small pink pills), resize by handles that snap to the other parts' edges and
-  middles or to their width and height (an "=" shows, and a size pill; Shift keeps proportions), Ctrl-drag a copy,
-  Alt-drag without snapping (⌥ and ⌘ on a Mac), turn, nudge with the arrows, pick several (Shift+click, a box; a pick
-  with locked parts moves the rest), group and ungroup, line up (with each other or with the page) and spread out,
-  bring forward and send back, lock, duplicate, copy and paste the look, flip, see-through, zoom from 25% to 400% or to
-  what is picked (Shift+2), pan with Space and a drag, words pasted from elsewhere become a text box, a right-click
-  menu with every action, a list of every key (Ctrl+/), Layers (the page's parts front to back, groups with what
-  they hold: click to pick, drag to reorder, hide, lock, rename; Ctrl+Shift+H hides), pages to add, move and
-  duplicate, undo of every step. It adds words (heading, subheading, body, twelve font pairings, 54 Google fonts),
-  shapes (27 and boxes), lines and arrows, frames for pictures (14 shapes), stickers, icons and emoji, QR codes, collages, pictures from this device, your kept pictures, free photos or made with AI, drawings, videos
-  (from this device, your kept videos or made with AI, moving and silent or with controls) and backgrounds (colours,
-  gradients, patterns, a picture, one made with AI). Words get effects (shadow, lift, hollow, outline, glow, neon,
-  echo, splice, gradient), a highlight, a curve, spacing and capitals, and new words written by the helper model;
-  pictures get frames, crop inside their frame, ten looks, brightness, contrast, saturation and blur, corners,
-  borders and shadows, Edit picture, and changes with AI. A brand kit (colours, chosen or read from a picture or
-  suggested from a mood, a heading and a body font, logos) is offered first and put on a whole design in a click;
-  Resize makes a copy at another size, its parts placed to fit (Magic resize); Download makes a PNG (see-through if
-  you like), a JPG at 1×, 2× or 3×, or a PDF to print at its own size. Agents make designs with save_page
-  (how_to_make "design" says how, with the brand kit) and export them with export_page.
-- **Diagrams, as in draw.io, Lucidchart or Visio**: New → Diagram (or save_diagram) makes a flowchart, an org chart,
-  a mind map, a swimlane process, an architecture or network diagram, UML classes, an ER diagram, a sequence diagram,
-  a timeline, a kanban board or a brainstorm: drawn on a blank page, opened from a draw.io file (.drawio, a draw.io
-  SVG or PNG, compressed pages too) or Mermaid, or described for an agent (19 diagram kinds). A model of pages of shapes
-  and connectors, drawn by one renderer for the editor, the viewer, the kept picture and every file. 75 kinds of
-  shape (general, flowchart, containers, UML, ER, BPMN, block arrows, sticky notes, pictures, and icons from Lucide's
-  library for network and cloud), connectors at right angles that keep clear of the shapes they join and of shapes in
-  the way, straight or curved, fixed to a point of a shape or to the side that faces the other, with seventeen ends
-  (crow's feet too), words in the middle and near each end, rounded bends and flowing dashes. The editor: a searchable
-  shapes panel (click, or drag onto the page or into a container), draw.io's blue arrows (a shape like it, joined, in a
-  click; a connector to another shape in a drag; Tab adds a connected shape to the right, Shift+Tab below), handles to
-  size and turn (one shape, or several together by the frame round them), smart guides (thin pink lines, equal gaps, the distance to the nearest shape, "=" for the same width or
-  height, a size pill; the same while sizing) and a grid to snap to, Ctrl-drag a copy, Alt-drag without snapping, a
-  connector's ends, runs, points and words dragged, words typed in place (or over a picked shape), rows of classes and
-  tables, a format panel (sixteen ready-made looks, fill, gradient, line, dashes, corners, opacity, shadow, drawn by
-  hand, fonts, alignment, where words go, kind of shape, links and notes, position, turn, flip, order, align, space out,
-  same size, group, lock, copy and paste a style), picture files dropped from the desktop, automatic layouts (layers
-  down or across with few crossings and long edges between, trees, mind maps, rings, circles, grids; swimlanes stay lanes; containers grow round what they hold), pages as tabs, menus
-  with their keys, a right-click menu with the same actions (order, align, lock, a connector's course, swap the ends,
-  copy and paste a style), a double-click to add a shape, find and replace, copy and paste between
-  diagrams and windows (draw.io's shapes, Mermaid, pictures and words pasted become what they are), undo, light and
-  dark themes, and, while an agent writes one, the diagram growing on the page. It exports as PNG, SVG, PDF (each
-  page its own size), a draw.io file and a web page to pan and zoom; Download as a picture saves a page or what is
-  picked at 1× to 4×, see-through or dark, and Copy as a picture. Agents draw with save_diagram (nodes and edges laid
-  out by the app, Mermaid, the model itself, or changes by id: change, add, remove, layout), read one with get_page,
-  lay it out again or restyle it with page_action, and export it with export_page.
-- **Boards of answer cards**: New → Board (or a card's … → Pin to a board → New board…, or save_board) keeps answer cards
-  together in a grid, each drawn by the same view as in a reply (light and dark, phone and computer): twelve columns on a
-  computer where S, M, L and Wide span 3, 4, 6 and 12, six on a narrower window, one on a phone. Each card keeps its UI's
-  name and its data as the ```ui block held it (inline, or a reference it reads from), a title (its own, or changed), a
-  size, its place, when it was pinned and where from (a conversation's reply, opened there; an app run; a scheduled task),
-  and how it refreshes. A title the card draws as its own heading shows once. On hover (a tap on a phone): Size, Full screen
-  and … (Refresh now, Keep it up to date…, Rename, Move up and down, Save as picture, Open the conversation, Remove with
-  Undo); a drag by its handle moves it on a computer. Each change
-  is a version (a change made over a newer one, an agent's, is made again on it); the whole board saves as a PNG as it
-  shows; Export gives its cards' titles and data as a PDF, Markdown or a web page, and its picture when kept is a
-  drawing of its tiles. Shared, a board is read only, its cards drawn in the person's browser (their web pictures
-  through the app, only those the board holds; cards that read a spreadsheet or a data file through the link's own route,
-  the owner's source read for them, only those its cards name; refreshed cards with their latest data, which guests
-  cannot refresh). Agents make and change boards with save_board (cards checked against
-  their UI's type as find_ui gives it, refused with a plain reason; add by id or by name, a new one for a name there is
-  not; change, remove, order; set or stop a card's refresh), read them with get_page (with what refreshes when, what it
-  costs and how the last went) and export them with export_page; `hydor files show` lists a
-  board's cards, `hydor files export` makes its files, `hydor files refreshes` lists what refreshes on every board
-  and `hydor files refresh` refreshes a card or a whole board now.
-- **Board cards that keep themselves up to date**: a card's … → Keep it up to date… asks an agent its question again (the
-  request it was pinned from, editable, or one you write) when you ask, every hour, every day, on weekdays or every week
-  at a time in your time zone (the scheduler's own schedules), on a tier (Quick unless picked), saying first about what a
-  refresh and a month cost (from the card's own refreshes, else refreshes on that tier, else the tier's model's price).
-  Each refresh is a session of its own, clearly a board refresh, archived, sending nothing (calls that act outside are
-  held as "would have sent", as in a test that sends nothing), quiet; its answer must be a ```ui block of the same UI
-  whose data fits its type, which replaces the card's data in a new version of the board (nothing else changes; several
-  close together are one version), with when and what it cost. A card's line says "Updated 07:00 · ≈$0.04 · every day at
-  07:00", Updating… while one runs; Refresh now, Try again, Stop refreshing, and Refresh all for the board. A refresh that
-  fails keeps the last good data and says "Could not update:" and why; three in a row pause the card's schedule, with one
-  notice, and one that works turns it on again. Each board has a monthly cap for its refreshes ($5 unless changed, or
-  off), counted from its refresh sessions' spending as agents' monthly budgets are, each refresh capped at what is left;
-  once reached, refreshes wait for the next month, the board says so at the top and you get one notice. Refreshes show
-  in Schedules as the board's, with their runs, costs and a pause switch, and in Settings → Scheduled tasks and `hydor
-  tasks` as "Shop · Sales by day: refresh", changed on the board (Open the board), never through the task form; a card
-  taken off, a refresh stopped or a board deleted takes its schedule away. A copy never starts spending by itself: a
-  board made from cards that refresh (Duplicate, page_action's duplicate, one made through the API, an agent's board
-  made from another's cards) keeps their settings paused, says so at the top, and Turn all on (which shows what they
-  come to a month first) or a card's own settings turn them on.
-- **Made with AI from a kind**: 254 kinds the app knows how to make well (56 slides, 29 decks, 43 documents, 19
-  sections, 39 pages, 17 blocks of a page, 13 spreadsheets, 19 designs, 19 diagrams), in a gallery with a find box and chips by group: Insert
-  → Slide made with AI (and a slide's own menu, A slide made with AI after it), Insert → Section made with AI, Add a
-  block made with AI, the kinds under New's box and More kinds (then Make it with AI, or Make it yourself), and Turn it into in a
-  kept thing's menu (slides, a document, a page or a diagram from what you have). Say what it is about, and an agent makes it from what
-  is there, as you watch; web-only slides are marked Web format in a deck made for PowerPoint. Agents read the same
-  instructions with how_to_make (free) before they make a known kind of thing by name.
-- **Skills**: every skill agents can use on one page (Settings → Skills), grouped by what it is for: more than
-  sixty that come with the app for every agent (ways of working, writing, documents, research and the web,
-  planning, data, design and pictures, coding, AI models, this app), yours, those your plugins bring, Claude
-  Code's and Codex's own (Custom, which reads both, follows their switches too), and each project's own. A search,
-  a row of filters and a switch on every skill, for every session (a project can switch any skill the other way for
-  its own sessions, and the row says so: "Off in Thesis"); write your own for every agent or for one, copy the ones
-  you made in other agents (Memory → Bring in…), change a built-in one (your version takes its place),
-  remove and bring back. Agents propose new skills or fixes to them, saved only when you approve, in the library or, in a project,
-  for the project alone. Other ACP agents get the list of skills to read when one fits; Custom's instructions name them by group, and it can find one by what the work is. A new session's agent
-  hears which skills fit its first message, found by words and by meaning, when any clearly do.
-- **Plugins** for every agent (Settings → Plugins): skills, tool servers (MCP), instructions, files of their own
-  and what they need (other plugins, Python and Node packages in an environment of their own, programs, files to
-  download, keys from the vault), in the open Agent Plugins 1.0 format (Claude Code's layout read too). Eight come
-  with the app (Audio and video, Ebooks, Library docs, Meeting recordings, Python for data, Speech to text, SQLite
-  databases, Text from pictures); add others from a Git link, a .zip or a folder, after a look at what each gives
-  and needs, with the plugins it needs added first and turned on and off together. Make your own in an editor
-  (skills, tools, needs, files, instructions), or have an agent make one, and pack it into a .zip to share.
-  Claude Code's and Codex's own plugins and marketplaces have a tab each.
-- **Voice**: dictate into the message box, with the browser's own recognition or, when you turn it on, a model
-  on this machine (whisper.cpp, on its GPU when it has one: Metal on a Mac, CUDA on an NVIDIA GPU, built for it in
-  the background; else, or when the GPU fails, on the processor); replies can be read aloud. Hands-free mode (the
-  headphones by the message box) is for walking: say what you want, and it starts, steers and checks sessions,
-  answers approvals and reads you the results, telling you when the session it follows finishes or needs you.
-- **Word suggestions**: while you type, the rest of the word shows in grey after the caret and the next word dimmer; Tab takes
-  the word and puts a space after it, which punctuation typed next takes back (again, the next one), → at the end of the text takes both, Esc hides them until the next word. Inside a text (more of
-  it after the caret on its line, once you type there) the word shows on a small label over the caret, chosen to fit what follows,
-  and the text does not move. A word typed wrong is marked, with the right word on a label over it, in any language and with no
-  dictionary: Tab or a tap puts it in, Esc or × keeps the word as typed for good (Forget the words I kept starts over), a mark stays until
-  it is fixed and shows its label again when the caret is in it, and a word is checked when you click into it too; code, paths,
-  capitals and words of the conversation are left alone. Suggest inside a text and Correct typos turn each off. It is on from
-  the start and sets itself up the first time you type in a message box or a document: the Grayling engine, a program of its own
-  that does the work (it comes with the app, or is downloaded then), starts and downloads about 1.2 GB (llama.cpp from GitHub, the language model, the small model and a 23 MB word list from Hugging Face, and with the language model Grayling's 25 MB sentence-correction model, which Grayling's own app uses and Hydor does not; once two letters of a word are typed, the commonest words of the language that begin with them are weighed too), and
-  nothing before (Settings says Not set up yet); when an update brings a new version of the small model, only its changed files are downloaded; a start that fails is tried again later, waiting longer each time.
-  One engine runs for you on this computer and is shared by every program that uses Grayling, Hydor's own desktop app and Grayling's own
-  among them: suggestions show once, never twice, and the language model's, threads' and learning's settings are the same for all of them.
-  Settings → Capabilities → Word suggestions turns it off. Everything runs on this computer, and what you type never
-  leaves it. A small model (49M parameters, 200 languages; version 3, about 0.2 GB, which makes about twice as much use of the text before the caret)
-  is mixed with Qwen3.5-0.8B (8-bit or 4-bit, through llama.cpp), which runs when the computer has at least 8 GB of memory
-  and 2.5 GB of it free, and is used as soon as it is ready (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says
-  why); Choose by language picks, for the language of the text, the better of the two. It shows in message boxes, in
-  Docs, in notes and in other text boxes (follow-ups, the queue, the Ask panels), each with its switch, and each browser
-  can turn it off for itself. A guess that arrives while you are still typing shows what is left of it when the letters
-  typed meanwhile match. The bar a guess must pass to show starts as measured on other people's text and is then fitted
-  to your writing: every guess, shown or not, is checked against the word you go on to type, as counts by how sure it was
-  (never text), and once 400 of a kind are judged that kind gets its own bar, within a third to one and a half times the
-  app's own; Settings says how far this is, and Reset the numbers starts it again. How sure before showing (more, the default; balanced; surer; an agent can set up to 60%), the next word,
-  and how many words it reads of what you typed and of the agent's reply or the document above the paragraph are set
-  there too, and the session's earlier words feed its guesses as you type a message. The small model learns from what you
-  write: your messages to agents (not in sessions with memory off or confidential, and not the text apps, scheduled tasks
-  and other sessions put there), agents' replies, the notes you wrote and the documents you wrote, each source with its
-  switch and your own words weighted higher, every night, every week or when you press Retrain now, in the background at
-  the lowest priority and when you have not typed for ten minutes. Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card); a run peaks near 2.3 GB of memory (up to 6.8 GB before), uses at most 8 threads and starts only with 3 GB of memory free (Retrain now says why when there is not); after an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
-  A run learns on an NVIDIA graphics card with room (4 GB free, under half busy; the one with the most free that no other
-  program uses, else, when a model server such as vLLM or Ollama is on every card, one whose server is idle, leaving it 2 GB) or a
-  Mac's own, many times faster, when Learn on the graphics card is on (the first time on an NVIDIA card it downloads
-  PyTorch's build for it, about 2.5 GB, and a card that fails is left alone for a day; the first time on the processor it adds the Python and PyTorch's processor build, about 200 MB, which only learning needs), and Pause, Resume and Stop on the
-  learning line hold or end a run (a pause keeps what it learned and holds the schedule, also after a restart).
-  Forget what it learned goes back to the model that came with the app. **How it's helping** counts how many keystrokes
-  the suggestions saved (and their share of your typing) and how many were right (taken with Tab or →, or typed through
-  by you, against the ones where you typed something else), with today, this week and the total behind a button and
-  **Reset the numbers** (which starts the fitting of the bar again too); only counts are kept, never any text. Agents read and change all of it
-  (`GET` and `PUT /api/suggest`, whose status has the numbers, and the settings table), and the browser's switch through `PUT /device`.
-- **Your language**: the app in English, German, Spanish, French, Brazilian Portuguese, Greek, Japanese or Chinese
-  (Simplified) (Settings → General → Language), and the guide too, with dates and times written that way and
-  notifications in it too, and agents write to you in it. At first the app follows the browser's language. Translations
-  live in `web/src/i18n`: `npm run i18n:extract` lists every string, the server's messages and what ships with
-  the app (skills, connections, search providers) included, and `npm run i18n:translate` translates what is new.
-- **Model arena**: under Options (start page only: it sends the first message to the other models), send the same prompt to one or two more models; their answers show side by
-  side, you keep the best one and the others are archived. Usage → Arena shows which models win on your own
-  tasks, as a rating over the matches you decided. On the compare page, **Debate** (one to three rounds) has each
-  model read the others' answers, under letters without the models' names, say where it disagrees and revise its own, in its own
-  session; the columns show each round with what changed marked, and a strip lists what is agreed and still
-  disputed (the helper model writes the lists, and the debate ends early when nothing is disputed or nothing changes). In a
-  repository with New worktree on, a round is a code review: each model reads the others' diffs and leaves comments by file and line.
-  **Merge** has one model (by default the one rated highest) write a single answer from the best of each, marking which model each part came from and
-  listing what is still disputed, in a session of its own that can be kept like any answer and counts in the ratings as its own entry, Merged.
-  The start page's Options → Arena has a third choice, **Debate**, which runs the rounds and the merge by itself once every model has answered; you still
-  press Keep this one.
-- **A second opinion, and caps**: one click has another company's model check a turn's work against what you
-  asked (Claude and Codex offered only when signed in, else a Custom model from another maker); a spending cap stops a session, or a scheduled task's run, at its limit, checked after each model call.
-- **Spending checkpoints and budgets**: a session's spending cap asks you on the way: at 50% and 80% of the cap, or
-  wherever you set it (shares of the cap, amounts, or on a plan a share of its usage window), the turn pauses with a
-  card, "Spent $3.00 of $5.00 on …", and four answers: Keep going, Raise the cap, Switch to a cheaper model (the next
-  tier down) or Stop. It is answered in the conversation, in the Inbox, on a notification's buttons or in a chat app,
-  and each checkpoint asks once. Settings → Usage → Budgets sets a daily and a monthly budget across all sessions, in
-  local time, with checkpoints of their own and a limit action: stop new turns, ask, or move sessions to a cheaper
-  model. Sessions that run by themselves ask nowhere unless you set it.
+
+### Web apps
+
+Whole apps with pages and data of their own, made by an agent from a description. They run on this computer or on a server of yours, and are shown in plain words unless **Technical details** is on.
+
+![What do you want to make?: one large box, three sentences to start from, and the kinds of app as cards with a drawing of each](guide/images/apps-make.webp)
+
+```mermaid
+flowchart TD
+  A[Describe the app to the App builder] --> B[Brief: a sketch of who uses it and what it keeps]
+  B --> C[Design: pick one of two or three looks]
+  C --> D[Build]
+  D --> E[Check]
+  E --> F[Launch]
+  F --> G[Run]
+  G -- a change --> D
+```
+
+- **Web apps without code**: web apps are shown in plain words unless **Technical details** is on (Settings → General, or an app's More menu; each browser keeps its own, and the agent speaks the same way).
+  - Starting is one box with three sentences to tap and ideas under it.
+  - In the conversation five steps show where it is (Describe it, Pick a look, It gets built, Try it, Put it online), the agent's work folds into one line (**Show the work**), and every card, those for a server and for backups too, is in plain words with **You decide** where there is a choice.
+  - An app's page shows only what you act on:
+    - Its state in a line, what needs you, the app, Try it:
+      - Three to five things the agent writes, each **Works** or **Something is wrong**, with pointing at the part, folded to the count once all work.
+    - One box to say what should be different, Put it online or Share it, Undo the last change, the checks (run by themselves after each change) with **Fix them**, and More (What it keeps, Backups, Keys and services, Checks, Earlier versions).
+  - **Put it online** is one screen per step: only here, or on a server you rent.
+    - For a new rented server Hydor makes the server's identity beforehand and gives one text to paste as you create it (cloud-init user data: DigitalOcean's **Startup scripts**): you paste the address and Hydor connects only to a machine that shows and proves that identity, nothing to compare, nothing to prepare.
+    - Over that first connection the server makes itself a new identity, and only that one is recorded, so the text the provider keeps cannot pose as it. Apps on a server cannot reach the provider's metadata address.
+    - In a web app's conversation a permission card says in one sentence what for, with the command behind **Show the command** (answers that go on counting are offered once it is shown).
+    - **I already have a server** is the other way (paste a key, compare the code, set it up).
+    - After that come a web address (your own, a new one, or a test address from sslip.io), the keys and four steps of progress. The weekly check says what needs you in one sentence that opens the app's page.
+    - With Technical details on, everything described below, and the folder in Files, the editor and a terminal, the code as an archive, hydor.json to edit, the names each place is started with, the servers' keys and each step's diff.
+- **Web apps**: whole apps with pages and data of their own, written from scratch by an agent in whatever stack suits each, to a short contract, and kept running on this computer (Apps → Web apps).
+  - Each is a folder; Hydor builds it, starts it when someone opens it, stops it after 15 minutes with nobody, restarts it when it falls, signs you in to it when the app asks for that (inside Hydor you are the only person signed in to an app), and shows it at an address of its own that cannot reach Hydor's pages.
+  - Through a tunnel that gives Hydor one hostname only, an app is shown, in its Preview too, at Hydor's own address under a path of its own (`/w/…`), sandboxed apart from Hydor, which keeps its cookies and localStorage for it.
+  - Its addresses must be relative there, and the check "It works under any path" lists those that start with `/` (`APPS_DOMAIN` gives each app an address of its own instead).
+  - An app is a project, with the web developer agent.
+  - **Why from scratch**: Hydor had a framework of its own for these apps and measured it (26 November 2026): six apps built both ways, and a change made to two of them.
+    - Every build passed every check, and building on the framework cost two to three times as much in model use every time:
+      - Medians, with the framework against without: a one-list page \$2.67 and \$1.29, a small tool \$1.35 and \$0.45, an app with a few parts \$1.86 and \$0.96, one with many \$3.14 and \$1.38.
+      - A later change \$1.13 and \$0.60.
+    - It also took about two to three times as long.
+    - There is therefore no framework: what Hydor keeps is the guidance for building, checking, launching and running an app.
+  - **What do you want to make?** (New app → **Choose what to make**, `/apps/make`) is the one front door for a new app:
+    - Ideas to start from, as cards, each with a drawing of its first screen, a sentence on who it is for and what such an app usually needs:
+      - A landing page with a waitlist, an internal tool, a SaaS, an app with agents at work, a content site, an AI app, a portfolio, a directory, a shop, booking, courses, a marketplace.
+      - A community, a real-time app.
+    - **Something else**, and the small tool an agent runs with no pages of its own under them (**Describe it to an agent**, **Start from scratch**, **Install from a file**).
+    - They are ideas, not templates: every one can be started. A portfolio or personal site that keeps nothing is made as static pages published at a link of their own (no server, no sign-in, no keys).
+    - A contact form that keeps messages is what would make it a web app. In the sketch, a choice that brings in an outside service with a key of its own (mail sent out, payments, texts) says so.
+    - Choosing one opens a short sheet (the app's name and what it is for) whose **Start** makes the app (a folder, a git repository, a project and its card) and opens the App builder's conversation in that folder, already knowing the idea and your words.
+    - An agent asked for an app without a kind can put the same ideas in the conversation (`webapp_kinds`). Route: `GET /api/webapps/kinds`.
+  - **The stages.** Someone who does not program describes an app to the **App builder**, which says whether it is a small tool an agent runs or a web app (people sign in, come back, keep things in it).
+    - For a web app, it answers with a sketch (who uses it and what they do, what it keeps and who may see it, where it runs, what it assumed, three questions at most to tap; nothing is built until **Build it**).
+    - It then takes them through Brief, Design, Build, Check, Launch and Run with the `web-app-builder` skill, putting real options on cards (`webapp_choose`).
+    - **Design** is two or three directions, each a small page of the app's own first screen that the agent writes.
+    - Hydor takes their pictures, on a computer and on a phone, dark and light, and the card shows them side by side: pick one and say what to take from another.
+    - A card you answer after the agent stopped waiting is recorded as you answer it, and the agent's next message says so.
+    - The app runs beside the conversation:
+      - **Preview** as a phone or a computer, which reloads when a build ends and is there again after a reload of the page.
+      - **Point** lets you tap a part of it, and a short reference to it goes into the message box.
+      - **Mark up** picks parts, draws boxes, arrows and freehand lines and writes a note beside each, then sends the agent a picture with the marks and each part's selector, words, HTML and the file and line it comes from when source maps tell.
+    - The app's page is the map: **Overview** shows the stages with where it stands, what was decided, the one next step (a button that asks the agent in the app's project) and **What changed**.
+    - The other tabs are **Preview**, **Flows** (an app with an agent app), **Data** (a SQLite database it names, read only), **Checks**, **Keys**, **Launch** and **Run**.
+    - Each app's folder is a git repository of its own: each accepted change is a step with words about what changed for you, and **Back to before this** returns the files to before a step (the later steps stay in the list) and builds again.
+  - **The contract**: one file at the app's root
+    - `hydor.json`:
+      - How to build it and the one command that starts it, the variables it reads its port, data folder, address, listening address and secret from, a ready address, who signs people in (Hydor's signed header or its own accounts), the keys it needs with how to get each, which of the models, search vectors and mail it calls, and its database file.
+      - Optionally a development command, a smoke test (one request or one command) a launch tries it with, and for its own accounts how to sign up and sign in a test person.
+    - Add an app that is already there from its folder (**New app** → **Add a web app from a folder**).
+    - A **check** tries each thing the file claims on a copy, the app in the sandbox, with made-up keys and stand-ins (**Checks** tab, `webapp_contract_check`, and before every launch), including that it listens only where it is told.
+    - The same check of the file is one script with nothing beyond Node that a builder runs in the app's folder (`skills/web-app-builder/references/hydor-check.mjs`, made by `npm run webapps:checker`). The builders' page is `references/hydor-contract.md` of the same skill.
+    - Hydor also looks at the checked copy's **pages** in a browser while it runs, posting their forms (nothing there is real):
+      - Phone layout (sideways scrolling, small text, small taps, covered things), reading (contrast, titles, descriptions, language, headings, labels, names, the keyboard), weight and other sites, safety (keys in a page or file, forms another site can post, the sign-in cookie's flags, headers, development parts) and broken things (server errors, links, console errors, pictures).
+    - Signed-in pages are seen with Hydor's header or a test person; otherwise the tab says they were not looked at, and it ends with what no script can judge. The **Checks** tab shows failed lines first, then each group.
+    - The agent gets the pages in at most a dozen lines.
+    - Before a launch, every failed line of the file stops it, and of the pages only a key in a page, a form another site can post to, an unprotected sign-in cookie and a server error.
+    - Each can be let through on a card. The agent also tries the app by hand, at a phone's width.
+  - **Builds run in a sandbox**:
+    - The Build button, a launch's installs and builds, and the check's build read and write only the app's folder and a home of the build's own, and.
+    - Reach only the package registry the folder needs (npm, PyPI, Go, crates.io, RubyGems, or the one `npm_config_registry` or `PIP_INDEX_URL` names): the build has a network of its own with loopback only, and a proxy of Hydor's passes on nothing else, saying in the build's output what was refused.
+    - The build may use the network where bubblewrap cannot cut it, and runs with the owner's own access where there is no sandbox; the line under Build says which before you build.
+    - A build that was refused a download says where it tried to go, on the app's page and in its log, with what to do. The folder's `.git` is read and never written there.
+  - **Launch and Run** (the app's **Launch** tab, and **Run** once something is launched).
+    - **Inside this Hydor** is one job with named steps shown as they end: the commit, the app's build, the check (a failed line stops it; a card lets you let one through, which is written down), a data folder of its own and a backup of what the version before wrote, the start, its ready address, a look.
+    - After the first launch the app has two sides at once: **the launched version** (the launched commit, in a folder of its own, at `<slug>.localhost`, with its own data) and **the one being changed** (Preview, its own data, at `<slug>--preview.localhost`): editing never changes what people use until **Launch again**.
+    - **Back to the launch before** starts the one before on the data as it is; a failed launch puts it back by itself. **Launch history** lists each launch (when, who, the commit, the lines let through, how long).
+    - **A server of your own** (not for an app with Hydor's sign-in, and the card says why): add it as `user@address`, put the key Hydor makes for it on it (never your `~/.ssh`), accept the machine's fingerprint yourself, check it and **Prepare** it (Docker and a firewall, after a card).
+    - A launch sends the saved commit over SSH after the check, builds it on the server (the app's own Dockerfile, or one written for Node, Python or Go), serves it over https by Caddy.
+    - Gives it its keys for that place and no other, backs up the data, switches, looks at it (and runs its smoke test) and reads a backup back, in fourteen steps shown as they end.
+    - A failure after the switch puts the version before back by itself, data too when the new one changed it. **Back to the launch before** and **Take it off the server** are on the same tab.
+    - Hydor remembers each deployment (place, host, name, address, commit) and writes nothing into the app.
+    - **Run** shows, for each place, whether it is up (since when, last launch, last backup and its age, disk, errors and requests, a server's services), its log (a server's app, Caddy or backup lines) as rows (time, level, what, status, how long; errors first on request; the raw line on request; never a secret), **Restart**, backups:
+      - SQLite's online backup of the file the app names, otherwise stopped, copied and started, and said.
+      - The rest of the data folder and a manifest of the rows of each table, read back before one counts, **Back up now**, a daily time and days kept, **Put this one back**, **Download**.
+    - The weekly check tells you only when something needs you.
+    - Agents get `webapp_host`, `webapp_new`, `webapp_get`, `webapp_run`, `webapp_look` (a picture of a page), `webapp_choose`, `webapp_kinds`, `webapp_steps`, `webapp_contract_check`, `webapp_places`, `webapp_launch`, `webapp_status` and `webapp_backup`; those that change something ask you on a card first.
+  - **Keys**: a web app's are its own, never usable by agents.
+    - Inside Hydor and each place on a server have values of their own. It names them in `hydor.json`.
+    - The keys card asks for them with each provider's steps and page, what a right value looks like and a warning for a paste that is plainly something else.
+    - A value of the same name elsewhere is offered, never taken, and only where a test and a live key cannot differ; a payments key inside Hydor must be a test key.
+    - Keys marked as made (a signing secret) Hydor makes. Preview gets the same keys as the launched version and restarts to pick up a new one.
+    - The **Keys** tab lists each with who gives it and where it stands, **How to get it**, **Add**, **Replace** and **Remove**; forgetting an app removes its keys after naming them.
+  - **Services** (a web app's Overview, or `webapp_services`):
+    - A catalog of outside services for a database, mail, a place to run, web search, files and backups, a model, payments, sign-in with another account, texts, visits, errors, uptime, a domain, bot checks and maps:
+      - One where one is better overall, at most three otherwise with one recommended, each with the sentence it is chosen by, what a small app pays and the day that was read (older than ninety days: **Check the current price**, never a figure), its catch, where it does not fit and why others are left out.
+    - A need with one service is not a question; a need an app can do without says so first. Choosing gives the agent the lines for `hydor.json` and puts up the keys card with that service's steps.
+    - The choice stays with the app, with **Change**. The card that asks before a web app's function changes something (in a run and in a session) shows what it would be given as labels and values read from the function's input schema, long text folded, the input as it was sent on request.
+  - **An agent app with pages of its own**: a web app can be linked to an agent app (Hydor's agents do the work), kept as files in the web app's own `flows` folder.
+    - The web app is started with the address of Hydor, of that agent app and a key of its own (never in its folder), and its pages start the agent app's runs, follow them (steps as they go, or a stream of events), answer what a run asks a person and stop them, through the agent apps' API for programs with a key.
+    - A run can act for the person at the web app's screen, which Hydor checks from the signed header it put on that request, so the web app cannot claim anyone else.
+    - A run may carry a reference of the app's own (`ref`), and the app's flows, with their forms and answers, can be read by key (`GET /api/apps/<address>/flows`).
+    - The web app's own **functions** (`functions.json` at its root) can be tools for its agents:
+      - The maker allows them one by one in the agent app's tools (`fn:<name>`; a new link allows none), each call is made as the person the run acts for with a header Hydor signs, so.
+      - The app's own access rules decide what it may touch, the app is started with the run and held awake until it ends, a run for nobody gets none, and every call is a step of the run's page.
+    - **Give it an app of its own**, on an agent app (**More** (⋯), ready-made apps too), opens a sheet (a name, what it is for) whose **Start** makes the web app and starts the App builder with a brief saying which agent app it is, its questions and answer fields, and that the pages start and follow runs through these routes.
+    - The web app's **Flows** tab shows its flows in plain words, the recent runs and who they acted for, the functions its agents may use (off until the owner allows each; one that changes things asks the person on a card the first time in a run, unless allowed without asking), what the runs spent today against the cap, and **Unlink**.
+    - **Add agents' work** on its Overview links a starting recipe or an agent app from the other side. A session's card for such an app gains **Open the app**, and agents get `webapp_add_work` and `webapp_functions` for the same.
+  - **The models of a web app**:
+    - A web app whose `hydor.json` lists `ai` carries no key inside Hydor: it asks `POST /api/apps/:slug/ai` with the key Hydor made for it, for a tier (Quick, Standard, Best) that its file lists, and Hydor answers with the owner's own models: the tier is the model Settings → Models → Tiers names for Custom (else the helper model, else Automatic, which cannot call tools).
+    - Nothing is used until the owner allows it on the card **What it may use** on the app's Overview ("It would use your models (Standard), up to $1 a day").
+    - It has a switch for each tier, the most a day (the one cap its agent app's runs are held to as well), what it spent today and for how many people, and when the cap is reached the app tells the person and when it lifts.
+    - Answers are a stream of text pieces (server-sent events) or one JSON, with an answer to fit a schema when asked, and tool calls the model asks for passed back to the app (Hydor never calls the app).
+    - The person is proven by the header Hydor signed and counted for them; what is kept is counts, never a word.
+    - A model that costs no money here counts as nothing against the cap, so a day's ceiling of tokens stops it too.
+  - **A web app's mail**:
+    - A web app whose `hydor.json` lists `mail` carries no mail account inside Hydor, where only the owner is signed in and it has no sign-up, password or invitation mail of its own (only an app launched to a server of its own mails those).
+    - What it sends beyond accounts (a form's notice and reply, a welcome or a reminder, a newsletter) goes through `POST /api/apps/:slug/mail`, from a mail account connected in Apps → Connected apps → Email.
+    - Nothing is sent until the owner allows it on the card **Mail it may send** on the app's Overview, where they pick the account and the most a day (100 to start, UTC) and can turn it off.
+    - The card warns that a link in such a mail opens only for someone who opened the app from Hydor, and, with no `APPS_DOMAIN`, only on this computer.
+    - Only the launched version sends (Hydor marks its key), while mail from the version being made (Preview, an app not launched yet) is kept in the app unless the second switch, **Also send while it is being made**, off by default, says otherwise, each side with its own idempotency keys and counts.
+    - Each person is sent a mail of their own, with limits a minute and on sizes, header injection refused, and a repeat with the same Idempotency-Key within a day sending nothing.
+    - A slow or busy mail server is answered "queued" and tried again. The card and the app's JSON show today's count and the last requests.
+    - Hydor keeps when, how many people, the subject's length and the outcome, never an address or the text. Agents cannot send through that route, and allowing an app asks on a card every time.
+    - Without an account, or before the owner allows it, the app keeps its mail and says it was not delivered.
+  - **Functions in sessions**: each function also has a second switch on the Flows tab, **In sessions**.
+    - Agents in a session then find the functions offered, by app, with `webapp_list_functions` and call one with `webapp_call_function`, as the person the session belongs to, with the header Hydor signs as for a run.
+    - One that changes things asks on a card the first time in a session unless it was offered without asking, Plan mode refuses it, and the call shows as a step of the conversation.
+    - The app is called at the version people use (the launched one when it is launched inside Hydor, else the version being made).
+  - **Search by meaning in a web app**:
+    - A web app whose `hydor.json` lists `embed` asks Hydor for its vectors (`POST /api/apps/<address>/embed`, with a key that opens only that) and Hydor makes them with the model memory and the search box use, on the processor, without ever downloading it for an app.
+    - When search by meaning is off or the model is not set up the app searches by words and says so.
+    - Hydor's own work goes first (an app's texts go to the model four at a time, one such piece at a time in all, each only while Hydor is not answering its own search), and each app has limits (64 texts a call, 30 calls a minute, 20,000 texts a day, counted on its page).
+
+```mermaid
+flowchart TD
+  A[Launch again] --> B[Build and check the saved commit]
+  B --> C{Passes?}
+  C -- yes --> D[Back up the data and switch]
+  C -- no --> E[The launched version stays as it was]
+  D --> F{Looks right after the switch?}
+  F -- yes --> G[New launched version]
+  F -- no --> H[The version before is put back by itself]
+```
+
+### Connected apps and keys
+
+Services signed in once for every agent and app, with a vault for keys and a hold for anything that acts outside.
+
+![Apps → Connected apps: the services you connected, the marketplace and your keys](guide/images/connections.webp)
+
+- **Connected apps**: on the Apps page, the last place in its column after your agent apps (Apps → Connected apps, which was Settings → Connections), a marketplace of services (Notion, Linear, GitHub, Google, Stripe and more), signed in once for every agent and app.
+  - Anyone can add one with a pull request to `catalog/`.
+- **Email** connects any mail account (Gmail, iCloud, Fastmail, Yahoo, GMX, Zoho, Proton Mail through its Bridge, most work and school mail) with its address and an app password, several at once:
+  - The servers fill in by themselves (the app's own list of providers with how to make an app password at each, else what the provider publishes for mail programs, else typed by hand), and signing in to read and to send is checked before anything is saved.
+  - Agents get tools to list folders, search, read (HTML as text, attachments' names), save attachments, mark, move, save drafts, send (replies in their thread, files from the session's folder attached, a copy in Sent) and delete.
+  - The server can send with `sendMail` (server/mail/send.ts). Outlook.com and Microsoft 365 are not possible this way: Microsoft turned off app passwords for them.
+- **Keys and sign-ins** live in an encrypted vault:
+  - When a task needs one that isn't there, the agent asks with a card (one key, or a sign-in's fields), and uses it by name without ever seeing it, in API calls and site sign-ins on the hosts you allow, and in commands on this computer that you allow (what they print comes back masked).
+  - Several keys come on **one card**, a tab each (rows on a phone), with who gives each, how to get it in short steps, a link to the provider's page, a quiet warning when a paste plainly is not it, **Skip for now** where it may be, and a saved one offered as it is or replaced, never shown.
+  - The agent hears once every needed one is saved, per key saved, skipped or left. Removing a key names the apps that use it, and web apps that keep their own value under that name.
+  - When an app needs something from you partway through (a date, a choice, a page to approve on), its form shows as a card in the session, whichever agent is working; Codex's own servers ask the same way.
+
+```mermaid
+flowchart TD
+  A[An agent calls a tool of a connected account] --> B{Is the tool On, Ask first or Off?}
+  B -- On --> C[The call is made at once]
+  B -- Ask first --> D[Held in the Outbox for your OK]
+  B -- Off --> E[The agent is not offered it]
+  D --> F[You send it or drop it]
+```
+
+- **Each of an account's tools is On, Ask first or Off**:
+  - A call to a tool on Ask first is never made straight away, but held in the Outbox for your OK, whichever program or permission mode the agent runs in (Full access too), while the agent goes on.
+  - Tools that send, post, publish, reply, invite, share, delete or pay are marked as acting outside, and start on Ask first in an account connected now.
+  - One connected before Ask first keeps its tools as they were, and its card offers to set them all to Ask first in one click.
+- **Scheduled tasks.** A scheduled task can start for each new item in an account (a deal, a file, a ticket, a payment) or before each event in a connected calendar (see Scheduled tasks).
+
+### Subagents, tiers and teams of agents
+
+How an agent hands parts of a job to others, which model each one thinks with, and the modes that send many agents at one question.
+
+![The subagents card under a turn: three Hydor subagents, two working with a Stop button each and one finished](guide/images/sessions-subagents.webp)
+
+```mermaid
+flowchart TD
+  A[The lead agent plans] --> B[Hands a part to a Hydor subagent on a tier]
+  B --> C[The subagent works in a session of its own]
+  C --> D{Does its reply pass a quick check by the helper model?}
+  D -- yes --> E[The reply wakes the lead or joins its running turn]
+  D -- no --> F[It runs again a tier up, as far as Best]
+  F --> C
+  E --> G[The lead checks what came back]
+```
+
+- **Subagents**: an agent hands parts of a job to subagents and gets their results back.
+  - A Hydor subagent is a session of its own that Hydor starts, on the program of the session that started it:
+    - Another, such as Codex in a Claude Code session or one of Custom's models, only when the person names it in that conversation: what they typed, never the app's notes or an agent's words.
+    - It is never another program because a usage limit stopped the session's own program, whose subagents wait for the limit to lift.
+  - It shows under its parent in the sidebar while it works or waits for you (and while you have it open), and in the work tray above the prompt bar, it opens to its reply, and you can talk to it.
+  - It goes with its lead when you archive, unarchive, delete or move the lead to another project.
+  - Its reply wakes its parent, or goes into the parent's running turn between two steps (Claude Code, Codex, Custom, Antigravity CLI, Grok Build and Hermes; until the parent has it, it waits above the prompt bar with “goes in at the next step”, and Stop loses none).
+  - Other ACP agents get the replies that came during a turn in one message when it ends.
+  - In the sessions Hydor runs, every subagent is a Hydor one: the programs' own are switched off (Claude Code's Agent tool, its workflows and its cloud agents, Codex's multi-agent tools) and other agents are told to use Hydor's.
+  - A subagent is never started on a Claude Code or Codex that is not signed in: the agent is offered only those that are, and asked for another it is told so.
+  - A Claude Code or Codex subagent that a session in VS Code or a terminal (or an earlier one) started is one the program runs inside the session, and it shows the same way.
+- **One card for a turn's subagents.** The subagents one turn started show together as one card under that turn (the Hydor ones in one, the program's own in another):
+  - Its top line says how many and of what kind, with what they share (“6 Claude Code subagents · Sonnet 5.5”, “3 Hydor subagents · Claude Code · Sonnet 5.5”, “4 researchers” in a deep research) and how they stand (“5 working · 1 done”, “1 needs you”), and folds or unfolds on a click.
+  - It is open while any works or needs you and folds to that line once all have finished.
+  - Under it, a line for each: a dot in its state's colour, its title, on a wide screen its kind, model, agent and tier, and how it stands (how long it has worked, “Needs you”, “3 min ago”, “Stopped”, “Failed”), with a Hydor subagent's cost, and “Stepped up from” its first tier and why on hover.
+  - A click opens it. While others work, the finished ones fold into one line (“4 finished: …”), failed ones stay, and past six at work the card shows five with **Show 3 more**.
+  - A turn with one subagent shows it as a one-line card.
+- **Stop** shows on a line you point at (a small stop button on a touch screen): a Hydor subagent stops at once, a Claude Code one asks first, a Codex one cannot be stopped one by one.
+  - The card's **⋯** menu has **Stop 5 subagents**, which stops them all without asking.
+  - The sidebar gathers them with the Hydor ones in one line under their lead (“5 subagents · 1 needs you”), the tray has a row for each, and a program's subagent opens as a page with its whole conversation, read-only and live while it works, with a bar that leads back to its lead (**Open parent**).
+- **Replies from subagents, and what you cannot do.** When one that worked in the background comes back, its lead's conversation shows “Reply from …” (a Codex subagent's reply is fetched when you open the line), in place between the steps it came among.
+  - You cannot talk to a program's subagent, resume, fork or delete it (its lead can talk to it), its spending is its lead's own and it has no share of a spending cap, and Codex's cannot be stopped one by one.
+  - A Codex session counts its subagents as running work, as Claude Code's does: “Working · 2 subagents running”, no Done marker until they end.
+- **Tiers and the team** (Settings → Models → Tiers):
+  - Four tiers name a model and an effort for Claude Code, Codex, Custom, Grok Build and Antigravity CLI: Quick for small, very clear jobs, Standard for clear tasks of medium size, Best for a session's main agent, Max for the hardest problems.
+  - Until you change one it is the newest model of its kind the program offers (Haiku, Sonnet, Opus and Fable for Claude Code; Luna, Terra, Sol and Astra for Codex; the newest Grok at four efforts for Grok Build; Gemini 4 Hydrogen at low, Gemini 4 Neon at medium and high, and Gemini 4 Carbon at high for Antigravity CLI).
+- **Custom's tiers.** Custom's tiers fill themselves in the same way from the models it has:
+  - Your Claude plan's (Haiku, Sonnet, Opus, the newest Fable), else your ChatGPT plan's (Luna, Terra, Sol, Astra), else your Grok plan's (its newest Grok, and a mini one for Quick where there is one), else the models you added that are not on this computer (OpenRouter, an endpoint) whose names say one of those families.
+  - A model on this computer is never picked for you (its name does not say how strong it is), and a small model (Haiku, Luna) never becomes Best, so with only small or local models the tiers stay empty until you choose.
+  - Once Best names a model, Custom has Automatic and its sessions lead Hydor subagents. Back to the defaults puts these picks back.
+- **The main agent leads.** The start page's Model opens on Automatic: the session starts on Best.
+  - The main agent is told to lead: it plans, hands clear parts to subagents on Standard and Quick (a subagent asked for with no tier gets Standard, and none thinks with a tier above its lead's), checks what comes back, and may move itself to Max with step_up_session when a problem proves harder than Best can manage (a line in the conversation says why).
+  - A request is not sent to Max on its wording alone.
+- **Tiers in tasks and apps, and the switches.** A scheduled task's Model menu offers Automatic first too, and a new task starts on it.
+  - An app, and each agent step of its flow, can think with a tier instead of a model by name. Two switches, **Lead with subagents** and **Max for hard problems**, turn the team and stepping up to Max off.
+  - `scripts/tier-bench` measures what each tier and the team cost and how their results compare on your own setup, on tasks of its own, recent contest problems and LiveCodeBench.
+
+![Deep research on the start page: researchers at a time, rounds, searches in all, and the report](guide/images/research.webp)
+
+- **Deep research**: one switch under Options, or in a running session from its menu → Session settings → Deep research (it takes effect from the next message; the agent restarts with the new instructions and the conversation carries on).
+  - The agent plans the searches a question needs, sends researchers (Hydor subagents) after each part, digs into what they leave open, has the key claims checked against two sources, and delivers a cited report as a page or a Word document.
+  - How many researchers at a time, how many rounds and how many searches in all are yours to set.
+  - A bar in the session says what it is doing and the searches used, and opens the report once it is ready.
+
+![The swarm board: its members, each with what it is doing, and the posts they made, newest first](guide/images/research-swarm.webp)
+
+- **Swarm** (Options → Swarm, or a running session's menu → Session settings → Swarm; **Campaign** is the same for one big change in parts, below): a lead agent splits a hard problem into different angles, starts a member for each, and has the answer checked.
+  - Members share a board. Each time it hears from them, the lead first looks for idle, stuck or duplicated members, runs that are clearly losing (it stops them) and a promising result nobody builds on, and acts without asking.
+  - It answers members' questions itself, and near the end of its time or budget it opens no new angles and has the best result checked and finished.
+  - Like Deep research it takes effect from the next message, turning one on turns the other off, and neither is offered for a confidential session or one another session started.
+  - A swarm goes with a goal (each round is the whole swarm's work); a campaign does not.
+  - The first time someone picks Swarm, Campaign, Deep research, Arena or Goal (on the start page, in a scheduled task's options or in a session's dialog; a scheduled task has no Goal), a dialog says what it does, what it is worth it for and not, and what it costs.
+  - It shows once per mode, on every device, whether tips are on or not.
+
+### Pages and what agents keep
+
+Pages agents show, how kept things are filed by project, and the visual editor for changing a page by hand.
+
+![A page open in Edit: a table picked, with its bar over it and the Part tab on the right](guide/images/library-edit.webp)
+
+- **Pages and apps**:
+  - Pages the agents show can answer back (pick an option, fill in a form), are kept with pictures, storage of their own and an address for a phone's home screen, and pages and folders publish at a link (a published page with a description and a social picture where its link is shared; **Published**, `/published`, lists them, from a page's Share menu or the search box).
+- Kept things go by project:
+  - What an agent saves goes in its session's project, where it shows in the project's Files (on the project's page, or in its details window from the sidebar), and Keep asks which project when there are projects (the session's first, or No project).
+  - A thing kept in a session with no project stays with its conversation, whose card opens it, and the search box finds it.
+  - New (in a project's Files, or the search box's New document, New slides…) makes it in the project you look at, and Move to another project, in a kept thing's menu or its own page's ⋯, moves it.
+- **Descriptions and finding things.** Everything kept has a description (at most 100 words):
+  - The agent that saves something writes one (save_page and the other save tools' description, changed alone with an id), the helper model writes one for files added and pages kept from a conversation, models that see images write those of pictures and videos, and you can write your own (Write its title and description again).
+  - The search box (its Kept files) and agents (get_page's query) find things by title and description with hybrid search: by words (BM25) and by meaning, joined by rank.
+- **Uploads.** Files and whole folders dropped on a project's Files, or added with Upload, are put in the folder shown as they are, sent in pieces up to 1 GB with a tray of each file's progress (Upload files in the + of a phone's Files does the same).
+- **Watching an agent write.** A page shows as the agent writes it (beside the conversation on a wide screen), and so does every other kind of document:
+  - Slides, documents, spreadsheets, LaTeX, notebooks and diagrams the app keeps, and files (Markdown, Word, Excel, PowerPoint, PDF, LaTeX, CSV, notebooks), Markdown, LaTeX and CSV files as their text comes and the others once they are there, each change an agent makes landing as it is made.
+  - A page or document already open there (or full screen, or in the file window) shows the agent's changes to it as they are written:
+    - A Markdown file's edits lit in place (a change that comes all at once lit where it landed), a LaTeX file's source with the agent's caret, a page shown or saved again as it is written, and a Word or Excel file the agent changes with commands where you were reading.
+  - The first page or document a turn makes or changes opens there by itself, asked for or not.
+  - A turn that goes on to a second one puts the panel back as it was, and each opens from its card (a page with the title of one the turn made already, such as a mock-up written to an HTML file to check and then shown, is that page again, and the panel moves on to it).
+  - One you close does not open by itself again until the agent writes or edits it once more. Full screen in the panel's top line shows it over the whole app, and back.
+- **The visual editor.** A page fills the width it gets
+  - Looks like part of the app (its theme, light or dark as the app is, your colours and the app's font, unless you ask for another look), and you can change it in a visual editor that works on a phone too.
+  - Written in as in Notion:
+    - Enter makes the next block, "/" adds headings, lists, to-dos, toggles, callouts, quotes, code, tables, pictures, videos, columns, cards, maths, a table of contents, a button, an embed:
+      - Maps, Google Docs and Sheets, Figma, Spotify, CodePen, Loom… or any page that may be framed.
+    - A bookmark card (its title, description and picture read by the server), a file to download, a sound, a PDF shown in the page, a Mermaid diagram drawn as you type.
+    - A chart of a database's numbers or a small table, breadcrumbs or tabs, and blocks come in from Markdown, a web page, a Word file, a CSV or a Notion export (its databases with their rows' pages).
+- **AI on the page** as Notion AI (Space on an empty line, /ai, Ctrl+J, Ask AI in a block's menu or over picked words) continues
+  - Writes about a topic, summarizes, makes shorter or longer, improves, fixes spelling and grammar, simplifies, changes the tone, translates, explains, makes a table or a list, brainstorms or finds action items, its answer shown in place as blocks to replace or insert below, try again, change in words or discard, one step to undo.
+- **Blocks, menus and moving parts.** Markdown turns into blocks as you type
+  - A ⋮⋮ beside each block drags it or turns it into another kind and colours it.
+  - Several blocks are picked at once (with a drag from either margin, as in Notion), an item of a nested list turned into another block keeps its place under its parent, a right-click on any part picks it and opens that menu with what is under it:
+    - A link's Open, Change and Remove, a picture's Replace, Edit and Description, Place freely, Bring forward and Send backward, while writing, Cut, Copy, Paste, Paste without formatting, Select all, Link, Bold and Italic.
+  - A part placed freely is dragged with pink guides and the distances on small pills (snapping to the other parts' edges and middles, their gaps, the box and the page; Shift keeps it straight, Alt turns snapping off, Ctrl drags a copy) and moved by the arrow keys.
+  - One that sticks when scrolled is dragged to where it sticks on the screen (under a header that stays there, with a dashed outline until the page is scrolled), a long press on a phone opens the same menu.
+  - Parts are sized from any side or corner (Shift keeps the proportions, edges snap to other parts' edges and sizes), Ctrl+A picks every part, parts reach the system clipboard as HTML and words while pasted HTML keeps bold, italic, links.
+  - Headings and lists (Ctrl+Shift+V pastes only the words, an address pasted over words links them), PDFs, videos.
+  - Sounds and any other file dropped on the page become their blocks in the order dropped, the view zooms from 50 to 200 % (Ctrl+wheel) and takes any width.
+  - Ctrl+F and Ctrl+H find and replace words (never tags or addresses, one step to undo), a link typed as example.com goes to https://example.com and an address that runs code is refused.
+  - Code blocks are coloured in about twenty languages (a language picker, or Auto; agents' plain code blocks too), "@" links to another kept page.
+- **Databases** as in Notion:
+  - A table of typed columns: text, number, select, multi-select, date, checkbox, URL, email, phone, files and pictures, a formula over the row's other columns, created and last edited time, and an AI column the helper model fills from each row when asked.
+  - Sorted, filtered, grouped, a calculation under each column (sum, average, median, count, percent checked, earliest date…), shown as a table, a board of cards dragged between lanes, a gallery with pictures, a list, a calendar by a date column or a timeline of bars from a start to an end date.
+  - Each row opens as a page of its own with blocks, rows in from a CSV and out as one.
+  - Its rows kept with the page's own data on every device and changed in Use and Edit, by agents too.
+- **Comments, parts and saving.** Blocks and words take comments with replies that agents answer (kept beside the page, not in it), and a page gets an icon and a cover.
+  - Click or tap a part to rewrite its words (bold, italic, code, links, colours), restyle it (this part, every part of its kind or class, on hover, or for tablets and phones only), move, size, copy, wrap or delete it.
+  - Pick it from its layers, add parts and ready-made sections, set the whole page's colours, fonts, width and the look of its headings, links and buttons, ask the agent about a part, or edit its HTML with the page beside it.
+  - When you save changes to a page linked to a conversation, the editor leaves a note with the page title and version, and the agent hears what changed with your next message.
+  - **Versions** shows **Edited** for editor saves, **Saved via API** for direct API or CLI saves, and **by the agent** for saves made with the agent's page save tools.
+- **HTML files an agent writes** open the same way.
+  - Pictures go into a page made with AI (Make with AI, A drawing (SVG)), as free photos with their credit under them, or as a cover made with AI.
+  - A picked picture is changed with AI or edited in the picture editor; Add has Add a block made with AI (a pricing table, questions and answers…).
+  - Pictures an agent saves into a page from its folder (a picture, a drawing, a plot) go inside it, made smaller where this computer can (a page up to 2 MB).
+- **Your own pages.** Make pages of your own in New, each starting point drawn as it will look:
+  - A blank page, notes, a checklist, a tracker or a template made of blocks and databases (meeting notes, a project plan, a wiki, a journal, a reading list, a trip plan, a habit tracker), or import one (Markdown, a Notion export, a Word file, a web page), or describe it in the box at the top for an agent to make at once.
+  - Lock a page so it doesn't change by accident, see the pages that link to it and how many words it has, and see or clear the data a page keeps.
+  - Export a page as a PDF, a Word document (headings, lists, tables, links, charts as pictures) or a web page.
+  - Ask an agent to change the page, slides, document, spreadsheet or LaTeX you have open (this slide, every slide, a section, the cells picked, the part picked, all of it) and watch it change as it saves.
+
+### Apps
+
+Small tools for one job that find things out and show them clearly: ready-made, described to the App builder, or installed from a file.
+
+![Apps: your own and the ready-made ones, which come installed](guide/images/apps.webp)
+
+- **Apps** are small tools for one job that find things out and show them clearly, each with a form and a view of its answer:
+  - Ready-made or your own (described to the App builder, built from scratch, or installed from a file, all under one New app menu).
+- **The Apps page.** On a computer the Apps page has a column of places beside the rail
+  - The same kind as the sessions' (the logo, New app and Hide sidebar, then All apps, Pinned, Recently used and Your own apps, a Kinds label over a row for each kind of app with its count, and, after a divider, Connected apps).
+  - The place is in the address (/apps, /apps?place=pinned, /apps?kind=Research), and the open one fills the page under a row with its name and the find box.
+  - All apps has the apps you pin at its very top:
+    - Big tiles in your order, dragged or moved from a tile's menu, up to 12, the same on every device.
+    - Pin to the top and Unpin in each card's menu and an app's own page's.
+  - A find box that stays at the top and finds any app as you type:
+    - Its name, kind and what it does, plurals too, Enter opens the best fit, on a phone or in a narrow window, with no column, its kinds are chips with their counts under it.
+  - The apps you ran lately (each once, up to 8: how its last run went and when, Open the result or Answer it, Run again with the same answers; the latest runs folded beside them).
+  - Four ready-made apps to start with for someone new.
+  - Your own apps (Most used, A to Z or Newest), the ready-made ones under their kinds (cards of one size, with what each asks for and marks for its own view, working in chats and a key it needs) and the ready-made apps you uninstalled, to install again.
+  - On a phone, one column with the two tabs Agent apps and Connected apps, the pinned and recent apps scrolling sideways.
+
+![The Apps page: the column of places on the left, the find box and your own apps on the right](guide/images/apps-places.webp)
+
+- **Running an app and what it thinks with.** They run from the Apps page, the API, MCP, a public page, or once for each row of a CSV.
+  - An app thinks with a tier or a model by name:
+    - Edit → Who does it, a step's What it thinks with, or Change beside a ready-made app's "runs with": the Model menu lists Quick, Standard, Best and Max first, each with the model it means now for that program, then the models by name.
+    - A tier follows Settings → Models → Tiers and works whichever program runs the app, a model by name wins, an agent step's own pick replaces the app's.
+  - A ready-made app takes what a run picks, else the program, model, effort and mode kept for it on its page:
+    - Keep for this app, on the server, for every device and for scheduled tasks, agents and the API, Back to default forgets it.
+  - Else Settings → Apps → Ready-made apps run with (Automatic: the first of Claude Code, Codex and Custom signed in here), and thinks with its own tier on that program.
+  - A new app of yours starts on the first program signed in. A run that needs a Claude Code or Codex not signed in here does not start, and says which and where to change it.
+  - The agents that build apps pick the lowest tier that does the job well, and so do the ready-made apps with an agent step (Best for Deep research report, Reproduce a paper and Research sprint, Standard for most, Quick for Document Q&A's look; no step names a tier, so what you pick on the page reaches all of an app's agents).
+  - Ready-made apps come installed; Uninstall puts one aside (what it kept stays, to read and download), and Install brings it back after a card that says in plain words what it asks, gives and does.
+- **Telling agents which apps there are.** A session is told of the few apps pinned or run most with what they do (the pinned ones first) and of the others by name (up to 40 in all)
+  - A message one app clearly does tells the agent which, with its form (a clear lead by words, so "best upcoming games for switch 2" runs the Game finder).
+  - Past 40, agents find the right one with find_apps:
+    - A few words on what the user wants, searched by words (BM25 over names, kinds, descriptions and form questions, plurals and word starts matching) and by meaning (the search box's vectors), fused by rank, the user's own and those run lately lifted, the best twenty with their forms, those pinned on the Apps page first and those used lately next, each marked so.
+  - An app that needs a model through OpenRouter asks for OpenRouter's key with its other keys (kept in Settings → Models) and adds the model by itself when it first runs.
+  - One for Ollama, vLLM or an endpoint is refused until it is set up.
+- **Agents run your apps.** Agents in any session run your apps for you (use_app): ask to plan a trip and the Trip planner runs there.
+  - The app's own card asks first (what it does, its steps, what it took from your message, how long and what its last run cost, a way to the app's page): Run it, Always run it or Don’t run, with the questions your message left out on it too (the optional ones may stay empty).
+  - An app you chose to always run, or added under Settings → Capabilities → Apps → Run without asking (remove it there to be asked again), shows its card only when it needs details your message left out, and a scheduled task's own session runs apps without asking.
+  - Its run and its view show in the conversation, and when its answer does not fit and the agent answers itself, the card is taken out so there is one answer.
+  - A change you then ask of what it gave (another order, shorter, one thing for another) goes to the app's run, and its card moves under the reply with the new answer.
+  - Each app's Agents can use it switch keeps agents from running it, and blocks and apps made for their own page stay out.
+
+![A session where the agent ran the Trip planner: its card under the reply, with the run's status and its view](guide/images/apps-agent-card.webp)
+
+- **About you (Settings → Apps)** is one short record apps read instead of asking every run:
+  - It holds where you live, country, language, units, currency, diet, people at home, streaming services, teams, research fields, topics, venues, you as an author (with an ORCID or OpenAlex id) and what you can run on.
+  - What is left empty is worked out where it can be (the country from the time zone, units and currency from the country, the language from the app's) and shown greyed with where it came from.
+  - Only you change it (an agent asks first, each time), and public pages never see it.
+  - A question can start from a field of it (Filled in from), and those not needed fold into one line under the form ("For Thessaloniki · metric · EUR", with Change).
+  - One About you has nothing for offers Remember for all apps; another can start from your last answer to it in that app (Remember the last answer, kept on the server for every device).
+  - Runs from the API, rows of a CSV, schedules and agents take those starting values for what they leave out.
+  - A question can also be one of your projects (Project): the run then works in that project's folder, its agents' sessions belong to the project, and its look-ups through your documents search the project's knowledge.
+  - Only you choose it freely: a run started with an app's key, from a public page or by a webhook call uses the project the app sets (Filled in at first), or none, and naming another is refused.
+  - An app can need Hydor plugins (requires.plugins):
+    - A run starts only while each is on for the program the run uses:
+      - Its page, with Add the plugin, Turn the plugin on or Set the plugin up, its card on the Apps page, use_app and app_try say which and what to do.
+    - Its agents get their skills and tools, its tool steps call their MCP tools (plugin:<plugin>/<tool>, the server started when a step needs it and stopped while the run waits for you, after ten idle minutes and when the run ends), and a public page does not run it.
+  - Each run writes in a language: the page's, a public visitor's, the one you write to an agent in, else About you's, else English, kept for Run again from here.
+  - An app with Answers in the person’s language (on for new apps) has its models and agents write in it, steps read {{language}}, {{lang}} and {{me.units}}…, and code steps get ctx.locale (language, country, time zone, currency, units) with Intl's data for every language.
+- **Ready-made apps.** An app's page has its form beside what you get, its latest runs and how it works, with a way to its graph.
+  - A ready-made one's agent and model wait behind one Change.
+  - The ready-made ones work in steps (Deep research plans its questions, searches them a few at a time, ranks the sources in code, reads the best in parallel, searches again for gaps and writes a cited report).
+  - The ten first ready-made tasks start from About you and from your last answers (Compare products' and the news digest's region from your country; a cover letter's background, a tone, a depth, a pace, a lesson's learners are remembered).
+  - Write in your language (a cover letter in the posting's, meeting notes and their email in the notes', a lesson in the one it is taught in), and keep no English-only logic: Intl for weekdays and money.
+  - Intl.Segmenter to find passages in Japanese or Chinese, clauses by § and Άρθρο as well as Article, and the shops, testers and established sources of many countries.
+
+![A ready-made app's page: its form on the left, and what you get, where agents can use it, its latest runs and how it works on the right](guide/images/apps-form.webp)
+
+- **Explore**, one click from the top right of the start page, is a magazine made for you:
+  - It reads your profile, memory's notes about you and the titles of up to 1,000 of your latest sessions.
+  - Has the helper model pick about six topics you would enjoy (half from your work, half from the rest of your life), finds each one's news of the past two weeks and long reads.
+  - Reads the best pages side by side and lays them out as an edition with a cover line, a cover story and a section for each topic, each story with its picture, what it says and why it is there:
+    - Opening one marks it read, Dig deeper starts a research report on it.
+    - A story an edition showed is left out of the next ones for three weeks, and the magazine is written in your language.
+  - It opens on its own page rather than in chats, with Update and its settings at the top: Update automatically (every day, on weekdays or once a week, at a time you pick: a scheduled task, off until you turn it on), how many sessions it reads, what to always cover and what to leave out.
+  - An app of your own whose view has pages for its own page gets the same Update and settings.
+- **Sixteen quick everyday apps.** Beside those come sixteen small, quick apps for everyday things that get real data from free services, no key needed, and show it as charts, maps and cards:
+  - A weather outlook and the best time to go somewhere (Open-Meteo), a team tracker and match previews (TheSportsDB and the web).
+  - Recipes from what is in your fridge and a week of dinners:
+    - Swapped for the diet where one does not fit.
+  - With one shopping list by aisle, its amounts scaled to the people (TheMealDB), gift ideas, what to watch tonight and where it streams (TVmaze), a game finder for games out now or coming soon (Nintendo Switch 2 too), each with its picture and trailer, and.
+  - PC prices with their lowest ever, for the game asked for and no other (CheapShark), a quiz on any topic to play on its page, a book finder (Open Library), what's on in a city by day and on a map, a savings plan.
+  - Your own spreadsheet or numbers as charts, a topic as a timeline (Wikipedia) and a place explored on a map in walking order, the kinds of place you name (dog parks, cafés, playgrounds) first from OpenStreetMap, then its best-known sights (Wikidata, Wikipedia).
+  - They start their questions from About you (units, where you live, currency, diet, people at home, streaming services and country, the teams you follow) or from your last answer, and write in your language:
+    - The sky in words, weekdays, months and money by Intl, Wikipedia in your language first and English when it has no page, a fridge list in any language read as English ingredient names with your own words shown back.
+    - Numbers with a decimal comma and dates in your language read in your own data, and a game's US dollar price with its worth in your currency at the day's Frankfurter rate.
+  - Many show pictures and videos of what they find, through find_media: each game's cover and trailer, each film's or show's trailer, each product, gift idea, news story and event, a picture for each day of a trip, a photo of the place to go.
+- **An app's view.** Each hands back its answer in a view of its own:
+  - Pages of elements made for it:
+    - The Trip planner's timeline of days to tick off, a page for each day, a map of the days with each area looked up, a Good to know page with the weather, what is on and getting around, a list to book and a budget chart at the day's Frankfurter rate.
+    - Compare products' pick, and the products side by side with their scores on a chart, the news digest's stories by topic.
+  - With buttons that run it again with a change (a slower pace, one more day, a more formal letter, new questions about the same document) or start another app on part of it (research a story, a finding or a product).
+  - An app's view is part of it:
+    - Elements (HTML templates its values fill, each with its own style).
+    - Pages of them (tabs, and pages a click opens) and events (go to a page, tick something off and keep it with the run, set a filter, copy, open, ask its agent, run a flow, run it again with changed answers, start another app, keep a record).
+    - Designed in its Edit's Design tab (seen with its latest run or a made-up answer, what to fix listed under it; asked of an agent, started from its answer, or changed as code) or by an agent.
+    - Checked when it is saved, drawn in the pages' sandbox.
+    - Shown on the run's page (Plain answer shows the card and tables), in its session and on its public page (where nothing reaches the app), and kept in its versions, its file and its folder.
+  - Views show media too: pictures (side by side, opening large), videos (files, YouTube, Vimeo) and sounds, maps of the places in an answer (Leaflet on OpenFreeMap's map, light or dark with the app; numbered and joined in order) and plots in 2D and 3D (Plotly: lines, stacked bars, areas, scatter, pies, histograms, boxes, heatmaps, 3D points, lines and surfaces).
+  - Widgets are elements drawn by a script of their own that imports npm packages at exact versions from jsDelivr (a 3D scene with three.js, a chart library, a game), reaching the app only through the view's events.
+  - An answer field can be a card too (A card… in its Answer tab: any of the answer UIs a conversation shows, picked from the catalog with each drawn small, its Preview drawn with the card's example; ui(<name>) as a step's output):
+    - Its agent or model is told the card's type and an example and must give real pictures, what it hands in is checked as save_board checks a card, and the card shows wherever the answer does.
+    - As in a conversation (Copy as text, Full screen, Pin to a board from the run), the API giving its data and a CSV of rows, the tool other agents call and a chat's agent its text.
+  - An app of short fields and cards therefore looks as good as an answer in a chat without a view (a view cannot place a card yet: Plain answer shows it).
+  - An answer can hold pictures, videos and files (a media field, a picture column): what an agent hands in from this computer, a picture it found on the web or one it drew is kept as a copy, served at an address nobody can guess that never runs as a page of the app.
+
+![The Trip planner's Day by day page: a timeline where each morning, afternoon and evening can be ticked off](guide/images/apps-view.webp)
+
+- **Files and keys of an app.** An app has files of its own too (pictures, videos, data, added in its Design tab or by app_save), shown by name in its view and travelling in its file.
+  - An app names the keys it needs (API keys, tokens) and never their values: they are asked for on its form, on its install card or on its card in a session when an agent runs it, and kept in the vault, where its runs use them by name.
+  - A run without one does not start.
+- **Follow-ups** refine a run's result, asked on its page, in its session (which opens on that result with a switch to the conversation) or by its view's buttons: the agent hands in what changed and the rest stays.
+  - A finished run with steps takes them too: the first starts a session for it with the app's agent, told what the app did, with the form's answers, the result and what each step gave as files in the run's folder, and what it spends adds to the run's cost.
+- **Apps in steps.** An app can also work in steps.
+  - A step can be an agent, a quick model answer, a tool, a decision by a rule or in words, a repeat over a list or until something holds.
+  - Branches side by side, another app, its own data, a question to you that it waits for (a short form whose choices can be what the run found, to tick one or several).
+  - Built-in values (today, now, the day of the week, the time zone where you are, what started the run), a program in JavaScript, TypeScript or Python in a sandbox, which can be the whole flow: its ctx calls to models, agents, tools, people, its data and other apps are steps of the run.
+  - Kept and replayed after a restart, and values worked out at once and at no cost: the first, a count, a sum, a field of each, a join, a sort.
+  - Each step hands typed values to the next.
+  - The steps are laid out in its Edit:
+    - Tabs for what it does, its form, its answer, examples and settings folded to a line each.
+    - What it does as one task, a list or a graph, which runs from the form and the built-in values at the top to the answer at the end.
+    - Steps added from a short menu, values put in from the form and the steps before, checks shown as you go, and a graph of nodes and wires to build in on a computer:
+      - A step's settings beside it, a + on a wire, values wired by dragging from one step to another or into empty space for a new step, nodes placed by hand or laid out by Tidy.
+      - Value wires bent where you double-click, groups with notes, full screen, and Try it there: steps lighting up as a test run goes, what each value's wire carried, pausing before a step to go on or take one step, and frozen steps that give what they gave in the last try.
+    - Collapse to a block turns steps that follow one another into an app of their own, called in their place, which other apps can call too.
+    - Add a step offers these blocks, yours and ready-made ones to sum up a page, translate, answer from the web, sort into kinds or pull out facts.
+  - An agent can lay the steps out instead.
+  - They are shown step by step on the run's page, run again from any step there (the steps before it giving what they gave, also from a test run in its Edit) and resumed after a restart, its result filling in under the status card as its steps end:
+    - A view draws the parts whose answer is there, the rest when it is, opens on a page with something to show and holds its buttons that would start another run until it is done.
+    - On its page, in a conversation and on its public page.
+  - Keep records between runs that its steps, its agents and the API share (lists named in its Edit, with the fields their records hold); remember across runs in a memory of its own.
+  - It can install the Node and Python packages it needs in a folder of its own. Examples (answers with checks on what a run gives) try it as it is on screen, each saying how its last try went.
+  - Each save that changes it is a version (who saved it, what changed, how its examples went with it), any of which can be brought back, and each run keeps the version it ran.
+  - An app can live as a folder of files too (app.json, each step's instructions, code steps as functions, its screens, with a schema for editors), changed in any editor or by a coding agent, each saved change coming back as a version.
+  - The command line's app commands make a app and its folder, try its examples as you save, and export and import it.
+
+![An app's steps as a graph: the form and built-in values at the top, the steps below them joined by wires](guide/images/apps-graph.webp)
+
+- **The App builder.** Describe an app on the Apps or New app page (a box that grows, Make it).
+  - You can also search for what no app does yet and press Describe it to an agent: a session with the App builder starts at once on your words, thinking with Best on the program and permissions you picked last (Ask an agent to design it and Ask an agent to fix it start one too).
+  - The App builder reads the ready-made apps closest to yours first, then shows a sketch before it makes anything:
+    - A card in the conversation with the app's face, What it asks (its form), What it does (its steps in words, with their kinds' icons), What you get (a made-up answer in its view or the plain card).
+    - A rough time and cost a run, the keys it needs, what it assumed and up to three questions to click, with Build it (which sends your picks) and Change it.
+  - Before an app has run, its What it does says what a run takes and costs, roughly, from its steps (by kind, and an agent's by its tier; a repeat by its rounds, steps side by side by the longest).
+  - Once it has finished runs, from the middle of those.
+
+![The App builder's sketch of a new app: what it asks, what it does, what you get, what it assumed and its questions, with Build it](guide/images/apps-sketch.webp)
+
+- **Do this again…** under the last reply of a turn that used a tool or showed a card (or Save as an app in a session's menu, for its latest turn) turns that turn into an app:
+  - The helper model finds the message the work began with, the corrections after it ("in euros", "shorter") become the task's standing instructions, the reply's cards its card fields (its words beside them a Summary).
+  - This request's answers its first example with checks from the reply, and What changes each time? on top shows the request with each question's words as a chip (a click keeps them as they are; selected words become a new question).
+  - Steps are drafted from the tools it called (read a page, search the web) when they check out. Its Run it every… opens a new scheduled task with the turn's request.
+- **Agents build apps** with tools of their own:
+  - app_get (the user's apps, and the ready-made ones as worked examples: all in a line each, the three closest to a description, or one whole with its code steps cut short), app_sketch (a new app's sketch for the user, checked as a save is and saving nothing), app_save (checked first; whole, a patch or one step; its view too), app_try:
+    - Its examples or a set of answers, waited for, with the names its view uses that a try did not give.
+    - It also gives look pictures of its view on a computer in the dark and the light and on a phone, drawn by the capture browser.
+  - app_screen, app_data (the records it keeps: read, or added to) and app_services (the free data services the ready-made apps use, each with a request to start from).
+  - A app an agent saves opens beside its conversation, where what you change and save reaches the agent with your next message (its next save reads your version first).
+- **A step that fails.** A tool, model, code, data or app step that fails can have an agent do its work, so the run goes on.
+  - Edit shows the steps that had to, with Ask an agent to fix it, and offers Firm it up for an agent step that did the same in each of its last runs:
+    - Fixed steps in its place (the tools it called, with the values it called them with, then a model step), tried on its examples first, with what a run takes and costs either way.
+  - Beside a conversation, a step's menu has Ask the agent about it.
+- **When the web lets a step down.** When the web lets a step down
+  - Its tool calls (and a program's ctx.tool) are tried again while the failure may pass:
+    - A service limiting requests, one down or slow for a moment, a dropped connection: three tries, after the wait it asks for, else about 1 s and 3 s.
+    - At most 20 s a call.
+  - Spaced per service for every run (Semantic Scholar and Nominatim once a second, arXiv every 3 s; a service that says wait holds every caller), look-ups kept for five minutes (a day for places and encyclopedias; a tool step's cache: false or seconds), and a page that keeps programs out read once in the computer's own headless browser.
+  - What still could not be had shows on the run's page as one folded line (3 things could not be had: each step, what it wanted and why, such as "it needs the key …" or "it would do more with the key … (optional)"), reaches its view (run.misses, run.missed), the API, and the agent that ran it in a session.
+- **Numbers checked against what a model read.** A model step with grounded:
+  - True checks its numbers: each number of its answer must be in what it was given (the same value at its precision, a percentage of a fraction, the difference or ratio of two numbers for +0.012 or 2x; years, dates, counts up to 12 and names such as GPT-4 are left out).
+  - It is asked once more with the missing ones named, keeps the answer with fewer, and notes the rest on the run (2 numbers not found in what it read: 0.83, 12%).
+  - The weekly report, the lab notebook and the apps that write up your own numbers use it.
+- **Records and screens.** Its steps, its agents and programs search its records by words and by meaning, as knowledge bases are searched.
+  - An app can have a screen of its own in place of its form:
+    - A page made from its parts (its form, its answer, a table for each list it keeps, its earlier runs) that runs it and changes as its records do.
+    - Edited in the app's page editor (whose Add has an App tab with those parts) or by an agent, with buttons for its other flows and a conversation with its agent, who finds and changes its records and runs its flows for you (the latest conversation shows on return; earlier ones a click away).
+- **Apps travel as one file.** Apps travel as one file (.hydor-app or .json, with their records, screens, own files and the apps they call; the keys they need by name only)
+  - Downloaded from an app's page or its card's More, the ready-made ones too (a ready-made app's file brings it back where it was uninstalled), and installed from New app or by dropping the file on the Apps page.
+  - After a card that says what they ask, give and do, in plain words, with the keys they need, then what they will use here (folded: their files, their view's scripts and libraries, models, packages), offering one of your models for any they ask for that is not set up here.
+  - Uninstalling one deletes it.
+
+### Slides, documents, spreadsheets and LaTeX
+
+Decks, documents, sheets, LaTeX papers and notebooks kept in a project, each edited as in the programs people know, and changed by agents on request.
+
+![The slides editor: the slides down the left, the slide in the middle with a title picked, and its Format panel on the right](guide/images/library-slides.webp)
+
+- **Slides**: decks kept in a project's files, made by an agent (save_slides, from layouts or parts placed by position) or from eight ready-made looks
+  - Slides are edited as in PowerPoint, Google Slides or Keynote:
+    - Menus (Edit, View, Insert, Format, Arrange, Slide, Tools) with Search the menus, slides to reorder, copy and skip, 15 layouts, text boxes with rich text, bullets and numbering, 20 shapes.
+    - Pictures (cropped, with brightness, contrast, saturation, blur, black and white and see-through), lines and arrows, tables (merged cells, cell fills) and charts (column, bar, line, area, pie, doughnut).
+    - About 1,900 icons and emoji, equations in LaTeX (drawn without the internet wherever the deck shows), YouTube and Vimeo videos with their stills and videos from this device (up to 200 MB).
+    - Connectors that stay joined to shapes as they move (straight or elbowed), comments on a slide or a part of it with replies that agents answer and resolve.
+  - Groups (a part in one placed where it is on the slide), find and replace across slides, speaker notes, charts and equations, zoom, the format painter, a grid, rulers and guides, smart guides as in PowerPoint and Keynote:
+    - Lines between the parts that line up, distances to the parts beside and the slide's edges, equal gaps, equal sizes, the place, size or angle by the pointer, every resize snapping.
+    - A turned part by the box it shows, Alt to move freely, Ctrl to drag a copy, View → Snap to parts and guides.
+  - Alignment (with each other or the slide), stacking, lock, undo, copy and paste through the system clipboard (words, pictures), right-click menus on a part, the empty slide, a table's cell (rows and columns put in or taken out anywhere, merging, fills) and a slide in the list (several slides picked together).
+  - Parts drawn on the slide at the size you drag (text boxes, shapes, lines), several parts sized and turned together.
+  - Animations in order (on a click, with or after the one before, a paragraph at a time) and transitions, Morph among them (what two slides share glides into place); slide numbers and a footer; themes of colours and fonts.
+  - Speaker notes; a slideshow (keys, swipes, black and white screens, every slide at once, a laser pointer, a pen and live captions) and a presenter's view with notes, the next slide, a timer and an audience window that follows it.
+- **Exporting slides.**
+  - They export as PowerPoint:
+    - Every part still editable, native charts, groups, icons, equations, notes, transitions with Morph, animations, connectors still joined, videos that play and comments.
+    - Looking in PowerPoint as here: the deck's fonts inside the file, compressed as PowerPoint keeps its own, words that wrap and fit the same, each layout one of PowerPoint's for New Slide and Reset Slide, the footer in its Header & Footer boxes, charts with their data for Edit Data.
+  - PDF, pictures of the slides (PNG) or a web page that presents itself, and open as a slideshow at their own address or a published link.
+- **Opening PowerPoint files.** PowerPoint files (.pptx) open as decks to edit, their layouts, text, pictures, tables, charts, groups, connectors, videos, notes and comments brought in.
+- **Web format and PowerPoint compatible.** Decks are made for the web unless made PowerPoint compatible (Theme → Made for, or Tools → PowerPoint compatible, which first lists what changes, slide by slide; a deck opened from a .pptx starts so).
+  - The web format adds interactive parts:
+    - Insert → Interactive: custom code, a small web page of HTML, CSS and JavaScript in a sandboxed frame, from four starters or written by an agent, a web page or a site's embed code.
+    - Quizzes and polls with what is said for each choice, and a quiz score, 3D shapes, words or your own .glb or .gltf models, with materials, lighting, turning and viewers turning them.
+    - Code is shown coloured, in both formats.
+  - Seventeen more effects (Typewriter, Count up, Draw the lines, Confetti burst…), started by a click on a part, word by word or letter by letter, kept going, with springs and bounces.
+  - Cube, flip, dissolve, circle, blinds and glitch transitions; moving backgrounds and a video behind a slide; text effects, frosted glass and effects when the pointer is on a part; and a progress bar.
+  - Live parts run in the slideshow, the presenter's and audience's windows and the deck's own page, and show their picture in the editor until Run.
+  - The deck's web page is one small file with its fonts, pictures, 3D models and videos inside.
+  - Its PowerPoint file has live parts as pictures of them running (a quiz as text boxes, its answer in the notes) and effects as PowerPoint's nearest, with a note of what changed.
+- **Pictures, photos and more.** Pictures go in shapes (fourteen) or device frames (an instant photo, a phone, a laptop, a browser window).
+  - Free photos come from Openverse (Wikimedia Commons when it cannot answer), their credits in the notes and a caption where the licence asks; QR codes; slides from another deck (their look kept or this deck's).
+  - Charts from a kept spreadsheet that update from it; My themes (colours, fonts and a logo on every slide, also in New → Slides); a video's end as well as its start; and an eyedropper in the colour pickers.
+- **Design ideas and other help.** Design ideas lay the slide out anew from its own words, pictures and numbers (thirteen designs, by the helper model).
+  - Rewrite makes picked words shorter, longer, simpler, more formal, friendlier, correct or in another language; Animate every slide is Subtle, Lively or Striking.
+  - Check accessibility lists missing titles, reading order, pictures without a description (written with AI on request), low contrast, small words, videos with sound that start by themselves and tables without a header row, fixing what it can.
+  - Translate the slides asks the agent.
+- **Narration, rehearsing and presenting.** Each slide may have a narration, recorded from its notes or made with AI (priced first), played by a narrated show that goes on by itself and kept in the PowerPoint file.
+  - Rehearse with coach times each slide, hears the pace, filler words (in six languages) and slides read out, and can give each slide its rehearsed time.
+  - Record a video records the slideshow with your voice and a camera bubble (Keep or Download); the camera bubble (V) shows in the slideshow, the presenter's view and the audience's window.
+  - A phone opened from a QR code is the remote (next, back, any slide, a black screen, notes, a timer and the next slide).
+
+![A document in the editor: the outline on the left, the page in the middle and the toolbar over it](guide/images/library-doc.webp)
+
+- **Documents, spreadsheets and LaTeX**:
+  - Kept in a project's files beside slides, each with versions, a picture in the list, its own address.
+  - Menus with Search the menus, find and replace, a list of its keyboard shortcuts, and an agent that changes it on request.
+  - Whose work you watch as it writes (slides too: the agent's caret where its words arrive, the page read-only meanwhile, your unsaved changes never overwritten), in steps (a section, some slides, some cells) as well as whole, its saves in one turn kept as one version.
+- **Documents** are made with save_doc, written in Markdown, or opened from a Word, PDF (its title, headings, paragraphs and lists, two columns read in order, page numbers and running headers left out), Markdown, text or HTML file.
+  - They are edited as in Word or Google Docs on real pages of their paper (what does not fit goes on to the next page, a long table's header row again, each page with its own header, footer and number):
+    - Paragraph styles, fonts, sizes, colours and highlights, links, alignment, line and paragraph spacing, bullets, numbers and checklists, callouts, tables (column widths dragged, merged and coloured cells), pictures with captions, equations in LaTeX, a table of contents that keeps up.
+    - Headers and footers with page numbers, lines and page breaks, a "/" menu and Markdown shortcuts as you type.
+    - Blocks dragged by their handles (a click on the handle: turn into, duplicate, delete, move, comment, copy a link to a heading), a right-click menu for what is under the pointer (words, links, table cells with the rows and columns picked counted, pictures, comments, suggestions, footnotes and equations).
+    - Words tidied as you type as in Google Docs (web addresses become links, curly quotes, dashes, signs, arrows, fractions; Undo takes back just that change; Tools turns them off).
+    - Words dragged to move or copy them, the format painter and Ctrl+Alt+C / Ctrl+Alt+V for the look of words, size and indent keys, numbered lists in five formats (1. a. i. A. I.) that restart.
+    - Continue or start at a number, paper in A4, Letter, Legal, A3 or A5 with a margin for each side (pages, print, PDF, Word and OpenDocument files, both ways with Word), the document's language (spell check, Word).
+    - Special characters and emoji, comments with replies that agents read, answer and resolve (a Word file's keep their authors).
+    - Suggesting as Word's track changes and Google Docs' suggestions (accepted or rejected one by one or all at once, kept as Word's tracked changes both ways, and made by agents too), a comparison with any earlier version.
+    - Paste from Word and Google Docs cleaned, an outline, zoom, a word count and printing, pictures, drawings and plots made with AI (Insert, "/", and a table's Make a plot of this table).
+    - Free photos with their credit as the caption, a picked picture changed with AI (in words, its background taken out, part of it erased) or edited in the picture editor, Rewrite of the words picked, and a Section made with AI (an executive summary, a table of risks…).
+  - AI that writes with you, by the helper model: Write with AI at the caret (Ctrl+J, or Space on an empty line: a paragraph about…, continue writing, a summary of what is above, a conclusion, a list or a table of…; for words picked, explained, summed up or made a table), kept, tried again or discarded, a suggestion while suggesting.
+  - Proofread, a new tone or a translation of the whole document as suggestions by AI (a translation as a copy too); suggestions as you type (Tab takes them).
+  - A panel answers questions from the document with links to the passages they rest on.
+  - Footnotes at the foot of their page, citations found by DOI, arXiv id or title in APA, MLA, Chicago or IEEE with a bibliography that keeps up, numbered captions of pictures, tables and equations with cross-references that keep up.
+  - Bookmarks and links to headings and bookmarks, page setup (landscape, one to three columns, a page colour, a watermark of words or a picture), paragraph styles of the document's own (Update to match, Reset).
+  - Voice typing with the app's dictation and reading aloud with the sentence marked.
+  - All of them kept in the PDF and the Word file as Word's own (footnotes, citations with their sources and the bibliography, captions, cross-references and bookmarks, sections, the page's colour, a watermark, styles) and read back from Word files, and done by agents too (save_doc, page_action).
+  - A picture, table or line put in from a table's cell goes after the table.
+- **Exporting a document.** They export as Word (styles, lists, tables, pictures, comments, tracked changes, equations, the table of contents and headers and footers as Word's own; laid out so Word's pages break where the editor's do, the document's fonts inside the file)
+  - OpenDocument for LibreOffice (its page, styles, lists, tables, pictures, footnotes and table of contents as LibreOffice's own), PDF on their paper, Markdown, EPUB (a chapter at each Heading 1, its footnotes, pictures and maths inside), plain text or a web page.
+
+![A spreadsheet with a budget, its totals worked out by formulas and a chart of the months beside it](guide/images/library-sheet.webp)
+
+- **Spreadsheets** (save_sheet, with formulas, or opened from an Excel, ODS, CSV or TSV file) work as in Excel, Google Sheets or Airtable:
+  - A grid that stays quick with thousands of rows, frozen (up to any row: Freeze up to here) and hidden rows and columns.
+  - Sizes to drag or typed exactly, a right-click menu on letters and numbers (resize, fit, freeze, group, move).
+  - Nearly three hundred (290) of Excel's functions worked out as you type:
+    - Lookups, criteria, SUBTOTAL, dates, text, loans and depreciation, the normal distribution, number systems, FILTER, SORT, UNIQUE and SEQUENCE that spill, and the newer ones: LET and LAMBDA with MAP, REDUCE, SCAN, BYROW and MAKEARRAY.
+    - VSTACK, HSTACK, TAKE, DROP, CHOOSECOLS, TOCOL and WRAPROWS, TEXTSPLIT, TEXTBEFORE and TEXTAFTER, regular expressions, TREND, LINEST, FORECAST and the statistics, Google Sheets' SPLIT, JOIN and ARRAYFORMULA, HYPERLINK, IMAGE and SPARKLINE drawn in the cell.
+  - With each function's arguments shown.
+  - Named ranges (and named LAMBDAs) in formulas and the name box, references that move as cells are copied, filled, inserted and deleted, the fill handle with its series.
+  - Number formats with Excel's own codes (and Excel's quick keys: Ctrl+Shift+1 to 6, $ and % buttons).
+  - AutoSum (Alt+= and a Σ button: sum, average, count, max, min), a format painter (a double click keeps it on), borders, merged cells, filters, sorting by several columns, conditional formatting (rules, colour scales, data bars).
+  - Dropdowns with coloured chips, checkboxes, star ratings and a calendar for dates, links on cells, protected ranges and sheets that warn or refuse changes, groups of rows and columns folded with + and −.
+  - Gridlines on or off, notes and comment threads that agents answer.
+  - Charts (eleven kinds, combo, histogram, bubble and radar among them, with 100% stacking, trendlines, data labels, a second axis and the axis's limits) that sit on their cells and move with them, of one range or of several (Ctrl+click), Paste special, removing duplicates, splitting text into columns.
+  - Summaries and a pivot table editor (rows, columns, values, filters) of formulas that keep up, Goal seek.
+  - Trace precedents and dependents, a row opened as a card, a Kanban board kept with its sheet (what it groups by, its cards' fields, its lanes' order).
+  - Several sheets (tabs with colours, hidden sheets and drag to reorder, kept in Excel files).
+  - Copy and paste with Excel, Google Sheets and web tables (their bold, italic, underline, colours, alignment and number formats come along; cells cut move for real: the formulas, names, charts and rules that used them follow), cells.
+  - Rows and columns moved by dragging (Ctrl to copy; references follow), and the sum, average and count of what is picked.
+- **Comparing versions of a spreadsheet.** Compare with the version before (or any version, or See what changed under the agent's turn that changed it):
+  - The sheet with what changed marked in place:
+    - Cells whose value or formula changed, number formats and looks alone, formulas whose results changed with them, rows and columns added and the ones removed where they were, tabs added, removed or renamed.
+  - The changes listed with what each was and is and a click to its cell, counts on top, rows lined up by a key column or by what they hold so a row put in marks only itself, Put back the version (a new version: nothing is lost) and Put this back on one cell, row, column or tab (a change to undo or save).
+  - Agents get the same list in words (page_action compare). Find and replace with regular expressions, within the cells picked or across sheets; a list of every function with its help (Insert → Function → All functions…); Ctrl+wheel to zoom.
+  - Ctrl+P for the print setup; an Excel, ODS, CSV or TSV file dropped on the editor adds its sheets.
+- **AI in spreadsheets.** AI in them uses the helper model, saying what it costs:
+  - The AI function:
+    - =AI(prompt, cells…), as Google Sheets has it: each answer worked out once and kept with the sheet, cells asked together, asked again only when they change or with Refresh.
+    - Never just by opening the sheet.
+  - Write a formula from words, Explain this formula, Fill with AI (Ctrl+E: a pattern found in a few examples, for nothing, else the helper model), Analyze the data (questions answered, charts and pivot tables put in with a click).
+  - Clean up the data (spaces, numbers and dates kept as words, different spellings, duplicate and empty rows, each fixed with a click, for nothing) and a table made with AI.
+- **Printing and exporting a spreadsheet.** They print and export as PDF with their own setup (orientation, fitting, a print area, header rows repeated on each page, gridlines)
+  - They also export as Excel (formulas, the newer functions as Excel writes them, formats, filters, conditional formatting, dropdowns and checkboxes, long lists of options among them, merged cells, groups, named ranges, links, a sheet's protection, notes, threaded comments, the print setup and charts on their cells kept, with the editor's column widths and row heights) or CSV.
+
+![A LaTeX document: its source on the left, and the typeset page on the right](guide/images/library-tex.webp)
+
+- **LaTeX documents** are made with save_latex, from nine templates (a conference paper as IEEE, ACM or Springer LNCS ask among them), or opened from a .tex file or a project's .zip.
+  - They keep their source files and pictures, typeset on this computer (pdfLaTeX, XeLaTeX or LuaLaTeX, with BibTeX) as you type, beside the pages:
+    - A Visual mode that shows the source as a document while you type, formulas drawn as you write them, completion of commands, environments, packages, citations, labels and pictures, a symbols panel, tables made in a grid, references found by DOI.
+    - arXiv id or title, folding, spelling, the engine under Recompile's arrow (Typeset with) and Recompile beside the pages' zoom, giving way as that side narrows.
+    - Quick checks before TeX runs, errors and warnings at their lines, the log, an outline, snippets, a word count.
+    - Comments agents answer (on .tex files opened from Files too): select words in Preview and choose Add a PDF comment, or choose it in the preview toolbar and then click or tap a spot on the page.
+  - On a desktop, the PDF right-click menu adds a comment at the pointer or on selected text; write it in Comments. Resolve with AI sends the page, position and quote, plus the source location when SyncTeX can map it.
+  - Saving revised LaTeX recompiles the preview. If changed rendered text cannot be matched, the thread stays in Comments without a potentially wrong old pin.
+  - Comments stay with the LaTeX project (local .tex files use existing comment storage), and pins do not affect exported PDFs.
+  - Track changes as in Overleaf (an agent's edits too, each accepted or rejected), versions compared, dark pages, the pages presented full screen, and a jump between a place on a page and its line.
+  - Find in the typeset pages (the matches marked, each taking the source to its line) and words picked on a page going to their place in the source; right-click menus in the source and on the pages.
+  - Go to definition (Ctrl+click or F12 on a \ref, \cite, \input or \includegraphics name); citation and label completions that say who wrote it and what it is ("Knuth 1984 — The TeXbook", "Figure: The model").
+  - Find and replace in every file of the document (regular expressions, one change); editor settings (text size, line wrap, line numbers); Vim and Emacs keys; Tidy the source (environments indented, table columns lined up at &).
+  - Labels and citation keys that point nowhere marked as you type; Draft (pictures as boxes), Stop on the first error, Clear the cached files and the time each typesetting took.
+  - Named versions ("Sent to ICML", kept past the newest 40); and Tidy the bibliography (sorted, duplicates merged, keys fixed, fields filled from DOIs, unused entries out).
+- **AI for LaTeX.** With AI, outside any session: Rewrite the words picked (shorter, clearer, more academic, grammar, translated, as you say) with every command, formula, key and comment checked kept, as a change to accept (by AI while Track changes is on).
+  - Write with AI at the cursor (Ctrl+K: an equation, a table, an algorithm, a TikZ figure, a paragraph, the packages it needs said first).
+  - LaTeX from a pasted or dropped picture of an equation or a table (or the picture as a figure under figures/); Explain and Fix beside each error.
+  - Find a citation for this (papers from OpenAlex and arXiv judged against their abstracts, Cite adding the BibTeX and the \cite); and Proofread, as a list or as tracked changes by AI.
+  - Agents tidy a document's source and bibliography with page_action.
+- **Missing TeX packages.** A compile that finds a missing TeX class or package tries to install it and retries in the same sandbox.
+  - Debian and Ubuntu use known TeX bundles and the TeX file index when available. Fedora uses DNF. These system installs require existing noninteractive install permission. On macOS and Linux, native TeX Live including BasicTeX uses `tlmgr` in user mode.
+  - MiKTeX uses its configured automatic installer. A missing project file or an install that cannot finish still gets a diagnostic.
+  - TeX runs in a folder of its own, with no shell escape and, where bubblewrap is installed, in its sandbox.
+- **Exporting a LaTeX document.** They export as the PDF, the main .tex file or the whole project as a .zip.
+
+![A notebook with a text cell, a code cell with its output and a code cell not run yet](guide/images/library-notebook.webp)
+
+- **Jupyter notebooks** (save_notebook, from an .ipynb an agent wrote and ran, or opened from one) show in the notebook page's own view, with their outputs:
+  - Cells edited and run in a kernel of the Python environment picked, in a folder of their own in the app's data folder, Ask on the whole notebook or a cell, and versions with their outputs.
+  - Right-click menus on cells (run it, the cells above or below it, copy, cut, paste, duplicate, split, merge, clear or fold an output), cells picked together, an outline of the Markdown headings, a shortcuts list, and a run asked while the kernel starts waiting for it.
+  - They export as the .ipynb, a Python script with # %% cells, a PDF or a web page.
+
+```mermaid
+flowchart TD
+  A[You comment on words, a cell or a part of a slide] --> B[Resolve with AI]
+  B --> C[An agent gets the comment at once]
+  C --> D{Can it do what the comment asks?}
+  D -- yes --> E[It makes the change, replies and resolves the comment]
+  D -- no, or it is a question --> F[It replies and the comment stays open]
+```
+
+- **Resolve comments with AI**:
+  - Comment on words as you read (a part of a slide, a cell, a block), then Resolve with AI on one comment.
+  - Resolve N comments with AI at the top of the comments for all the open ones (a LaTeX document's every file, a spreadsheet's sheet), or Ask AI (Ctrl+Shift+Enter) as a new one is written: an agent gets them at once, nothing to type.
+  - Makes the change each asks for, and in the same save replies saying what it changed and resolves it (a question gets an answer and stays open, and so does one it cannot do, with why).
+  - Meanwhile each says "AI is working on this" and the top counts them.
+  - In documents, LaTeX documents (and .tex files opened from Files), slides, spreadsheets and pages, through the Ask panel (going on with its conversation, after its turn while the agent works), the conversation a page is beside, or Files' Ask panel.
+  - A document being suggested gets the agent's changes as suggestions, a LaTeX document with Track changes on as tracked changes. The LaTeX source shows Comment over the words picked, as documents do.
+- **Pictures, drawings, plots and videos in the editors**:
+  - Slides, documents and pages make them where you put one in (Insert → Picture, "/", a page's picture and cover, a slide's background, a table's or a chart's Make a plot of this), each in a dialog that shows the price before anything is spent and the result before it is used, a sheet on a phone.
+  - A picture: what it is for (a picture, photo, illustration, background, icon, diagram, texture or logo, each asked for in its own way), a look, a shape, Quick or Best (Auto picks by what is asked), how many, a see-through background, a deck's colours, a picked picture to follow.
+  - A change: in words (everywhere, or only where you paint), the background taken out, or part of it erased with a brush, shown before and after, with Do it with AI instead under a result made on this computer.
+  - A drawing (SVG): what it is, its shape and colours, Quick (written by Claude or the helper model, free) or Best (Recraft's vector model).
+  - A plot: its data from the table or the chart it comes from, a file or pasted, its Python written by the same writer and run on this computer, changed in words or by editing its code (Run again), and in a web deck also a Plotly version that answers the pointer.
+  - A video (slides): its length, shape, sound and a picture to start from, its price range first, made while you work on (a note with Insert when it is done).
+  - Without an OpenRouter key the dialog asks for one in place, with Skip and a way that needs none (a drawing instead, or Quick).
+  - Settings → Images, video and audio has the Best and Quick models and the picture tools on this computer (Set up, what they are doing, Remove).
+
+### Picture, video and sound editors
+
+Editors of their own for pictures, videos and sounds, in tabs inside the app, with the AI tools free on this computer where it can run them.
+
+![The picture editor: menus and options on top, tools on the left, the picture in the middle, and adjustments and layers on the right](guide/images/library-image-editor.webp)
+
+- **The picture and video editors**:
+  - Pictures and videos open in editors of their own, in tabs inside the app (the page you came from first, a dot on a tab with changes not saved, Open editors on a phone), from a picture shown large (Edit), the picture and video pages.
+  - Files (Edit, and Edit the picture or Edit the video in a file's menu), slides (Edit picture, Edit video), documents (Edit picture), pages (Edit picture on a picked picture's bar and in its Part tab, Edit video).
+  - Designs (Edit picture, Edit video) and an agent's video.
+  - The picture editor is laid out as Photoshop is (menus with their keys, the tool's options, a rail of tools in groups, dockable panels, a status bar; on a phone, tools along the bottom and panels in a sheet) and works in layers:
+    - Pixel layers, words and shapes, and adjustment layers, each shown or hidden, locked, renamed, reordered by dragging, with sixteen blend modes and an opacity.
+  - Duplicate, layer via copy or cut, merge down, merge visible, flatten, free transform (move, size, turn).
+  - A layer snaps to the canvas's edges and middle, the guides and the other layers while it is moved (thin pink lines, gaps in small pills; Shift straight, Ctrl drags a copy, Alt no snap; View → Snap) and Align puts it at the canvas's left, centre, right, top, middle or bottom.
+  - Right-click menus on the picture and on each layer (and a touch held still).
+  - File → New (and a project's Files → New → Picture, which saves it in that project) makes a blank picture (Square post, Story, HD, A4 at 300 dpi or any size; white, see-through or a colour).
+- **Selections**: rectangle, ellipse, lasso, polygon lasso, magic wand, the subject found by AI, all, invert, feather, grow, shrink.
+  - Marching ants; dragged to move, Transform selection to size and turn. They keep painting, fills, adjustments and the AI tools inside them, and cut, copy and paste to new layers.
+- **Painting and retouching**: brush, eraser, clone stamp, spot healing brush, gradient, paint bucket, dodge and burn, eyedropper, foreground and background colours.
+  - Brushes draw a straight line with Shift+click, take a colour with Alt+click, change hardness with { and }, opacity with the number keys, and size and flow with a pen's pressure.
+  - The zoom in the status bar opens a list (fit, 25 to 400%) and takes a size typed in.
+- **Adjustments on layers**: light and colour, curves, levels, hue, saturation and lightness by colour range, colour balance, clarity, dehaze, sharpness, noise reduction, blur, vignette, grain, invert, posterize, threshold, thirteen looks and Auto enhance, with a live histogram.
+  - Crop (eight shapes, straighten, turns, mirror), crop to the selection, image size and canvas size, rulers, guides and a grid, history with every step by name, Photoshop's keys (a list in Edit → Keyboard shortcuts).
+  - Words in seventy fonts (the app's, Google's and the computer's own where the browser allows) with bold, italic, alignment, line height, an outline and a shadow, the same when an agent edits a picture.
+  - Pictures added as layers (a file, your kept pictures, the clipboard, dropped).
+- **AI and saving in the picture editor.** Its AI: remove the background, erase, change with AI (a new layer, inside the selection), expand, make it 2× or 4× larger and select the subject, free on this computer where the picture tools can do it.
+  - It saves at a size and as PNG, JPEG or WebP, over the original (the old file to the Trash) or as a copy, and exports to this device.
+
+![The video editor: the media on the left, the player in the middle, the inspector on the right and the timeline with its tracks below](guide/images/library-video-editor.webp)
+
+- **The video editor** is laid out as a professional one (a menu bar with shortcuts, the workspaces Edit, Colour, Audio and Export, panels sized and remembered):
+  - A media panel (videos, pictures and sounds from this device, your kept things or Files, a voice-over recorded), a WebGL viewer (timecode, In and Out, safe areas and a grid, J/K/L), an inspector, and a multi-track timeline:
+    - T1 words, V3 and V2 overlays, V1 clips with transitions, A1 their sound with its shape, A2 music, A3 voice, show, mute, solo, lock.
+    - Select, Blade, Trim and Hand tools, snapping by a part's start or end, markers with a menu, right-click menus built from the menu bar's own lists, several things picked at once with a box or Shift/Ctrl-click and moved.
+    - Cut and deleted together, cut, copy, paste, duplicate and paste attributes, trim to the playhead and jump between cuts, files dropped from the desktop onto the panel or a track, a list of keyboard shortcuts.
+    - The viewer's pink guides while words or an overlay are moved or sized, Shift/Alt/Ctrl while dragging, locked tracks left alone by every command.
+- **Clips and sound in the video editor.** Clips have their own part
+  - Speed (pitch kept or not), backwards, steadied, held frames, crop and turn, fitted or filling the output's shape (16:9, 9:16, 1:1, 4:5), a picture's slow zoom and pan, their own sound or another in its place, unlinked (J and L cuts) and linked again.
+  - Every sound (clips' own, music, voice-over) with its shape, trimmed, cut, silenced in parts, faded by handles (crossfades where two overlap), a volume line to click and drag, its channels (left or right only, one side on both, mono, swapped: a lapel microphone) and its own clean-up, evening out and normalizing, the sound editor for the rest.
+  - Fourteen transitions; overlays placed, sized, see-through, keyed (green screen) and faded; words and captions made from what is said (whisper.cpp here) or imported from .srt and .vtt files, in five styles, saved as .srt or .vtt.
+- **Colour** as Resolve's Color page: wheels (lift, gamma, gain, offset), primaries, curves, twelve looks, vignette, sharpen, denoise, grain, before and after, and scopes (waveform, vectorscope, histogram), the preview exactly as made (one 3D table for the browser and ffmpeg).
+- **Audio**: a mixer (levels, meters, pan, mute, solo) and quick fixes (clean up voices, even out the loudness, lower the music under speech, fade the music).
+- **Export**: ready-made settings (YouTube, Reels and TikTok, square and portrait posts), MP4, MOV, WebM or GIF, H.264, H.265 or AV1, size, frames a second, quality, In to Out, with progress and time left.
+  - Made with ffmpeg here (the picture tools bring one), on the graphics card when there is one that works (NVENC, VA-API, Quick Sync, VideoToolbox, AMF, Media Foundation; Settings → Images, video and audio), the processor taking over at once if it fails.
+  - Agents have edit_image and edit_video.
+- **The sound editor**:
+  - Sounds open in an editor of their own, in a tab like the others ("Sound · its name"), laid out as Audition or Audacity lay theirs:
+    - Menus (File, Edit, Effects, Generate, View, Help, with their shortcuts, and a list of every key in Help), a transport (play, stop, record, loop, the time, the part picked to type or drag, snapping, zoom, a meter of peaks and loudness), the tracks as lanes:
+      - A header each with mute, solo, record, volume and pan, stereo waveforms or a spectrogram, clips to move, trim, fade by their handles and drag a copy of.
+      - A volume line on a clip with points to add, drag and remove, heard as it is saved, straight or smooth fades, a ruler with markers, zoom along and up.
+      - Right-click menus, a long press on a phone, on a clip, the part picked, a lane, the ruler and a marker, sounds and videos dropped on a track or a new one.
+    - A dock of panels that fold and size (Effects, Properties, History, AI) and a status line.
+- **Snapping and shuttling.** Edges snap to clips, markers, the playhead and a time grid (seconds, or beats at a tempo), and a part's edges and splits to the nearest zero crossing.
+  - J, K and L shuttle backwards and forwards at up to four times; a deletion or paste on some tracks keeps every track and the markers in step (as Audacity's sync-lock), or ripples all with Ripple delete.
+  - Moving an effect's slider while playing changes the running sound without a break.
+- **Opening sounds and editing.** It opens MP3, WAV
+  - M4A, AAC, OGG, Opus, FLAC and WebM sounds, and the sound of a video, from your kept sounds (Edit; a video's Edit its sound), Files (Edit, Edit the sound or Edit its sound in a file's menu) and a sound an agent made (Edit).
+  - Edits: cut, copy, paste (between sound editors too), delete (closing the gap) or silence, duplicate, split, trim to the part picked, insert silence, change speed with the pitch kept, shorten long pauses.
+  - Tracks to mix in a kept sound, one from the device, a recording (record at the playhead, on an armed track or a new one) or music, a voice or a sound effect made with AI (its price first, the OpenRouter key asked for in place).
+- **Effects, speech recognition and saving.** Effects in a rack, each a card with its settings and presets, on and off, in order, on a track or the whole sound, on all of it or a part:
+  - Volume, fades, normalize, loudness (podcast −16 LUFS, streaming −14, broadcast −23), noise reduction, equalizer (Clearer voice, Telephone, Radio and more), high- and low-pass, compressor, limiter, pitch, reverse, echo, reverb (four rooms, the same in the browser and in the file) and mono, heard as you edit.
+  - Speech recognition on this computer shows the words under the waveform, to cut by the word and to take out filler words. Undo and History go back any step.
+  - Saved with ffmpeg as MP3, M4A, Ogg Opus, WAV or FLAC (quality, bits, mono or stereo, sample rate), over the original (the old file to the Trash), kept in its place, or as a copy.
+  - A video's sound keeps the video's length (a deletion leaves silence) and goes back to the video. Agents have edit_audio.
+
+### Designs, diagrams and boards
+
+Posters and social posts, draw.io-style diagrams and boards of answer cards, each kept as a page, and the gallery of kinds an agent knows how to make well.
+
+![A design open in Edit: the Add panel on the left, the artboard in the middle, and its colours and fonts on the right](guide/images/library-design.webp)
+
+- **Designs, as in Canva or Adobe Express**:
+  - New → Design makes a poster (A4, A3, US Letter, 18 × 24 in), a flyer, an Instagram post (square or portrait), a story, reel or TikTok, a Facebook post or cover, an X post, a LinkedIn banner, a YouTube thumbnail or banner, an invitation, a business card, a certificate, a menu, a postcard, a logo or any size in pixels, millimetres or inches.
+  - It starts from 22 ready-made designs drawn for its size (with words and picture places to replace, in their own colours, your theme's, your brand's or a palette's), blank, or described for an agent (19 design kinds).
+  - Still a kept page (versions, its own address fitted to the screen, publishing), of one or several fixed-size artboards.
+- **The design editor.** Its editor places anything anywhere:
+  - Drag with smart guides that snap to the page's edges and middle and to every other part (those inside groups too; equal gaps and the distance to the nearest part on each side shown in small pink pills).
+  - Resize by handles that snap to the other parts' edges and middles or to their width and height (an "=" shows, and a size pill; Shift keeps proportions), Ctrl-drag a copy.
+  - Alt-drag without snapping (⌥ and ⌘ on a Mac), turn, nudge with the arrows, pick several (Shift+click, a box; a pick with locked parts moves the rest), group and ungroup.
+  - Line up (with each other or with the page) and spread out, bring forward and send back, lock, duplicate, copy and paste the look, flip, see-through, zoom from 25% to 400% or to what is picked (Shift+2).
+  - Pan with Space and a drag, words pasted from elsewhere become a text box, a right-click menu with every action, a list of every key (Ctrl+/).
+  - Layers (the page's parts front to back, groups with what they hold: click to pick, drag to reorder, hide, lock, rename; Ctrl+Shift+H hides), pages to add, move and duplicate, undo of every step.
+- **What a design can hold.** It adds words (heading, subheading, body, twelve font pairings, 54 Google fonts)
+  - Shapes (27 and boxes), lines and arrows, frames for pictures (14 shapes), stickers, icons and emoji, QR codes, collages, pictures from this device, your kept pictures, free photos or made with AI, drawings, videos (from this device, your kept videos or made with AI, moving and silent or with controls) and backgrounds (colours, gradients, patterns, a picture, one made with AI).
+  - Words get effects (shadow, lift, hollow, outline, glow, neon, echo, splice, gradient), a highlight, a curve, spacing and capitals, and new words written by the helper model.
+  - Pictures get frames, crop inside their frame, ten looks, brightness, contrast, saturation and blur, corners, borders and shadows, Edit picture, and changes with AI.
+- **Brand kit, resizing and download.** A brand kit (colours, chosen or read from a picture or suggested from a mood, a heading and a body font, logos) is offered first and put on a whole design in a click.
+  - Resize makes a copy at another size, its parts placed to fit (Magic resize); Download makes a PNG (see-through if you like), a JPG at 1×, 2× or 3×, or a PDF to print at its own size.
+  - Agents make designs with save_page (how_to_make "design" says how, with the brand kit) and export them with export_page.
+
+![A diagram open in its editor: the shapes to pick from on the left, the flowchart in the middle and its look and layout on the right](guide/images/library-diagram.webp)
+
+- **Diagrams, as in draw.io, Lucidchart or Visio**:
+  - New → Diagram (or save_diagram) makes a flowchart, an org chart, a mind map, a swimlane process, an architecture or network diagram, UML classes, an ER diagram, a sequence diagram, a timeline, a kanban board or a brainstorm:
+    - Drawn on a blank page, opened from a draw.io file (.drawio, a draw.io SVG or PNG, compressed pages too) or Mermaid, or described for an agent (19 diagram kinds).
+  - A model of pages of shapes and connectors, drawn by one renderer for the editor, the viewer, the kept picture and every file.
+  - 75 kinds of shape (general, flowchart, containers, UML, ER, BPMN, block arrows, sticky notes, pictures, and icons from Lucide's library for network and cloud), connectors at right angles that keep clear of the shapes they join and of shapes in the way.
+  - Straight or curved, fixed to a point of a shape or to the side that faces the other, with seventeen ends (crow's feet too), words in the middle and near each end, rounded bends and flowing dashes.
+- **The editor**: a searchable shapes panel (click, or drag onto the page or into a container)
+  - draw.io's blue arrows (a shape like it, joined, in a click; a connector to another shape in a drag; Tab adds a connected shape to the right, Shift+Tab below).
+  - Handles to size and turn (one shape, or several together by the frame round them).
+  - Smart guides (thin pink lines, equal gaps, the distance to the nearest shape, "=" for the same width or height, a size pill; the same while sizing) and a grid to snap to, Ctrl-drag a copy, Alt-drag without snapping, a connector's ends, runs.
+  - Points and words dragged, words typed in place (or over a picked shape).
+  - Rows of classes and tables, a format panel (sixteen ready-made looks, fill, gradient, line, dashes, corners, opacity, shadow, drawn by hand, fonts, alignment, where words go, kind of shape, links and notes, position, turn, flip, order, align, space out, same size, group, lock, copy and paste a style).
+  - Picture files dropped from the desktop, automatic layouts (layers down or across with few crossings and long edges between, trees, mind maps, rings, circles, grids; swimlanes stay lanes; containers grow round what they hold), pages as tabs.
+  - Menus with their keys, a right-click menu with the same actions (order, align, lock, a connector's course, swap the ends, copy and paste a style), a double-click to add a shape, find and replace.
+  - Copy and paste between diagrams and windows (draw.io's shapes, Mermaid, pictures and words pasted become what they are), undo, light and dark themes, and, while an agent writes one, the diagram growing on the page.
+- **Exporting a diagram, and agents.** It exports as PNG, SVG, PDF (each page its own size), a draw.io file and a web page to pan and zoom.
+  - Download as a picture saves a page or what is picked at 1× to 4×, see-through or dark, and Copy as a picture.
+  - Agents draw with save_diagram (nodes and edges laid out by the app, Mermaid, the model itself, or changes by id: change, add, remove, layout), read one with get_page, lay it out again or restyle it with page_action, and export it with export_page.
+
+![A board of pinned cards: key figures, a sales chart and a weather forecast](guide/images/library-board.webp)
+
+- **Boards of answer cards**:
+  - New → Board (or a card's … → Pin to a board → New board…, or save_board) keeps answer cards together in a grid, each drawn by the same view as in a reply (light and dark, phone and computer): twelve columns on a computer where S, M, L and Wide span 3, 4, 6 and 12, six on a narrower window, one on a phone.
+  - Each card keeps its UI's name and its data as the ```ui block held it (inline, or a reference it reads from), a title (its own, or changed), a size, its place, when it was pinned and where from (a conversation's reply, opened there; an app run; a scheduled task), and how it refreshes.
+  - A title the card draws as its own heading shows once.
+  - On hover (a tap on a phone): Size, Full screen and … (Refresh now, Keep it up to date…, Rename, Move up and down, Save as picture, Open the conversation, Remove with Undo).
+  - A drag by its handle moves it on a computer.
+- **Versions, export and sharing.** Each change is a version (a change made over a newer one, an agent's, is made again on it).
+  - The whole board saves as a PNG as it shows; Export gives its cards' titles and data as a PDF, Markdown or a web page, and its picture when kept is a drawing of its tiles.
+  - Shared, a board is read only, its cards drawn in the person's browser (their web pictures through the app, only those the board holds; cards that read a spreadsheet or a data file through the link's own route, the owner's source read for them, only those its cards name; refreshed cards with their latest data, which guests cannot refresh).
+- **Agents and boards.**
+  - Agents make and change boards with save_board:
+    - Cards checked against their UI's type as find_ui gives it, refused with a plain reason, add by id or by name, a new one for a name there is not, change, remove, order.
+    - Set or stop a card's refresh.
+  - Read them with get_page (with what refreshes when, what it costs and how the last went) and export them with export_page.
+  - `hydor files show` lists a board's cards, `hydor files export` makes its files, `hydor files refreshes` lists what refreshes on every board and `hydor files refresh` refreshes a card or a whole board now.
+
+```mermaid
+flowchart TD
+  A[The time comes, or you press Refresh now] --> B[An agent session answers the card's question]
+  B --> C{Is the answer a card of the same kind with data that fits?}
+  C -- yes --> D[A new version of the board holds the new data]
+  C -- no --> E[The last good data stays and the card says why]
+  E --> F{Three failures in a row?}
+  F -- yes --> G[The card's schedule pauses with one notice]
+  F -- no --> A
+```
+
+- **Board cards that keep themselves up to date**:
+  - A card's … → Keep it up to date… asks an agent its question again (the request it was pinned from, editable, or one you write) when you ask, every hour, every day.
+  - On weekdays or every week at a time in your time zone (the scheduler's own schedules), on a tier (Quick unless picked), saying first about what a refresh and a month cost (from the card's own refreshes, else refreshes on that tier, else the tier's model's price).
+- **What a refresh is.** Each refresh is a session of its own, clearly a board refresh, archived, sending nothing (calls that act outside are held as "would have sent", as in a test that sends nothing), quiet.
+  - Its answer must be a ```ui block of the same UI whose data fits its type, which replaces the card's data in a new version of the board (nothing else changes; several close together are one version), with when and what it cost.
+  - A card's line says "Updated 07:00 · ≈$0.04 · every day at 07:00", Updating… while one runs; Refresh now, Try again, Stop refreshing, and Refresh all for the board.
+- **When a refresh fails.** A refresh that fails keeps the last good data and says "Could not update:" and why.
+  - Three in a row pause the card's schedule, with one notice, and one that works turns it on again.
+- **The board's monthly cap.** Each board has a monthly cap for its refreshes ($5 unless changed, or off), counted from its refresh sessions' spending as agents' monthly budgets are, each refresh capped at what is left.
+  - Once reached, refreshes wait for the next month, the board says so at the top and you get one notice.
+  - Refreshes show in Schedules as the board's, with their runs, costs and a pause switch, and in Settings → Scheduled tasks and `hydor tasks` as "Shop · Sales by day: refresh", changed on the board (Open the board), never through the task form.
+  - A card taken off, a refresh stopped or a board deleted takes its schedule away.
+- **Copies.** A copy never starts spending by itself:
+  - A board made from cards that refresh (Duplicate, page_action's duplicate, one made through the API, an agent's board made from another's cards) keeps their settings paused, says so at the top, and Turn all on (which shows what they come to a month first) or a card's own settings turn them on.
+- **Made with AI from a kind**:
+  - 254 kinds the app knows how to make well (56 slides, 29 decks, 43 documents, 19 sections, 39 pages, 17 blocks of a page, 13 spreadsheets, 19 designs, 19 diagrams), in a gallery with a find box and chips by group:
+    - Insert → Slide made with AI (and a slide's own menu, A slide made with AI after it), Insert → Section made with AI, Add a block made with AI.
+    - The kinds under New's box and More kinds (then Make it with AI, or Make it yourself), and Turn it into in a kept thing's menu (slides, a document, a page or a diagram from what you have).
+  - Say what it is about, and an agent makes it from what is there, as you watch; web-only slides are marked Web format in a deck made for PowerPoint.
+  - Agents read the same instructions with how_to_make (free) before they make a known kind of thing by name.
+
+### Skills and plugins
+
+The know-how and tools every agent can use: skills on one page, and plugins that bring skills, tool servers and more.
+
+![Settings → Skills: every skill agents can use, grouped by what it is for](guide/images/skills.webp)
+
+- **Skills**: every skill agents can use on one page (Settings → Skills)
+  - Grouped by what it is for: more than sixty that come with the app for every agent (ways of working, writing, documents, research and the web, planning, data, design and pictures, coding, AI models, this app), yours, those your plugins bring, Claude Code's and Codex's own (Custom, which reads both, follows their switches too), and each project's own.
+  - A search, a row of filters and a switch on every skill, for every session (a project can switch any skill the other way for its own sessions, and the row says so: "Off in Thesis").
+  - Write your own for every agent or for one, copy the ones you made in other agents (Memory → Bring in…), change a built-in one (your version takes its place), remove and bring back.
+  - Agents propose new skills or fixes to them, saved only when you approve, in the library or, in a project, for the project alone. Other ACP agents get the list of skills to read when one fits.
+  - Custom's instructions name them by group, and it can find one by what the work is. A new session's agent hears which skills fit its first message, found by words and by meaning, when any clearly do.
+
+![Settings → Plugins: your plugins, and those that come with the app](guide/images/plugins.webp)
+
+- **Plugins** for every agent (Settings → Plugins):
+  - Skills, tool servers (MCP), instructions, files of their own and what they need (other plugins, Python and Node packages in an environment of their own, programs, files to download, keys from the vault), in the open Agent Plugins 1.0 format (Claude Code's layout read too).
+  - Eight come with the app (Audio and video, Ebooks, Library docs, Meeting recordings, Python for data, Speech to text, SQLite databases, Text from pictures).
+  - Add others from a Git link, a .zip or a folder, after a look at what each gives and needs, with the plugins it needs added first and turned on and off together.
+  - Make your own in an editor (skills, tools, needs, files, instructions), or have an agent make one, and pack it into a .zip to share. Claude Code's and Codex's own plugins and marketplaces have a tab each.
+
+### Voice, word suggestions and language
+
+Talking to the app, suggestions for the next word as you type (all on this computer), and the app in eight languages.
+
+![The dictation panel above the message box: the time, the words heard so far, the language chip and Done](guide/images/documents-voice-dictate.webp)
+
+- **Voice**: dictate into the message box, with the browser's own recognition or
+  - When you turn it on, a model on this machine (whisper.cpp, on its GPU when it has one: Metal on a Mac, CUDA on an NVIDIA GPU, built for it in the background; else, or when the GPU fails, on the processor).
+  - Replies can be read aloud. Hands-free mode (the headphones by the message box) is for walking: say what you want, and it starts, steers and checks sessions, answers approvals and reads you the results, telling you when the session it follows finishes or needs you.
+
+![The message box with a word half typed, the rest of the word in grey after the cursor and the next word dimmer](guide/images/documents-voice-suggest.webp)
+
+- **Word suggestions**: while you type, the rest of the word shows in grey after the caret and the next word dimmer.
+  - Tab takes the word and puts a space after it, which punctuation typed next takes back (again, the next one), → at the end of the text takes both, Esc hides them until the next word.
+  - Inside a text (more of it after the caret on its line, once you type there) the word shows on a small label over the caret, chosen to fit what follows, and the text does not move.
+- **Typos.** A word typed wrong is marked, with the right word on a label over it, in any language and with no dictionary:
+  - Tab or a tap puts it in, Esc or × keeps the word as typed for good (Forget the words I kept starts over), a mark stays until it is fixed and shows its label again when the caret is in it, and a word is checked when you click into it too.
+  - Code, paths, capitals and words of the conversation are left alone.
+- **Setting up, and where it runs.** Suggest inside a text and Correct typos turn each off.
+  - It is on from the start and sets itself up the first time you type in a message box or a document:
+    - The Grayling engine, a program of its own that does the work (it comes with the app, or is downloaded then), starts and downloads about 1.2 GB:
+      - llama.cpp from GitHub, the language model, the small model and a 23 MB word list from Hugging Face, and with the language model Grayling's 25 MB sentence-correction model, which Grayling's own app uses and Hydor does not.
+      - Once two letters of a word are typed, the commonest words of the language that begin with them are weighed too.
+    - Nothing before (Settings says Not set up yet).
+  - When an update brings a new version of the small model, only its changed files are downloaded; a start that fails is tried again later, waiting longer each time.
+  - One engine runs for you on this computer and is shared by every program that uses Grayling, Hydor's own desktop app and Grayling's own among them: suggestions show once, never twice, and the language model's, threads' and learning's settings are the same for all of them.
+  - Settings → Capabilities → Word suggestions turns it off. Everything runs on this computer, and what you type never leaves it.
+- **The models.** A small model (49M parameters, 200 languages; version 3, about 0.2 GB, which makes about twice as much use of the text before the caret) is mixed with Qwen3.5-0.8B (8-bit or 4-bit, through llama.cpp)
+  - The Qwen model runs when the computer has at least 8 GB of memory and 2.5 GB of it free, and is used as soon as it is ready (Automatic, On or Off; without it the small model alone makes the suggestions, and the section says why).
+  - Choose by language picks, for the language of the text, the better of the two.
+  - It shows in message boxes, in Docs, in notes and in other text boxes (follow-ups, the queue, the Ask panels), each with its switch, and each browser can turn it off for itself.
+- **How sure a guess must be.** A guess that arrives while you are still typing shows what is left of it when the letters typed meanwhile match.
+  - The bar a guess must pass to show starts as measured on other people's text and is then fitted to your writing:
+    - Every guess, shown or not, is checked against the word you go on to type, as counts by how sure it was (never text), and once 400 of a kind are judged that kind gets its own bar, within a third to one and a half times the app's own.
+  - Settings says how far this is, and Reset the numbers starts it again.
+  - How sure before showing (more, the default; balanced; surer; an agent can set up to 60%), the next word, and how many words it reads of what you typed and of the agent's reply or the document above the paragraph are set there too, and the session's earlier words feed its guesses as you type a message.
+- **Learning from your writing.** The small model learns from what you write:
+  - Your messages to agents (not in sessions with memory off or confidential, and not the text apps, scheduled tasks and other sessions put there), agents' replies, the notes you wrote and the documents you wrote.
+  - Each source with its switch and your own words weighted higher, every night, every week or when you press Retrain now, in the background at the lowest priority and when you have not typed for ten minutes.
+  - Every run starts again from the small model that came with the engine and learns from all your writing, its newest part, so what it learned never drifts (and it can take hours without a graphics card).
+  - A run peaks near 2.3 GB of memory (up to 6.8 GB before), uses at most 8 threads and starts only with 3 GB of memory free (Retrain now says why when there is not).
+  - After an update brings a new small model, the next run learns again from it even if nothing new was written; in the languages you do not write in, the one that came with the app keeps suggesting.
+- **Learning on a graphics card.**
+  - A run learns on an NVIDIA graphics card with room (4 GB free, under half busy; the one with the most free that no other program uses, else, when a model server such as vLLM or Ollama is on every card, one whose server is idle, leaving it 2 GB) or a Mac's own, many times faster, when Learn on the graphics card is on:
+    - The first time on an NVIDIA card it downloads PyTorch's build for it, about 2.5 GB, and a card that fails is left alone for a day.
+    - The first time on the processor it adds the Python and PyTorch's processor build, about 200 MB, which only learning needs.
+  - Pause, Resume and Stop on the learning line hold or end a run (a pause keeps what it learned and holds the schedule, also after a restart).
+  - Forget what it learned goes back to the model that came with the app.
+- **How it's helping** counts how many keystrokes the suggestions saved (and their share of your typing) and how many were right (taken with Tab or →, or typed through by you, against the ones where you typed something else)
+  - With today, this week and the total behind a button and **Reset the numbers** (which starts the fitting of the bar again too); only counts are kept, never any text.
+  - Agents read and change all of it (`GET` and `PUT /api/suggest`, whose status has the numbers, and the settings table), and the browser's switch through `PUT /device`.
+- **Your language**: the app in English, German, Spanish, French, Brazilian Portuguese, Greek, Japanese or Chinese (Simplified) (Settings → General → Language), and the guide too, with dates and times written that way and notifications in it too, and agents write to you in it.
+  - At first the app follows the browser's language. Translations live in `web/src/i18n`: `npm run i18n:extract` lists every string, the server's messages and what ships with the app (skills, connections, search providers) included, and `npm run i18n:translate` translates what is new.
+
+### Second opinions, the arena and spending caps
+
+Checking an agent against another company's model, comparing models on your own tasks, and keeping spending in hand.
+
+![The compare page: the prompt, the Debate and Merge controls, and one column for each model's answer with Keep this one under it](guide/images/research-arena.webp)
+
+```mermaid
+flowchart TD
+  A[The same prompt goes to two or three models] --> B[Answers side by side]
+  B --> C[Debate: one to three rounds]
+  C --> D[Merge: one answer from the best of each]
+  B --> E[You keep one, the others are archived]
+  D --> E
+```
+
+- **Model arena**: under Options (start page only: it sends the first message to the other models), send the same prompt to one or two more models.
+  - Their answers show side by side, you keep the best one and the others are archived. Usage → Arena shows which models win on your own tasks, as a rating over the matches you decided.
+- **Debate.** On the compare page, **Debate** (one to three rounds) has each model read the others' answers, under letters without the models' names, say where it disagrees and revise its own, in its own session.
+  - The columns show each round with what changed marked, and a strip lists what is agreed and still disputed (the helper model writes the lists, and the debate ends early when nothing is disputed or nothing changes).
+  - In a repository with New worktree on, a round is a code review: each model reads the others' diffs and leaves comments by file and line.
+- **Merge** has one model (by default the one rated highest) write a single answer from the best of each
+  - Marking which model each part came from and listing what is still disputed, in a session of its own that can be kept like any answer and counts in the ratings as its own entry, Merged.
+  - The start page's Options → Arena has a third choice, **Debate**, which runs the rounds and the merge by itself once every model has answered; you still press Keep this one.
+
+![A second opinion's card under a turn, opened: the reviewer's summary and its most serious finding, with the minor ones folded away](guide/images/research-opinion.webp)
+
+- **A second opinion, and caps**: one click has another company's model check a turn's work against what you asked (Claude and Codex offered only when signed in, else a Custom model from another maker).
+  - A spending cap stops a session, or a scheduled task's run, at its limit, checked after each model call.
+
+![The Spending cap window: what the session has spent so far, the cap with its quick amounts, and the points where it asks you](guide/images/usage-cap.webp)
+
+```mermaid
+flowchart TD
+  A[Spending reaches a checkpoint, 50 percent or 80 percent of the cap] --> B[The turn pauses with a card]
+  B --> C[Keep going]
+  B --> D[Raise the cap]
+  B --> E[Switch to a cheaper model]
+  B --> F[Stop]
+```
+
+- **Spending checkpoints and budgets**:
+  - A session's spending cap asks you on the way:
+    - At 50% and 80% of the cap, or wherever you set it (shares of the cap, amounts, or on a plan a share of its usage window), the turn pauses with a card, "Spent $3.00 of $5.00 on …", and four answers: Keep going, Raise the cap, Switch to a cheaper model (the next tier down) or Stop.
+  - It is answered in the conversation, in the Inbox, on a notification's buttons or in a chat app, and each checkpoint asks once.
+  - Settings → Usage → Budgets sets a daily and a monthly budget across all sessions, in local time, with checkpoints of their own and a limit action: stop new turns, ask, or move sessions to a cheaper model.
+  - Sessions that run by themselves ask nowhere unless you set it.
 
 ## For researchers
 
