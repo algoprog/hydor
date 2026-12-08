@@ -444,6 +444,22 @@ test('at the app’s start, boxes it was starting and boxes it no longer knows a
   assert.ok(second.boxes.views().some((b) => b.end === 'unknown'), 'the person sees it was removed');
 });
 
+test('a box started just after the app started is not taken for a leftover by the clean-up at its start', async () => {
+  fresh();
+  const { boxes, fake, dir } = setup({ fake: { createMs: 300 } });
+  const v = await boxes.start(startBody());
+  // The provider already lists the box (tagged with its id) while the start has not yet heard back from it.
+  const owner = boxes.specOf(boxes.get(v.id)!).owner;
+  fs.mkdirSync(path.join(dir, 'fake'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'fake', 'boxes.json'), JSON.stringify([...fake.boxes(), { id: 'fk-early', owner, box: v.id, size: 'small', createdAt: now }]));
+  await boxes.reconcile();
+  assert.equal(boxes.get(v.id)!.state, 'starting');
+  assert.ok(fake.running().some((b) => b.id === 'fk-early'), 'the box the provider is making is left alone');
+  await ready(boxes, v.id);
+  assert.equal(boxes.get(v.id)!.state, 'ready');
+  await boxes.end(v.id, 'asked', { discard: true });
+});
+
 test('a ready box its provider no longer has is marked gone and its machine goes', async () => {
   fresh();
   const { boxes, fake, machines } = setup();

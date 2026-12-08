@@ -95,6 +95,8 @@ const BEFORE_END_MS = 10 * 60_000;
 export class CloudBoxes {
   private timer: NodeJS.Timeout | null = null;
   private busy = new Set<string>();
+  /** Boxes this run of the app started: the clean-up at its start leaves them to their own run. */
+  private mine = new Set<string>();
   private sizesCache = new Map<string, { at: number; sizes: CloudSize[]; error?: string }>();
 
   constructor(private d: CloudDeps) {}
@@ -371,6 +373,7 @@ export class CloudBoxes {
     this.write([...this.records(), rec]);
     this.setSettings({ provider: p.id, sizes: { [p.id]: size.id } });
     this.d.emit();
+    this.mine.add(rec.id);
     void this.run(rec.id, b);
     return this.view(rec);
   }
@@ -608,6 +611,8 @@ export class CloudBoxes {
    */
   async reconcile(): Promise<void> {
     for (const r of this.records()) {
+      // A box started since the app started (the page was open across a restart) is no leftover: its own run goes on.
+      if (this.mine.has(r.id) || this.busy.has(r.id)) continue;
       if (r.state === 'starting') {
         this.patch(r.id, { error: 'The app stopped while the box was starting' });
         await this.end(r.id, 'restart');
@@ -625,7 +630,8 @@ export class CloudBoxes {
       }
       const known = this.records().filter((r) => r.provider === p.id && LIVE.includes(r.state));
       for (const x of there) {
-        if (known.some((r) => r.handle?.providerId === x.providerId)) continue;
+        // Known by its handle, or by its tag while its start has not yet heard the provider's answer.
+        if (known.some((r) => r.handle?.providerId === x.providerId || (x.box && r.id === x.box))) continue;
         try {
           await p.remove(keys, { providerId: x.providerId, extra: { ...(x.extra ?? {}), ...(x.box ? { box: x.box } : {}) } });
           this.write([
