@@ -28,6 +28,7 @@ import { addNote } from '../notes.ts';
 import { lastTurn, opensTurn, turnAt, turnsOf, type Turn } from '../opinion/turns.ts';
 import { childKeys, FROM_LEAD, holdsNewsFor, parentOf, reportBegins, reportEnds, stillAtWork, stillRunning } from './family.ts';
 import { effectiveChildMode, modeFamily } from './modes.ts';
+import { MESSAGE_SESSION } from './peers.ts';
 import { roleOf } from '../swarm/roles.ts';
 import { agentMode, assistantExtra, inScope, mayAsk, type Assistant } from '../../shared/assistants.ts';
 import { clampTier, isTier, lowerTier, nextTier, tierLabel, tierProgram, tierRank, TIERS, type Tier } from '../../shared/tiers.ts';
@@ -1019,7 +1020,7 @@ export const children: Feature = {
     const start = startTool(d, maxFor(d.db, ctx), local, namedFor(d, ctx.key), ceilingOf(d, ctx, lead), teamOf(d.db).on && !swarm, { agent: ctx.agent, acpAgent: ctx.acpAgent });
     // Its own step up to Max: for a session on Automatic, where Max is another model than Best and its agent names no tier of its own.
     const self = !local && !swarm && tierProgram(ctx.agent, ctx.acpAgent) && !('no' in stepUpSelf(d, { agent: ctx.agent, acpAgent: ctx.acpAgent, key: ctx.key, assistant: x.assistant, auto: x.auto }));
-    return [start, LIST, MESSAGE, STEP_UP, ...(self ? [STEP_UP_SELF] : [])];
+    return [start, LIST, MESSAGE, STEP_UP, ...(self ? [STEP_UP_SELF] : []), MESSAGE_SESSION];
   },
 
   spawn(s, d) {

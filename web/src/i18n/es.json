@@ -21460,6 +21460,7 @@
   "from": "desde",
   "from and to are days, as 2026-11-02": "from y to son días, como 2026-11-02",
   "from another Claude session": "de otra sesión de Claude",
+  "from another session": "de otra sesión",
   "from comes before to": "from va antes de to",
   "from jsDelivr": "desde jsDelivr",
   "from names no spreadsheet or file: { \"sheet\": \"Name\", \"range\": \"Tab!A1:D400\" } or { \"file\": \"data/sales.csv\" }": "from no nombra ninguna hoja de cálculo ni archivo: { \"sheet\": \"Nombre\", \"range\": \"Pestaña!A1:D400\" } o { \"file\": \"data/sales.csv\" }",

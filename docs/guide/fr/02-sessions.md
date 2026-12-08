@@ -1128,6 +1128,17 @@ Le panneau de travail au-dessus de la zone de message s’intitule **Sous-agents
 
 Le nombre de sous-agents Hydor qu’une session exécute à la fois se règle dans [Paramètres → Capacités → Sous-agents](/settings?s=children) : ces réglages concernent les sous-agents Hydor, car les sous-agents propres à Claude Code et à Codex tournent dans leur session. Avec [Diriger avec des sous-agents](/settings?s=models&find=Lead%20with%20subagents) activé dans Paramètres → Modèles → Niveaux, l’agent principal d’une session planifie, confie des parties claires à des sous-agents sur des niveaux moins chers et vérifie leur travail.
 
+## Des sessions qui s’écrivent entre elles
+
+Un agent peut écrire dans une autre de vos sessions, quel que soit l’agent qui y tourne (Claude Code, Codex, Custom ou un autre agent) : pour l’informer d’un changement touchant son travail, ou pour lui poser une question. Il suffit de demander : « Dites à la session qui lance les tâches d’entraînement que ses scripts sont maintenant dans un nouveau dossier. »
+
+- **Vous autorisez chaque message** sur une carte qui indique où il va et ce qu’il dit. Dans une session avec **Accès complet**, l’agent ne demande pas.
+- **Une session en cours de travail** reçoit le message à la fin de son tour en cours.
+- **Le message s’y affiche comme venant de la session émettrice**, et non de vous : une ligne « De … » qui s’ouvre sur le message, et **L’ouvrir** pour aller à cette session. Son agent sait que le message ne vient pas de vous, et vos propres instructions passent en premier.
+- **L’autre agent peut répondre**, et sa réponse arrive dans la première session sous forme de message.
+- **Pas aux sous-agents** : un agent écrit directement à ses propres sous-agents Hydor. Les sous-agents d’une autre session, les sessions archivées et les sessions ouvertes dans VS Code ou dans un terminal ne reçoivent pas de messages, et un projet dont **Consultable depuis d’autres projets** est désactivé n’en reçoit aucun des sessions d’autres projets. Une session Antigravity CLI affiche le message pour que vous l’envoyiez.
+- Une session peut envoyer au plus 20 messages de ce type par heure, pour que deux agents ne puissent pas se répondre sans fin.
+
 ## Tout ce que contient le menu de la session
 
 Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléments n’apparaissent que lorsqu’ils s’appliquent ; celui d’une [session confidentielle](#keep-a-session-confidential) n’a ni **Partager un lien en lecture seule**, ni **Ouvrir une pull request**, ni **Ouvrir un navigateur**, ni **Comptes connectés**, ni **En faire une automatisation**, ni **Enregistrer comme app**, et sa mémoire reste désactivée.
@@ -1226,6 +1237,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Fais un graphique de l’onglet Ventes de ma feuille de calcul des chiffres de la boutique par mois, une ligne par région, et garde-le à jour. »
 - « Pourquoi ma nouvelle session m’a-t-elle demandé s’il fallait d’abord construire la mémoire du projet, et que se passe-t-il si je choisis Démarrer maintenant ? »
 - « Puis-je suivre dans Hydor pendant qu’une session Codex s’exécute dans VS Code ? »
+- « Dites à ma session Codex que ses scripts d’entraînement sont maintenant dans un nouveau dossier, et demandez-lui si ses tâches tournent encore. »
 - « Crée une règle pour toutes les sessions : ne jamais pousser sur main dans algoprog/hydor. »
 - « Parmi mes règles, lesquelles empêcheraient `git push --force origin main` dans cette session ? »
 - « Pourquoi ma règle sur l’envoi d’e-mails indique-t-elle Non appliquée ici pour Grok Build ? »

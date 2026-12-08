@@ -23,6 +23,7 @@ import { failedWords, toolView } from '../registry';
 import { LooseNotes, type NoteGroup, NoteChips, TurnNotes, turnChips, useSessionNotes } from './Notes';
 import { ProgramCards } from '../children/ProgramCard';
 import { joinedNews } from '@shared/children';
+import { peerItem } from '@shared/peer-message';
 import { ChildReplyRows, ProgramReplyRow } from '../children/ChildReply';
 import { TurnCost } from './TurnCost';
 import type { SessionNote } from '@shared/features';
@@ -984,14 +985,14 @@ const SegmentView = memo(function SegmentView({
   const again = useMemo(
     () =>
       lastReply && [...seg.work, ...seg.answer].some((i) => i.kind === 'tool' || (i.kind === 'assistant' && /(^|\n)[ \t]*(`{3,}|~{3,})ui[ \t]+[A-Za-z0-9_-]/.test(i.text)))
-        ? { request: seg.prompt && !seg.prompt.peer ? seg.prompt.text : undefined }
+        ? { request: seg.prompt && !peerItem(seg.prompt) ? seg.prompt.text : undefined }
         : undefined,
     [lastReply, seg.work, seg.answer, seg.prompt],
   );
 
   return (
     <section className={cx('tl-seg space-y-2', isNew && !seg.prompt && 'anim-in')}>
-      {seg.prompt && seg.runEnded === undefined && <UserBubble item={seg.prompt} arrive={isNew && !seg.prompt.peer} sent={sent} />}
+      {seg.prompt && seg.runEnded === undefined && <UserBubble item={seg.prompt} arrive={isNew && !peerItem(seg.prompt)} sent={sent} />}
       {/* A subagent of the program's own that woke the agent shows as a reply; any other notice as a line. */}
       {!quiet && seg.notice?.subagent && <ProgramReplyRow ts={seg.notice.ts} reply={seg.notice.subagent} />}
       {!quiet && seg.notice && !seg.notice.subagent && (

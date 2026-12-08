@@ -1128,6 +1128,17 @@ The work tray above the message box is headed **Subagents and tasks**. At a glan
 
 How many Hydor subagents one session runs at once is set in [Settings → Capabilities → Subagents](/settings?s=children): those settings are for Hydor subagents, because Claude Code's and Codex's own subagents run inside their session. With [Lead with subagents](/settings?s=models&find=Lead%20with%20subagents) on in Settings → Models → Tiers, a session's main agent plans, hands clear parts to subagents on cheaper tiers and checks their work.
 
+## Sessions that write to each other
+
+An agent can write to another of your sessions, whatever agent runs there (Claude Code, Codex, Custom or another agent): to tell it about a change under its work, or to ask it something. Just ask: "Tell the session that runs the training jobs that its scripts are in a new folder now."
+
+- **You allow each message** on a card that shows where it goes and what it says. In a session with **Full access**, the agent doesn't ask.
+- **A session at work** gets the message when its current turn ends.
+- **The message shows there as from the sending session**, not from you: a "From …" line that opens to the message, with **Open it** to go to that session. Its agent knows the message is not from you, and your own instructions come first.
+- **The other agent may answer**, and its answer arrives in the first session as a message.
+- **Not to subagents**: an agent writes to its own Hydor subagents directly. Another session's subagents, archived sessions and sessions open in VS Code or a terminal don't take messages, and a project whose **Searchable from other projects** is off takes none from other projects' sessions. An Antigravity CLI session shows the message for you to send.
+- A session can send at most 20 such messages an hour, so two agents can't keep answering each other.
+
 ## Everything in the session's menu
 
 The ⋯ button at the top right of a session opens its menu. Some items show only when they apply; a [confidential session](#keep-a-session-confidential)'s has no **Share a read-only link**, **Open a pull request**, **Open a browser**, **Connected accounts**, **Make this an automation** or **Save as an app**, and its memory stays off.
@@ -1226,6 +1237,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Chart the Sales tab of my Shop numbers spreadsheet by month, one line per region, and keep it current."
 - "Why did my new session ask whether to build the project's memory first, and what happens if I choose Start now?"
 - "Can I read along in Hydor while a Codex session runs in VS Code?"
+- "Tell my Codex session that its training scripts are in a new folder now, and ask whether its jobs still run."
 - "Make a rule for every session: never push to main in algoprog/hydor."
 - "Which of my rules would stop `git push --force origin main` in this session?"
 - "Why does my rule about sending email say Not enforced here for Grok Build?"

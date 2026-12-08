@@ -521,6 +521,8 @@ test('app_api: never the user’s own things', async () => {
     ['GET', '/api/fs/read?path=/etc/passwd', {}, /your own tools/],
     ['POST', '/api/sessions/claude:own/approvals/a1', { decision: 'allow' }, /Only the user answers/],
     ['POST', '/api/sessions/claude:own/message', { text: 'hi' }, /That is this session/],
+    ['POST', '/api/sessions/codex:other/message', { text: 'hi' }, /use message_session/],
+    ['POST', '/api/sessions/codex:other/queue', { text: 'hi' }, /use message_session/],
     ['PUT', '/api/models', { openrouterKey: 'sk-or-v1-x' }, /never passes through an agent/],
     ['POST', '/api/memory/bring-in/read', { files: ['x'], keepChats: true }, /user’s own choice/],
     ['POST', '/api/images/make', { prompt: 'a cat' }, /generate_image/],

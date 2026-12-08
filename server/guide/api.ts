@@ -107,7 +107,7 @@ const RULES: Rule[] = [
   // Reaching the app from other devices: a card each time, Full access too (Settings → App → Use on your phone).
   ['POST', /^\/api\/phone\/serve$/, 'ask', 'This publishes the app with Tailscale Serve: every device signed in to your Tailscale account can then open it over HTTPS (never the public internet), and the password is still asked.'],
   ['POST', /^\/api\/phone\/stop$/, 'always', 'This stops serving the app on your tailnet: your phone and other devices no longer reach it.'],
-  ['W', /^\/api\/sessions\/[^/]+\/(takeover|seen|queue)/, 'refuse', 'That is for the session’s own page.'],
+  ['W', /^\/api\/sessions\/[^/]+\/(takeover|seen|queue)/, 'refuse', 'That is for the session’s own page. To write to another session, use message_session: the user allows it on a card, and it shows there as from this session.'],
   ['W', /^\/api\/sites$/, 'refuse', 'Publish with your publish_site tool: the user confirms on its card.'],
   ['PUT', /^\/api\/memory\/bring-in\/file$/, 'refuse', 'An export comes from the user’s own browser: they add it with Bring in… in Settings → Memory.'],
   ['POST', /^\/api\/memory\/import(?:\/preview)?$/, 'refuse', 'A Hydor backup file and its destination projects are picked in Settings → Memory → Memory backup.'],
@@ -252,6 +252,8 @@ function refusedBody(method: string, path: string, body: Json, own: string): str
   if (!s) return null;
   const key = decodeURIComponent(s[1]);
   if (s[2] === '/message' && key === own) return 'That is this session: just answer here.';
+  // Another session's agent gets a message from this one marked as such (message_session), never as if the user wrote it.
+  if (s[2] === '/message' && method === 'POST') return 'To write to another session, use message_session: the user allows it on a card, it waits for a busy agent’s turn to end, and it shows there as from this session, not from the user.';
   if (method === 'DELETE' && !s[2] && key === own) return 'An agent cannot delete its own session.';
   return null;
 }

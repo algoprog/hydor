@@ -1128,6 +1128,17 @@ La bandeja de trabajo sobre el cuadro de mensajes lleva el título **Subagentes 
 
 Cuántos subagentes de Hydor ejecuta una sesión a la vez se define en [Configuración → Capacidades → Subagentes](/settings?s=children): esos ajustes son para los subagentes de Hydor, porque los subagentes propios de Claude Code y de Codex se ejecutan dentro de su sesión. Con [Liderar con subagentes](/settings?s=models&find=Lead%20with%20subagents) activado en Configuración → Modelos → Niveles, el agente principal de una sesión planifica, encarga partes claras a subagentes de niveles más baratos y revisa su trabajo.
 
+## Sesiones que se escriben entre sí
+
+Un agente puede escribir en otra de tus sesiones, sea cual sea el agente que se ejecute allí (Claude Code, Codex, Custom u otro agente): para avisarle de un cambio en su trabajo o para preguntarle algo. Basta con pedirlo: “Dile a la sesión que ejecuta los trabajos de entrenamiento que sus scripts están ahora en una carpeta nueva.”
+
+- **Tú permites cada mensaje** en una tarjeta que muestra adónde va y qué dice. En una sesión con **Acceso total**, el agente no pregunta.
+- **Una sesión en curso** recibe el mensaje cuando termina su turno actual.
+- **El mensaje aparece allí como enviado desde la sesión emisora**, no por ti: una línea “De …” que se abre con el mensaje, y **Abrir** para ir a esa sesión. Su agente sabe que el mensaje no viene de ti, y tus propias instrucciones tienen prioridad.
+- **El otro agente puede responder**, y su respuesta llega a la primera sesión como un mensaje.
+- **No a los subagentes**: un agente escribe directamente a sus propios subagentes de Hydor. Los subagentes de otra sesión, las sesiones archivadas y las sesiones abiertas en VS Code o en una terminal no reciben mensajes, y un proyecto con **Se puede buscar desde otros proyectos** desactivado no recibe ninguno de las sesiones de otros proyectos. Una sesión de Antigravity CLI muestra el mensaje para que lo envíes tú.
+- Una sesión puede enviar como máximo 20 de estos mensajes por hora, para que dos agentes no puedan responderse sin fin.
+
 ## Todo lo que hay en el menú de la sesión
 
 El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algunos elementos solo aparecen cuando corresponden; el menú de una [sesión confidencial](#keep-a-session-confidential) no tiene **Compartir un enlace de solo lectura**, **Abrir un pull request**, **Abrir un navegador**, **Cuentas conectadas**, **Convertir esto en una automatización** ni **Guardar como app**, y su memoria permanece desactivada.
@@ -1226,6 +1237,7 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “Haz un gráfico de la pestaña Ventas de mi hoja de cálculo de cifras de la tienda por mes, una línea por región, y mantenlo actualizado.”
 - “¿Por qué mi nueva sesión preguntó si construir primero la memoria del proyecto y qué pasa si elijo Start now?”
 - “¿Puedo seguir la lectura en Hydor mientras una sesión de Codex se ejecuta en VS Code?”
+- “Dile a mi sesión de Codex que sus scripts de entrenamiento están ahora en una carpeta nueva, y pregúntale si sus trabajos siguen ejecutándose.”
 - “Crea una regla para todas las sesiones: nunca hacer push a main en algoprog/hydor.”
 - “¿Cuáles de mis reglas detendrían `git push --force origin main` en esta sesión?”
 - “¿Por qué mi regla sobre enviar correos dice Not enforced here para Grok Build?”

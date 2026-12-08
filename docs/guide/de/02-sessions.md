@@ -1128,6 +1128,17 @@ Das Arbeits-Tray über dem Nachrichtenfeld trägt die Überschrift **Subagenten 
 
 Wie viele Hydor-Subagenten eine Sitzung gleichzeitig ausführt, stellst du unter [Einstellungen → Funktionen → Subagenten](/settings?s=children) ein: Diese Einstellungen gelten für Hydor-Subagenten, weil die eigenen Subagenten von Claude Code und Codex innerhalb ihrer Sitzung laufen. Ist [Mit Subagenten führen](/settings?s=models&find=Lead%20with%20subagents) unter Einstellungen → Modelle → Leistungsstufen eingeschaltet, plant der Hauptagent einer Sitzung, übergibt klare Teile an Subagenten auf günstigeren Leistungsstufen und prüft deren Arbeit.
 
+## Sitzungen, die einander schreiben
+
+Ein Agent kann in eine andere deiner Sitzungen schreiben, egal welcher Agent dort läuft (Claude Code, Codex, Custom oder ein anderer Agent): um sie über eine Änderung an ihrer Arbeit zu informieren oder sie etwas zu fragen. Sag einfach: „Sag der Sitzung, die die Trainingsjobs laufen lässt, dass ihre Skripte jetzt in einem neuen Ordner liegen.“
+
+- **Du erlaubst jede Nachricht** auf einer Karte, die zeigt, wohin sie geht und was sie sagt. In einer Sitzung mit **Voller Zugriff** fragt der Agent nicht nach.
+- **Eine Sitzung, die arbeitet**, bekommt die Nachricht, wenn ihr aktueller Durchgang endet.
+- **Die Nachricht erscheint dort als von der sendenden Sitzung**, nicht von dir: als Zeile „Von …“, die sich zur Nachricht öffnet, mit **Öffnen**, um zu dieser Sitzung zu gehen. Ihr Agent weiß, dass die Nachricht nicht von dir stammt, und deine eigenen Anweisungen haben Vorrang.
+- **Der andere Agent darf antworten**, und seine Antwort kommt als Nachricht in der ersten Sitzung an.
+- **Nicht an Subagenten**: Ein Agent schreibt direkt an seine eigenen Hydor-Subagenten. Subagenten anderer Sitzungen, archivierte Sitzungen und Sitzungen, die in VS Code oder einem Terminal geöffnet sind, nehmen keine Nachrichten an. Ein Projekt, bei dem **Für andere Projekte durchsuchbar** aus ist, nimmt auch keine Nachrichten von Sitzungen anderer Projekte. Eine Antigravity-CLI-Sitzung zeigt dir die Nachricht, damit du sie selbst sendest.
+- Eine Sitzung kann höchstens 20 solche Nachrichten pro Stunde senden, damit sich zwei Agenten nicht endlos gegenseitig antworten.
+
 ## Alles im Menü der Sitzung
 
 Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Einträge erscheinen nur, wenn sie zutreffen. Das Menü einer [vertraulichen Sitzung](#keep-a-session-confidential) hat kein **Schreibgeschützten Link teilen**, **Pull-Request öffnen**, **Browser öffnen**, **Verbundene Konten**, **In Automatisierung umwandeln** und **Als App speichern**, und ihr Memory bleibt ausgeschaltet.
@@ -1226,6 +1237,7 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Erstelle aus dem Tabellenblatt Sales in meiner Tabelle Shop-Zahlen ein Diagramm nach Monat, eine Linie pro Region, und halte es aktuell."
 - „Warum hat meine neue Sitzung gefragt, ob zuerst das Memory des Projekts aufgebaut werden soll, und was passiert, wenn ich „Jetzt starten“ wähle?"
 - „Kann ich in Hydor mitlesen, während eine Codex-Sitzung in VS Code läuft?"
+- „Sag meiner Codex-Sitzung, dass ihre Trainingsskripte jetzt in einem neuen Ordner liegen, und frag, ob ihre Jobs noch laufen.“
 - „Erstelle eine Regel für jede Sitzung: nie auf main in algoprog/hydor pushen."
 - „Welche meiner Regeln würde `git push --force origin main` in dieser Sitzung stoppen?"
 - „Warum steht bei meiner Regel zum Senden von E-Mails für Grok Build „Hier nicht durchgesetzt“?"

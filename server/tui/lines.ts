@@ -5,6 +5,7 @@
 import type { BrowserAsk, BrowserDialog, BrowserNote, BrowserView } from '../../shared/browser.ts';
 import type { BudgetNote } from '../../shared/budget.ts';
 import { childLabel, childRepliesOf, type ChildNote } from '../../shared/children.ts';
+import { peerItem } from '../../shared/peer-message.ts';
 import type { SessionNote } from '../../shared/features.ts';
 import type { ApprovalOption, ApprovalRequest, ModelOption, TimelineItem, ToolInfo, ToolItem, TurnItem } from '../../shared/types.ts';
 import { commandLabel, commandLine } from '../../web/src/lib/commands.ts';
@@ -279,7 +280,8 @@ export function userLines(item: Extract<TimelineItem, { kind: 'user' }>, look: L
   const { p } = look;
   const child = childReplyLines(item.text, look);
   if (child) return child;
-  if (item.peer) return wrap(p.dim(`» From ${item.peer.name ?? 'another session'}: ${item.text.trim()}`), look.width, { first: INDENT, indent: `${INDENT}  ` }).slice(0, 4);
+  const peer = peerItem(item);
+  if (peer) return wrap(p.dim(`» From ${peer.peer?.name ?? 'another session'}: ${peer.text.trim()}`), look.width, { first: INDENT, indent: `${INDENT}  ` }).slice(0, 4);
   if (item.meta === 'note' || item.meta === 'command-output') return wrap(p.dim(item.text.trim()), look.width, { first: INDENT, indent: INDENT }).slice(0, 4);
   return promptLines(item.text, look);
 }

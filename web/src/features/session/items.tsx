@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { RUN_WHY, splitRunMessage, type RunMessage } from '@shared/automations';
 import { childRepliesOf } from '@shared/children';
+import { peerItem } from '@shared/peer-message';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
 import { memoryEndNoticeOf } from '@shared/app-notice';
@@ -789,7 +790,17 @@ function PeerMessage({ item }: { item: Extract<TimelineItem, { kind: 'user' }> }
         <div className="mt-1 mb-2 ml-[15px] border-l border-accent/30 pl-4">
           <div className="mb-1 text-[11.5px] text-fg-3">
             {p.mode && <span className="mr-1.5 rounded bg-bg-2 px-1.5 py-px">{p.mode}</span>}
-            from another Claude session
+            {p.key ? (
+              <>
+                <span>from another session</span>
+                {' · '}
+                <button type="button" onClick={() => openSession(p.key!)} className="text-accent hover:underline">
+                  Open it
+                </button>
+              </>
+            ) : (
+              'from another Claude session'
+            )}
           </div>
           <Markdown text={item.text} breaks className="!text-[13.5px] !leading-relaxed !text-fg-2" />
         </div>
@@ -868,7 +879,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   // first message is its lead's brief and which never takes another).
   const canEdit = useSessions((x) => {
     const s = sessionKey ? x.byKey[sessionKey] : undefined;
-    return !!s && !s.external && !s.subagentOf && (s.agent !== 'acp' || s.acpAgent === 'console') && !item.meta && !item.peer && !item.id.startsWith('held:');
+    return !!s && !s.external && !s.subagentOf && (s.agent !== 'acp' || s.acpAgent === 'console') && !item.meta && !peerItem(item) && !item.id.startsWith('held:');
   });
   const [showContext, setShowContext] = useState(false);
   const parsed = useMemo(() => {
@@ -885,7 +896,8 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
     el.addEventListener(UNFOLD, open);
     return () => el.removeEventListener(UNFOLD, open);
   }, []);
-  if (item.peer) return <PeerMessage item={item} />;
+  const peer = peerItem(item);
+  if (peer) return <PeerMessage item={peer} />;
   if (parsed.run) return <RunMessageRow item={item} run={parsed.run} />;
   if (parsed.goal) return <GoalMessage ts={item.ts} message={parsed.goal} />;
   if (parsed.notice) return <ExperimentNotice ts={item.ts} body={parsed.notice.body} wrong={parsed.notice.wrong} says={parsed.notice.says} />;

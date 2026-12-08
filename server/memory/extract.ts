@@ -3,6 +3,7 @@
 // itself after a reply: notes come from agents (when the user asks, or they learn something lasting) and
 // from the user in Settings, and the tidy-up (tidy.ts) keeps them short and current, about once a day.
 import { splitRunMessage } from '../../shared/automations.ts';
+import { peerMessageOf } from '../../shared/peer-message.ts';
 import type { MemoryChange, MemoryHistoryRow, MemoryNoteData } from '../../shared/memory.ts';
 import type { TimelineItem, ToolInfo } from '../../shared/types.ts';
 import type { DB } from '../db.ts';
@@ -22,7 +23,7 @@ export interface Turn {
 /** Most turns read at once (when several ended close together). */
 const MAX_TURNS = 3;
 
-const isUser = (it: TimelineItem): it is Extract<TimelineItem, { kind: 'user' }> => it.kind === 'user' && (!it.meta || it.meta === 'queued') && !it.peer && !!it.text.trim();
+const isUser = (it: TimelineItem): it is Extract<TimelineItem, { kind: 'user' }> => it.kind === 'user' && (!it.meta || it.meta === 'queued') && !it.peer && !peerMessageOf(it.text) && !!it.text.trim();
 
 /** A step as a short line: its kind and title, never what it returned. */
 export function stepLine(t: ToolInfo): string | null {

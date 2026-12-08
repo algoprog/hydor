@@ -1,6 +1,7 @@
 // Who started whom: a child session keeps its parent's key in its settings (extra.parent).
 import type { SessionExtra } from '../../shared/features.ts';
 import { goalMessageOf } from '../../shared/goals.ts';
+import { PEER_TAG } from '../../shared/peer-message.ts';
 import type { BackgroundTask, LiveState, SessionSummary } from '../../shared/types.ts';
 import type { DB } from '../db.ts';
 import { loadGoal } from '../goals/store.ts';
@@ -103,7 +104,8 @@ export const FROM_BOARD = '[Swarm board · ';
  * Hydor subagent's report to its lead (its reply, how it stopped, its step up a tier), or what the swarm board passes on
  * between a swarm's lead and its members.
  */
-export const betweenAgents = (text: string) => text.startsWith(`${FROM_LEAD}\n`) || /^\[(Reply from the|The) Hydor subagent "/.test(text) || text.startsWith(FROM_BOARD);
+export const betweenAgents = (text: string) =>
+  text.startsWith(`${FROM_LEAD}\n`) || /^\[(Reply from the|The) Hydor subagent "/.test(text) || text.startsWith(FROM_BOARD) || text.startsWith(`<${PEER_TAG} `);
 
 /**
  * Child sessions whose report to their parent is being written now (server/children reportTurn: its turn read, a long

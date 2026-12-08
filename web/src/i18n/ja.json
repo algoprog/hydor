@@ -21463,6 +21463,7 @@
   "from": "元：",
   "from and to are days, as 2026-11-02": "fromとtoは2026-11-02のような日付で指定してください",
   "from another Claude session": "別のClaudeセッションから",
+  "from another session": "別のセッションから",
   "from comes before to": "fromはtoより前にしてください",
   "from jsDelivr": "jsDelivrから",
   "from names no spreadsheet or file: { \"sheet\": \"Name\", \"range\": \"Tab!A1:D400\" } or { \"file\": \"data/sales.csv\" }": "fromにスプレッドシートもファイルも指定されていません：{ \"sheet\": \"Name\", \"range\": \"Tab!A1:D400\" } または { \"file\": \"data/sales.csv\" }",

@@ -304,6 +304,8 @@ export interface PeerFrom {
   name?: string;
   mode?: string;
   address?: string;
+  /** A Hydor session's key, when one of its agents sent it (message_session): the page links to it. */
+  key?: string;
 }
 /** `entry`: the agent-specific transcript or turn identifier used as a fork boundary. */
 export type AssistantItem = BaseItem & {
