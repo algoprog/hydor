@@ -39,11 +39,17 @@
 // shows it as the system's own notification, even with the window closed; clicking it opens that session. The page in
 // the window shows none itself, only those the system did not show (not allowed in its settings), handed to it here.
 //
+// Quick ask (quick.cjs, quick-window.cjs): a system-wide shortcut (Settings → General → Quick ask) opens a small floating window
+// with the app's /quick page over whatever is in front, even with the main window closed. The page starts a session in the
+// background or asks the helper model, through the server as every page does; the app only brings what a page cannot: the
+// clipboard, a screenshot, the file manager's selection.
+//
 // Keeping the computer awake: while agents work, and from a few minutes before a scheduled task is due, the server
 // says so ({ type: 'awake', on }, Settings → General → Keep the computer awake) and the app keeps the computer from
 // going to sleep by itself (awake.cjs); it lets go when the server says, when the server exits, and when it quits.
 'use strict';
-const { app, BrowserWindow, Menu, Notification, Tray, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerSaveBlocker, safeStorage, session, shell, systemPreferences, webContents } = require('electron');
+const { app, BrowserWindow, Menu, Notification, Tray, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, webContents } = require('electron');
+const { createQuickWindow } = require('./quick-window.cjs');
 const glow = require('./glow.cjs');
 const { createNotices } = require('./notices.cjs');
 const { badgeBitmap } = require('./badge.cjs');
@@ -1404,6 +1410,8 @@ function linkCommand() {
 
 // ---- menus ------------------------------------------------------------------------------------------------------
 
+/** Quick ask (quick-window.cjs), made once the app is ready. */
+let quick = null;
 let tray = null;
 function trayIcon() {
   if (MAC) {
@@ -1437,6 +1445,7 @@ function rebuildTray() {
     Menu.buildFromTemplate([
       ...agent,
       { label: 'Open Hydor', click: () => go() },
+      ...(quick ? [{ label: quick.state().on ? `Quick Ask (${quick.state().shown})` : 'Quick Ask', enabled: !!serverUrl, click: () => void quick.open() }] : []),
       ...(defaultBrowser.isDefault() ? [] : [{ label: 'Open in Browser', enabled: !!serverUrl, click: () => serverUrl && shell.openExternal(serverUrl) }]),
       { type: 'separator' },
       { label: 'Settings…', enabled: !!serverUrl, click: () => go('/settings') },
@@ -1609,6 +1618,40 @@ app.whenReady().then(async () => {
     }
   }
   appMenu();
+  quick = createQuickWindow({
+    app,
+    BrowserWindow,
+    globalShortcut,
+    screen,
+    clipboard,
+    desktopCapturer,
+    dialog,
+    ipcMain,
+    Notification,
+    systemPreferences,
+    nativeTheme,
+    execFile,
+    platform: process.platform,
+    env: process.env,
+    dataDir: DATA,
+    preload: path.join(__dirname, 'preload.cjs'),
+    userAgentSuffix: `Hydor${MAC ? 'Mac' : WIN ? 'Windows' : 'Linux'}/${app.getVersion()}`,
+    serverUrl: () => serverUrl,
+    signIn,
+    fromOwnPage: fromThisMachine,
+    openApp: (at) => (at ? openAt(at) : go()),
+    keep: (note) => {
+      notices.add(note);
+      note.on('click', () => notices.delete(note));
+      note.on('close', () => notices.delete(note));
+    },
+    log: (...what) => {
+      console.log('[hydor]', ...what);
+      trace(...what);
+    },
+  });
+  quick.registerIpc();
+  quick.start();
   rebuildTray();
   void sessionNotices.restore();
   // The window may use the microphone (voice) and show notifications; only for the app's own pages.
@@ -1637,6 +1680,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  if (quick) quick.dispose();
   globalShortcut.unregisterAll();
   awake.release('the app quits');
 });
