@@ -27300,6 +27300,7 @@
   "the folder was changed outside the goal": "ο φάκελος άλλαξε εκτός του στόχου",
   "the start": "την αρχή",
   "evolve::the start": "την αφετηρία",
+  "evolve::Review": "Έλεγχος",
   "this session was working in the folder meanwhile": "αυτή η συνεδρία εργαζόταν στον φάκελο στο μεταξύ",
   "{0} fell far behind its best ({1} → {2})": "Το {0} έμεινε πολύ πίσω από το καλύτερό του ({1} → {2})",
   "{0} h {1} min": "{0} ω {1} λ",

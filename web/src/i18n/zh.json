@@ -27297,6 +27297,7 @@
   "the folder was changed outside the goal": "文件夹在目标之外被改动了",
   "the start": "开始时",
   "evolve::the start": "起点",
+  "evolve::Review": "审查",
   "this session was working in the folder meanwhile": "期间该会话在文件夹中进行了工作",
   "{0} fell far behind its best ({1} → {2})": "{0} 远远落后于它的最佳值（{1} → {2}）",
   "{0} h {1} min": "{0} 小时 {1} 分钟",

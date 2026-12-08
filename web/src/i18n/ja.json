@@ -25442,6 +25442,7 @@
   "the folder was changed outside the goal": "ゴールの外でフォルダが変更されました",
   "the start": "開始時点",
   "evolve::the start": "開始時",
+  "evolve::Review": "レビュー",
   "this session was working in the folder meanwhile": "その間にこのセッションがフォルダで作業していました",
   "{0} fell far behind its best ({1} → {2})": "{0}が最良の状態から大きく後退しました（{1} → {2}）",
   "{0} h {1} min": "{0}時間{1}分",

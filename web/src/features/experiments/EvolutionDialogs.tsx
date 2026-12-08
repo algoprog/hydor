@@ -5,6 +5,7 @@ import { GitBranch } from 'lucide-react';
 import type { Candidate, CandidateDetail, Evolution } from '@shared/evolve';
 import { api, post } from '../../lib/api';
 import { go } from '../../lib/nav';
+import { trIn } from '../../i18n/runtime';
 import { DiffStat, DiffView } from '../../components/DiffView';
 import { Button, cx, Dialog, Throbber } from '../../components/ui';
 import { repoUrl } from '../git/parts';
@@ -179,7 +180,7 @@ export function TryDialog({ evolution, candidate, parent, onClose, onTake, takin
               </Fact>
             )}
             {review && (
-              <Fact label="Review">
+              <Fact label={trIn('evolve', 'Review')}>
                 <div className="space-y-1">
                   <p>{pill ? <ReviewPill pill={pill} /> : <span>{reviewWord(review)}</span>}</p>
                   {review.why && (

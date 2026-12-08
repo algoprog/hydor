@@ -25441,6 +25441,7 @@
   "the folder was changed outside the goal": "la carpeta se cambió fuera del objetivo",
   "the start": "el inicio",
   "evolve::the start": "el punto de partida",
+  "evolve::Review": "Revisión",
   "this session was working in the folder meanwhile": "esta sesión estuvo trabajando en la carpeta mientras tanto",
   "{0} fell far behind its best ({1} → {2})": "{0} quedó muy por detrás de su mejor resultado ({1} → {2})",
   "{0} h {1} min": "{0} h {1} min",

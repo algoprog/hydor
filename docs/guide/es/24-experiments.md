@@ -348,17 +348,21 @@ Un gráfico muestra todos los intentos en orden: una primera puntuación rápida
 
 **Qué probó** los muestra, del más reciente al más antiguo: qué cambió cada uno, su puntuación (o por qué falló), cómo queda frente al punto de partida, en qué versión estaba **Basado en** y el **Modelo** que lo escribió (**Rápido**, o de vez en cuando **Potente**). Un intento recibe primero una puntuación rápida, con una semilla; solo el que supera al mejor de su línea de trabajo se comprueba con todas ellas, y solo esa puntuación completa puede convertirlo en el mejor. **Nuevo mejor** marca los que eran los mejores cuando se puntuaron, y **Mejor** el mejor de ahora. Abre un intento para ver su cambio, archivo por archivo, y **Tomar este**.
 
+**Cada nuevo mejor se revisa antes de contar.** Un intento cuya puntuación completa lo convertiría en el mejor de su línea de trabajo muestra **Revisando…** mientras un modelo que no escribió ninguno de los cambios lee lo que cambió, el final de su registro y cómo se comparan sus ejecuciones con las del punto de partida (cuánto tardaron, la memoria de GPU que usaron, si imprimen el número más a menudo). Busca una puntuación obtenida sin una mejora real: los archivos cambiados que imprimen o escriben ellos mismos el número, que leen los datos de la evaluación, que se ajustan a los ejemplos que se puntúan, o que hacen menos del trabajo y lo ocultan. Un intento así queda **No contado**, con el motivo del revisor: sigue en la lista con su puntuación, pero nunca se convierte en el mejor y ningún intento posterior se construye sobre él. **Dudoso** marca uno sobre el que el revisor tuvo una duda, que sí cuenta, y **No revisado** uno que no pudo revisar (no se pudo acceder al modelo, o la búsqueda se detuvo antes). Abre un intento para leer su **Revisión**; cuando consideres que el revisor se equivocó con un intento que no contó, **Contar de todos modos** lo cuenta, y entonces puede convertirse en el mejor.
+
+**Lo que encontró pasa a los hallazgos del proyecto.** Cuando una búsqueda termina, o se detiene después de haber encontrado una versión mejor, la app registra un [hallazgo](/guide/memory#findings-what-was-tried-and-what-came-of-it) para el proyecto: si alguna versión superó al punto de partida, el cambio de la mejor, su puntuación frente a la del punto de partida en todas las semillas, cuántas se probaron, y que un mejor elegido entre muchos intentos probablemente puntúe menos con datos nuevos. Los agentes miran los hallazgos antes de probar algo, para no repetir a ciegas la misma búsqueda. No se registra nada mientras la memoria esté desactivada.
+
 ### Tomar el mejor
 
-**Tomar el mejor** (y **Tomar este**) pregunta primero y luego crea una rama en tu repositorio con esa versión: los archivos que tienes en tu copia de trabajo no se tocan. La página conserva “Tomado como <branch>”, que la abre en la [página de Git](/git). Si vuelves a tomar una, se añade un commit a la misma rama.
+**Tomar el mejor** (y **Tomar este**) pregunta primero y luego crea una rama en tu repositorio con esa versión: los archivos que tienes en tu copia de trabajo no se tocan. La página conserva “Tomado como <branch>”, que la abre en la [página de Git](/git). Si vuelves a tomar una, se añade un commit a la misma rama. Cuando el revisor tuvo una duda sobre esa versión, o no pudo revisarla, la pregunta lo indica.
 
 La prueba final no ha visto la versión que tomaste. Para comprobarla allí, cambia tu carpeta a la rama (o crea un worktree de git de ella) y haz clic en **Ejecutar la prueba final…** en la página de la evaluación.
 
 ### Lo que cuesta
 
-Cada intento ejecuta la evaluación (una semilla y, cuando es prometedor, todas) y consulta a un modelo una vez, o dos cuando su primera respuesta no se puede usar. Con GPU, sus ejecuciones esperan en la cola como cualquier otra. **Pausar** detiene los intentos nuevos, y **Detener después de (horas)** y el límite de intentos seguidos sin nada mejor evitan que siga sin sentido.
+Cada intento ejecuta la evaluación (una semilla y, cuando es prometedor, todas) y consulta a un modelo una vez, o dos cuando su primera respuesta no se puede usar. Un intento que se convertiría en un nuevo mejor también lo lee una vez el modelo potente, el revisor. Con GPU, sus ejecuciones esperan en la cola como cualquier otra. **Pausar** detiene los intentos nuevos, y **Detener después de (horas)** y el límite de intentos seguidos sin nada mejor evitan que siga sin sentido.
 
-Los agentes pueden empezar una con tu sí en una tarjeta (que dice cuántas horas de GPU puede usar como máximo cuando la evaluación tiene un límite de tiempo) y leer cómo va. No pueden eliminarla, ni empezar o reanudar una que usa una GPU mientras se haya alcanzado tu [límite de horas de GPU de los agentes](#what-agents-may-use-gpu-hours). Una que ya está en marcha espera en el límite, sin contar su tiempo: su página dice por qué y tiene **Dejar que se ejecute**.
+Los agentes pueden empezar una con tu sí en una tarjeta (que dice cuántas horas de GPU puede usar como máximo cuando la evaluación tiene un límite de tiempo) y leer cómo va. No pueden eliminarla ni contar un intento que el revisor no contó, ni empezar o reanudar una que usa una GPU mientras se haya alcanzado tu [límite de horas de GPU de los agentes](#what-agents-may-use-gpu-hours). Una que ya está en marcha espera en el límite, sin contar su tiempo: su página dice por qué y tiene **Dejar que se ejecute**.
 
 ## Tablas de resultados para tu artículo
 
@@ -450,3 +454,4 @@ No hay columna: la vista general empieza con la cola, las GPU y **Buscar un expe
 - “¿Por qué mi evaluación dice que hay archivos cambiados?”
 - “Haz evolucionar la función de puntuación de rank.py frente a mi evaluación, 100 intentos.”
 - “¿Cómo va la evolución?”
+- “¿Qué intentos de la evolución no contó el revisor, y por qué?”
