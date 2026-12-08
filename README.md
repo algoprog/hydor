@@ -381,6 +381,8 @@ On a Mac, the app puts the command on your PATH by itself.
   and stay current, and a conversation exports as Markdown or a document. File links in replies can open right
   at the line the agent cited. When you sort an answer table, its rows slide into place so you can follow an entry.
   [Motion settings](docs/guide/21-app.md#choose-how-much-moves) also control how tools, projects and pins move.
+- **Read local PDFs** at fit width on any device, including beside a session's conversation. Jump to a page, zoom,
+  highlight passages, or fill and sign a form ([PDF reader](docs/guide/19-files-git.md#see-images-pdfs-documents-and-web-pages)).
 - **Boards** keep the cards you pin from replies together, each brought up to date by an agent on a schedule if you
   like, within a monthly cap ([pages, documents and pictures](docs/guide/11-library.md)).
 - Pictures, video, music and voice-overs made with AI, and edits to your own.

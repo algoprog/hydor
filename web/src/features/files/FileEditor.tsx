@@ -33,7 +33,6 @@ import { useCollabRoom } from '../../lib/collab';
 import { textHash } from '@shared/collab';
 import { CollabBar } from '../../components/CollabBar';
 import { openShare } from '../spaces/ShareHost';
-import { framedPdfWorks } from '../../lib/install';
 
 // Word, Excel, PowerPoint and other documents open as a preview (features/documents).
 const OfficePreview = lazy(() => import('../documents/OfficePreview').then((m) => ({ default: m.OfficePreview })));
@@ -41,9 +40,6 @@ const OfficePreview = lazy(() => import('../documents/OfficePreview').then((m) =
 const FillSign = lazy(() => import('./fill/FillSign').then((m) => ({ default: m.FillSign })));
 // A PDF's reader, to highlight it and keep notes beside it (read/).
 const PdfReader = lazy(() => import('./read/PdfReader').then((m) => ({ default: m.PdfReader })));
-// Where the browser's own PDF viewer in a frame fails (Safari on an iPhone or iPad draws only the first page), the reader
-// shows the PDF, all its pages, without its Highlight bar.
-const FRAMED_PDF = framedPdfWorks();
 // An HTML file made with the page kit, shown as the app's own pages show (KitPage).
 const KitPage = lazy(() => import('./KitPage').then((m) => ({ default: m.KitPage })));
 
@@ -252,8 +248,10 @@ export function FileEditor({
   // A PDF being filled in and signed (Fill & sign) instead of shown.
   const [fill, setFill] = useState(false);
   useEffect(() => setFill(false), [path]);
-  // A PDF read in the app's reader (Highlight), as one with highlights opens, so its notes are there.
-  const [read, setRead] = useState(false);
+  // Open saved highlights on first load, unless the person has already chosen a mode.
+  const [read, setRead] = useState<boolean | null>(null);
+  useEffect(() => setRead(null), [path]);
+  const onNotesLoaded = useCallback((hasHighlights: boolean) => setRead((chosen) => chosen ?? hasHighlights), []);
   const moreRef = useRef<HTMLButtonElement>(null);
   const deskRef = useRef<HTMLButtonElement>(null);
   const [desk, setDesk] = useState(false);
@@ -518,19 +516,6 @@ export function FileEditor({
     window.addEventListener('beforeunload', before);
     return () => window.removeEventListener('beforeunload', before);
   }, [dirty]);
-
-  useEffect(() => {
-    setRead(false);
-    if (media !== 'pdf') return;
-    let alive = true;
-    api<{ highlights: unknown[] }>(`/api/pdf-notes?path=${encodeURIComponent(path)}`).then(
-      (r) => alive && r.highlights.length > 0 && setRead(true),
-      () => {},
-    );
-    return () => {
-      alive = false;
-    };
-  }, [path, media]);
 
   const raw = mu(`/api/fs/raw?path=${encodeURIComponent(path)}`);
   // A picture opens in the picture editor, a video in the video editor (not from a dialog, which would cover it): saved
@@ -843,14 +828,13 @@ export function FileEditor({
               }}
             />
           </Suspense>
-        ) : media === 'pdf' && (read || !FRAMED_PDF) ? (
+        ) : media === 'pdf' ? (
           <Suspense fallback={<div className="flex h-full items-center justify-center text-fg-3"><Throbber size={34} /></div>}>
-            <PdfReader path={path} mtime={file.mtime} canAsk={!!saveFirst} view={!read} onClose={() => setRead(false)} onFileSaved={(saved) => saved.replaced && void load()} />
+            <PdfReader key={path} originalUrl={raw} onNotesLoaded={onNotesLoaded} path={path} mtime={file.mtime} canAsk={!!saveFirst} view={!read} onClose={() => setRead(false)} onFileSaved={(saved) => saved.replaced && void load()} />
           </Suspense>
         ) : media && (file.binary || file.tooLarge || ext === 'svg') ? (
           <div className={cx('flex h-full items-center justify-center overflow-auto bg-bg-1', media === 'video' ? 'p-0 sm:p-3' : 'p-4')}>
             {media === 'image' && <img src={`${raw}&v=${file.mtime}`} alt={basename(path)} className="max-h-full max-w-full rounded-lg border border-line bg-[repeating-conic-gradient(var(--bg-2)_0%_25%,var(--bg)_0%_50%)] [background-size:16px_16px] object-contain" />}
-            {media === 'pdf' && <iframe src={`${raw}&v=${file.mtime}`} title={basename(path)} className="h-full w-full rounded-lg border border-line bg-white" />}
             {media === 'video' && <VideoPlayer key={`${path}:${file.mtime}`} src={raw} name={basename(path)} downloadUrl={`${raw}&download=1`} />}
             {media === 'audio' && <audio src={raw} controls />}
           </div>

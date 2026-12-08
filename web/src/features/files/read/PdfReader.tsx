@@ -4,11 +4,10 @@
 // figure or an equation (Select an area, or Alt and drag with a mouse), brings a small bar: four colours, Note, Ask
 // (Files' Ask beside the file, with the words or a picture of the part and its page) and Copy; a highlight clicked
 // brings it too, with Delete. Notes lists them all beside the pages (a sheet on a phone). Zoom: a pinch, Ctrl with the
-// wheel, Ctrl+= and Ctrl+−, a double tap on a phone, Fit width (Ctrl+0). With `view` it is how Files shows a PDF where
-// the browser's own viewer in a frame fails (phones and tablets: Safari there draws only the first page): the same
-// pages without the Highlight bar above them. A page counter shows while the pages scroll.
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, Copy, Highlighter, NotebookPen, Sparkles, SquareDashedMousePointer, StickyNote, Trash2, X } from 'lucide-react';
+// wheel, Ctrl+= and Ctrl+−, a double tap on a phone, Fit width (Ctrl+0). The bottom bar stays in place for page jumps
+// and zoom. `view` keeps the same pages and selection actions, with the Highlight controls and Notes closed.
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Highlighter, Minus, MoveHorizontal, NotebookPen, Plus, Sparkles, SquareDashedMousePointer, StickyNote, Trash2, X } from 'lucide-react';
 import { HIGHLIGHT_COLORS, joinLines, type HighlightColor, type PdfHighlight, type PdfNotesView, type PdfRect, type TextRun } from '@shared/pdfnotes';
 import { api, enc } from '../../../lib/api';
 import { useFeatureEvent } from '../../../lib/featureEvents';
@@ -44,6 +43,24 @@ import {
 type Pick = { kind: 'text'; pieces: PagePiece[]; text: string } | { kind: 'area'; page: number; rect: PdfRect } | { kind: 'mark'; id: string };
 
 const NOTES_KEY = 'wa.pdf.notes';
+const PAGE_GUTTER = 8;
+const MIN_ZOOM = 0.5;
+const MAX_TEXT_REQUESTS = 3;
+type PageElements = RefObject<(HTMLDivElement | null)[]>;
+type PageAssets = RefObject<({ setNearby: (nearby: boolean) => void; setWords: (words: TextRun[]) => void } | undefined)[]>;
+type PageAnchor = { page: number; fx: number; fy: number; px: number; py: number };
+
+/** The last page starting at or above the reading line, in the scroller's coordinates. */
+function pageAt(elements: PageElements['current'], count: number, line: number) {
+  let lo = 0;
+  let hi = count;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if ((elements[mid]?.offsetTop ?? Infinity) <= line) lo = mid + 1;
+    else hi = mid;
+  }
+  return Math.max(1, lo);
+}
 
 /** The words inside a box, from a page's runs: characters whose middle is in it. */
 function wordsInBox(runs: TextRun[] | undefined, b: PdfRect): string {
@@ -62,7 +79,16 @@ function wordsInBox(runs: TextRun[] | undefined, b: PdfRect): string {
   return joinLines(parts);
 }
 
-export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSaved }: { path: string; mtime: number; canAsk: boolean; view?: boolean; onClose: () => void; onFileSaved: (saved: { path: string; replaced: boolean }) => void }) {
+export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNotesLoaded, onClose, onFileSaved }: {
+  path: string;
+  mtime: number;
+  originalUrl: string;
+  canAsk: boolean;
+  view?: boolean;
+  onNotesLoaded: (hasHighlights: boolean) => void;
+  onClose: () => void;
+  onFileSaved: (saved: { path: string; replaced: boolean }) => void;
+}) {
   const mobile = useIsMobile();
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [error, setError] = useState('');
@@ -74,21 +100,28 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
   const [editing, setEditing] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [box, setBox] = useState<{ page: number; rect: PdfRect } | null>(null);
-  const [near, setNear] = useState<Set<number>>(() => new Set([1, 2]));
-  const [runsV, setRunsV] = useState(0);
+  const [, refreshScanHint] = useState(0);
   const runs = useRef(new Map<number, TextRun[]>());
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const pageEls = useRef<(HTMLDivElement | null)[]>([]);
+  const pageAssets = useRef<PageAssets['current']>([]);
   const notesBtn = useRef<HTMLButtonElement>(null);
   const noteAnchor = useRef<HTMLDivElement>(null);
   const [colW, setColW] = useState(0);
   const [wideReader, setWideReader] = useState(true);
+  const [compactReader, setCompactReader] = useState(false);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
   const width = Math.round(colW * zoom);
+  const renderWidth = Math.min(2400, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
+  const [imageWidth, setImageWidth] = useState(0);
   const hsRef = useRef(hs);
   hsRef.current = hs;
+  const showNotes = !view && notesOpen;
+  const drawArea = !view && areaMode;
+  const pageCount = info?.pages.length ?? 0;
+  const pagesReady = !error && colW > 0 && pageCount > 0;
 
   useEffect(() => {
     if (!mobile) localStorage.setItem(NOTES_KEY, notesOpen ? '1' : '0');
@@ -98,8 +131,13 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
 
   useEffect(() => {
     let alive = true;
+    setError('');
     api<PdfInfo>(`/api/pdf/info?path=${enc(path)}`)
-      .then((r) => alive && setInfo(r))
+      .then((r) => {
+        if (!alive) return;
+        if (r.pages.length) setInfo(r);
+        else setError(tr('This PDF has no pages'));
+      })
       .catch((e) => alive && setError((e as Error).message));
     return () => {
       alive = false;
@@ -114,96 +152,140 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
         if (rev.current !== mine) return;
         setHs(v.highlights);
         setKept(v.kept);
+        onNotesLoaded(v.highlights.length > 0);
       },
-      (e) => setError((e as Error).message),
+      toastError,
     );
-  }, [path]);
+  }, [path, onNotesLoaded]);
+  useEffect(() => {
+    reload();
+    return () => { ++rev.current; };
+  }, [reload, mtime]);
   useEffect(() => {
     runs.current = new Map();
-    setRunsV((n) => n + 1);
-    reload();
-  }, [reload, mtime]);
+    refreshScanHint((n) => n + 1);
+  }, [path, mtime]);
   // Changes made elsewhere (another tab, an agent): taken in.
   useFeatureEvent('pdfnotes', (e) => {
     const d = e.data as { path?: string; from?: string } | null;
     if (d?.path === path && d.from !== TAB) reload();
   });
 
-  // The pages near the view get their words (and keep them).
-  useEffect(() => {
-    let alive = true;
-    for (const n of near) {
-      if (runs.current.has(n)) continue;
-      pageRuns(path, n, mtime).then(
-        (r) => {
-          if (!alive) return;
-          runs.current.set(n, r);
-          setRunsV((v) => v + 1);
-        },
-        () => {},
-      );
-    }
-    return () => {
-      alive = false;
-    };
-  }, [near, path, mtime]);
+  // Nearby pages get their pictures and keep their words for selection. Skip queued pages the reader has passed.
   useEffect(() => {
     const sc = scroller.current;
-    if (!sc || !info) return;
+    if (!sc || !pagesReady) return;
+    let alive = true;
+    let active = 0;
+    const pending = new Set<number>(pageCount > 1 ? [1, 2] : [1]);
+    const requested = new Set<number>();
+    const load = () => {
+      for (const page of pending) {
+        if (active >= MAX_TEXT_REQUESTS) break;
+        pending.delete(page);
+        if (requested.has(page)) continue;
+        requested.add(page);
+        const cached = runs.current.get(page);
+        if (cached) {
+          pageAssets.current[page - 1]?.setWords(cached);
+          continue;
+        }
+        active++;
+        void pageRuns(path, page, mtime)
+          .then((words) => {
+            if (!alive) return;
+            runs.current.set(page, words);
+            pageAssets.current[page - 1]?.setWords(words);
+            if (page <= 2) refreshScanHint((n) => n + 1);
+          }, () => { requested.delete(page); })
+          .finally(() => {
+            active--;
+            if (alive) load();
+          });
+      }
+    };
     const io = new IntersectionObserver(
       (entries) => {
-        setNear((prev) => {
-          const next = new Set(prev);
-          let changed = false;
-          for (const en of entries) {
-            const n = Number((en.target as HTMLElement).dataset.page);
-            if (en.isIntersecting && !next.has(n)) ((changed = true), next.add(n));
-          }
-          return changed ? next : prev;
-        });
+        for (const en of entries) {
+          const page = Number((en.target as HTMLElement).dataset.page);
+          pageAssets.current[page - 1]?.setNearby(en.isIntersecting);
+          if (en.isIntersecting && !requested.has(page)) pending.add(page);
+          else if (!en.isIntersecting) pending.delete(page);
+        }
+        load();
       },
-      { root: sc, rootMargin: '150% 0px' },
+      { root: sc, rootMargin: '240px 0px' },
     );
     pageEls.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
-  }, [info, colW]);
+    load();
+    return () => {
+      alive = false;
+      io.disconnect();
+    };
+  }, [pagesReady, pageCount, path, mtime]);
 
   // ---- size and zoom (as Fill & sign's) -------------------------------------------------------------------------
 
+  const anchor = useRef<PageAnchor | null>(null);
+  const keepAnchor = useCallback((x?: number, y?: number) => {
+    const sc = scroller.current;
+    if (!sc || anchor.current) return;
+    const px = x ?? sc.clientWidth / 2;
+    const py = y ?? sc.clientHeight / 2;
+    const page = pageAt(pageEls.current, pageCount, sc.scrollTop + py + 1);
+    const el = pageEls.current[page - 1];
+    if (!el?.offsetWidth || !el.offsetHeight) return;
+    anchor.current = { page, fx: (sc.scrollLeft + px - el.offsetLeft) / el.offsetWidth, fy: (sc.scrollTop + py - el.offsetTop) / el.offsetHeight, px, py };
+  }, [pageCount]);
+
+  const measuredWidth = useRef(0);
   useLayoutEffect(() => {
     const el = scroller.current;
     const host = root.current;
     if (!el || !host) return;
     const fit = () => {
-      setColW(Math.max(200, Math.min(920, el.clientWidth - (mobile ? 16 : 48))));
+      const next = Math.max(0, el.clientWidth - 2 * PAGE_GUTTER);
+      if (next !== measuredWidth.current) {
+        keepAnchor(undefined, PAGE_GUTTER);
+        measuredWidth.current = next;
+        setColW(next);
+      }
       setWideReader(host.clientWidth >= 860);
+      setCompactReader(host.clientWidth < 420);
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     ro.observe(host);
     return () => ro.disconnect();
-  }, [mobile, info]);
+  }, [keepAnchor]);
 
-  const anchor = useRef<{ fx: number; fy: number; px: number; py: number } | null>(null);
   const zoomTo = useCallback((z: number, x?: number, y?: number) => {
-    const sc = scroller.current;
-    const next = Math.max(1, Math.min(4, z));
-    if (!sc || Math.abs(next - zoomRef.current) < 0.001) return;
-    const px = x ?? sc.clientWidth / 2;
-    const py = y ?? sc.clientHeight / 2;
-    anchor.current ??= { fx: (sc.scrollLeft + px) / Math.max(1, sc.scrollWidth), fy: (sc.scrollTop + py) / Math.max(1, sc.scrollHeight), px, py };
+    const next = Math.max(MIN_ZOOM, Math.min(4, z));
+    if (next === zoomRef.current || (next !== MIN_ZOOM && next !== 1 && next !== 4 && Math.abs(next - zoomRef.current) < 0.001)) return;
+    keepAnchor(x, y);
     setZoom(next);
-  }, []);
+  }, [keepAnchor]);
   useLayoutEffect(() => {
     zoomRef.current = zoom;
     const sc = scroller.current;
     const a = anchor.current;
     anchor.current = null;
-    if (!sc || !a) return;
-    sc.scrollLeft = a.fx * sc.scrollWidth - a.px;
-    sc.scrollTop = a.fy * sc.scrollHeight - a.py;
-  }, [zoom]);
+    const el = a && pageEls.current[a.page - 1];
+    if (!sc || !a || !el) return;
+    sc.scrollLeft = el.offsetLeft + a.fx * el.offsetWidth - a.px;
+    sc.scrollTop = el.offsetTop + a.fy * el.offsetHeight - a.py;
+  }, [colW, zoom]);
+  useEffect(() => {
+    if (imageWidth === renderWidth) return;
+    if (!imageWidth) {
+      setImageWidth(renderWidth);
+      return;
+    }
+    // During a pinch or resize, stretch the current raster until the width settles.
+    const update = setTimeout(() => setImageWidth(renderWidth), 150);
+    return () => clearTimeout(update);
+  }, [imageWidth, renderWidth]);
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
@@ -244,7 +326,7 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
       if (lastTap && e.timeStamp - lastTap.t < 320 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 30) {
         lastTap = null;
         const r = sc.getBoundingClientRect();
-        zoomTo(zoomRef.current > 1.01 ? 1 : 2, t.x - r.left, t.y - r.top);
+        zoomTo(Math.abs(zoomRef.current - 1) > 0.01 ? 1 : 2, t.x - r.left, t.y - r.top);
         return;
       }
       lastTap = { x: t.x, y: t.y, t: e.timeStamp };
@@ -268,33 +350,6 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
       sc.removeEventListener('wheel', wheel);
     };
   }, [zoomTo]);
-
-  // ---- the page counter -------------------------------------------------------------------------------------------
-
-  const [at, setAt] = useState(1);
-  const [counting, setCounting] = useState(false);
-  useEffect(() => {
-    const sc = scroller.current;
-    if (!sc || !info || info.pages.length < 2) return;
-    let quiet: ReturnType<typeof setTimeout> | undefined;
-    const scrolled = () => {
-      // The page that holds the line a third of the way down the view.
-      const line = sc.getBoundingClientRect().top + sc.clientHeight / 3;
-      let n = 1;
-      pageEls.current.forEach((el, i) => {
-        if (el && el.getBoundingClientRect().top <= line) n = i + 1;
-      });
-      setAt(n);
-      setCounting(true);
-      clearTimeout(quiet);
-      quiet = setTimeout(() => setCounting(false), 1200);
-    };
-    sc.addEventListener('scroll', scrolled, { passive: true });
-    return () => {
-      sc.removeEventListener('scroll', scrolled);
-      clearTimeout(quiet);
-    };
-  }, [info, colW]);
 
   // ---- keeping the notes ------------------------------------------------------------------------------------------
 
@@ -503,7 +558,7 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && picked && (t === document.body || root.current?.contains(t))) {
         e.preventDefault();
         remove(picked);
-      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '0')) {
+      } else if (root.current?.contains(t) && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '0')) {
         e.preventDefault();
         zoomTo(e.key === '0' ? 1 : e.key === '-' ? zoomRef.current / 1.25 : zoomRef.current * 1.25);
       }
@@ -529,7 +584,7 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
   const dragEnded = useRef(0);
   const onPagePointerDown = (e: React.PointerEvent<HTMLDivElement>, n: number, k: number, size: { width: number; height: number }) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('[data-bar]')) return;
-    if (!(areaMode || (e.altKey && e.pointerType === 'mouse'))) {
+    if (!(drawArea || (e.altKey && e.pointerType === 'mouse'))) {
       if (e.pointerType === 'mouse') mouseDown.current = true;
       return;
     }
@@ -587,11 +642,11 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
     if (sc && el && p) {
       const k = width / p.width;
       const r = h.rects[0];
-      sc.scrollTop = el.offsetTop + (r ? r.y * k : 0) - sc.clientHeight / 3;
+      sc.scrollTop = el.offsetTop + Math.max(-PAGE_GUTTER, (r ? r.y * k : 0) - sc.clientHeight / 3);
       if (r) sc.scrollLeft = Math.max(0, el.offsetLeft + r.x * k - sc.clientWidth / 3);
     }
     setPick({ kind: 'mark', id: h.id });
-    if (mobile) setNotesOpen(false);
+    if (mobile || !wideReader) setNotesOpen(false);
   };
 
   // ---- drawing ----------------------------------------------------------------------------------------------------------
@@ -650,12 +705,18 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
   };
 
   const hint = areaMode ? 'Drag a box around a figure or an equation' : 'Select words to highlight them, or hold Alt and drag a box around a figure';
+  const compact = mobile || compactReader;
+  const lastPage = info?.pages.at(-1);
+  // Leave enough room for the last page to reach the reading line, even if it is a short landscape page.
+  const tail = pageCount > 1 && lastPage
+    ? `max(0px, calc(100cqh - ${(lastPage.height * width) / lastPage.width}px))`
+    : undefined;
 
   return (
     <SheetsOnPhone.Provider value>
       <div ref={root} className="@container relative flex h-full min-h-0 flex-col">
         <div className={cx('flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 sm:h-11 sm:px-3', view && 'hidden')}>
-          {mobile ? (
+          {compact ? (
             <IconButton label="Select an area" active={areaMode} aria-pressed={areaMode} onClick={() => (setAreaMode((a) => !a), setPick(null))} className={cx('h-9 w-9', areaMode && 'text-accent')}>
               <SquareDashedMousePointer size={17} />
             </IconButton>
@@ -664,8 +725,8 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
               Select an area
             </Button>
           )}
-          <div className={cx('min-w-0 flex-1 truncate px-1 text-fg-3', mobile ? 'text-[12px]' : 'text-[12.5px]', !areaMode && '@max-[680px]:invisible')}>{hint}</div>
-          {mobile ? (
+          <div className={cx('min-w-0 flex-1 truncate px-1 text-fg-3', compact ? 'text-[12px]' : 'text-[12.5px]', !areaMode && '@max-[680px]:invisible')}>{hint}</div>
+          {compact ? (
             <IconButton ref={notesBtn} label="Notes" active={notesOpen} onClick={() => setNotesOpen((o) => !o)} className="relative h-9 w-9">
               <NotebookPen size={17} />
               {hs.length > 0 && <span className="tnum absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-accent px-1 text-[10px] leading-4 font-semibold text-accent-fg">{hs.length}</span>}
@@ -675,13 +736,13 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
               Notes {hs.length > 0 && <span className="tnum font-normal text-fg-3">{hs.length}</span>}
             </Button>
           )}
-          {mobile ? (
+          {compact ? (
             <IconButton label="Close Highlight" onClick={onClose} className="h-9 w-9">
               <X size={18} />
             </IconButton>
           ) : (
             <Button size="sm" variant="ghost" onClick={onClose}>
-              Close
+              Close Highlight
             </Button>
           )}
         </div>
@@ -692,50 +753,60 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
           </div>
         )}
         <div className="relative flex min-h-0 flex-1">
-          <div ref={scroller} className="relative min-h-0 min-w-0 flex-1 touch-pan-x touch-pan-y overflow-auto bg-bg-1 py-3 sm:py-6">
-            {error ? (
-              <Empty title="Could not open the PDF">{error}</Empty>
-            ) : !info || !colW ? (
-              <div className="flex h-full items-center justify-center text-fg-3">
-                <Throbber size={34} />
-              </div>
-            ) : (
-              <div className="mx-auto flex flex-col gap-4 sm:gap-6" style={{ width }}>
-                {info.pages.map((p, i) => {
-                  const n = i + 1;
-                  const k = width / p.width;
-                  const mine = hs.filter((h) => h.page === n);
-                  return (
-                    <Page
-                      key={n}
-                      n={n}
-                      size={p}
-                      width={width}
-                      src={pageUrl(path, n, Math.min(2400, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400), mtime)}
-                      refEl={(el) => (pageEls.current[i] = el)}
-                      runs={near.has(n) ? runs.current.get(n) : undefined}
-                      hs={mine}
-                      picked={picked?.id ?? null}
-                      areaMode={areaMode}
-                      pickRects={pick?.kind === 'area' && pick.page === n ? [pick.rect] : []}
-                      box={box?.page === n ? box.rect : null}
-                      onPointerDown={(e) => onPagePointerDown(e, n, k, p)}
-                      onPointerMove={(e) => onPagePointerMove(e, n, k)}
-                      onPointerUp={onPagePointerUp}
-                      onPointerLeave={() => setHover(null)}
-                      onClick={(e) => onPageClick(e, n, k)}
-                    >
-                      {place?.page === n && <BarAt k={k} rect={place.rect} last={place.last} pageWidth={width} below={onTouch}>{bar}</BarAt>}
-                      {editingH?.page === n && <div ref={noteAnchor} data-bar className="pointer-events-none absolute" style={{ left: editingH.rects[editingH.rects.length - 1].x * k, top: (editingH.rects[editingH.rects.length - 1].y + editingH.rects[editingH.rects.length - 1].h) * k + 4, width: 1, height: 1 }} />}
-                      {hover && !pick && mine.some((h) => h.id === hover) && <HoverNote h={mine.find((h) => h.id === hover)!} k={k} pageWidth={width} />}
-                    </Page>
-                  );
-                })}
-              </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div ref={scroller} tabIndex={0} aria-label="PDF" role="region" className="relative min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto bg-bg-1 py-2 [container-type:size] [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]">
+              {error ? (
+                <Empty title="Could not open the PDF">
+                  <p>{error}</p>
+                  <a href={originalUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-accent hover:underline">Open the PDF</a>
+                </Empty>
+              ) : !info || !colW ? (
+                <div className="flex h-full items-center justify-center text-fg-3">
+                  <Throbber size={34} />
+                </div>
+              ) : (
+                <div className="flex w-max min-w-full flex-col items-center gap-3 px-2" style={{ paddingBottom: tail }}>
+                  {info.pages.map((p, i) => {
+                    const n = i + 1;
+                    const k = width / p.width;
+                    const mine = hs.filter((h) => h.page === n);
+                    return (
+                      <Page
+                        key={`${mtime}:${n}`}
+                        n={n}
+                        size={p}
+                        width={width}
+                        path={path}
+                        mtime={mtime}
+                        imageWidth={imageWidth}
+                        elements={pageEls}
+                        assets={pageAssets}
+                        hs={mine}
+                        picked={picked?.id ?? null}
+                        areaMode={drawArea}
+                        pickRects={pick?.kind === 'area' && pick.page === n ? [pick.rect] : []}
+                        box={box?.page === n ? box.rect : null}
+                        onPointerDown={(e) => onPagePointerDown(e, n, k, p)}
+                        onPointerMove={(e) => onPagePointerMove(e, n, k)}
+                        onPointerUp={onPagePointerUp}
+                        onPointerLeave={() => setHover(null)}
+                        onClick={(e) => onPageClick(e, n, k)}
+                      >
+                        {place?.page === n && <BarAt k={k} rect={place.rect} last={place.last} pageWidth={width} below={onTouch}>{bar}</BarAt>}
+                        {editingH?.page === n && <div ref={noteAnchor} data-bar className="pointer-events-none absolute" style={{ left: editingH.rects[editingH.rects.length - 1].x * k, top: (editingH.rects[editingH.rects.length - 1].y + editingH.rects[editingH.rects.length - 1].h) * k + 4, width: 1, height: 1 }} />}
+                        {hover && !pick && mine.some((h) => h.id === hover) && <HoverNote h={mine.find((h) => h.id === hover)!} k={k} pageWidth={width} />}
+                      </Page>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            {pagesReady && (
+              <ReadingControls originalUrl={originalUrl} scroller={scroller} elements={pageEls} count={pageCount} width={width} zoom={zoom} zoomTo={zoomTo} />
             )}
           </div>
-          {!mobile && notesOpen && (
-            <div className={cx('flex min-h-0 w-[320px] shrink-0 flex-col border-l border-line bg-bg', !wideReader && 'absolute inset-y-0 right-0 z-20 shadow-[-8px_0_24px_rgba(0,0,0,0.18)]')}>
+          {!mobile && showNotes && (
+            <div className={cx('flex min-h-0 w-[min(320px,100%)] shrink-0 flex-col border-l border-line bg-bg', !wideReader && 'absolute inset-y-0 right-0 z-20 shadow-[-8px_0_24px_rgba(0,0,0,0.18)]')}>
               <NotesList {...listProps} header onClose={() => setNotesOpen(false)} />
             </div>
           )}
@@ -743,7 +814,7 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
         {mobile && (
           <Popover
             anchor={notesBtn}
-            open={notesOpen}
+            open={showNotes}
             onClose={() => setNotesOpen(false)}
             title={
               <div className="flex items-center gap-2">
@@ -762,31 +833,101 @@ export function PdfReader({ path, mtime, canAsk, view = false, onClose, onFileSa
         <Popover anchor={noteAnchor} open={!!editingH} onClose={() => setEditing(null)} width={320} title="Note">
           {editingH && <NoteEditor key={editingH.id} h={editingH} onChange={(v) => change(editingH, { note: v }, true)} onDone={() => setEditing(null)} />}
         </Popover>
-        {info && info.pages.length > 1 && (
-          <div
-            aria-hidden={!counting}
-            className={cx(
-              'tnum pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 rounded-full border border-line bg-elevated/95 px-2.5 py-1 text-[12px] text-fg-2 shadow-md transition-opacity duration-300',
-              view ? 'top-3' : 'top-[60px] sm:top-14',
-              counting ? 'opacity-100' : 'opacity-0',
-            )}
-          >
-            Page {at} of {info.pages.length}
-          </div>
-        )}
-        {zoom > 1.01 && (
-          <button
-            type="button"
-            onClick={() => zoomTo(1)}
-            // Beside the Notes when they are a column, over the pages.
-            style={{ right: !mobile && notesOpen && wideReader ? 336 : 16 }}
-            className="absolute bottom-[max(16px,var(--safe-bottom))] z-10 rounded-full border border-line bg-elevated px-3 py-1.5 text-[12.5px] text-fg-2 shadow-lg hover:text-fg"
-          >
-            Fit width
-          </button>
-        )}
       </div>
     </SheetsOnPhone.Provider>
+  );
+}
+
+/** Keep scroll-driven updates in the toolbar so paging through a document leaves its pages alone. */
+function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, zoomTo }: {
+  originalUrl: string;
+  scroller: RefObject<HTMLDivElement | null>;
+  elements: PageElements;
+  count: number;
+  width: number;
+  zoom: number;
+  zoomTo: (zoom: number) => void;
+}) {
+  const [at, setAt] = useState(1);
+  const [draft, setDraft] = useState<string | null>(null);
+  const totalId = useId();
+  const zoomId = useId();
+  useEffect(() => {
+    const sc = scroller.current;
+    if (!sc) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setAt(pageAt(elements.current, count, sc.scrollTop + PAGE_GUTTER + 1));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    schedule();
+    sc.addEventListener('scroll', schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      sc.removeEventListener('scroll', schedule);
+    };
+  }, [scroller, elements, count, width]);
+
+  const jump = (page: number) => {
+    const next = Math.min(count, Math.max(1, page));
+    const sc = scroller.current;
+    const el = elements.current[next - 1];
+    if (!sc || !el) return;
+    sc.scrollTop = el.offsetTop - PAGE_GUTTER;
+    setAt(next);
+  };
+  const buttonSize = '[@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9';
+  return (
+    <div role="group" aria-label="PDF" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-line bg-bg px-2 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2">
+      <div className="flex items-center gap-1">
+        <IconButton label="Previous page" type="button" size="sm" className={buttonSize} disabled={at <= 1} onClick={() => jump(at - 1)}>
+          <ChevronLeft size={15} />
+        </IconButton>
+        <input
+          type="text"
+          inputMode="numeric"
+          enterKeyHint="go"
+          aria-label="Page number"
+          aria-describedby={totalId}
+          value={draft ?? at}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopPropagation();
+            const value = e.currentTarget.value.trim();
+            if (e.key === 'Enter' && /^\d+$/.test(value)) jump(Number(value));
+            e.currentTarget.blur();
+          }}
+          className="tnum h-7 min-w-8 rounded-md border border-line bg-bg-1 px-1 text-center text-[13px] text-fg [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:text-base"
+          style={{ width: `calc(${String(count).length}ch + 12px)` }}
+        />
+        <span id={totalId} className="tnum whitespace-nowrap text-xs text-fg-3">/ {count}</span>
+        <IconButton label="Next page" type="button" size="sm" className={buttonSize} disabled={at >= count} onClick={() => jump(at + 1)}>
+          <ChevronRight size={15} />
+        </IconButton>
+      </div>
+      <div className="flex items-center gap-1">
+        <IconButton label="Zoom out" type="button" size="sm" className={buttonSize} disabled={zoom <= MIN_ZOOM} onClick={() => zoomTo(zoom / 1.25)}>
+          <Minus size={14} />
+        </IconButton>
+        <button type="button" aria-label="Fit width" aria-describedby={zoomId} title="Fit width" onClick={() => zoomTo(1)} className="tnum flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs hover:bg-bg-2 hover:text-fg [@media(pointer:coarse)]:h-9">
+          <MoveHorizontal size={14} aria-hidden />
+          <span id={zoomId}>{Math.round(zoom * 100)}%</span>
+        </button>
+        <IconButton label="Zoom in" type="button" size="sm" className={buttonSize} disabled={zoom >= 4} onClick={() => zoomTo(zoom * 1.25)}>
+          <Plus size={14} />
+        </IconButton>
+      </div>
+      <a href={originalUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the PDF" title="Open the PDF" className={cx('inline-flex h-7 w-7 items-center justify-center rounded-lg text-fg-3 hover:bg-bg-2 hover:text-fg', buttonSize)}>
+        <ExternalLink size={14} aria-hidden />
+      </a>
+    </div>
   );
 }
 
@@ -795,9 +936,11 @@ function Page({
   n,
   size,
   width,
-  src,
-  refEl,
-  runs,
+  path,
+  mtime,
+  imageWidth,
+  elements,
+  assets,
   hs,
   picked,
   areaMode,
@@ -809,9 +952,11 @@ function Page({
   n: number;
   size: { width: number; height: number };
   width: number;
-  src: string;
-  refEl: (el: HTMLDivElement | null) => void;
-  runs: TextRun[] | undefined;
+  path: string;
+  mtime: number;
+  imageWidth: number;
+  elements: PageElements;
+  assets: PageAssets;
   hs: PdfHighlight[];
   picked: string | null;
   areaMode: boolean;
@@ -825,7 +970,19 @@ function Page({
   onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
 }) {
   const k = width / size.width;
+  const [nearby, setNearby] = useState(false);
+  const [words, setWords] = useState<TextRun[]>();
+  const refEl = useCallback((el: HTMLDivElement | null) => {
+    elements.current[n - 1] = el;
+    assets.current[n - 1] = el ? { setNearby, setWords } : undefined;
+  }, [elements, assets, n]);
+  const [rasterWidth, setRasterWidth] = useState(0);
+  useEffect(() => {
+    if (nearby && imageWidth) setRasterWidth(imageWidth);
+  }, [nearby, imageWidth]);
+  const src = rasterWidth ? pageUrl(path, n, rasterWidth, mtime) : undefined;
   const [loaded, setLoaded] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   return (
     <div
       ref={refEl}
@@ -834,8 +991,10 @@ function Page({
       style={{ width, height: size.height * k }}
       {...on}
     >
-      <img src={src} alt="" draggable={false} loading={n > 2 ? 'lazy' : 'eager'} onLoad={() => setLoaded(true)} className="pointer-events-none absolute inset-0 h-full w-full select-none" />
-      {!loaded && (
+      {src && <img src={src} alt="" draggable={false} loading={n > 2 ? 'lazy' : 'eager'} onLoad={() => { setLoaded(true); setFailedSrc(null); }} onError={() => setFailedSrc(src)} className="pointer-events-none absolute inset-0 h-full w-full select-none" />}
+      {failedSrc === src ? (
+        <div role="status" className="absolute inset-0 grid place-items-center bg-bg-1 p-4 text-center text-sm text-fg-2">This page could not be read.</div>
+      ) : nearby && !loaded && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-neutral-400">
           <Throbber size={26} />
         </div>
@@ -845,7 +1004,7 @@ function Page({
         <div key={i} className="pointer-events-none absolute rounded-[2px] border-2 border-dashed border-[rgba(37,99,235,0.9)] bg-[rgba(37,99,235,0.06)]" style={{ left: r.x * k, top: r.y * k, width: r.w * k, height: r.h * k }} />
       ))}
       {box && <div className="pointer-events-none absolute rounded-[2px] border-2 border-dashed border-[rgba(37,99,235,0.9)] bg-[rgba(37,99,235,0.08)]" style={{ left: box.x * k, top: box.y * k, width: box.w * k, height: box.h * k }} />}
-      {runs && <Words runs={runs} k={k} off={areaMode} />}
+      {words && <Words runs={words} k={k} off={areaMode} />}
       {children}
     </div>
   );

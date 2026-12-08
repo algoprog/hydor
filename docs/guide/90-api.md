@@ -414,7 +414,7 @@ Agents see the computer's screen and use its mouse and keyboard with their own t
 
 ## Documents
 
-- None for agents: every `/api/documents*` route serves the file viewer's previews, and every `/api/pdf/*` route Files' Fill & sign (see Not for agents). Agents read documents with their own document tool, make them with the app's document skills, and see, fill in, write on and change PDFs with their own PDF tools (pdf_look, pdf_form, pdf_fill, pdf_write, pdf_pages).
+- None for agents: every `/api/documents*` route serves the file viewer's previews, and the `/api/pdf/*` routes serve Files' PDF reader and **Fill & sign** (see Not for agents). Agents read documents with their own document tool, make them with the app's document skills, and see, fill in, write on and change PDFs with their own PDF tools (pdf_look, pdf_form, pdf_fill, pdf_write, pdf_pages).
 
 ## Highlights and notes on PDFs (Files → a PDF → Highlight)
 
@@ -1534,7 +1534,7 @@ These routes serve the app’s own pages, need the user’s browser, or are the 
 - `GET /api/documents/deck?path=` — reads a PowerPoint file (.pptx, .pptm, .ppsx, .potx) as a deck of slides for the file viewer to draw, as the app's own viewer reads one: its pictures are kept apart (each from `GET /api/pages/assets/:sha`). Returns: `{ deck, notes: string[] — what the reading says of it, pages: boolean — LibreOffice is installed }`. 404 when there is no such file, 413 over 200 MB, 415 for any other kind of file, 422 when it can't be read.
 - `POST /api/documents/pages` — has LibreOffice lay an Office file out as pages for the viewer.
 - `GET /api/documents/pages.pdf` — sends that PDF file itself (raw file).
-- `GET /api/pdf/info?path=` — a PDF's pages, form fields (each with its kind, value, choices, the words printed beside it and its boxes) and protections, for Files' **Fill & sign**. Agents use pdf_form and pdf_look.
+- `GET /api/pdf/info?path=` — a PDF's pages, form fields (each with its kind, value, choices, the words printed beside it and its boxes) and protections, for Files' PDF reader and **Fill & sign**. Agents use pdf_form and pdf_look.
 - `GET /api/pdf/page?path=&page=&width=&fields=0` — a page of a PDF as a picture (raw PNG), without its form's fields with `fields=0` (Fill & sign draws its own over it).
 - `GET /api/pdf-notes/page?path=&page=&width=` — a page of a PDF as a picture (raw PNG) for Files' reader, without the highlights saved into the file while the app keeps them as notes (the reader draws its own).
 - `GET /api/pdf-notes/area?path=&page=&x=&y=&w=&h=&width=` — a part of a page as a picture (raw PNG): an area picked in the reader. Agents see the areas' pictures with pdf_notes.

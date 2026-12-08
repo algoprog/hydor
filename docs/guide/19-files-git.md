@@ -347,7 +347,7 @@ PowerPoint files, older Office files (.doc, .xls, .ppt), OpenDocument files, RTF
 The file viewer shows files as they look:
 
 - **Images** (PNG, JPEG, GIF, WebP, SVG, ICO, BMP, AVIF): shown whole, on a checkerboard where they are see-through. **Edit** at the top opens one in the picture editor ([Edit pictures and videos](/guide/library#edit-pictures-and-videos)).
-- **PDFs**: in your browser's own PDF viewer, with **Highlight** at the top to read them in the app's own reader, highlight them and keep notes beside them (see [Read and highlight a PDF](#read-and-highlight-a-pdf)), and **Fill & sign** to fill them in and sign them (see [Fill in and sign a PDF](#fill-in-and-sign-a-pdf)). A PDF you highlighted opens in the reader. On a phone or tablet, where the browser's viewer shows only a PDF's first page, it opens in the app's reader instead: every page at the screen's width, a page number as you scroll, pinch or double-tap to zoom.
+- **PDFs**: local PDFs open in Hydor’s reader on every device, including in the panel beside a session’s conversation. Pages fit the available width by default. Enter a page number to jump there, or use **Previous page** and **Next page** to step through the PDF. Use **Zoom in**, **Zoom out** or **Fit width** to change the view. On a phone or tablet, you can also pinch or double-tap to zoom. Use **Highlight** to mark passages and keep notes (see [Read and highlight a PDF](#read-and-highlight-a-pdf)) or **Fill & sign** to fill in and sign the PDF (see [Fill in and sign a PDF](#fill-in-and-sign-a-pdf)). Use **Open the PDF** in the reading bar to open the original in a new tab, where you can follow links in the PDF or print it.
 - **Video** (MP4, WebM, MOV and M4V; MKV and OGV where your browser plays them): in the app's own player (see [Watch a video](#watch-a-video) below); **Edit** at the top opens an MP4, MOV, M4V or WebM one in the video editor. **Audio** (MP3, WAV, OGG) plays in place.
 - **Office documents**: PowerPoint (.pptx, .ppt), older Word and Excel files (.doc, .xls and the like), OpenDocument (.odt, .ods, .odp), RTF and EPUB; and Word (.docx) and Excel (.xlsx) files from **More** (⋯) → **Show as a preview** in their editors. A switch at the top picks the view:
   - **Slides** (PowerPoint files: .pptx and its macro, slide-show and template kinds): each slide as it looks, drawn as the slide editor draws slides, with its pictures, shapes, tables, charts and background in place, its number above it and its speaker notes under it. Where this computer lacks a font the deck uses, the words of a box that need more room than it has are made a little smaller, so none are cut off.
@@ -400,7 +400,7 @@ Agents fill in, write on and change PDFs too, with their own tools: see [Documen
 
 ## Read and highlight a PDF
 
-Open a PDF and press **Highlight** at the top (on a phone, the marker beside its name). Its pages show as paper, drawn by the app, with their words over them to select as in any reader. A PDF you highlighted opens this way by itself, so your notes are there when you come back; **Close** goes back to your browser's own viewer.
+In the PDF reader, press **Highlight** at the top (the marker icon on a phone). You can select words directly on the page. A PDF you’ve already highlighted in Hydor opens with **Highlight** active, so your notes are there when you come back. **Close Highlight** returns you to reading.
 
 - **Highlight words**: select them with the mouse, or on a phone press and hold a word and drag the handles. A small bar comes up: one of its four colours (yellow, green, blue or pink) highlights them, **Note** highlights them and opens a note to write, **Ask** asks an agent about them ([below](#ask-about-a-part-of-a-pdf)), and **Copy** copies them, a word broken over a line's end put back together. A selection runs from one column of a paper into the next, as you read it.
 - **Highlight a figure or an equation**: press **Select an area** and drag a box around it; on a computer, hold Alt and drag, without the button. The same bar comes up for that part of the page, which is kept as a picture of it (**Copy** copies the picture, or its words where the browser doesn't let a page copy pictures).
@@ -802,7 +802,7 @@ It takes a reading every 2 seconds while the page is open and keeps the last 10 
 - "Copy the PDFs in ~/Downloads from this week into my Taxes 2026 project."
 - "Move my Thesis project's reading tracker into its notes folder."
 - "Fill in ~/Downloads/rental-application.pdf with my details, and ask me for anything you don't know."
-- "Sum up my highlights of ~/Papers/sparse-retrieval.pdf, page by page, with my notes."
+- "Sum up my highlights and notes in ~/Papers/sparse-retrieval.pdf, with the PDF page number for each point."
 - "Which of my notes on the paper I have open disagree with what the paper says?"
 - "Keep my notes on ~/Papers/attention.pdf in my Thesis project."
 - "Highlight in green every sentence of ~/Papers/sparse-retrieval.pdf that states a result, with a note saying which experiment it comes from."

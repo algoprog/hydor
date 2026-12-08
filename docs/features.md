@@ -2179,14 +2179,17 @@ agents that speak ACP and take MCP servers.
   to 30 papers into a kept spreadsheet, each cell citing its page; **Reproduce a paper** (finds the code, builds a clean
   environment, sends long runs to Experiments, and compares each number with the paper's). A paper is found however
   it is given (DOI, arXiv id, link, title, PDF, .tex, a LaTeX project or a kept document), from open copies only.
-- **Read and highlight PDFs** (Files → a PDF → Highlight): the app's own reader, the words in reading order (two columns
-  too) to select; highlight passages, equations and figures in four colours, write notes beside them, copy them, and ask
-  an agent about the exact part you picked. Notes are kept beside the file, follow it when it moves, and are found again
-  by their words when the PDF changes; **Keep in a project** makes them one document of a project's knowledge, updated
-  as you go, and **Save into the PDF** writes them as its own annotations. Agents read them with pdf_notes.
-- **PDFs on phones and tablets**: where the browser's own viewer shows only a PDF's first page (Safari on an iPhone or
-  iPad), Files shows it in the app's reader: every page at the screen's width, a page counter while you scroll, pinch or
-  double-tap to zoom. A shared PDF opened on a phone offers **Open the PDF** in the browser's own viewer.
+- **Read local PDFs** in Hydor's reader on every device, including in the panel beside a session's
+  conversation. Pages fit the available width when opened. Use the compact controls to jump to a page number, step to the
+  previous or next page, zoom in or out, or use **Fit width** to reset the view. Pinch or double-tap to zoom on a phone
+  or tablet. Use **Open the PDF** to open the original in a new tab for embedded links or printing. A standalone shared
+  PDF opened on a phone offers **Open the PDF** in the browser's own viewer.
+- **Highlight PDFs** in the reader. Select words in reading order (two columns too), highlight passages, equations and
+  figures in four colours, write notes beside them, copy them, and ask an agent about the exact part you picked. PDFs
+  already highlighted in Hydor open with **Highlight** active. **Close Highlight** returns to reading. Notes are kept beside
+  the file, follow it when it moves, and are found again by their words when the PDF changes. **Keep in a project** makes
+  them one document of a project's knowledge, updated as you go, and **Save into the PDF** writes them as its own
+  annotations. Agents read them with pdf_notes.
 - **LaTeX projects as a tree**: a document's files beside its source on the left (the main file first, folders, the
   order the document reads them), with what it doesn't use set apart under Not used and what TeX takes from a folder
   shown read-only; new files, folders and pictures go where you say, and renaming or dragging a file keeps its
