@@ -1,7 +1,9 @@
 // Every screenshot in the guide: which page, what to open on it, and which part to keep. `take` returns the file's
 // size; `ctx.go` opens a page of the demo app, `ctx.file` is where the picture goes.
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { sleep } from './cdp.mjs';
 import { guideSubagents, projectsWork } from './demo.mjs';
 
@@ -336,6 +338,17 @@ const SESSIONS_SHOTS = [
   }),
 ];
 
+/**
+ * The pictures inside a topic's sections, beyond its own first one: `topics/<topic>.mjs` each, whose default export
+ * takes these helpers and returns that topic's shots (ids `<topic>-<part>`). Topics rewritten side by side then never
+ * change this file. A shot's `setup(ctx)` (with `withDb`) adds what only its picture needs to the demo.
+ */
+const HELPERS = { sleep, main, bottomOf, around, last, button, anyButton, cardWith, cardWithAny, chip, session, sessionShot, settingsShot, startMenu, sessionMenuButton, popup, withDb, sessionPart, working, waitingCard };
+const TOPICS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'topics');
+const TOPIC_SHOTS = [];
+for (const f of fs.existsSync(TOPICS_DIR) ? fs.readdirSync(TOPICS_DIR).filter((x) => x.endsWith('.mjs')).sort() : [])
+  TOPIC_SHOTS.push(...(await import(pathToFileURL(path.join(TOPICS_DIR, f)).href)).default(HELPERS));
+
 export const SHOTS = [
   {
     id: 'start',
@@ -552,6 +565,7 @@ export const SHOTS = [
   settingsShot('custom', 'models', { height: 1101 }),
   settingsShot('app', 'general', { until: button('Import') }),
   ...SESSIONS_SHOTS,
+  ...TOPIC_SHOTS,
 ];
 
 export { around, main };
