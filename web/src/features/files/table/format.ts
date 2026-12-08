@@ -1,5 +1,6 @@
 // How the table view writes things: counts, sizes, a column's type, a filter in words, and a nested value folded to a line.
-import type { ColumnType, FilterOp, TableFilter, TableFormat } from '@shared/tables';
+import type { ColumnType, FilterOp, TableFilter, TableFormat, TableInfo } from '@shared/tables';
+import { basename } from '../../../lib/format';
 
 export const count = (n: number) => n.toLocaleString();
 
@@ -78,8 +79,11 @@ export const filterText = (f: TableFilter, type: ColumnType) => `${f.col === '*'
 
 const brief = (x: unknown): string => {
   if (x === null || x === undefined) return 'null';
-  if (Array.isArray(x)) return `[… ${x.length}]`;
-  if (typeof x === 'object') return '{…}';
+  if (Array.isArray(x)) return `[${x.length} ${x.length === 1 ? 'item' : 'items'}]`;
+  if (typeof x === 'object') {
+    const n = Object.keys(x).length;
+    return `{${n} ${n === 1 ? 'key' : 'keys'}}`;
+  }
   const s = JSON.stringify(x);
   return s.length > 24 ? `${s.slice(0, 23)}…"` : s;
 };
@@ -92,4 +96,15 @@ export function fold(v: unknown): { size: string; text: string } {
     return { size: `{${keys.length}}`, text: keys.slice(0, 4).map((k) => `${k}: ${brief((v as Record<string, unknown>)[k])}`).join(', ') + (keys.length > 4 ? ', …' : '') };
   }
   return { size: '', text: String(v) };
+}
+
+/**
+ * What the start page's message box gets from Ask about this data: the file's shape and the rows being looked at, for
+ * the person to go on from (the file itself goes along, attached). Written to an agent: it is not translated.
+ */
+export function askPrompt(path: string, info: TableInfo, filters: TableFilter[]): string {
+  const cols = info.columns;
+  const shape = { prompt: `About ${basename(path)}: ${info.exact ? '' : 'about '}${count(info.rows)} rows, with the columns ${cols.slice(0, 14).map((c) => `${c.name} (${TYPE_NAME[c.type]})`).join(', ')}${cols.length > 14 ? `, and ${cols.length - 14} more` : ''}.` };
+  const view = { prompt: filters.length ? ` I am looking at the rows where ${filters.map((f) => [f.col === '*' ? 'any column' : f.col, f.op, f.value].join(' ')).join(' and ')}.` : '' };
+  return `${shape.prompt}${view.prompt}\n\n`;
 }

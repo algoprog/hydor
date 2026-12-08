@@ -17,7 +17,7 @@ export interface TableColumn {
 
 /** The Hydor name of the format a path opens in, or null: by its extension (.jsonl, .ndjson, .parquet, .arrow, .feather, .csv, .tsv). */
 export function tableFormatOf(path: string): TableFormat | null {
-  const ext = path.split(/[\\/]/).pop()?.split('.').pop()?.toLowerCase() ?? '';
+  const ext = /\.([^./\\]+)$/.exec(path)?.[1].toLowerCase() ?? '';
   switch (ext) {
     case 'parquet':
     case 'parq':

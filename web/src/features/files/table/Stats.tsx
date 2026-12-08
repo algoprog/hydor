@@ -55,12 +55,12 @@ export function Histogram({ stats, height = 36 }: { stats: ColumnStats; height?:
 function Top({ stats }: { stats: ColumnStats }) {
   const top = stats.top;
   if (!top?.length) return null;
-  const non = stats.rows - stats.empty;
+  const most = Math.max(1, ...top.map((t) => t.count));
   return (
     <div className="space-y-1">
       {top.map((t) => (
         <div key={t.value} className="relative flex h-[18px] items-center overflow-hidden rounded text-[11.5px]">
-          <div className="absolute inset-y-0 left-0 rounded bg-accent/25" style={{ width: `${non ? (t.count / non) * 100 : 0}%` }} />
+          <div className="absolute inset-y-0 left-0 rounded bg-accent/25" style={{ width: `${(t.count / most) * 100}%` }} />
           <span translate="no" className="relative min-w-0 flex-1 truncate px-1.5">
             {t.value === '' ? '(empty text)' : t.value}
           </span>

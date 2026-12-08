@@ -44,7 +44,7 @@ import { useSpaceMenu } from '../SpaceMenu';
 import { CellDetail, CellText } from './Cells';
 import { useTableInfo, useTableRows, type Query } from './data';
 import { FilterChips, FilterEditor } from './Filters';
-import { count, bytes, FORMAT_NAME, TYPE_NAME } from './format';
+import { askPrompt, count, bytes, FORMAT_NAME, TYPE_NAME } from './format';
 import { ColumnRow, TypeIcon } from './Stats';
 
 const SIZES = [50, 100, 250];
@@ -66,7 +66,7 @@ const defaultWidth = (c: TableColumn) => (c.type === 'nested' ? 260 : c.type ===
 function Summary({ info }: { info: NonNullable<ReturnType<typeof useTableInfo>['info']> }) {
   const rows = info.exact ? count(info.rows) : `about ${count(info.rows)}`;
   return (
-    <span className="min-w-0 truncate text-[12.5px] text-fg-3">
+    <span className="min-w-0 text-[12.5px] text-fg-3">
       <span translate="no">{FORMAT_NAME[info.format]}</span>
       {info.detail ? `, ${info.detail}` : ''} · {rows} {info.rows === 1 && info.exact ? 'row' : 'rows'} · {count(info.columns.length)} {info.columns.length === 1 ? 'column' : 'columns'} · {bytes(info.size)}
       {!info.exact && ' · counting…'}
@@ -149,9 +149,10 @@ export function TableView({
     if (lastKey.current !== key) {
       lastKey.current = key;
       setPage(0);
-      setDetail(null);
     }
   }, [key]);
+  // A cell open in its window stays with the page it is on.
+  useEffect(() => setDetail(null), [key, page]);
 
   const total = rows?.total ?? info?.rows ?? 0;
   const narrowed = filters.length > 0 || !!sort;
@@ -173,10 +174,7 @@ export function TableView({
   const download = () => (location.href = `${mu(`/api/fs/raw?path=${encodeURIComponent(path)}`)}&download=1`);
   const ask = () => {
     if (!info) return;
-    const list = info.columns.slice(0, 14).map((c) => `${c.name} (${TYPE_NAME[c.type]})`).join(', ');
-    const more = info.columns.length > 14 ? `, and ${info.columns.length - 14} more` : '';
-    const view = filters.length ? ` I am looking at the rows where ${filters.map((f) => `${f.col === '*' ? 'any column' : f.col} ${f.op}${f.value !== undefined ? ` ${f.value}` : ''}`).join(' and ')}.` : '';
-    const prompt = `About ${basename(path)}: ${info.exact ? count(info.rows) : `about ${count(info.rows)}`} rows, with the columns ${list}${more}.${view}\n\n`;
+    const prompt = askPrompt(path, info, filters);
     startSessionWith([{ path, size: info.size }], `/?prompt=${encodeURIComponent(prompt)}`);
   };
   const pick = (f: () => void) => () => {
@@ -640,7 +638,7 @@ export function TableView({
               Show all
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setHidden(new Set(columns.slice(1).map((c) => c.name)))}>
-              Only the first
+              Only the first column
             </Button>
           </div>
           <MenuLabel>{count(columns.length)} columns</MenuLabel>

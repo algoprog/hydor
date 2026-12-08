@@ -72,7 +72,6 @@ export async function openParquet(file: string, size: number, mtime: number): Pr
     info.groups = groups.length;
     const codecs = [...new Set(metadata.row_groups.flatMap((g) => g.columns.map((c) => c.meta_data?.codec).filter(Boolean)))] as string[];
     info.detail = codecs.length ? `compressed with ${codecs.map((c) => c.toLowerCase()).join(', ')}` : undefined;
-    if (metadata.created_by) info.notes.push(`Written by ${metadata.created_by}.`);
 
     const names = (cols: number[]) => cols.map((i) => columns[i].name);
 
