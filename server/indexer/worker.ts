@@ -11,6 +11,7 @@ import { AcpParser } from '../history/acp.ts';
 import { PARSE_VERSION } from '../history/common.ts';
 import { LineSplitter } from '../runner/frames.ts';
 import { goneRows, onePerSession } from './copies.ts';
+import { isCheckRollout, isCheckScratchProjectDir, ownsCheckScratch } from './check-scratch.ts';
 import { keep, keptPath, restore } from './kept.ts';
 import { searchSessions } from './search.ts';
 import type { SearchHit } from '../../shared/types.ts';
@@ -29,6 +30,8 @@ interface Opts {
 const opts = workerData as Opts;
 // Its own connection, beside the server's: a smaller cache, as it writes what it reads once.
 const db = openDb(opts.dbPath, { cacheMb: 16 });
+// The agent checks' sessions are left out of the app's own, but not of the scratch app they run in: its data is inside the folder.
+const hideChecks = !ownsCheckScratch(opts.dbPath);
 const port = parentPort!;
 
 interface FileRef {
@@ -54,6 +57,8 @@ function listFiles(): FileRef[] {
   for (const root of opts.claudeProjectsDirs)
   try {
     for (const dir of fs.readdirSync(root)) {
+      // The agent checks' own sessions are no one's to see (check-scratch.ts).
+      if (hideChecks && isCheckScratchProjectDir(dir)) continue;
       const d = path.join(root, dir);
       let names: string[];
       try {
@@ -85,7 +90,7 @@ function listFiles(): FileRef[] {
     for (const e of ents) {
       const p = path.join(d, e.name);
       if (e.isDirectory() && depth < 4) walk(p, depth + 1);
-      else if (e.isFile() && e.name.startsWith('rollout-') && e.name.endsWith('.jsonl')) add(p, 'codex');
+      else if (e.isFile() && e.name.startsWith('rollout-') && e.name.endsWith('.jsonl') && !(hideChecks && isCheckRollout(p))) add(p, 'codex');
     }
   };
   for (const home of opts.codexHomes) {

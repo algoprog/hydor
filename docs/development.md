@@ -157,7 +157,13 @@ phases of the checks, with its leftover runners stopped), driven over the app's 
 `npm run bench:agents -- --demo mixed --yes` runs the whole thing against scripted stand-ins in about half a minute, with
 no program, account or model call (`server/agentchecks/standins/` speaks each protocol: ACP, Claude Code's stream-json,
 Codex's app server and an OpenAI-style model server for Custom); `--only`, `--skip`, `--json` and `--keep` narrow and
-keep it, and it exits 1 on a difference and 2 when it could not run. A real run uses the plans and the models of the
+keep it (`--json` writes only the run, as JSON, to stdout; everything else goes to stderr), and it exits 1 on a difference and 2
+when it could not run or was stopped. A real run puts its scratch under a `hydor-agent-checks-XXXXXX` folder, which the
+main indexer skips (`shared/check-scratch.ts`) and which the run removes, with the transcripts its programs wrote, when it
+ends (after every program of the run has really ended, since a program can write once more as it goes; `scratch.ts`), unless
+`--keep`; `sweepHistory` removes what a killed run left, at the start of the next run and a little after the app starts, for a
+scratch folder that is gone (one that is there may be a run under way). It takes Custom's Quick model and the tiers from the person's own app (read only), keeps its runs in
+`bench.db` beside its scratch, and bases the estimate on the last run that finished. A real run uses the plans and the models of the
 programs, shows its estimate first and asks before it goes on (`--yes` answers it), so nothing runs it by itself except
 the weekly run a person turns on. `agentchecks-test.ts` and `bench-test.ts` check it all on the stand-ins; change the table
 in `shared/agent-checks.ts` when a program's support really changes.

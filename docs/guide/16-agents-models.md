@@ -340,16 +340,16 @@ The app opens a session in the folder you pick, shows the agent's messages and s
 
 Agent programs update often, and an update can take away something Hydor relies on (asking before it writes a file, reading a picture, picking a session up again) or add something Hydor does not use yet. [Settings → Agents → Check agents](/settings?s=agentchecks) tries every agent program installed here with the same short checks and marks each place where one differs from what Hydor expects of it.
 
-Every program goes through these checks in a scratch copy of Hydor of its own, where none of your sessions, projects or memory are, on its cheapest model and at its lowest effort:
+Every program goes through these checks in a scratch copy of Hydor of its own, where none of your sessions, projects or memory are, on its cheapest model and at its lowest effort. Custom runs on the model you picked for its Quick tier when that model comes from your Claude or Codex plan. Its models that need a key are not tried, because the checks never copy your keys; the row says so:
 
 - **Starts and answers**: it starts a session and answers a short message.
 - **Hydor’s tool**: it uses one of Hydor's own tools and reports what it returned.
-- **Asks for approval**: it asks before it writes a file, and writes it once you allow it.
-- **Respects a denial**: it leaves the file unwritten when you say no, and carries on.
+- **Asks for approval**: it asks before it writes a file, and writes it once you allow it. The session is first put in the mode that asks, and the check waits until the session confirms it; if that mode cannot be set, the check is not tried, and it is not counted as a failure. The message tells it to ask for approval when it needs it; a program whose model neither asks nor writes (it gave up) is not tried either, and that is no difference from what Hydor expects.
+- **Respects a denial**: it leaves the file unwritten when you say no, and carries on. It runs in the same mode.
 - **Reads a picture**: it looks at a small picture and names its colour.
 - **Stops mid-turn**: it stops a long answer when asked, and takes the next message.
 - **Resumes after a restart**: after Hydor and the program restart, it still knows what it was told.
-- **Forks**: a copy of the conversation knows what came before.
+- **Forks**: a copy of the conversation knows what came before. If the copy does not name the code word at first, it is asked once more.
 - **Reports usage**: it says what its turns used.
 - **Switches model** and **Switches effort**: it moves to another model, or another effort, in the middle of a session and still answers.
 
@@ -357,9 +357,9 @@ Each one is judged by what happened, never by what the program says about itself
 
 ### See what a run costs, then run it
 
-1. Open [Settings → Agents → Check agents](/settings?s=agentchecks). **What this run costs, before it starts** shows how many model calls the run makes, the tokens it reads and writes, about what that comes to at API prices, and the longest it may take (a run takes a few minutes). Claude Code, Codex, Grok Build and Antigravity CLI draw on their plans, so for them the dollars are what the same tokens would cost at API prices.
+1. Open [Settings → Agents → Check agents](/settings?s=agentchecks). **What this run costs, before it starts** shows how many model calls the run makes, the tokens it reads and writes, about what that comes to at API prices, and the longest it may take (a run takes a few minutes). The tokens read include the cached ones: every call reads the program’s own instructions and Hydor’s tools again, so the figure is large. When a program has been checked before, the figures are what its last run really used. Claude Code, Codex, Grok Build and Antigravity CLI draw on their plans, so for them the dollars are what the same tokens would cost at API prices.
 2. Untick a program to leave it out of the run; the figures follow.
-3. Click **Run the checks**. The page says which program and which check it is at. **Stop** ends the run and every program it started. Nothing of the run stays in your sessions or in the programs' own histories.
+3. Click **Run the checks**. The page says which program and which check it is at. **Stop** ends the run and every program it started. Nothing of the run stays in your sessions or in the programs' own histories: Hydor leaves the sessions of a check out of your list while it runs, and removes them when it ends or is stopped (unless you keep the scratch folder with `--keep`). It first waits until every program of the run has really ended, since a program can write its history once more as it goes, and the run says how many files and folders it removed. What a run that was killed left is removed when the next run starts, and a little after the app starts.
 
 ### Read the result
 

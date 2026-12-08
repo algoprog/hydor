@@ -34288,5 +34288,11 @@
   "arena compare models side by side best answer debate rounds disagree agreed disputed merge merged answer leaderboard rating which model wins vote": "arena アリーナ compare models side by side best answer debate rounds disagree agreed disputed merge merged answer leaderboard rating which model wins vote モデル比較 並べて比較 最良の回答 討論 ラウンド 意見が分かれる 合意 統合 回答の統合 リーダーボード 評価 どのモデルが勝つか 投票",
   "data table parquet arrow feather jsonl ndjson csv tsv dataset hugging face huggingface rows columns schema type histogram stats filter sort nested json big large file gigabyte ask about data open as a table": "data table テーブル parquet arrow feather jsonl ndjson csv tsv dataset データセット hugging face huggingface rows 行 columns 列 schema スキーマ type 型 histogram ヒストグラム stats 統計 filter フィルタ sort 並べ替え nested json big large file 大きいファイル gigabyte ギガバイト ask about data データについて質問 open as a table テーブルとして開く",
   "fix issues reproduce bug draft pull request worktree issue fixer github gitea gitlab webhook label daily limit verify": "fix issues 問題を修正 reproduce bug バグを再現 draft pull request プルリクエスト下書き worktree ワークツリー issue fixer イシュー修正 github gitea gitlab webhook label ラベル daily limit 1日の上限 verify 検証",
-  "quick ask shortcut hotkey keyboard global system wide floating window clipboard screenshot selected file ask from anywhere any app tray wayland taken": "quick ask クイック質問 shortcut ショートカット hotkey ホットキー keyboard キーボード global グローバル system wide システム全体 floating window フローティングウィンドウ clipboard クリップボード screenshot スクリーンショット selected file 選択したファイル ask from anywhere どこからでも質問 any app tray トレイ wayland taken 使用済み"
+  "quick ask shortcut hotkey keyboard global system wide floating window clipboard screenshot selected file ask from anywhere any app tray wayland taken": "quick ask クイック質問 shortcut ショートカット hotkey ホットキー keyboard キーボード global グローバル system wide システム全体 floating window フローティングウィンドウ clipboard クリップボード screenshot スクリーンショット selected file 選択したファイル ask from anywhere どこからでも質問 any app tray トレイ wayland taken 使用済み",
+  "Each run reads about": "1回の実行で読み込む量は約",
+  "Each run reads about {0} million tokens from your plans, the cached ones included.": "1回の実行で、プランからキャッシュ分を含め約{0}百万トークンを読み込みます。",
+  "For {0} they are what its last run used.": "{0}の場合は、前回の実行で使った量です。",
+  "Tokens read include the cached ones: every call reads the program’s own instructions and Hydor’s tools again.": "読み込むトークンにはキャッシュ分も含まれます。呼び出しのたびに、プログラム自体の指示とHydorのツールが再び読み込まれるためです。",
+  "million tokens from your plans, the cached ones included.": "百万トークン（プランから、キャッシュ分を含む）。",
+  "they are what its last run used.": "前回の実行で使った量です。"
 }

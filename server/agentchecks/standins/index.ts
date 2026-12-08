@@ -21,6 +21,8 @@ export interface Scenario {
   hang?: 'start' | 'turn';
   /** Milliseconds between the words of a long answer. */
   slow?: number;
+  /** Milliseconds it takes to end when asked to, writing its history once more before it goes. */
+  late?: number;
 }
 
 export type Scenarios = Partial<Record<CheckProgram, Scenario | 'missing'>>;

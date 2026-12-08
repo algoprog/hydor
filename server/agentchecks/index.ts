@@ -25,7 +25,7 @@ import { kvGet, kvSet, type DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { costOf } from '../prices.ts';
 import { estimateRun, programIds } from './estimate.ts';
-import { findPrograms, runChecks, type Progress } from './run.ts';
+import { findPrograms, runChecks, sweepHistory, type Progress } from './run.ts';
 
 /** What a run uses to find the programs and to run the checks: the tests put stand-ins here. */
 export const engine = { find: findPrograms, run: runChecks };
@@ -233,6 +233,14 @@ export const agentChecks: Feature = {
   },
 
   start(d) {
+    // What a run killed in the middle left in the programs' histories, taken away a little after the app is up (a folder that is still
+    // there belongs to a run under way, and is left).
+    const sweep = setTimeout(() => {
+      try {
+        if (!running) sweepHistory();
+      } catch {}
+    }, 30_000);
+    sweep.unref();
     timer = setInterval(() => void weekly(d).catch(() => {}), 60_000);
     timer.unref();
   },

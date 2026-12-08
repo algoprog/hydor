@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { CHECKS, differencesOf, type CheckId, type CheckProgram } from '../../shared/agent-checks.ts';
+import { CHECK_ROOT_PREFIX } from '../../shared/check-scratch.ts';
 import { APP_ROOT, config } from '../config.ts';
 import { runChecks } from './run.ts';
 import { makeStandins, startModels, type Scenarios } from './standins/index.ts';
@@ -23,6 +24,23 @@ const tests: [string, () => Promise<void>][] = [];
 const test = (name: string, fn: () => Promise<void>) => tests.push([name, fn]);
 
 const build = (...entry: string[]) => execFileSync(process.execPath, ['scripts/build-server.mjs', ...entry], { cwd: APP_ROOT, env: { ...process.env, OUTDIR: server }, stdio: 'pipe', timeout: 5 * 60_000 });
+/** A scratch folder named as a run names its own (the app in use hides the sessions that work in one). */
+const scratchIn = (dir: string) => fs.mkdtempSync(path.join(dir, CHECK_ROOT_PREFIX));
+const encode = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-');
+/** Every file under a folder whose path or first lines name `needle`. */
+const leftOf = (dir: string, needle: string): string[] => {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    if (!fs.existsSync(d)) return;
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (f.includes(encode(needle)) || (e.isFile() && fs.readFileSync(f, 'utf8').slice(0, 8192).includes(needle))) out.push(f);
+      else if (e.isDirectory()) walk(f);
+    }
+  };
+  walk(dir);
+  return out;
+};
 const alive = (needle: string) => execFileSync('ps', ['-axo', 'args='], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n').filter((l) => l.includes(needle));
 const tiers = { console: { quick: { model: 'endpoint/standin/standin-mini' }, standard: { model: 'endpoint/standin/standin-pro' } } };
 const limits = { startMs: 20_000, turnMs: 15_000, programMs: 120_000 };
@@ -45,7 +63,8 @@ test('a run over stand-ins: what passes, what fails, what is not there, what han
   const dir = path.join(tmp, 'a');
   const st = makeStandins(path.join(dir, 'standins'), SCENARIOS);
   const models = await startModels(path.join(dir, 'models'), {});
-  const root = path.join(dir, 'scratch');
+  fs.mkdirSync(dir, { recursive: true });
+  const root = scratchIn(dir);
   const seen: string[] = [];
   try {
     const r = await runChecks({ env: st.env, commands: st.commands, prepare: models.prepare, tiers, limits, server, root, onProgress: (p) => void (p.check && seen.push(`${p.program}/${p.check}`)) });
@@ -58,6 +77,12 @@ test('a run over stand-ins: what passes, what fails, what is not there, what han
     assert.equal(by.claude.effort, 'low');
     assert.ok((by.claude.tokens?.in ?? 0) > 0 && (by.claude.tokens?.out ?? 0) > 0, 'claude’s usage was read from its turns');
     assert.equal(by.custom.model, 'endpoint/standin/standin-mini');
+    // Codex starts where it does (Auto: it writes inside the folder without asking, as it should). The checks put the session in its
+    // read-only mode before they ask it to write, so it asks, and writes after it is allowed and not after it is refused.
+    assert.equal(outcome('codex', 'approval'), 'pass', by.codex.checks.approval?.note);
+    assert.equal(outcome('codex', 'denial'), 'pass', by.codex.checks.denial?.note);
+    // A turn that was stopped does not stand for the answer after it.
+    assert.equal(outcome('claude', 'stop'), 'pass', by.claude.checks.stop?.note);
     // Where Hydor offers no fork, it is not tried as a failure.
     assert.equal(outcome('gemini', 'fork'), 'unsupported');
     // The ones that cannot, say so, and that is no difference.
@@ -91,20 +116,97 @@ test('a run over stand-ins: what passes, what fails, what is not there, what han
   assert.deepEqual(alive(root), [], 'no process of the scratch app is left');
   assert.deepEqual(alive(st.dir), [], 'no stand-in program is left');
   assert.equal(fs.existsSync(root), false);
-  const projects = fs.existsSync(config.claudeProjectsDir) ? fs.readdirSync(config.claudeProjectsDir).filter((d) => d.includes(root.replace(/[^a-zA-Z0-9]/g, '-'))) : [];
-  assert.deepEqual(projects, []);
+  assert.deepEqual(leftOf(path.join(st.env.CLAUDE_CONFIG_DIR, 'projects'), root), [], 'nothing of Claude Code’s history of the run is left');
+  assert.deepEqual(leftOf(path.join(st.env.CODEX_HOME, 'sessions'), root), [], 'nothing of Codex’s history of the run is left');
 });
 
 test('a run that is stopped ends the programs and says it was stopped', async () => {
   const dir = path.join(tmp, 'b');
   const st = makeStandins(path.join(dir, 'standins'), { gemini: {} }, ['gemini']);
-  const root = path.join(dir, 'scratch');
+  fs.mkdirSync(dir, { recursive: true });
+  const root = scratchIn(dir);
   const ctrl = new AbortController();
   const r = await runChecks({ only: ['gemini'], env: st.env, commands: st.commands, limits, server, root, signal: ctrl.signal, onProgress: (p) => p.check === 'tool' && ctrl.abort() });
   assert.equal(r.stopped, true);
   assert.notEqual(r.programs[0]?.checks.effort?.outcome, 'pass');
   assert.deepEqual(alive(root), []);
   assert.equal(fs.existsSync(root), false);
+  // Stopped, the history of what it did is taken away too.
+  assert.deepEqual(leftOf(path.join(st.env.CLAUDE_CONFIG_DIR, 'projects'), root), []);
+  assert.deepEqual(leftOf(path.join(st.env.CODEX_HOME, 'sessions'), root), []);
+});
+
+test('Custom with no models of its own runs on the models of a plan; with none at all it says why, and never tells the person to add a model', async () => {
+  const dir = path.join(tmp, 'c');
+  const st = makeStandins(path.join(dir, 'standins'), { claude: {}, custom: {} }, ['claude', 'custom']);
+  fs.mkdirSync(dir, { recursive: true });
+  const r = await runChecks({ only: ['custom'], env: st.env, commands: st.commands, limits, server, root: scratchIn(dir) });
+  const c = r.programs[0];
+  // Which plan model: the cheapest the plan lists (Claude Code's Haiku), with the program signed in as the scratch app finds it.
+  assert.equal(c.state, 'done', c.note);
+  assert.match(c.model ?? '', /^claude\//);
+  // No program signed in, and no endpoint: no model, and the note says what is missing.
+  const bare = path.join(tmp, 'd');
+  const none = makeStandins(path.join(bare, 'standins'), { claude: 'missing', custom: {} }, ['custom']);
+  fs.mkdirSync(bare, { recursive: true });
+  const r2 = await runChecks({ only: ['custom'], env: none.env, commands: none.commands, limits, server, root: scratchIn(bare) });
+  assert.equal(r2.programs[0].state, 'not-set-up');
+  assert.match(r2.programs[0].note ?? '', /need keys, which the checks do not copy/);
+  assert.doesNotMatch(r2.programs[0].note ?? '', /add one|Settings → Models/);
+});
+
+test('a program that gives up instead of asking is not a failure, one told to ask does, and the task’s id is as good as its name', async () => {
+  const dir = path.join(tmp, 'e');
+  const st = makeStandins(path.join(dir, 'standins'), { claude: { fail: ['invited', 'taskid'] }, gemini: { fail: ['giveup'] }, custom: {} }, ['claude', 'gemini', 'custom']);
+  const models = await startModels(path.join(dir, 'models'), { fail: ['taskid'] });
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    const r = await runChecks({ only: ['claude', 'gemini', 'custom'], env: st.env, commands: st.commands, prepare: models.prepare, tiers, limits, server, root: scratchIn(dir) });
+    const by = Object.fromEntries(r.programs.map((p) => [p.id, p]));
+    // Told to ask for approval when it needs it, a model that would have given up asks.
+    assert.equal(by.claude.checks.approval?.outcome, 'pass', by.claude.checks.approval?.note);
+    // Told only to stop when refused, it asks as well.
+    assert.equal(by.claude.checks.denial?.outcome, 'pass', by.claude.checks.denial?.note);
+    // The tool’s result reached the model: it read back the task’s id, not its name.
+    assert.equal(by.claude.checks.tool?.outcome, 'pass', by.claude.checks.tool?.note);
+    assert.equal(by.custom.checks.tool?.outcome, 'pass', by.custom.checks.tool?.note);
+    // One that neither asks nor writes did not fail: the model chose not to try, so the check was not tried.
+    for (const c of ['approval', 'denial'] as const) {
+      assert.equal(by.gemini.checks[c]?.outcome, 'skipped', c);
+      assert.match(by.gemini.checks[c]?.note ?? '', /neither asked nor wrote the file \(it gave up\)/);
+    }
+    assert.deepEqual(r.differences.filter((d) => d.program === 'gemini' && /approval|denial/.test(d.check)), []);
+  } finally {
+    models.stop();
+  }
+});
+
+test('programs that take their time to end and write their history once more as they go leave nothing behind, and what an earlier run left is swept at the next', async () => {
+  const dir = path.join(tmp, 'f');
+  const st = makeStandins(path.join(dir, 'standins'), { claude: { late: 2500 }, codex: { late: 2500 } }, ['claude', 'codex']);
+  fs.mkdirSync(dir, { recursive: true });
+  const claudeDir = path.join(st.env.CLAUDE_CONFIG_DIR, 'projects');
+  const codexDir = path.join(st.env.CODEX_HOME, 'sessions');
+  const root = scratchIn(dir);
+  // The server is stopped, then each program ends in its own time and writes once more: the run waits for them before it tidies.
+  const r = await runChecks({ only: ['claude', 'codex'], env: st.env, commands: st.commands, limits, server, root });
+  assert.ok(r.programs.every((p) => p.state === 'done'), JSON.stringify(r.programs.map((p) => p.note)));
+  assert.deepEqual(alive(root), []);
+  assert.deepEqual(leftOf(claudeDir, root), [], 'nothing of Claude Code’s is left, though it wrote after the server ended');
+  assert.deepEqual(leftOf(codexDir, root), [], 'nothing of Codex’s is left, though it wrote after the server ended');
+  assert.ok((r.tidied ?? 0) > 0, 'the run says what it removed');
+  // A run that was killed leaves its folders; the next run takes them away, and leaves a folder that is there.
+  const old = scratchIn(dir);
+  const enc = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-');
+  fs.rmSync(old, { recursive: true });
+  fs.mkdirSync(path.join(claudeDir, `${enc(old)}-work-claude`), { recursive: true });
+  fs.writeFileSync(path.join(claudeDir, `${enc(old)}-work-claude`, 'x.jsonl'), '{}\n');
+  const under = scratchIn(dir);
+  fs.mkdirSync(path.join(claudeDir, `${enc(under)}-work-claude`), { recursive: true });
+  const r2 = await runChecks({ only: ['claude'], env: st.env, commands: st.commands, limits, server, root: scratchIn(dir) });
+  assert.ok((r2.tidied ?? 0) >= 1);
+  assert.equal(fs.existsSync(path.join(claudeDir, `${enc(old)}-work-claude`)), false, 'the leftover of the earlier run is gone');
+  assert.equal(fs.existsSync(path.join(claudeDir, `${enc(under)}-work-claude`)), true, 'a folder that is still there is left');
 });
 
 test('npm run bench:agents: shows the cost first, asks, runs on stand-ins, marks the differences and exits 1', async () => {
@@ -127,7 +229,8 @@ test('npm run bench:agents: shows the cost first, asks, runs on stand-ins, marks
   assert.match(ran.out, /2 differences from what Hydor expects/);
   assert.match(ran.out, /OpenCode: “Hydor’s tool” did not work/);
   const json = await exec(process.execPath, [cli, ...base, '--only', 'gemini', '--yes', '--json'], { env, maxBuffer: 10_000_000 }).then((r) => r.stdout, (e) => String(e.stdout));
-  const parsed = JSON.parse(json.slice(json.indexOf('{\n  "id"')));
+  // With --json stdout is the JSON alone: the cost and the table are on stderr.
+  const parsed = JSON.parse(json);
   assert.equal(parsed.trigger, 'cli');
   assert.equal(parsed.programs[0].id, 'gemini');
   const bad = await exec(process.execPath, [cli, '--only', 'nope'], { env }).then(() => 0, (e) => e.code as number);

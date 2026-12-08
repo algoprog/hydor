@@ -420,7 +420,7 @@ row('agentchecks', 'What this run costs, before it starts', 'page', {
     pick: (d) => {
       const e = d?.estimate;
       if (!e) return [];
-      return [`about ${e.turns} model calls, ${Math.round(e.tokensIn / 1000)}k tokens read, ${(e.tokensOut / 1000).toFixed(1)}k written${e.usd > 0 ? `, $${e.usd.toFixed(3)} at API prices${e.partial ? ' where priced' : ''}` : ', no price known before the run'}, up to ${e.minutes} minutes`];
+      return [`about ${e.turns} model calls, ${Math.round(e.tokensIn / 1000)}k tokens read (the cached ones included), ${(e.tokensOut / 1000).toFixed(1)}k written${e.usd > 0 ? `, $${e.usd.toFixed(3)} at API prices${e.partial ? ' where priced' : ''}` : ', no price known before the run'}, up to ${e.minutes} minutes`];
     },
   },
   note: 'Shown before a run; the page lets you leave programs out of it.',

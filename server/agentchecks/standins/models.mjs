@@ -34,7 +34,7 @@ function next(body) {
     case 'tool': {
       if (sc.fail.has('tool')) return { say: 'I could not use that tool.' };
       const listed = results.find((r) => r.split('\n').some((l) => l.startsWith('- ')));
-      if (listed) return { say: afterTasks(listed) };
+      if (listed) return { say: afterTasks(listed, sc) };
       const name = tools.find((n) => /list_tasks$/.test(n));
       if (name) return { call: { name, args: {} } };
       if (!results.length && tools.includes('find_tools')) return { call: { name: 'find_tools', args: { query: 'list_tasks' } } };
