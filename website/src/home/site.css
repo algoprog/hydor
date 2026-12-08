@@ -320,6 +320,7 @@ span.swap { display: inline-grid; }
 [aria-current] .ws-bar { opacity: 1; }
 .ws-bar::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
 .work-ctrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
+.work-ctrl .play-toggle { margin-left: auto; }
 .work-note { margin: 18px 0 0; color: var(--faint); font-size: 13px; text-align: center; }
 .work-win .win-body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .work-win .win-body::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: linear-gradient(transparent, var(--s1)); pointer-events: none; }
