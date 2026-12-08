@@ -345,10 +345,17 @@ function DataTable({ data, done }: { data: Data; done: boolean }) {
       if (Math.abs(dy) < 1 || Math.abs(dy) > height || (!wasVisible && !isVisible)) continue;
       moves.push({ row, dy: dy / zoom });
     }
-    const animations = moves.map(({ row, dy }) => row.animate([
-      { transform: `translateY(${dy}px)`, backgroundColor: 'var(--panel)' },
-      { transform: 'none', backgroundColor: 'var(--panel)' },
-    ], { id: 'table-sort', duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+    // A reversed column would otherwise send every row through the center at the same instant.
+    // Let the first rows in the new order move first. All rows still settle together at 280 ms.
+    const stagger = Math.min(0.12, 0.36 / Math.max(1, moves.length - 1));
+    const animations = moves.map(({ row, dy }, i) => {
+      const start = { transform: `translateY(${dy}px)`, backgroundColor: 'var(--panel)' };
+      return row.animate([
+        { ...start, offset: 0 },
+        { ...start, offset: i * stagger, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        { transform: 'none', backgroundColor: 'var(--panel)' },
+      ], { id: 'table-sort', duration: 280 });
+    });
     return () => animations.forEach((animation) => animation.cancel());
   }, [all, cols, done, q, rows, sideways, sort, stacked]);
 
