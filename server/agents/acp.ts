@@ -503,6 +503,7 @@ export class AcpLive extends LiveAdapter {
     const offered = new Set<string>(Array.isArray(init?.authMethods) ? init.authMethods.map((m: Json) => String(m?.id ?? '')) : []);
     // The app's own server and the capabilities' servers: by address for agents that take HTTP, else commands.
     const http = !!this.caps.mcpCapabilities?.http;
+    this.state.offers = { images: !!this.caps.promptCapabilities?.image, reopen: !!this.caps.loadSession, toolsByAddress: http };
     const pairs = (o?: Record<string, string>) => Object.entries(o ?? {}).map(([name, value]) => ({ name, value }));
     // An agent that takes servers only as commands (stdio is the one every ACP agent must take) gets the HTTP ones through a bridge.
     // The address goes in the bridge's environment, never on its command line, which anyone on the computer can list:
@@ -704,6 +705,7 @@ export class AcpLive extends LiveAdapter {
     const u: Json | undefined = m.method === 'session/update' ? m.params?.update : undefined;
     const r: Json | undefined = m.id != null && !m.method && m.result && typeof m.result === 'object' ? m.result : undefined;
     if (r?.agentCapabilities && typeof r.agentCapabilities === 'object') this.caps = r.agentCapabilities;
+    if (r?.agentCapabilities && typeof r.agentCapabilities === 'object') this.state.offers = { images: !!this.caps.promptCapabilities?.image, reopen: !!this.caps.loadSession, toolsByAddress: !!this.caps.mcpCapabilities?.http };
     const options = u?.sessionUpdate === 'config_option_update' ? u.configOptions : r && !r.modes && !r.models ? r.configOptions : undefined;
     if (r && (r.modes || r.models)) this.offers(r);
     else if (Array.isArray(options)) this.optionsChanged(options);

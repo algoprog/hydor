@@ -18,6 +18,7 @@ import { OPTIONS, SECTIONS } from '../../shared/find-catalog.ts';
 import { slackManifest } from '../../shared/chat-apps.ts';
 import { parseCheckAt } from '../../shared/budget.ts';
 import { IDLE_CHOICES } from '../../shared/cloud.ts';
+import { isCheckProgram, CHECK_PROGRAMS } from '../../shared/agent-checks.ts';
 import { config } from '../config.ts';
 import { UsageError } from './args.ts';
 import type { Conn } from './client.ts';
@@ -402,6 +403,72 @@ row('agents', 'Your agents', 'page', {
 });
 row('agents', 'Add your own', 'page', { note: 'An agent of your own, by its command, is added on the page.' });
 row('agents', 'Agents that speak ACP', 'page', { note: 'Gemini CLI, OpenCode, Qwen Code, Goose and the others are added on the page.' });
+const CHECK_WHEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const checksLast = (d: any): string[] => {
+  const r = d?.last;
+  if (!r) return ['No run yet'];
+  const n = r.differences?.length ?? 0;
+  return [`${new Date(r.startedAt).toLocaleString()}: ${n ? `${n} ${n === 1 ? 'difference' : 'differences'}` : 'everything as Hydor expects'}`];
+};
+row('agentchecks', 'Check your agents', 'page', {
+  read: { endpoint: '/api/agent-checks', pick: (d) => checksLast(d) },
+  note: 'The page shows the result as a table. Here: Run the checks starts a run, Result lists the differences.',
+});
+row('agentchecks', 'What this run costs, before it starts', 'page', {
+  read: {
+    endpoint: '/api/agent-checks',
+    pick: (d) => {
+      const e = d?.estimate;
+      if (!e) return [];
+      return [`about ${e.turns} model calls, ${Math.round(e.tokensIn / 1000)}k tokens read, ${(e.tokensOut / 1000).toFixed(1)}k written${e.usd > 0 ? `, $${e.usd.toFixed(3)} at API prices${e.partial ? ' where priced' : ''}` : ', no price known before the run'}, up to ${e.minutes} minutes`];
+    },
+  },
+  note: 'Shown before a run; the page lets you leave programs out of it.',
+});
+row('agentchecks', 'Run the checks', 'action', {
+  act: {
+    question: 'It makes about 14 model calls on each installed program’s cheapest model with your plans (the line above says what that costs). Run the checks on every program?',
+    slow: true,
+    run: async (api) => {
+      const r = await api<any>('POST', '/api/agent-checks/run', {});
+      return [`Started: ${r.running ? `${r.running.total / 2} programs` : 'a run'}. It takes a few minutes; the result is under Result.`];
+    },
+  },
+});
+row('agentchecks', 'Result', 'page', {
+  read: {
+    endpoint: '/api/agent-checks',
+    pick: (d) => (d?.last?.differences?.length ? d.last.differences.map((x: any) => x.text) : checksLast(d)),
+  },
+  note: 'The table, with each difference marked, is on the page.',
+});
+row('agentchecks', 'Every week', 'page', { note: 'Switch it on with Check every week; the day, the time and the programs to leave out follow.' });
+row('agentchecks', 'Check every week', 'switch', { read: rd('/api/agent-checks', 'settings.weekly'), write: put('/api/agent-checks/settings', (v) => ({ weekly: v })) });
+row('agentchecks', 'Day and time', 'text', {
+  read: { endpoint: '/api/agent-checks', pick: (d) => `${CHECK_WHEN[d?.settings?.day ?? 1]} ${d?.settings?.time ?? '03:00'}` },
+  write: put('/api/agent-checks/settings', (v) => {
+    const m = /^\s*([a-z]+)\s+(\d{1,2}:\d{2})\s*$/i.exec(String(v));
+    const day = CHECK_WHEN.findIndex((x) => m && x.toLowerCase().startsWith(m[1].toLowerCase()));
+    if (!m || day < 0) throw new UsageError('Write the day and the time, as: Monday 03:00');
+    return { day, time: m[2].padStart(5, '0') };
+  }),
+  note: 'The day, then the time (24 hours): Monday 03:00.',
+});
+row('agentchecks', 'Only after a program updates', 'switch', { read: rd('/api/agent-checks', 'settings.onlyUpdated'), write: put('/api/agent-checks/settings', (v) => ({ onlyUpdated: v })) });
+row('agentchecks', 'Leave out', 'list', {
+  items: 'program ids, such as goose, kimi',
+  choices: CHECK_PROGRAMS.map((p) => ({ value: p.id, label: p.name })),
+  check: (v) => {
+    const bad = (v as string[]).find((i) => !isCheckProgram(i));
+    return bad ? `“${bad}” is not a program the checks know: ${CHECK_PROGRAMS.map((p) => p.id).join(', ')}` : null;
+  },
+  read: rd('/api/agent-checks', 'settings.skip'),
+  write: put('/api/agent-checks/settings', (v) => ({ skip: v })),
+});
+row('agentchecks', 'Earlier runs', 'page', {
+  read: { endpoint: '/api/agent-checks', pick: (d) => (d?.history ?? []).map((h: any) => `${new Date(h.startedAt).toLocaleString()}: ${h.differences ? `${h.differences} differ` : 'as expected'}`) },
+  note: 'Each run is opened as its table on the page.',
+});
 row('models', 'Helper model', 'choice', {
   free: false,
   load: async (api) => ((await api<any>('GET', '/api/helper')).options ?? []).map((o: any) => ({ value: o.value, label: o.label })),

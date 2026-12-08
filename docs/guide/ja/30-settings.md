@@ -140,6 +140,21 @@
 - [**自分で追加**](/settings?s=agents&find=Add%20your%20own)：ACPに対応したエージェントを、コマンドで追加。
 - [**ACPに対応したエージェント**](/settings?s=agents&find=Agents%20that%20speak%20ACP)：Gemini CLI、Antigravity CLI、OpenCode、Qwen Code、Goose、Grok Buildを追加できます。
 
+### エージェントをチェック
+
+[設定 → エージェントをチェック](/settings?s=agentchecks)：すべてのエージェントプログラムに同じ短いチェックを実行し、Hydorの想定と異なる点を確認します。毎週の実行も可能です。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
+
+- [**エージェントをチェック**](/settings?s=agentchecks&find=Check%20your%20agents)：すべてのエージェントプログラムに同じ短いチェックを実行し、動作をHydorの想定と比較します。
+- [**実行前に見るこの実行のコスト**](/settings?s=agentchecks&find=What%20this%20run%20costs%2C%20before%20it%20starts)：実行前に表示される、各プログラムを最安モデルで動かしたときのモデル呼び出し数、トークン数、金額。
+- [**チェックを実行**](/settings?s=agentchecks&find=Run%20the%20checks)：上でチェックを入れたプログラムのチェックを開始し、求めに応じて停止します。
+- [**結果**](/settings?s=agentchecks&find=Result)：各プログラムが各チェックで行った結果の表。Hydorの想定と異なる点にはすべて印が付きます。
+- [**毎週**](/settings?s=agentchecks&find=Every%20week)：毎週自動でチェックを実行し、変更点を受信トレイに知らせます。
+- [**毎週チェック**](/settings?s=agentchecks&find=Check%20every%20week)：週に1回、自動でチェックを実行します。
+- [**曜日と時刻**](/settings?s=agentchecks&find=Day%20and%20time)：毎週の実行を開始するタイミング。
+- [**プログラムが更新されたときのみ**](/settings?s=agentchecks&find=Only%20after%20a%20program%20updates)：プログラムにもHydorにも新しいバージョンがない週はスキップします。
+- [**除外**](/settings?s=agentchecks&find=Leave%20out)：毎週の実行とボタンの対象外にするプログラム。
+- [**以前の実行**](/settings?s=agentchecks&find=Earlier%20runs)：前回より前の実行。それぞれ表として開けます。
+
 ### モデル
 
 [設定 → モデル](/settings?s=models)：アプリ独自のエージェントCustom用のモデル：Claude、ChatGPT、Grokのプラン、このコンピューター上のモデル、クラウドのOpenRouterなどのプロバイダー。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。

@@ -4,7 +4,7 @@
 // right under its title; on phones a list, each section on its own page.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
-import { Bell, Blocks, Bot, Cable, CalendarClock, ChevronRight, Cpu, GitPullRequest, KeyRound, LogOut, MessagesSquare, Plug, ScrollText, Server, Signature, SlidersHorizontal, Smartphone, Sparkles, type LucideIcon, UserRound, Users } from 'lucide-react';
+import { Bell, Blocks, Bot, Cable, CalendarClock, ChevronRight, Cpu, GitPullRequest, KeyRound, ListChecks, LogOut, MessagesSquare, Plug, ScrollText, Server, Signature, SlidersHorizontal, Smartphone, Sparkles, type LucideIcon, UserRound, Users } from 'lucide-react';
 import { featureSections } from '../registry';
 import { SECTION_TOPIC } from '@shared/find-catalog';
 import type { Agent } from '@shared/types';
@@ -34,6 +34,7 @@ import { ScmSettings } from './ScmSettings';
 import { ChatAppsSettings } from './ChatAppsSettings';
 import { ConnectSettings } from './ConnectSettings';
 import { AcpSettings } from './AcpSettings';
+import { AgentChecksSettings } from './AgentChecksSettings';
 import { machineId } from '../../lib/machine';
 import { pointAt } from '../../lib/pointAt';
 import { MachineSettings } from './MachineSettings';
@@ -80,6 +81,7 @@ const GROUPS: { label: string; items: SectionDef[] }[] = [
     items: [
       { id: 'accounts', label: 'Accounts', icon: UserRound, sub: 'Link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions' },
       { id: 'agents', label: 'More agents', icon: Bot, sub: 'Gemini CLI, Antigravity CLI, Grok Build, OpenCode, Goose and other agents that speak ACP' },
+      { id: 'agentchecks', label: 'Check agents', icon: ListChecks, sub: 'Run every agent program through the same short checks and see where one differs from what Hydor expects, weekly if you like' },
       { id: 'models', label: 'Models', icon: Cpu, sub: 'Models for Custom, the app’s own agent: your Claude, ChatGPT and Grok plans, models on this computer, and OpenRouter or other providers in the cloud' },
       { id: 'guidelines', label: 'Agent Guidelines', icon: ScrollText, sub: 'What every agent follows: in every session, in a project, or in one session' },
       { id: 'mcp', label: 'MCP servers', icon: Plug, sub: 'Tools the agents can call', folder: true },
@@ -133,6 +135,8 @@ function SectionBody({ id, cwd, agent, onAgent, onCwd }: { id: SettingsSection; 
       return <AccountSettings />;
     case 'agents':
       return <AcpSettings />;
+    case 'agentchecks':
+      return <AgentChecksSettings />;
     case 'models':
       return <ModelsSettings />;
     case 'guidelines':

@@ -140,6 +140,21 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Eigenen Agenten hinzufügen**](/settings?s=agents&find=Add%20your%20own): Jeder Agent mit ACP-Unterstützung, über seinen Befehl.
 - [**Agenten mit ACP-Unterstützung**](/settings?s=agents&find=Agents%20that%20speak%20ACP): Gemini CLI, Antigravity CLI, OpenCode, Qwen Code, Goose und Grok Build, bereit zum Hinzufügen.
 
+### Agenten prüfen
+
+[Einstellungen → Agenten prüfen](/settings?s=agentchecks): Lass jedes Agent-Programm dieselben kurzen Prüfungen durchlaufen und sieh, wo eines von Hydors Erwartung abweicht, auf Wunsch wöchentlich. Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).
+
+- [**Deine Agenten prüfen**](/settings?s=agentchecks&find=Check%20your%20agents): Lass jedes Agent-Programm dieselben kurzen Prüfungen durchlaufen und vergleiche, was funktioniert, mit dem, was Hydor erwartet.
+- [**Was dieser Lauf kostet, vor dem Start**](/settings?s=agentchecks&find=What%20this%20run%20costs%2C%20before%20it%20starts): Modellaufrufe, Tokens und Dollar eines Laufs, vor dem Start angezeigt, für jedes Programm mit seinem günstigsten Modell.
+- [**Prüfungen ausführen**](/settings?s=agentchecks&find=Run%20the%20checks): Startet die Prüfungen für die oben angehakten Programme und stoppt sie, wenn du es möchtest.
+- [**Ergebnis**](/settings?s=agentchecks&find=Result): Eine Tabelle darüber, was jedes Programm in jeder Prüfung getan hat, wobei jede Abweichung von Hydors Erwartung markiert ist.
+- [**Wöchentlich**](/settings?s=agentchecks&find=Every%20week): Führe die Prüfungen jede Woche automatisch aus und teile dem Posteingang mit, was sich geändert hat.
+- [**Jede Woche prüfen**](/settings?s=agentchecks&find=Check%20every%20week): Führt die Prüfungen einmal pro Woche automatisch aus.
+- [**Tag und Uhrzeit**](/settings?s=agentchecks&find=Day%20and%20time): Wann der wöchentliche Lauf startet.
+- [**Nur nach einem Update eines Programms**](/settings?s=agentchecks&find=Only%20after%20a%20program%20updates): Überspringt eine Woche, wenn weder ein Programm noch Hydor eine neue Version hat.
+- [**Weglassen**](/settings?s=agentchecks&find=Leave%20out): Programme, die der wöchentliche Lauf und die Schaltfläche auslassen.
+- [**Frühere Läufe**](/settings?s=agentchecks&find=Earlier%20runs): Die Läufe vor dem letzten, jeder als seine Tabelle geöffnet.
+
 ### Modelle
 
 [Einstellungen → Modelle](/settings?s=models): Modelle für Custom, den eigenen Agenten der App: deine Claude-, ChatGPT- und Grok-Pläne, Modelle auf diesem Computer sowie OpenRouter oder andere Anbieter in der Cloud. Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).

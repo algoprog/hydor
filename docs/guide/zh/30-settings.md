@@ -140,6 +140,21 @@
 - [**添加你自己的**](/settings?s=agents&find=Add%20your%20own)：任何支持 ACP 的智能体（通过其命令）。
 - [**支持 ACP 的智能体**](/settings?s=agents&find=Agents%20that%20speak%20ACP)：Gemini CLI、Antigravity CLI、OpenCode、Qwen Code、Goose 和 Grok Build，可随时添加。
 
+### 检查智能体
+
+[设置 → 检查智能体](/settings?s=agentchecks)：让每个智能体程序都通过同样的简短检查，查看哪里与 Hydor 的预期不同，也可以每周自动运行。详见[智能体、账户和模型](/guide/agents-models)。
+
+- [**检查你的智能体**](/settings?s=agentchecks&find=Check%20your%20agents)：让每个智能体程序都通过同样的简短检查，并对比哪些功能正常、是否符合 Hydor 的预期。
+- [**这次运行的费用（开始前）**](/settings?s=agentchecks&find=What%20this%20run%20costs%2C%20before%20it%20starts)：一次运行的模型调用次数、token 数和费用，在运行开始前显示，针对每个程序在其最便宜的模型上。
+- [**运行检查**](/settings?s=agentchecks&find=Run%20the%20checks)：对上方勾选的程序开始检查，并在你要求时停止。
+- [**结果**](/settings?s=agentchecks&find=Result)：一张表格，列出每个程序在每项检查中的表现，并标出与 Hydor 预期不同的所有地方。
+- [**每周**](/settings?s=agentchecks&find=Every%20week)：每周自动运行检查，并把变化的内容告知收件箱。
+- [**每周检查**](/settings?s=agentchecks&find=Check%20every%20week)：每周自动运行一次检查。
+- [**日期和时间**](/settings?s=agentchecks&find=Day%20and%20time)：每周运行何时开始。
+- [**仅在程序更新后**](/settings?s=agentchecks&find=Only%20after%20a%20program%20updates)：当没有任何程序、Hydor 也没有新版本时，跳过这一周。
+- [**排除**](/settings?s=agentchecks&find=Leave%20out)：每周运行和按钮都会跳过的程序。
+- [**之前的运行**](/settings?s=agentchecks&find=Earlier%20runs)：最近一次之前的运行，每次都可作为表格打开。
+
 ### 模型
 
 [设置 → 模型](/settings?s=models)：Custom（应用自带的智能体）使用的模型：你的 Claude、ChatGPT 和 Grok 套餐、这台电脑上的模型，以及云端的 OpenRouter 或其他提供商。详见[智能体、账户和模型](/guide/agents-models)。

@@ -450,6 +450,12 @@ export interface LiveState {
   goal?: GoalInfo;
   /** A new session in a project with no wiki memory first asks to build it (asking, failed: it needs you) and waits for it (building): the agent has not got its first message yet. */
   memory?: 'asking' | 'building' | 'failed';
+  /**
+   * What an ACP agent said it can do when it started (agentCapabilities): whether it takes pictures with a message, can reopen
+   * an earlier session, and takes the app's tools by address (else through a bridge). Agent checks read it to tell a program
+   * that cannot from one that failed (server/agentchecks).
+   */
+  offers?: { images: boolean; reopen: boolean; toolsByAddress: boolean };
 }
 
 /** A session running in another client (VS Code, a terminal), detected on this machine. */

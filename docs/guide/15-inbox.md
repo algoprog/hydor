@@ -27,6 +27,7 @@ Everything an agent is waiting on you for, from every session on this machine, i
 - **A skill an agent suggests**: "Suggests a new skill: …" or "Suggests a change to the … skill", with its reason.
 - **A session waiting for you elsewhere**: "Waiting for you in VS Code" (or in a terminal), for sessions running outside the app.
 - **An app's question**: a run of one of your apps waiting at an **Ask a person** step.
+- **The weekly agent check**: "Agent checks: a new difference", listing what differs from the run before and the programs that updated. It stays until you **Dismiss** it. See [Check that your agents work as Hydor expects](/guide/agents-models#check-that-your-agents-work-as-hydor-expects).
 - **A comment from someone you shared a project or a thing with**: "Maria commented on “Thesis, chapter 3”", with what they wrote, until you or an agent reply or it is resolved. **Open** opens the document, the picture, the video or the sound.
 - **Calls held in the Outbox**: an agent called a connected account's tool you set to Ask first, such as one that sends an email. They come first, under **Outbox**.
 - **A watch of your own browsing that fired**: a page you asked to [hear about](/guide/web#tell-me-when) changed the way you said ("Price went from €329 to €289"). **Open** shows the watch; **Dismiss** puts the line away. Agents who read your inbox are not shown these.

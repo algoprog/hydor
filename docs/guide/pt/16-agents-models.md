@@ -336,6 +336,45 @@ O app abre uma sessão na pasta que você escolher, mostra as mensagens e os pas
 - O Antigravity CLI funciona apenas em sessões que você começa e como subagente, com um único login (veja [Antigravity CLI](#antigravity-cli)).
 - As ferramentas do app (páginas, busca, memória…) chegam a um agente como um servidor MCP: por endereço quando o agente aceita isso; caso contrário, por um pequeno programa que o app inicia para ele. Um agente que as nomeia como o app as conhece (o Grok Build e o Antigravity CLI fazem isso) as usa sem perguntar. Um agente que não aceita nenhum dos dois funciona apenas com as próprias ferramentas, mas ainda recebe as diretrizes, as notas de memória e as habilidades.
 
+## Verificar se os seus agentes funcionam como o Hydor espera
+
+Os programas de agentes se atualizam com frequência, e uma atualização pode tirar algo em que o Hydor se apoia (perguntar antes de gravar um arquivo, ler uma imagem, retomar uma sessão) ou acrescentar algo que o Hydor ainda não usa. [Configurações → Agentes → Verificar agentes](/settings?s=agentchecks) passa cada programa de agente instalado aqui pelas mesmas verificações curtas e marca cada ponto em que um difere do que o Hydor espera dele.
+
+Cada programa passa por essas verificações em uma cópia de teste do Hydor só dele, onde não há nenhuma das suas sessões, projetos nem a memória, com o modelo mais barato e no menor esforço:
+
+- **Inicia e responde**: inicia uma sessão e responde a uma mensagem curta.
+- **Ferramenta do Hydor**: usa uma das ferramentas do próprio Hydor e informa o que ela devolveu.
+- **Pede aprovação**: pergunta antes de gravar um arquivo e o grava quando você permite.
+- **Respeita uma recusa**: deixa o arquivo sem gravar quando você diz não, e segue em frente.
+- **Lê uma imagem**: olha uma imagem pequena e diz a cor dela.
+- **Para no meio do turno**: interrompe uma resposta longa quando pedido e aceita a mensagem seguinte.
+- **Retoma após reiniciar**: depois que o Hydor e o programa reiniciam, ainda sabe o que lhe foi dito.
+- **Forks**: uma cópia da conversa sabe o que veio antes.
+- **Informa o uso**: diz o que os turnos dele consumiram.
+- **Troca o modelo** e **Troca o esforço**: passa para outro modelo, ou outro esforço, no meio de uma sessão e continua respondendo.
+
+Cada uma é julgada pelo que aconteceu, nunca pelo que o programa diz de si mesmo: o arquivo existe ou não, a resposta nomeia a cor, a ferramenta aparece na conversa.
+
+### Ver quanto uma execução custa e depois executá-la
+
+1. Abra [Configurações → Agentes → Verificar agentes](/settings?s=agentchecks). **Quanto esta execução custa, antes de começar** mostra quantas chamadas ao modelo a execução faz, os tokens que ela lê e escreve, quanto isso dá aproximadamente a preços de API e o máximo que ela pode demorar (uma execução leva alguns minutos). Claude Code, Codex, Grok Build e Antigravity CLI usam os planos deles, então para eles os dólares são o que os mesmos tokens custariam a preços de API.
+2. Desmarque um programa para deixá-lo fora da execução; os números se ajustam.
+3. Clique em **Executar as verificações**. A página diz em qual programa e em qual verificação ela está. **Parar** encerra a execução e todos os programas que ela iniciou. Nada da execução fica nas suas sessões nem nos históricos próprios dos programas.
+
+### Ler o resultado
+
+**Resultado** é uma tabela com uma linha por programa e uma coluna por verificação: ✓ funciona, ✗ não funciona, – o programa não consegue fazer isso (ou o Hydor não o oferece para esse programa) e · não tentado (uma verificação anterior de que ela depende não passou). Uma célula com um círculo difere do que o código do Hydor diz sobre esse programa. Clique em uma célula para ver o que aconteceu e o que o Hydor diz. As diferenças são listadas abaixo da tabela, cada uma de um de três tipos:
+
+- **Não funciona**: o Hydor espera isso, e não funcionou.
+- **Ausente**: o Hydor espera isso, e o programa diz que não consegue.
+- **Funciona além do que o Hydor oferece**: funciona, embora o Hydor não o ofereça para esse programa (um fork do Gemini CLI, por exemplo).
+
+Um programa que não está instalado, conectado ou configurado diz isso na sua linha. Depois da tabela, a página diz o que a execução consumiu. **Execuções anteriores** guarda as últimas doze, cada uma aberta como a sua tabela.
+
+### Executar toda semana
+
+Ative **Verificar toda semana** para que as verificações rodem sozinhas no **Dia e hora** que você escolher. Com **Somente depois que um programa for atualizado** ligado, uma semana em que nem o Hydor nem um programa tem versão nova é ignorada. Quando uma execução semanal encontra uma diferença que a anterior não tinha, ou uma que sumiu, ou um programa que se atualizou, ela deixa na sua [Caixa de entrada](/inbox) uma nota que as lista, e **Dispensar** tira a nota. **Deixar de fora** pula os programas que você não quer testar. A execução semanal usa os seus planos, por isso fica desligada até você ligá-la.
+
 ## De onde vêm os modelos do Custom
 
 O Custom executa os modelos dos seus planos do Claude, do ChatGPT e do Grok, modelos neste computador e modelos na nuvem, com as mesmas ferramentas, habilidades e servidores MCP dos outros agentes. Escolha o Custom na página inicial e depois o modelo. Eles vêm de três lugares:
@@ -559,3 +598,7 @@ Um [token do Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permi
 - "A minha conta do Claude Code foi desconectada: quais das minhas sessões estão esperando por ela, e elas podem continuar com outra conta?"
 - "O Claude Code parou por um erro de cobrança. Esta sessão pode continuar com outra das minhas assinaturas do Claude?"
 - "Coloque minha sessão do Antigravity CLI em Ignorar."
+- "Verifique se todos os agentes que instalei ainda funcionam como o Hydor espera e me diga antes quanto custa."
+- "Qual dos meus programas de agentes difere do que o Hydor espera, segundo a última verificação?"
+- "Execute as verificações dos agentes toda segunda-feira às 3 da manhã, só quando algo tiver sido atualizado."
+- "Deixe o Goose de fora das verificações dos agentes."

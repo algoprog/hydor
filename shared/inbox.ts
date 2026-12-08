@@ -5,7 +5,7 @@
 import type { HeldCall } from './outbox.ts';
 import type { Agent, ApprovalOption, ApprovalRequest } from './types.ts';
 
-export type InboxKind = 'approval' | 'question' | 'form' | 'browser' | 'key' | 'skill' | 'elsewhere' | 'comment' | 'outbox' | 'watch' | 'budget';
+export type InboxKind = 'approval' | 'question' | 'form' | 'browser' | 'key' | 'skill' | 'elsewhere' | 'comment' | 'outbox' | 'watch' | 'budget' | 'checks';
 
 export interface InboxItem {
   /** Stable while it waits: "approval:<session>:<id>", "browser:<session>:<ask>"… */
