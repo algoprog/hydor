@@ -27,6 +27,8 @@ import { deliveryId, passesFilter, verifySignature, type HookCall } from './auto
 import { deliveryRun, finishRun, firstDelivery, getRun, hasOpenRun, importRuns, type KeptRun, lastRealRun, listRuns, migrateRuns, openRunIn, openRunOf, openRuns, recentByTask, recentRunIn, runOfApp, setRun, startRun, toRun, dropRuns, type RunRow } from './automations/runs.ts';
 import { checkCron, HHMM, nextRun } from './automations/schedule.ts';
 import { checkWatch, sameWatch, validWatch } from './automations/watch.ts';
+import { handoverText } from './plan/notes.ts';
+import { lastPlanOfTask } from './plan/store.ts';
 
 interface Row {
   id: string;
@@ -972,6 +974,16 @@ export class Scheduler extends EventEmitter {
     }
   }
 
+  /** The last run's plan, as the next run is given it ('' when the last runs made none). */
+  private lastPlan(taskId: string): string {
+    try {
+      const last = lastPlanOfTask(this.db, taskId);
+      return last ? handoverText(last.plan) : '';
+    } catch {
+      return '';
+    }
+  }
+
   private preamble(r: Row, s: TaskSchedule, trigger: RunTrigger, dry = false): string {
     const notes = r.notepad?.trim();
     return [
@@ -984,6 +996,8 @@ export class Scheduler extends EventEmitter {
       notes
         ? `Your notes from earlier runs (task_notes reads and changes them):\n<task-notes>\n${notes}\n</task-notes>`
         : 'If the next run should know something (what you already reported, where you stopped), keep it with task_notes.',
+      // Where the last run left its plan (its steps and notes): this run goes on from there.
+      ...(trigger !== 'test' && !r.target && !r.app && !findAssistant(this.db, parse<TaskExtra>(r.extra)?.assistant)?.standing ? [this.lastPlan(r.id)] : []).filter(Boolean),
     ].join('\n');
   }
 

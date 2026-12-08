@@ -36,6 +36,7 @@ export const FIRST = [
   'recall', 'remember', 'memory_search', 'knowledge_search', 'knowledge_read', 'wiki_search', 'wiki_read',
   'app_guide', 'use_app', 'find_apps', 'list_connections', 'run_with_secrets', 'ask_form', 'notify_user', 'search_sessions', 'read_session',
   'goal_report', 'goal_ask', 'goal_note',
+  'plan_get', 'plan_set', 'plan_step', 'plan_note',
 ];
 
 const sizeOf = (t: Pick<FitTool<unknown>, 'name' | 'description' | 'inputSchema'>) => JSON.stringify({ name: t.name, description: t.description, parameters: t.inputSchema }).length;
