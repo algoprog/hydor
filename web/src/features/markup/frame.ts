@@ -50,7 +50,7 @@ let n = 0;
  * (from the frame's window and origin) and that answers this ask. `send` posts the request, given its id.
  */
 export function askFrame(send: (id: string) => void, accept: (e: MessageEvent) => FrameReply | null, ms = 3000): Promise<FrameReply> {
-  const id = `mk${Date.now().toString(36)}${(n++).toString(36)}`;
+  const id = 'mk' + Date.now().toString(36) + (n++).toString(36);
   return new Promise((resolve, reject) => {
     const done = (fn: () => void) => {
       clearTimeout(timer);

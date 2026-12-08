@@ -349,6 +349,8 @@ const NO_WORDS = new Set([
   'shared/tweak-map.ts',
   // An answer card as text and Markdown, for the clipboard and a conversation's export (files, not the pages' words).
   'shared/answer-ui/text.ts',
+  // What Mark up sends an agent (the message made from the marks): read by the agent, never shown as it is.
+  'shared/markup.ts',
   // A message on its way, its files listed as the server lists them (split off again before it shows).
   'web/src/lib/outgoing.ts',
 ]);
