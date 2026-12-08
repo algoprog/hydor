@@ -86,6 +86,15 @@ About `HYDOR_SHELL_TOOLS`:
 About `HYDOR_JOBS_TAGGER`: by default the helper model is asked when the Jobs section or `job list` shows that work,
 once a day at most for each piece, and never for work of a confidential session.
 
+### Behind a proxy
+
+The agents' programs get the environment of your login shell: the app reads it once with `bash -lic` (in a clean environment, as a terminal would start), so what only a `.zshrc` or fish's configuration exports is not seen. Where the proxy variables come from:
+
+- **For one account.** Under each account's row in Settings → Agents → Accounts (the program's own sign-in and each added account) **Environment variables** takes `NAME=value` lines, such as `https_proxy=http://localhost:7890`, `http_proxy=…` and `all_proxy=…`, for example for Codex behind a local proxy. They are kept in the app's database, apply to sessions started after you save, and win over your login shell's environment. The account folders' own variables (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`), `PATH`, `HOME`, `USER`, `SHELL`, `ANTHROPIC_API_KEY` and `HYDOR_…` can't be set there.
+- **For the app's own requests for the account** (Custom's requests to your ChatGPT plan's models, the check of an Anthropic API key, Claude Code's limit resets) the same variables pick the proxy as `curl` does: `https_proxy`, then `all_proxy`, then `http_proxy` for an `https://` address, and `no_proxy` (hosts, domain suffixes, `host:port`, `*`) leaves a host direct. `http://` and `https://` proxies work, with `user:password@`; a `socks5://` one is used by the agent program but not by these requests, which then go direct.
+- **With a proxy set**, `no_proxy` and `NO_PROXY` also name `localhost`, `127.0.0.1` and `::1`, after what you wrote, so agents still reach the app's own tools.
+- **For one OpenAI-compatible endpoint** (Settings → Agents → Models → Runtimes and endpoints) the endpoint's own **Proxy (optional)**: an `http://` or `https://` address its model list and Custom's requests go through, whatever `no_proxy` says.
+
 ### Search by meaning and Hugging Face
 
 | Variable | Default | What it does |

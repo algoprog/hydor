@@ -271,6 +271,10 @@ Several accounts per agent, which one a session uses, and what happens when one 
   - A session's header shows its account once the agent has two or more, and its Account chip moves it to another from the next message.
   - The model menu offers the models of all the signed-in accounts together.
   - An added Claude account trusts the folders Claude Code's own account trusts, and its sessions get the MCP servers you added to Claude Code (one you sign in to in the browser needs that sign-in for each account).
+  - **Environment variables per account**, under each account's row in Settings → Agents → Accounts (the program's own sign-in too): `NAME=value` lines its programs start with, on top of your login shell's environment, for a proxy to reach the network (`https_proxy`, `http_proxy`, `all_proxy`, `no_proxy`), say.
+    - They apply to sessions started after you save. When a proxy variable is set, `no_proxy` and `NO_PROXY` also name localhost, 127.0.0.1 and ::1, so the agent still reaches the app's own tools.
+    - The app's own requests for the account (Custom's requests to your ChatGPT plan's models, an Anthropic API key check, Claude Code's limit resets) go through an `http://` or `https://` proxy from them; a `socks5://` one is left to the program.
+    - At most 50 per account; `PATH`, `HOME`, `USER`, `SHELL`, the account folders' variables, `ANTHROPIC_API_KEY` and `HYDOR_…` are refused.
 - **Which account a session starts on.** The start page's Options → **Account**, shown with two or more to pick from, opens on **Automatic** ("Whichever has the most usage left").
   - Each session starts on a signed-in account with usage left for its model, the least used first. Sessions at work count a little, so sessions started together are spread over the accounts.
   - Accounts on a plan come first, then free plans, then accounts with no plan limits (billed by use). One that is signed out, or whose plan turned the model away, is never used.
@@ -2922,6 +2926,7 @@ Its other models come from Settings → Models:
   - whether it reasons (the Effort menu offers its levels, sent as `reasoning_effort`).
   - Hydor reads this from the endpoint's model list (OpenRouter's, Mistral's and other styles) or LiteLLM's model information, and you set it by hand, per model, when the endpoint says nothing or says it wrong.
   - Each model's effort levels are Low, Medium and High until you set others: ticked among none, minimal, low, medium, high, xhigh and max, or typed.
+  - **A proxy per endpoint** (optional, an `http://` or `https://` address, with a user and password if needed): the app lists its models and sends Custom's requests through it, for an endpoint only reachable that way. Its password isn't shown again after saving; SOCKS isn't supported here. The pencil on the endpoint's row changes it.
 
 ![Settings, Models, Add a model from Hugging Face: the models suggested for this computer, each with how it would run and an Install button, and the search box](guide/images/agents-models-huggingface.webp)
 

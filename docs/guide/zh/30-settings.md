@@ -127,6 +127,7 @@
 [设置 → 账户](/settings?s=accounts)：链接你的 Claude、ChatGPT、Grok 和 Google AI（Gemini）订阅。详见[智能体、账户和模型](/guide/agents-models)。
 
 - [**账户**](/settings?s=accounts&find=Accounts)：你的会话所使用的 Claude、ChatGPT、Grok 和 Google AI 套餐，以及你添加的更多账户。
+- [**环境变量**](/settings?s=accounts&find=Environment%20variables)：账户的程序启动时使用的 NAME=value 行，例如 Codex 访问网络所需的代理。
 - [**达到限额时切换账户**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：新会话会从剩余用量最多的账户开始；如果某个账户用完用量或已退出登录，会话会改用另一个账户继续。
 - [**达到限额时使用 API 额度**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit)：所有 Claude Code 账户都达到上限时，会话继续运行，费用记在一个 Anthropic API 密钥上。
 - [**智能体程序**](/settings?s=accounts&find=Agent%20programs)：已安装哪些智能体程序（包括 Grok Build），以及安装其他程序。
@@ -168,6 +169,7 @@
 - [**从 Hugging Face 添加模型**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face)：为这台电脑推荐的模型，或者搜索，看看每一个在这里运行得如何，然后安装它。
 - [**OpenRouter**](/settings?s=models&find=OpenRouter)：通过 OpenRouter 使用的模型，用你的密钥。
 - [**运行时和端点**](/settings?s=models&find=Runtimes%20and%20endpoints)：Ollama、vLLM 及其他兼容 OpenAI 的端点。
+- [**代理（可选）**](/settings?s=models&find=Proxy%20%28optional%29)：某个 OpenAI 兼容端点的请求所经过的代理。
 - [**Hugging Face 令牌**](/settings?s=models&find=Hugging%20Face%20token)：仅用于受限或私有模型。
 
 ### 智能体准则

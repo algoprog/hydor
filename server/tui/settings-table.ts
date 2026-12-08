@@ -377,6 +377,7 @@ row('machines', 'Access from other machines', 'command', {
 
 // ---- Agents › Accounts, More agents, Models ---------------------------------------------------------------------------
 row('accounts', 'Accounts', 'command', { command: 'hydor accounts add', note: 'Signing in to an added account is done on the page, by you.' });
+row('accounts', 'Environment variables', 'page', { note: 'NAME=value lines each account’s programs start with (a proxy, say) are set under its row on the page.' });
 row('accounts', 'Switch accounts at a limit', 'switch', { read: rd('/api/app-settings', 'autoSwitch'), write: put('/api/app-settings', (v) => ({ autoSwitch: v })) });
 row('accounts', 'Use API credit at a limit', 'switch', {
   read: rd('/api/app-settings', 'apiCredit'),
@@ -497,6 +498,7 @@ row('models', 'Runtimes and endpoints', 'text', {
   write: put('/api/models', (v) => ({ ollamaUrl: v })),
   note: 'Here it is Ollama’s address; the vLLM command, other OpenAI-compatible endpoints and what each of their models can do (images, reasoning, effort levels) are set on the page.',
 });
+row('models', 'Proxy (optional)', 'page', { note: 'An endpoint’s proxy is set in its form on the page (Add endpoint, or the pencil on its row).' });
 row('models', 'Hugging Face token', 'secret', {
   read: { endpoint: '/api/models', pick: (d) => !!d.hfTokenHint },
   write: put('/api/models', (v) => ({ hfToken: v || null })),

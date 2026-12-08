@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Brain, Check, ChevronRight, Cpu, Download, ExternalLink, Eye, HardDrive, KeyRound, Lock, MemoryStick, Play, Plug, Plus, Search, Square, Trash2, Wrench, X } from 'lucide-react';
+import { Brain, Check, ChevronRight, Cpu, Download, ExternalLink, Eye, HardDrive, KeyRound, Lock, MemoryStick, Pencil, Play, Plug, Plus, Search, Square, Trash2, Wrench, X } from 'lucide-react';
 import type { EndpointModelCaps, HfInspect, HfModel, HfSort, LocalModel, ModelFit, ModelsState, OpenRouterModel, OpenRouterSort } from '@shared/types';
 import type { LocalPickView } from '@shared/model-picks';
 import { api, post, put } from '../../lib/api';
@@ -1221,12 +1221,14 @@ function EndpointModels({ endpoint: e, save }: { endpoint: ModelsState['endpoint
 function Runtimes({ st }: { st: ModelsState }) {
   const [ollama, setOllama] = useState(st.ollama.url);
   const [vllm, setVllm] = useState(st.vllm.command ?? '');
-  const [ep, setEp] = useState<{ name: string; baseUrl: string; apiKey: string } | null>(null);
+  // `id`: an endpoint being changed (its key is kept unless a new one is typed; its proxy shows without its password).
+  const [ep, setEp] = useState<{ id?: string; name: string; baseUrl: string; apiKey: string; proxy: string; keyHint?: string } | null>(null);
   const [tokenDialog, setTokenDialog] = useState(false);
   const save = (body: Record<string, unknown>) => put('/api/models', body).then(() => toast('Saved', 'ok'), toastError);
   const addEndpoint = async () => {
     if (!ep) return;
-    await save({ endpoint: ep });
+    const { keyHint: _hint, apiKey, ...rest } = ep;
+    await save({ endpoint: { ...rest, ...(ep.id && !apiKey ? {} : { apiKey }) } });
     setEp(null);
   };
   return (
@@ -1234,7 +1236,7 @@ function Runtimes({ st }: { st: ModelsState }) {
       title="Runtimes and endpoints"
       info="Ollama and vLLM run models on this computer; any other program or service that answers the way OpenAI’s API does (LM Studio, llama.cpp’s server…) can be added as an endpoint. Its models show in Custom’s list as “model (name)”."
       actions={
-        <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setEp({ name: '', baseUrl: '', apiKey: '' })}>
+        <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setEp({ name: '', baseUrl: '', apiKey: '', proxy: '' })}>
           Add endpoint
         </Button>
       }
@@ -1290,12 +1292,22 @@ function Runtimes({ st }: { st: ModelsState }) {
                 {e.baseUrl}
               </span>
               <span className="shrink-0">· {e.models.length} models</span>
+              {e.proxy && (
+                <span className="shrink-0" title={e.proxy}>
+                  · via a proxy
+                </span>
+              )}
             </span>
           }
           control={
-            <IconButton size="sm" label={`Remove ${e.name}`} onClick={() => save({ endpoint: { id: e.id, remove: true } })}>
-              <X size={14} />
-            </IconButton>
+            <>
+              <IconButton size="sm" label={`Change ${e.name}`} onClick={() => setEp({ id: e.id, name: e.name, baseUrl: e.baseUrl, apiKey: '', proxy: e.proxy ?? '', keyHint: e.keyHint })}>
+                <Pencil size={14} />
+              </IconButton>
+              <IconButton size="sm" label={`Remove ${e.name}`} onClick={() => save({ endpoint: { id: e.id, remove: true } })}>
+                <X size={14} />
+              </IconButton>
+            </>
           }
         >
           {e.models.length > 0 && <EndpointModels endpoint={e} save={save} />}
@@ -1346,7 +1358,7 @@ function Runtimes({ st }: { st: ModelsState }) {
       <Dialog
         open={!!ep}
         onClose={() => setEp(null)}
-        title="Add an endpoint"
+        title={ep?.id ? 'Change the endpoint' : 'Add an endpoint'}
         width={460}
         footer={
           <>
@@ -1354,7 +1366,7 @@ function Runtimes({ st }: { st: ModelsState }) {
               Cancel
             </Button>
             <Button variant="primary" onClick={() => void addEndpoint()} disabled={!ep?.name.trim() || !ep?.baseUrl.trim()}>
-              Add
+              {ep?.id ? 'Save' : 'Add'}
             </Button>
           </>
         }
@@ -1380,11 +1392,24 @@ function Runtimes({ st }: { st: ModelsState }) {
               type="password"
               value={ep.apiKey}
               onChange={(e) => setEp({ ...ep, apiKey: e.target.value })}
-              placeholder="Key (optional)"
+              placeholder={ep.id ? 'Key (leave empty to keep the saved one)' : 'Key (optional)'}
               aria-label="Key (optional)"
               autoComplete="off"
               className={inputCls}
             />
+            <label className="block">
+              <span className="mb-1 block text-fg-2">Proxy (optional)</span>
+              <input
+                value={ep.proxy}
+                onChange={(e) => setEp({ ...ep, proxy: e.target.value })}
+                placeholder="http://localhost:7890"
+                autoComplete="off"
+                spellCheck={false}
+                translate="no"
+                className={cx(inputCls, 'font-mono text-[12.5px]')}
+              />
+            </label>
+            <p className="text-[12px] leading-snug text-fg-3">The address of a proxy, http or https, that this endpoint’s requests go through when it can only be reached that way.</p>
           </form>
         )}
       </Dialog>

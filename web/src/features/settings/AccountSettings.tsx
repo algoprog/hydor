@@ -1,7 +1,7 @@
 // Settings → Accounts: the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses, switching accounts and API credit at a
 // limit, and the agents’ programs on this machine.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall } from '@shared/types';
 import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, takesAddedAccounts } from '@shared/account-agents';
 import { api, del, patch, post, put } from '../../lib/api';
@@ -10,6 +10,7 @@ import { toast, toastError, useAppSettings, useLogins } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { CopyButton } from '../../components/Markdown';
 import { Badge, Button, cx, Dialog, MenuItem, MenuSep, Throbber, inputCls, Segmented, Switch, useConfirm } from '../../components/ui';
+import { parseEnvLines } from './env-lines';
 import { Group, MoreMenu, Row, Stack } from './kit';
 
 /** An account program's name, as the app shows it. */
@@ -213,6 +214,93 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
   );
 }
 
+const envText = (env: Record<string, string> | undefined) =>
+  Object.entries(env ?? {})
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n');
+
+/**
+ * An account's environment variables: what its programs start with besides your login shell's environment (a proxy for
+ * Codex behind one, say). A small disclosure under the row, with the variables as NAME=value lines. `id` is "own" for the
+ * program's own sign-in.
+ */
+function AccountEnv({ agent, id, env, onSaved }: { agent: AccountAgent; id: string; env?: Record<string, string>; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const count = Object.keys(env ?? {}).length;
+  const show = () => {
+    if (!open) {
+      setText(envText(env));
+      setError('');
+      setSaved(false);
+    }
+    setOpen(!open);
+  };
+  const save = async () => {
+    setError('');
+    setSaved(false);
+    let vars: Record<string, string>;
+    try {
+      vars = parseEnvLines(text);
+    } catch (e) {
+      return setError((e as Error).message);
+    }
+    setBusy(true);
+    try {
+      await put(`/api/accounts/${agent}/env/${encodeURIComponent(id)}`, { env: vars });
+      setText(envText(vars));
+      setSaved(true);
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-1.5">
+      <button type="button" onClick={show} aria-expanded={open} className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[12.5px] text-fg-3 transition-colors hover:text-fg">
+        <ChevronRight size={13} className={cx('transition-transform', open && 'rotate-90')} />
+        Environment variables
+        {count > 0 && <Badge>{count}</Badge>}
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          <textarea
+            translate="no"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setSaved(false);
+            }}
+            rows={4}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-label="Environment variables"
+            placeholder={'https_proxy=http://localhost:7890\nhttp_proxy=http://localhost:7890\nall_proxy=http://localhost:7890'}
+            className={cx(inputCls, 'h-auto py-2 font-mono text-[12px] leading-relaxed')}
+          />
+          {error && (
+            <p role="alert" className="text-[12.5px] leading-snug break-words text-err">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button size="sm" variant="primary" disabled={busy} onClick={save}>
+              {busy ? 'Saving…' : 'Save'}
+            </Button>
+            <span className="min-w-0 flex-1 text-[12px] leading-snug text-fg-3">{saved ? 'Saved. Applies to sessions started from now on.' : 'One NAME=value per line. Applies to sessions started after you save.'}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Something a row’s ⋯ menu does besides signing out. */
 type RowAction = { label: string; icon?: ReactNode; danger?: boolean; run: () => void };
 
@@ -224,6 +312,7 @@ function AccountRow({
   onChange,
   actions = [],
   apiKey,
+  env,
   note,
   spare,
 }: {
@@ -233,6 +322,8 @@ function AccountRow({
   onChange: () => void;
   actions?: RowAction[];
   apiKey?: boolean;
+  /** The environment variables set for this account (none: empty). */
+  env?: Record<string, string>;
   /** A quiet line under the row. */
   note?: string;
   /** The program's own sign-in, signed out while another account of it is signed in: not needed, so not an error. */
@@ -337,6 +428,7 @@ function AccountRow({
         }
       >
         {note && <p className="text-[12px] leading-snug text-fg-3">{note}</p>}
+        {!a.notSetUp && <AccountEnv agent={agent} id={account ? account.id : OWN_ACCOUNT} env={env} onSaved={onChange} />}
       </Row>
       <LoginDialog
         agent={agent}
@@ -462,7 +554,7 @@ function ApiKeyDialog({ target, onClose, onDone }: { target: { id: string; name:
   );
 }
 
-type AccountsInfo = { claude: AccountStatus; codex: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status: AccountStatus })[]; apiKeys?: Record<string, boolean> };
+type AccountsInfo = { claude: AccountStatus; codex: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status: AccountStatus })[]; apiKeys?: Record<string, boolean>; env?: Record<string, Record<string, string>> };
 
 export function AccountSettings() {
   const [accounts, setAccounts] = useState<AccountsInfo | null>(null);
@@ -533,6 +625,7 @@ export function AccountSettings() {
             onChange={load}
             spare={!!own && !own.loggedIn && added.some((x) => x.status.loggedIn)}
             apiKey={agent === 'claude' && !!accounts?.apiKeys?.[OWN_ACCOUNT]}
+            env={accounts?.env?.[`${agent}:${OWN_ACCOUNT}`]}
             actions={agent === 'claude' ? keyActions(OWN_ACCOUNT, 'Claude Code') : []}
           />
         ),
@@ -548,6 +641,7 @@ export function AccountSettings() {
             account={x}
             onChange={load}
             apiKey={x.agent === 'claude' && !!accounts?.apiKeys?.[x.id]}
+            env={accounts?.env?.[`${x.agent}:${x.id}`]}
             actions={[
               { label: 'Rename', icon: <Pencil size={14} />, run: () => rename(x) },
               ...(x.agent === 'claude' ? keyActions(x.id, x.name) : []),

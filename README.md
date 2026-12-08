@@ -295,7 +295,7 @@ On a Mac, the app puts the command on your PATH by itself.
 - **Switch programs mid-conversation**: continue in another program with the model, effort and permissions shown in
   **Options**, keeping the conversation, workspace and URL in the same session. [Continue in another agent](docs/guide/02-sessions.md#continue-in-another-agent).
 - **Several accounts of each**: sign in to Claude Code, Codex and Grok Build with your subscriptions, and add more than
-  one account of each, a work and a personal one say
+  one account of each, a work and a personal one say, each with environment variables of its own (a proxy for Codex behind one, say)
   ([accounts](docs/guide/16-agents-models.md#sign-claude-code-codex-and-grok-build-in)). Each session starts on
   the one with the most usage left (**Automatic**), or on the one you pick. When one hits its limit, the session moves to
   another that has usage left, with its history. When every account is used up, a session can continue by itself once a

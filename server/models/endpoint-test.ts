@@ -413,7 +413,7 @@ test('an endpoint’s proxy: its models are listed through it, it reaches the mo
     assert.equal(loadConfig().endpoints.find((e) => e.id === 'behind')!.proxy, proxy, 'left out: kept');
     // Not a proxy this app can use.
     for (const bad of ['socks5://127.0.0.1:1080', 'localhost:7890', 'nonsense', 'ftp://x:1']) {
-      await assert.rejects(mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', proxy: bad } }), /http:\/\/ or https:\/\//, bad);
+      await assert.rejects(mgr.configure({ endpoint: { id: 'behind', name: 'Behind', baseUrl: 'http://models.test/v1', proxy: bad } }), /http or https address/, bad);
     }
     assert.equal(loadConfig().endpoints.find((e) => e.id === 'behind')!.proxy, proxy, 'a refused one changes nothing');
     // Emptied: no proxy, so the made-up name no longer resolves and the endpoint lists nothing.

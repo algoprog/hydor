@@ -515,7 +515,7 @@ export function proxyOf(given: string | undefined | null, prev: string | undefin
   const p = given?.trim() ?? '';
   if (!p) return {};
   if (prev && p === redactProxy(prev)) return { proxy: prev };
-  if (!validProxyUrl(p)) throw new HttpError(400, 'The proxy is an http:// or https:// address, like http://localhost:7890 (SOCKS proxies are not supported here)');
+  if (!validProxyUrl(p)) throw new HttpError(400, 'The proxy must be an http or https address, with its port (SOCKS proxies are not supported here)');
   return { proxy: p };
 }
 

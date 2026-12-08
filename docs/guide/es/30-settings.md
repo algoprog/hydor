@@ -127,6 +127,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 [Configuración → Cuentas](/settings?s=accounts): vincula tus suscripciones de Claude, ChatGPT, Grok y Google AI (Gemini). Más en [Agentes, cuentas y modelos](/guide/agents-models).
 
 - [**Cuentas**](/settings?s=accounts&find=Accounts): Los planes de Claude, ChatGPT, Grok y Google AI que usan tus sesiones, y más cuentas que añadas.
+- [**Variables de entorno**](/settings?s=accounts&find=Environment%20variables): Líneas NOMBRE=valor con las que arrancan los programas de una cuenta, como el proxy que Codex necesita para acceder a la red.
 - [**Cambiar de cuenta en un límite**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): Las sesiones nuevas empiezan en la cuenta con más uso disponible, y una sesión cuya cuenta se queda sin uso o cierra sesión continúa con otra.
 - [**Usar crédito de API en un límite**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit): Cuando todas las cuentas de Claude Code llegan a su límite, las sesiones siguen con cargo a una clave de API de Anthropic.
 - [**Programas de agentes**](/settings?s=accounts&find=Agent%20programs): Qué programas de agentes están instalados, entre ellos Grok Build, e instalación de los demás.
@@ -168,6 +169,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Añadir un modelo de Hugging Face**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face): Los sugeridos para esta computadora, o busca, mira cómo funcionaría cada uno aquí e instálalo.
 - [**OpenRouter**](/settings?s=models&find=OpenRouter): Modelos a través de OpenRouter, con tu clave.
 - [**Entornos de ejecución y endpoints**](/settings?s=models&find=Runtimes%20and%20endpoints): Ollama, vLLM y otros endpoints compatibles con OpenAI.
+- [**Proxy (opcional)**](/settings?s=models&find=Proxy%20%28optional%29): Un proxy por el que pasan las solicitudes de un endpoint compatible con OpenAI.
 - [**Token de Hugging Face**](/settings?s=models&find=Hugging%20Face%20token): Solo para modelos restringidos o privados.
 
 ### Pautas de los agentes

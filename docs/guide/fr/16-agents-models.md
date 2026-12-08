@@ -348,6 +348,25 @@ Dès que son agent a deux comptes ou plus, une session affiche le nom de son com
 
 Pour déplacer vous-même une session vers un autre compte, cliquez sur la pastille **Compte** de la session et choisissez-en un (elle liste les comptes, sans Automatique). Cela fonctionne pour les sessions Claude Code, Codex et Grok Build, et prend effet dès votre prochain message. L’historique Grok d’une session Grok Build la suit ; si Grok ne peut pas la rouvrir sous l’autre compte, elle repart de zéro, avec une note.
 
+## Donner des variables d’environnement à un compte (un proxy)
+
+Un programme d’agent démarre avec l’environnement de votre shell de connexion, que Hydor lit une seule fois avec `bash -lic`. Certaines configurations demandent davantage : Codex derrière un proxy local a besoin que `https_proxy`, `http_proxy` et `all_proxy` soient définies, comme vous les `export` dans un terminal avant de lancer `codex`. Donnez ces variables au compte :
+
+1. Ouvrez [Paramètres → Agents → Comptes](/settings?s=accounts&find=Accounts).
+2. Sous la ligne du compte, cliquez sur **Variables d’environnement**. Chaque compte en a une : la connexion propre au programme et chaque compte ajouté.
+3. Saisissez un `NAME=value` par ligne, par exemple `https_proxy=http://localhost:7890`. Les lignes vides et celles qui commencent par `#` sont ignorées, et un `export ` devant une ligne ou des guillemets autour d’une valeur ne posent pas de problème.
+4. Cliquez sur **Enregistrer**. Une ligne qui n’est pas de la forme `NAME=value`, ou un nom que Hydor refuse, affiche son message sous la zone de saisie.
+
+À savoir :
+
+- **Elles s’appliquent aux sessions démarrées après l’enregistrement.** Une session en cours garde l’environnement avec lequel elle a commencé. Le programme inactif du compte (celui qui lit ses modèles et son utilisation) redémarre avec elles.
+- **Elles viennent après l’environnement de votre shell de connexion**, donc une variable définie ici l’emporte sur la même variable définie là. Les variables de dossier propres au compte (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GROK_HOME`) ne sont jamais modifiées.
+- **Limites.** 50 variables au maximum par compte, des noms composés de lettres, de chiffres et de `_` (sans commencer par un chiffre), des valeurs de 4 096 caractères au plus, sans saut de ligne. Les noms que Hydor définit lui-même sont refusés : `PATH`, `HOME`, `USER`, `SHELL`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `ANTHROPIC_API_KEY` (Hydor l’utilise pour le crédit d’API) et tout nom commençant par `HYDOR_`.
+- **Un proxy en exclut cet ordinateur.** Lorsque `http_proxy`, `https_proxy` ou `all_proxy` (en minuscules ou en majuscules) se retrouve définie pour un compte, Hydor ajoute `localhost`, `127.0.0.1` et `::1` à `no_proxy` et `NO_PROXY` (après ce que vous avez écrit, sans doublon), afin que l’agent atteigne toujours les outils propres à Hydor.
+- **Les requêtes propres à Hydor pour le compte passent aussi par le proxy** : les requêtes de Custom vers les modèles de votre forfait ChatGPT, la vérification d’une clé d’API Anthropic, la lecture des réinitialisations de limites de Claude Code. Elles passent par un proxy `http://` ou `https://` (avec un utilisateur et un mot de passe si l’adresse en contient), et ignorent les hôtes que nomme `no_proxy`. Un proxy `socks5://` fonctionne pour le programme d’agent lui-même, qui reçoit la variable telle que vous l’avez écrite, mais pas pour ces requêtes, qui passent alors en direct.
+- **Votre shell de connexion est lu avec bash.** Ce que vous `export` dans `.zshrc` ou dans la configuration de fish n’est pas pris en compte : mettez-le donc ici, ou dans `~/.bashrc` ou `~/.profile`.
+- **Les valeurs s’affichent dans la zone de saisie** pour toute personne pouvant ouvrir les Paramètres, y compris le mot de passe d’un proxy.
+
 ## Utiliser tous vos comptes : changer à une limite
 
 Avec au moins deux comptes pour le même agent, l’app les utilise tous : les nouvelles sessions démarrent sur un compte qui a encore de l’utilisation disponible, et quand un compte est épuisé, votre travail se poursuit avec un autre.
@@ -993,10 +1012,12 @@ L’app le trouve toute seule dans le PATH ou dans un environnement conda ou ven
 De nombreux programmes et services répondent comme l’API d’OpenAI : LM Studio, le serveur de llama.cpp, d’autres fournisseurs. Pour en ajouter un :
 
 1. Cliquez sur **Ajouter le point de terminaison**, à côté du titre du groupe.
-2. Dans la boîte de dialogue, saisissez un **Nom**, son adresse (par exemple `http://localhost:1234/v1`) et une **Clé (facultatif)**.
+2. Dans la boîte de dialogue, saisissez un **Nom**, son adresse (par exemple `http://localhost:1234/v1`), une **Clé (facultatif)** et, lorsque le point de terminaison n’est accessible que par un proxy, un **Proxy (facultatif)** comme `http://localhost:7890`.
 3. Cliquez sur **Ajouter**.
 
-Le point de terminaison apparaît sous la forme d’une ligne avec son adresse et le nombre de modèles qu’il propose. Ses modèles figurent dans la liste de Custom sous la forme « modèle (nom) ». Le × le retire. Ajouter un autre point de terminaison portant le même nom remplace le premier.
+Le point de terminaison apparaît sous la forme d’une ligne avec son adresse et le nombre de modèles qu’il propose, et « via un proxy » lorsqu’il en a un. Ses modèles figurent dans la liste de Custom sous la forme « modèle (nom) ». Le crayon le modifie (laissez **Clé** vide pour garder la clé enregistrée) ; le × le retire. Ajouter un autre point de terminaison portant le même nom remplace le premier.
+
+Le proxy est une adresse `http://` ou `https://`, avec un utilisateur et un mot de passe s’il en faut (`http://user:password@host:3128`). Hydor liste les modèles du point de terminaison et lui envoie à chaque fois les requêtes de Custom par ce proxy, quoi que dise `no_proxy`. Le mot de passe n’est plus affiché une fois enregistré. Un proxy `socks5://` n’est pas pris en charge ici.
 
 Cliquez sur **Définir ce que peut faire chaque modèle** sous la ligne pour voir ses modèles, chacun avec deux choix : **Voit les images** et **Effort de raisonnement**. Chacun peut être **Automatique**, **Oui** ou **Non**. Un modèle qui raisonne en a un troisième, **Niveaux d’effort**.
 
@@ -1029,6 +1050,9 @@ Un [jeton Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permet �
 - « Demande à Antigravity CLI de relire cette modification. »
 - « Quels modèles correspondent à Rapide, Standard, Meilleur et Max pour Antigravity CLI et Grok Build ? »
 - « Ajoute un second compte Grok pour le travail, et démarre ma prochaine session avec lui. »
+- « Codex n’accède au réseau que par mon proxy à l’adresse http://localhost:7890 : configure cela pour mon compte Codex. »
+- « Quelles variables d’environnement mon compte Claude Code professionnel a-t-il ? »
+- « Envoie les requêtes du point de terminaison de ma passerelle par le proxy à l’adresse http://localhost:7890. »
 - « Lequel de mes comptes Claude a le plus d’utilisation restante ? »
 - « Laisse de nouveau Hydor choisir le compte pour mes nouvelles sessions Claude Code. »
 - « Démarre ma prochaine session Grok avec l’effort xhigh. »

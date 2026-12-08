@@ -127,6 +127,7 @@ You don’t have to know where an option lives: type what you want in the search
 [Settings → Accounts](/settings?s=accounts): link your Claude, ChatGPT, Grok and Google AI (Gemini) subscriptions. More in [Agents, accounts and models](/guide/agents-models).
 
 - [**Accounts**](/settings?s=accounts&find=Accounts): The Claude, ChatGPT, Grok and Google AI plans your sessions use, and more accounts you add.
+- [**Environment variables**](/settings?s=accounts&find=Environment%20variables): NAME=value lines an account’s programs start with, such as the proxy Codex needs to reach the network.
 - [**Switch accounts at a limit**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another.
 - [**Use API credit at a limit**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit): When every Claude Code account is at its limit, sessions carry on billed to an Anthropic API key.
 - [**Agent programs**](/settings?s=accounts&find=Agent%20programs): Which agent programs, Grok Build among them, are installed, and installing the others.
@@ -168,6 +169,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Add a model from Hugging Face**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face): The ones suggested for this computer, or search, see how each would run here, and install it.
 - [**OpenRouter**](/settings?s=models&find=OpenRouter): Models through OpenRouter, with your key.
 - [**Runtimes and endpoints**](/settings?s=models&find=Runtimes%20and%20endpoints): Ollama, vLLM and other OpenAI-compatible endpoints.
+- [**Proxy (optional)**](/settings?s=models&find=Proxy%20%28optional%29): A proxy that one OpenAI-compatible endpoint’s requests go through.
 - [**Hugging Face token**](/settings?s=models&find=Hugging%20Face%20token): Only for gated or private models.
 
 ### Agent Guidelines

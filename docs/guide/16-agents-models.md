@@ -348,6 +348,25 @@ Once its agent has two or more accounts, a session shows its account's name, wit
 
 To move a session to another account yourself, click the session's own **Account** chip and pick one (it lists the accounts, without Automatic). This works for Claude Code, Codex and Grok Build sessions, and takes effect from your next message. A Grok Build session's Grok history moves with it; if Grok can't reopen it under the other account, it starts afresh there, with a note.
 
+## Give an account environment variables (a proxy)
+
+An agent program starts with the environment of your login shell, which Hydor reads once with `bash -lic`. Some setups need more: Codex behind a local proxy needs `https_proxy`, `http_proxy` and `all_proxy` set, as you would `export` them in a terminal before running `codex`. Give the account those variables:
+
+1. Open [Settings → Agents → Accounts](/settings?s=accounts&find=Accounts).
+2. Under the account's row, click **Environment variables**. Every account has one: the program's own sign-in and each added account.
+3. Type one `NAME=value` per line, like `https_proxy=http://localhost:7890`. Blank lines and lines that start with `#` are ignored, and `export ` in front of a line or quotes round a value are fine.
+4. Click **Save**. A line that isn't `NAME=value`, or a name Hydor refuses, shows its message under the box.
+
+What to know:
+
+- **They apply to sessions started after you save.** A session that is running keeps the environment it began with. The account's idle program (the one that reads its models and usage) starts again with them.
+- **They come after your login shell's environment**, so a variable here wins over the same one there. The account's own folder variables (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GROK_HOME`) are never changed.
+- **Limits.** At most 50 variables per account, names of letters, digits and `_` (not starting with a digit), values up to 4,096 characters without a line break. Names Hydor sets itself are refused: `PATH`, `HOME`, `USER`, `SHELL`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `ANTHROPIC_API_KEY` (Hydor uses it for API credit) and anything starting with `HYDOR_`.
+- **A proxy keeps this computer out of it.** When `http_proxy`, `https_proxy` or `all_proxy` (in lower or upper case) ends up set for an account, Hydor adds `localhost`, `127.0.0.1` and `::1` to `no_proxy` and `NO_PROXY` (after what you wrote, none twice), so the agent still reaches Hydor's own tools.
+- **Hydor's own requests for the account use the proxy too**: Custom's requests to your ChatGPT plan's models, checking an Anthropic API key, reading Claude Code's limit resets. They go through an `http://` or `https://` proxy (with a user and password if the address has them), and skip hosts that `no_proxy` names. A `socks5://` proxy works for the agent program itself, which gets the variable as you wrote it, but not for these requests, which then go direct.
+- **Your login shell is read with bash.** What you `export` in `.zshrc` or in fish's configuration isn't seen, so put it here, or in `~/.bashrc` or `~/.profile`.
+- **Values show in the box** to anyone who can open Settings, so a proxy's password does too.
+
 ## Use all your accounts: switch at a limit
 
 With two or more accounts for the same agent, the app uses them all: new sessions start on one with usage left, and when an account runs out, your work carries on with another.
@@ -993,10 +1012,12 @@ The app finds it by itself on the PATH or in a conda or venv environment, and sh
 Many programs and services answer the same way OpenAI's API does: LM Studio, llama.cpp's server, other providers. To add one:
 
 1. Click **Add endpoint**, beside the group's title.
-2. In the dialog, type a **Name**, its address (like `http://localhost:1234/v1`), and a **Key (optional)**.
+2. In the dialog, type a **Name**, its address (like `http://localhost:1234/v1`), a **Key (optional)** and, when the endpoint can only be reached through a proxy, a **Proxy (optional)** like `http://localhost:7890`.
 3. Click **Add**.
 
-The endpoint shows as a row with its address and how many models it offers. Its models appear in Custom's list as "model (name)". The × removes it. Adding another endpoint with the same name replaces the first.
+The endpoint shows as a row with its address and how many models it offers, and "via a proxy" when it has one. Its models appear in Custom's list as "model (name)". The pencil changes it (leave **Key** empty to keep the saved key); the × removes it. Adding another endpoint with the same name replaces the first.
+
+The proxy is an `http://` or `https://` address, with a user and password if it needs them (`http://user:password@host:3128`). Hydor lists the endpoint's models and sends Custom's requests to it through that proxy every time, whatever `no_proxy` says. The password isn't shown again once saved. A `socks5://` proxy isn't supported here.
 
 Click **Set what each model can do** under the row to see its models, each with two choices: **Sees images** and **Reasoning effort**. Each is **Automatic**, **Yes** or **No**. A model that reasons has a third, **Effort levels**.
 
@@ -1029,6 +1050,9 @@ A [Hugging Face token](/settings?s=models&find=Hugging%20Face%20token) lets the 
 - "Let Antigravity CLI review this change."
 - "Which models do Quick, Standard, Best and Max mean for Antigravity CLI and Grok Build?"
 - "Add a second Grok account for work, and start my next session on it."
+- "Codex only reaches the network through my proxy at http://localhost:7890: set that up for my Codex account."
+- "Which environment variables does my work Claude Code account have?"
+- "Send my gateway endpoint's requests through the proxy at http://localhost:7890."
 - "Which of my Claude accounts has the most usage left?"
 - "Let Hydor pick the account for my new Claude Code sessions again."
 - "Start my next Grok session on xhigh effort."

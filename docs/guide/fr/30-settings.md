@@ -127,6 +127,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 [Paramètres → Comptes](/settings?s=accounts) : liez vos abonnements Claude, ChatGPT, Grok et Google AI (Gemini). Pour en savoir plus : [Agents, comptes et modèles](/guide/agents-models).
 
 - [**Comptes**](/settings?s=accounts&find=Accounts) : Les forfaits Claude, ChatGPT, Grok et Google AI que vos sessions utilisent, et les comptes supplémentaires que vous ajoutez.
+- [**Variables d’environnement**](/settings?s=accounts&find=Environment%20variables) : Lignes NOM=valeur avec lesquelles les programmes d’un compte démarrent, comme le proxy dont Codex a besoin pour accéder au réseau.
 - [**Changer de compte à une limite**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit) : Les nouvelles sessions démarrent sur le compte qui a le plus d’utilisation restante ; une session dont le compte n’a plus d’utilisation ou est déconnecté continue sur un autre compte.
 - [**Utiliser le crédit d’API à une limite**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit) : Quand tous les comptes Claude Code ont atteint leur limite, les sessions continuent, facturées sur une clé d’API Anthropic.
 - [**Programmes d’agents**](/settings?s=accounts&find=Agent%20programs) : Quels programmes d’agents, dont Grok Build, sont installés, et installation des autres.
@@ -168,6 +169,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Ajouter un modèle depuis Hugging Face**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face) : Ceux suggérés pour cet ordinateur, ou cherchez, voyez comment chacun s’exécuterait ici, et installez-le.
 - [**OpenRouter**](/settings?s=models&find=OpenRouter) : Modèles via OpenRouter, avec votre clé.
 - [**Environnements d’exécution et points de terminaison**](/settings?s=models&find=Runtimes%20and%20endpoints) : Ollama, vLLM et autres points d’accès compatibles OpenAI.
+- [**Proxy (facultatif)**](/settings?s=models&find=Proxy%20%28optional%29) : Un proxy par lequel passent les requêtes d’un point de terminaison compatible OpenAI.
 - [**Jeton Hugging Face**](/settings?s=models&find=Hugging%20Face%20token) : Uniquement pour les modèles restreints ou privés.
 
 ### Consignes des agents

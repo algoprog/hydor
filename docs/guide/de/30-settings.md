@@ -127,6 +127,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 [Einstellungen → Konten](/settings?s=accounts): Verknüpfe deine Abos von Claude, ChatGPT, Grok und Google AI (Gemini). Mehr dazu unter [Agenten, Konten und Modelle](/guide/agents-models).
 
 - [**Konten**](/settings?s=accounts&find=Accounts): Die Claude-, ChatGPT-, Grok- und Google-AI-Pläne, die deine Sitzungen nutzen, und weitere Konten, die du hinzufügst.
+- [**Umgebungsvariablen**](/settings?s=accounts&find=Environment%20variables): NAME=Wert-Zeilen, mit denen die Programme eines Kontos starten, zum Beispiel der Proxy, den Codex für den Netzwerkzugriff braucht.
 - [**Bei erreichtem Limit das Konto wechseln**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit): Neue Sitzungen starten auf dem Konto mit der meisten verbleibenden Nutzung. Wenn bei einem Konto die Nutzung aufgebraucht ist oder es abgemeldet wird, läuft die Sitzung auf einem anderen Konto weiter.
 - [**Bei erreichtem Limit API-Guthaben verwenden**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit): Wenn jedes Claude Code-Konto sein Limit erreicht hat, werden die Sitzungen weiterhin über einen Anthropic-API-Key abgerechnet.
 - [**Agentenprogramme**](/settings?s=accounts&find=Agent%20programs): Welche Agentenprogramme, darunter Grok Build, installiert sind, und die anderen installieren.
@@ -168,6 +169,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Modell von Hugging Face hinzufügen**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face): Vorschläge für diesen Computer: Suche weitere Modelle, prüfe ihre lokale Ausführbarkeit und installiere ein passendes Modell.
 - [**OpenRouter**](/settings?s=models&find=OpenRouter): Modelle über OpenRouter mit deinem Key.
 - [**Modelllaufzeitumgebungen und Endpunkte**](/settings?s=models&find=Runtimes%20and%20endpoints): Ollama, vLLM und andere OpenAI-kompatible Endpunkte.
+- [**Proxy (optional)**](/settings?s=models&find=Proxy%20%28optional%29): Ein Proxy, über den die Anfragen eines OpenAI-kompatiblen Endpunkts laufen.
 - [**Hugging Face-Token**](/settings?s=models&find=Hugging%20Face%20token): Nur für zugriffsbeschränkte oder private Modelle.
 
 ### Agentenrichtlinien

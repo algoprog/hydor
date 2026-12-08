@@ -184,6 +184,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['machines', 'Access from other machines', 'access token remote', 'Tokens other machines use to reach this one'],
   // Agents › Accounts
   ['accounts', 'Accounts', 'login sign in claude code codex grok build xai supergrok antigravity agy google gemini ai pro ultra subscription email plan second account work personal add link connect advanced x premium grok plan', 'The Claude, ChatGPT, Grok and Google AI plans your sessions use, and more accounts you add'],
+  ['accounts', 'Environment variables', 'env environment variables proxy http_proxy https_proxy all_proxy no_proxy codex behind a proxy network export name value account', 'NAME=value lines an account’s programs start with, such as the proxy Codex needs to reach the network'],
   ['accounts', 'Switch accounts at a limit', 'auto automatic switch rotate use all accounts usage limit signed out continue other account', 'New sessions start on the account with the most usage left, and one that runs out of usage or is signed out carries on with another'],
   ['accounts', 'Use API credit at a limit', 'api credit key anthropic billing console usage limit every claude account carry on pay', 'When every Claude Code account is at its limit, sessions carry on billed to an Anthropic API key'],
   ['accounts', 'Agent programs', 'install claude code codex gemini opencode qwen auggie grok xai pi version', 'Which agent programs, Grok Build among them, are installed, and installing the others'],
@@ -213,6 +214,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['models', 'Add a model from Hugging Face', 'hugging face hf download install gguf vllm ollama suggested recommended for this computer lfm3 gemma flint glm', 'The ones suggested for this computer, or search, see how each would run here, and install it'],
   ['models', 'OpenRouter', 'openrouter api key models cloud suggested gpt grok claude opus', 'Models through OpenRouter, with your key'],
   ['models', 'Runtimes and endpoints', 'ollama vllm openai compatible endpoint url reasoning effort levels sees images', 'Ollama, vLLM and other OpenAI-compatible endpoints'],
+  ['models', 'Proxy (optional)', 'proxy endpoint http https openai compatible localhost reachable only through a proxy lm studio gateway', 'A proxy that one OpenAI-compatible endpoint’s requests go through'],
   ['models', 'Hugging Face token', 'hf token gated private', 'Only for gated or private models'],
   // Agents › Agent Guidelines
   ['guidelines', 'For every session', 'rules instructions preferences system prompt always never how to talk to you tone style claude.md agents.md', 'What every agent follows, in every session', 'Agent Guidelines for every session'],

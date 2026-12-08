@@ -348,6 +348,25 @@ Sobald sein Agent zwei oder mehr Konten hat, zeigt eine Sitzung oben den Namen i
 
 Um eine Sitzung selbst zu einem anderen Konto zu verschieben, klicke auf den **Konto**-Chip der Sitzung und wähle eines (er listet die Konten ohne Automatisch). Das funktioniert für Sitzungen von Claude Code, Codex und Grok Build und gilt ab deiner nächsten Nachricht. Der Grok-Verlauf einer Grok-Build-Sitzung zieht mit um; wenn Grok ihn unter dem anderen Konto nicht wieder öffnen kann, beginnt die Sitzung dort neu, mit einem Hinweis.
 
+## Einem Konto Umgebungsvariablen geben (einen Proxy)
+
+Ein Agentenprogramm startet mit der Umgebung deiner Login-Shell, die Hydor einmal mit `bash -lic` ausliest. Manche Setups brauchen mehr: Codex hinter einem lokalen Proxy braucht `https_proxy`, `http_proxy` und `all_proxy`, so wie du sie in einem Terminal mit `export` setzen würdest, bevor du `codex` startest. Gib dem Konto diese Variablen:
+
+1. Öffne [Einstellungen → Agenten → Konten](/settings?s=accounts&find=Accounts).
+2. Klicke unter der Zeile des Kontos auf **Umgebungsvariablen**. Jedes Konto hat diese Option: die eigene Anmeldung des Programms und jedes hinzugefügte Konto.
+3. Gib pro Zeile ein `NAME=value` ein, zum Beispiel `https_proxy=http://localhost:7890`. Leere Zeilen und Zeilen, die mit `#` beginnen, werden ignoriert, und ein vorangestelltes `export ` oder Anführungszeichen um einen Wert sind in Ordnung.
+4. Klicke auf **Speichern**. Eine Zeile, die nicht `NAME=value` ist, oder ein Name, den Hydor ablehnt, zeigt ihre Meldung unter dem Feld.
+
+Das solltest du wissen:
+
+- **Sie gelten für Sitzungen, die du nach dem Speichern startest.** Eine laufende Sitzung behält die Umgebung, mit der sie begonnen hat. Das Leerlaufprogramm des Kontos (das, das seine Modelle und seine Nutzung ausliest) startet mit den Variablen neu.
+- **Sie kommen nach der Umgebung deiner Login-Shell**, daher hat eine Variable hier Vorrang vor derselben Variable dort. Die Ordnervariablen des Kontos (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GROK_HOME`) werden nie geändert.
+- **Limits.** Höchstens 50 Variablen pro Konto, Namen aus Buchstaben, Ziffern und `_` (nicht mit einer Ziffer am Anfang), Werte bis zu 4.096 Zeichen ohne Zeilenumbruch. Namen, die Hydor selbst setzt, werden abgelehnt: `PATH`, `HOME`, `USER`, `SHELL`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `ANTHROPIC_API_KEY` (Hydor nutzt ihn für API-Guthaben) und alles, was mit `HYDOR_` beginnt.
+- **Ein Proxy lässt diesen Computer aus.** Wenn für ein Konto `http_proxy`, `https_proxy` oder `all_proxy` (in Klein- oder Großbuchstaben) gesetzt ist, fügt Hydor `localhost`, `127.0.0.1` und `::1` zu `no_proxy` und `NO_PROXY` hinzu (nach dem, was du geschrieben hast, keinen doppelt), damit der Agent die eigenen Tools von Hydor weiterhin erreicht.
+- **Auch Hydors eigene Anfragen für das Konto nutzen den Proxy**: die Anfragen von Custom an die Modelle deines ChatGPT-Tarifs, die Prüfung eines Anthropic-API-Keys, das Auslesen der Limit-Zurücksetzungen von Claude Code. Sie laufen über einen `http://`- oder `https://`-Proxy (mit Benutzer und Passwort, wenn die Adresse sie enthält) und überspringen Hosts, die `no_proxy` nennt. Ein `socks5://`-Proxy funktioniert für das Agentenprogramm selbst, das die Variable so bekommt, wie du sie geschrieben hast, aber nicht für diese Anfragen, die dann direkt gehen.
+- **Deine Login-Shell wird mit bash ausgelesen.** Was du in `.zshrc` oder in der Konfiguration von fish mit `export` setzt, wird nicht gesehen. Trage es also hier ein oder in `~/.bashrc` oder `~/.profile`.
+- **Die Werte stehen im Feld** für alle, die die Einstellungen öffnen können, also auch das Passwort eines Proxys.
+
 ## Alle deine Konten nutzen: bei einem Limit wechseln
 
 Hast du zwei oder mehr Konten für denselben Agent, nutzt die App sie alle: Neue Sitzungen starten auf einem Konto mit verbleibender Nutzung, und wenn ein Konto aufgebraucht ist, läuft deine Arbeit auf einem anderen weiter.
@@ -993,10 +1012,12 @@ Die App findet es von selbst im PATH oder in einer conda- oder venv-Umgebung und
 Viele Programme und Dienste antworten genauso wie die API von OpenAI: LM Studio, der Server von llama.cpp, andere Anbieter. So fügst du einen hinzu:
 
 1. Klicke auf **Endpunkt hinzufügen**, neben dem Titel der Gruppe.
-2. Gib im Dialog einen **Name**n, die Adresse (zum Beispiel `http://localhost:1234/v1`) und einen **Key (optional)** ein.
+2. Gib im Dialog einen **Name**n, die Adresse (zum Beispiel `http://localhost:1234/v1`), einen **Key (optional)** und, wenn der Endpunkt nur über einen Proxy erreichbar ist, einen **Proxy (optional)** wie `http://localhost:7890` ein.
 3. Klicke auf **Hinzufügen**.
 
-Der Endpunkt erscheint als Zeile mit seiner Adresse und der Zahl der Modelle, die er anbietet. Seine Modelle erscheinen in der Liste von Custom als „Modell (Name)“. Mit dem × entfernst du ihn. Wenn du einen weiteren Endpunkt mit demselben Namen hinzufügst, ersetzt er den ersten.
+Der Endpunkt erscheint als Zeile mit seiner Adresse und der Zahl der Modelle, die er anbietet, und mit „über einen Proxy“, wenn er einen hat. Seine Modelle erscheinen in der Liste von Custom als „Modell (Name)“. Mit dem Stift änderst du ihn (lass **Key** leer, um den gespeicherten Key zu behalten); mit dem × entfernst du ihn. Wenn du einen weiteren Endpunkt mit demselben Namen hinzufügst, ersetzt er den ersten.
+
+Der Proxy ist eine `http://`- oder `https://`-Adresse, mit Benutzer und Passwort, falls er sie braucht (`http://user:password@host:3128`). Hydor listet die Modelle des Endpunkts auf und schickt die Anfragen von Custom jedes Mal über diesen Proxy an ihn, egal was `no_proxy` sagt. Das Passwort wird nach dem Speichern nicht mehr angezeigt. Ein `socks5://`-Proxy wird hier nicht unterstützt.
 
 Klicke unter der Zeile auf **Funktionen der Modelle festlegen**, um seine Modelle zu sehen, jeweils mit zwei Auswahlmöglichkeiten: **Verarbeitet Bilder** und **Denkaufwand**. Jede steht auf **Automatisch**, **Ja** oder **Nein**. Ein Modell, das nachdenkt, hat eine dritte: **Aufwandsstufen**.
 
@@ -1029,6 +1050,9 @@ Mit einem [Hugging-Face-Token](/settings?s=models&find=Hugging%20Face%20token) k
 - „Lass Antigravity CLI diese Änderung prüfen.“
 - „Welche Modelle bedeuten Schnell, Standard, Am besten und Max bei Antigravity CLI und Grok Build?“
 - „Füge ein zweites Grok-Konto für die Arbeit hinzu und starte meine nächste Sitzung damit.“
+- „Codex erreicht das Netzwerk nur über meinen Proxy unter http://localhost:7890: Richte das für mein Codex-Konto ein.“
+- „Welche Umgebungsvariablen hat mein Claude-Code-Konto für die Arbeit?“
+- „Schick die Anfragen meines Gateway-Endpunkts über den Proxy unter http://localhost:7890.“
 - „Welches meiner Claude-Konten hat noch die meiste Nutzung übrig?“
 - „Lass Hydor das Konto für meine neuen Claude-Code-Sitzungen wieder selbst auswählen.“
 - „Starte meine nächste Grok-Sitzung mit dem Aufwand xhigh.“

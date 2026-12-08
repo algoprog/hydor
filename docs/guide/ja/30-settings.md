@@ -127,6 +127,7 @@
 [設定 → アカウント](/settings?s=accounts)：Claude、ChatGPT、Grok、Google AI（Gemini）のサブスクリプションを連携します。詳しくは[エージェント、アカウント、モデル](/guide/agents-models)。
 
 - [**アカウント**](/settings?s=accounts&find=Accounts)：セッションで使うClaude、ChatGPT、Grok、Google AIのプランと、追加したアカウント。
+- [**環境変数**](/settings?s=accounts&find=Environment%20variables)：アカウントのプログラムが起動時に使うNAME=value形式の行です。Codexがネットワークに接続するために必要なプロキシなどに使います。
 - [**上限時にアカウントを切り替え**](/settings?s=accounts&find=Switch%20accounts%20at%20a%20limit)：新しいセッションは使用量の残りが最も多いアカウントで始まります。使用量が上限に達したアカウントやサインアウトしたアカウントのセッションは、別のアカウントで続行されます。
 - [**上限時にAPIクレジットを使う**](/settings?s=accounts&find=Use%20API%20credit%20at%20a%20limit)：すべてのClaude Codeアカウントが上限に達したとき、セッションはAnthropic APIキーの課金で続行されます。
 - [**エージェントプログラム**](/settings?s=accounts&find=Agent%20programs)：Grok Buildを含め、どのエージェントプログラムがインストールされているか。他のプログラムのインストール。
@@ -168,6 +169,7 @@
 - [**Hugging Faceからモデルを追加**](/settings?s=models&find=Add%20a%20model%20from%20Hugging%20Face)：このコンピューター向けのおすすめ、または検索して、ここでの動作を確認し、インストールします。
 - [**OpenRouter**](/settings?s=models&find=OpenRouter)：OpenRouter経由のモデル（自分のキーを使用）。
 - [**ランタイムとエンドポイント**](/settings?s=models&find=Runtimes%20and%20endpoints)：Ollama、vLLM、その他のOpenAI互換エンドポイント。
+- [**プロキシ（任意）**](/settings?s=models&find=Proxy%20%28optional%29)：OpenAI互換エンドポイントのリクエストを経由させるプロキシ。
 - [**Hugging Faceトークン**](/settings?s=models&find=Hugging%20Face%20token)：制限付きまたは非公開のモデル専用。
 
 ### エージェントガイドライン
