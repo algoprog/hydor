@@ -50,6 +50,8 @@ export interface SessionExtra {
   goal?: Partial<GoalSettings> & { start?: boolean };
   /** Web apps: the kind of app chosen on the Apps page's "What do you want to make?" (and the name and words typed there), told to the App builder as it starts. */
   webKind?: WebKindPick;
+  /** Started from Quick ask (the desktop's floating window): nobody watches it start, so its Finished notice goes out however short the turn is. */
+  quick?: true;
   /** Any other capability's settings, under its own name. */
   [field: string]: unknown;
 }

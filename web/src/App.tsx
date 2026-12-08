@@ -12,6 +12,8 @@ import { applyTheme, setCustomThemes, useThemes } from './lib/theme';
 import { handleNotify, initNotifications } from './lib/notify';
 import { listenForLinks } from './features/browser/links';
 import { startDeviceReports } from './lib/device';
+import { startQuickShortcut } from './features/quick/bridge';
+import { isQuickPage } from './features/quick/logic';
 import { startPresence } from './lib/presence';
 import { useSignIn } from './features/accounts/signin';
 import { live, ownLive } from './lib/ws';
@@ -26,8 +28,11 @@ import { loadAuth, signedOut } from './features/auth/state';
 
 // The app itself is a file of its own, asked for the moment the page loads, beside the question of who is signed in:
 // a signed-in page has it as soon as before, and the sign-in screens no longer wait for all of the app to arrive.
-const shell = import('./features/layout/Shell');
-const Shell = lazy(() => shell.then((m) => ({ default: m.Shell })));
+// The desktop app's quick window (/quick) shows a small page of its own instead of the app, and none of the app's live parts.
+const quick = isQuickPage();
+const shell = quick ? null : import('./features/layout/Shell');
+const Shell = lazy(() => (shell ?? import('./features/layout/Shell')).then((m) => ({ default: m.Shell })));
+const QuickPage = lazy(() => import('./features/quick/QuickPage').then((m) => ({ default: m.QuickPage })));
 
 /** The logo shown while the page loads goes once the app has drawn (until then it stays: nothing shows in between). */
 function Arrived({ children }: { children: ReactNode }) {
@@ -96,6 +101,8 @@ export function App() {
         live.stop();
         setDown((e as Error).message);
       });
+    // The quick window needs only what the start page does: the programs, the agents, the folders.
+    if (quick) return;
     useMachines
       .getState()
       .load()
@@ -132,6 +139,8 @@ export function App() {
     listenForLinks();
     // The settings this browser keeps, for agents to read (lib/device.ts).
     startDeviceReports();
+    // The desktop app's Quick ask shortcut, kept for this device (features/quick/bridge.ts).
+    startQuickShortcut();
     // Your visits, for the start page's "While you were away".
     const offPresence = startPresence();
     const t = setInterval(() => useUsage.getState().refresh().catch(() => {}), 5 * 60_000);
@@ -165,14 +174,14 @@ export function App() {
           <CrashGuard>
             <Suspense fallback={null}>
               <Arrived>
-                <Shell />
+                {quick ? <QuickPage /> : <Shell />}
               </Arrived>
             </Suspense>
           </CrashGuard>
         </Router>
       )}
       <Toasts shell={auth === 'ok' && !down && !holding && !older} />
-      {auth === 'ok' && <UpdateScreen />}
+      {auth === 'ok' && !quick && <UpdateScreen />}
     </>
   );
 }

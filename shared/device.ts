@@ -3,6 +3,7 @@
 // an agent reads them (app_api's GET /device, and GET /api/settings) as it changes them (PUT /device: the pages showing
 // its session switch at once). One set per browser, so each page reports the browser it runs in.
 import { isLang, LANGS, type Lang } from './i18n.ts';
+import { quickShortcutValue } from './quick.ts';
 import { CONV_ZOOMS } from './zoom.ts';
 
 export interface DeviceSettings {
@@ -22,6 +23,8 @@ export interface DeviceSettings {
   terminalSuggestions: boolean;
   /** Word suggestions: the grey rest of the word after the caret, in this browser (Settings → Capabilities → Word suggestions turns them on for the app). */
   wordSuggestions: boolean;
+  /** Quick ask's system-wide shortcut, in the desktop app: an accelerator such as "CommandOrControl+Shift+Space", or "off" (Settings → General → Quick ask). */
+  quickShortcut: string;
   /** Web apps show files, commands and logs beside the plain words (Settings → General → Apps). Off unless turned on. */
   technicalDetails: boolean;
   /** The sidebar shown on a computer. */
@@ -77,6 +80,7 @@ const SETTING: { [K in keyof DeviceSettings]: (v: unknown) => DeviceSettings[K] 
   enter: oneOf('join', 'queue'),
   terminalSuggestions: yesNo,
   wordSuggestions: yesNo,
+  quickShortcut: quickShortcutValue,
   technicalDetails: yesNo,
   sidebar: yesNo,
   groupSessions: yesNo,
@@ -90,7 +94,7 @@ const SETTING: { [K in keyof DeviceSettings]: (v: unknown) => DeviceSettings[K] 
 export const DEVICE_KEYS = [...Object.keys(SETTING).filter((k) => k !== 'darkTheme' && k !== 'lightTheme'), 'themeName'];
 
 /** The values each takes, in words: for the agent told it got one wrong, and for the guide. */
-export const DEVICE_VALUES = `theme (dark, light, system), themeName (a theme's name: it shows in dark or light mode, as the theme's base is), motion (full, calm, off), textSize (default, large, larger), zoom (the conversation's zoom in percent, 67 to 200; 100 is normal), language (${LANGS.map((l) => l.id).join(', ')}), sound, terminalSuggestions, wordSuggestions, technicalDetails, sidebar, groupSessions (true or false), enter (join, queue), voiceLanguage (the language spoken, for dictation: a tag such as "de-DE", or "" for the browser's), dictation (browser, server), readingVoice (a voice's name from GET /device, or "" for the browser's pick), readingSpeed (0.5 to 2)`;
+export const DEVICE_VALUES = `theme (dark, light, system), themeName (a theme's name: it shows in dark or light mode, as the theme's base is), motion (full, calm, off), textSize (default, large, larger), zoom (the conversation's zoom in percent, 67 to 200; 100 is normal), language (${LANGS.map((l) => l.id).join(', ')}), sound, terminalSuggestions, wordSuggestions, technicalDetails, sidebar, groupSessions (true or false), enter (join, queue), voiceLanguage (the language spoken, for dictation: a tag such as "de-DE", or "" for the browser's), dictation (browser, server), readingVoice (a voice's name from GET /device, or "" for the browser's pick), readingSpeed (0.5 to 2), quickShortcut (the desktop app's Quick ask shortcut: an accelerator such as "CommandOrControl+Shift+Space" or "Alt+Space", or "off")`;
 
 /** An agent's change, checked: the settings to send, and the names it got wrong. */
 export function deviceChange(body: Record<string, unknown>): { set: Record<string, unknown>; bad: string[] } {

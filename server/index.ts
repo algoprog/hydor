@@ -99,6 +99,7 @@ import { readTaskLog, taskOutputPath } from './tasklog.ts';
 import * as terms from './terminals.ts';
 import { FEATURES } from './features/index.ts';
 import { suggestService } from './suggest/index.ts';
+import { quickRoutes } from './quick.ts';
 import { shareRoutes } from './share-target.ts';
 import { eventSent, featureContext, featureDeps, inboxItems, registerFeatures, startFeatures, stopFeatures } from './features/registry.ts';
 import { registerAway } from './away/index.ts';
@@ -950,6 +951,7 @@ app.put('/api/prices', async (req) => {
 
 // Share to Hydor: what another app shares with the installed web app, into the start page's message box (server/share-target.ts).
 // The phone's share sheet fills the owner's start page: an admin's sign-in only.
+quickRoutes(app, db);
 shareRoutes(app, { signedIn: (req) => isAdmin(resolveSessionUser(req)), uploads: paths.uploads });
 
 /** Attachments saved ahead of the message or answer that will name them (answers to agent questions). */

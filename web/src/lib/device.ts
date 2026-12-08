@@ -57,6 +57,8 @@ async function report(): Promise<DeviceReport> {
     terminalSuggestions: ui.termSuggest,
     wordSuggestions: ui.wordSuggestions,
     technicalDetails: ui.technicalDetails,
+    // Only the desktop app has the shortcut.
+    ...(inDesktopApp ? { quickShortcut: ui.quickShortcut } : {}),
     sidebar: ui.sideOpen,
     groupSessions: ui.groupByFolder,
     voiceLanguage: v.lang,
@@ -81,7 +83,7 @@ export function deviceChanged() {
   }, 400);
 }
 
-const WATCHED = ['theme', 'darkTheme', 'lightTheme', 'motion', 'textSize', 'convZoom', 'termSuggest', 'wordSuggestions', 'technicalDetails', 'sideOpen', 'groupByFolder'] as const;
+const WATCHED = ['theme', 'darkTheme', 'lightTheme', 'motion', 'textSize', 'convZoom', 'termSuggest', 'wordSuggestions', 'technicalDetails', 'quickShortcut', 'sideOpen', 'groupByFolder'] as const;
 
 /** Starts telling: now, and whenever one of these settings changes. */
 export function startDeviceReports() {
