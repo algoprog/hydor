@@ -1,6 +1,8 @@
 # Files, Git, Terminal and Preview
 
-**Files**, **Git** and **System** on the rail are your way into this computer: browse, find, open and edit its files, add them to projects and to new sessions, search inside them, run Jupyter notebooks, commit and push with Git, open pull requests and review what a branch changes. Terminals, previews of the web apps running here, before and after screenshots of an agent's changes to one, and a live view of how the computer is doing (Monitor) are here too, so you can check and finish an agent's work without leaving the app.
+**Files**, **Git** and **System** on the rail are your way into this computer: browse, find, open and edit its files, add them to projects and to new sessions, search inside them, run Jupyter notebooks, commit and push with Git, open pull requests and review what a branch changes.
+
+Terminals, previews of the web apps running here, before and after screenshots of an agent's changes to one, and a live view of how the computer is doing (Monitor) are here too, so you can check and finish an agent's work without leaving the app.
 
 ![The Git page: a repository’s changes beside one file’s diff, the commit box, and Sync](images/files-git.webp)
 
@@ -21,6 +23,8 @@ On a phone the title names the part you are in (**System / Monitor**): tap it fo
 
 **Overview** shows, at the top, the computer's name, its system and how long it has been up, with four meters: **Processor**, **Memory**, **Disk** (the main disk, with its free space) and **Graphics** (when it has NVIDIA graphics cards). A meter turns red as it nears full. Click them to open **Monitor**.
 
+![System, Overview: the computer's name and its meters for processor, memory and disk, and a card each for Terminal and Preview](images/files-git-overview.webp)
+
 Below, a card for each tool; its title, or **Open**, opens its tab:
 
 - **Terminal**: the shells running, and **New** for another.
@@ -33,6 +37,8 @@ Click **Files** on the rail, or go to [Files](/files). On a computer the page ha
 - On the left, the **places**: the files you opened lately, your home folder, folders you pinned, your projects' folders, the folders sessions worked in, and the trash (see [Places](/guide/files-git#places)).
 - On the right, the folder you are in, with what is in it (see [Browse a folder](/guide/files-git#browse-a-folder)). Files you open show there too, each in a tab: the first tab goes back to the folder.
 
+![The Files page: the places on the left, and the folder you are in on the right, as tiles with a picture of each file](images/files-git-files.webp)
+
 In a small window, the places fold into a button at the right of the title: it names the folder you are in, and a click on it lists the places.
 
 On a phone the folder fills the screen. Its name at the top right opens the places, from the bottom of the screen; **‹** with the folder above's name, under the title, goes up a folder, and your phone's Back goes to the folder you were in before. A file opens on a page of its own, with **Back**.
@@ -40,7 +46,12 @@ On a phone the folder fills the screen. Its name at the top right opens the plac
 Other ways in:
 
 - Click the folder under a session's title, or use the session's menu (⋯) → **Folder and code** → **Browse the folder**: Files opens at that folder.
-- A file an agent changed or handed you, or a link to a file in its reply, opens in a window over the conversation, so you keep your place. **Open in Files** moves it to the Files page; **Full screen** (the arrows icon) makes the window fill the whole app, and **Close full screen** brings it back (the next file opens the way you left the last one, in this browser); ✕ or Esc closes it (if you changed it without saving, it asks "Discard your changes?" first). The file's path shows above it as on the Files page; a folder in it opens in the same window, with the file picked there (it asks first about changes not saved), and **‹** at the window's top goes back to the file. See [Documents it made or changed](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply).
+- A file an agent changed or handed you, or a link to a file in its reply, opens in a window over the conversation, so you keep your place.
+  - **Open in Files** moves it to the Files page.
+  - **Full screen** (the arrows icon) makes the window fill the whole app, and **Close full screen** brings it back (the next file opens the way you left the last one, in this browser).
+  - ✕ or Esc closes it (if you changed it without saving, it asks "Discard your changes?" first).
+  - The file's path shows above it as on the Files page. A folder in it opens in the same window, with the file picked there (it asks first about changes not saved), and **‹** at the window's top goes back to the file.
+  - See [Documents it made or changed](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply).
 - A project's **Files** tab shows the project's own folders (see [Projects and knowledge](/guide/projects)).
 
 ## Places
@@ -60,12 +71,17 @@ On a computer, drop files or rows on a folder among the places to put them there
 The bar over the folder holds, from the left:
 
 - **The folder above** (the up arrow).
-- The folder's path, in steps: a house for your home folder, then **code › shop**; a folder outside your home folder starts from **Computer** (`/`). Click a step to go there, or drop rows on it to move them there. A long path folds its middle into **…**, which lists the folders between. The last step, or the small arrow beside it, opens **Go to a folder**.
+- The folder's path, in steps: a house for your home folder, then **code › shop**; a folder outside your home folder starts from **Computer** (`/`).
+  - Click a step to go there, or drop rows on it to move them there.
+  - A long path folds its middle into **…**, which lists the folders between.
+  - The last step, or the small arrow beside it, opens **Go to a folder**.
 - **Find in** *the folder*: narrows the list to the names that hold what you type, as you type. Enter, or the line **Search everything in … for "…", inside files too** at the top of the list, searches every folder under this one, file names and what is in the files (see [Search files](/guide/files-git#search-files)).
 - **Upload**: uploads files into the folder you are in (see [Upload files and folders](#upload-files-and-folders)). Its arrow (**More ways to upload**) has **Upload files** and **Upload a folder**.
 - **New**: **New folder**, **New file**, **New notebook**, **Upload files** and **Upload a folder**. In a project's **Files** tab it also makes what the app makes, in the project (see [Files](/guide/projects#files)).
 - **As a list** or **As tiles, with pictures**: the switch between the two ways to show a folder. Folders show as tiles at first, until you pick the list yourself; the browser keeps your pick.
 - **More** (⋯): **Sort by** (**Name**, **Date changed**, **Size** or **Kind**, and **The other way round**), **Show hidden files**, **Pin to Places**, **New session in this folder**, **Open a terminal here**, **Copy path**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app; see [Work with files and folders](/guide/files-git#work-with-files-and-folders)), **Download as .zip** and **Refresh**.
+
+![A folder as a list, with the bar above it, two folders opened in place, and the letters git puts beside files: U for a new file, M for a changed one](images/files-git-folder.webp)
 
 **Tiles** are how folders show at first. Each tile has a picture of the file on top (4:3), a small badge with its kind for documents and the like (PDF, Word, Sheet, CSV, Slides, Notebook, LaTeX, HTML, Markdown, JSON, E-book, Archive, SVG, GIF, Video, Audio), its name and when it changed ("Changed 2 h ago"), and a ⋯ that shows when you point at it. A folder is a folder tile. The picture is:
 
@@ -75,9 +91,13 @@ The bar over the folder holds, from the left:
 - for text, Markdown, code, CSV and JSON files, their first lines on a paper-like tile;
 - for anything else, the icon of its kind.
 
-The app draws these pictures on this computer with what it has: ffmpeg for videos and pictures, poppler for PDFs, its own browser for documents and pages, and Quick Look on a Mac. A file it cannot draw (a kind it does not know, no tool for it here, a file that is too big, or one that failed) shows its kind's icon, or its first lines. The pictures are kept for 30 days in the app's data folder, so a folder you come back to shows them at once; a file that changed gets a new one.
+The app draws these pictures on this computer with what it has: ffmpeg for videos and pictures, poppler for PDFs, its own browser for documents and pages, and Quick Look on a Mac.
 
-**The list** puts folders first. In it, pictures show a small thumbnail in place of their icon. For each thing it shows its name, when it changed ("just now", "5 min ago", the time for today, "Yesterday", or the date) and its size. Click a column's title to sort by it, and again for the other way round. In a narrow window the bar keeps the field behind a search button, and **As a list** and **As tiles, with pictures** move under **More**; the date and size columns give way to the names.
+A file it cannot draw (a kind it does not know, no tool for it here, a file that is too big, or one that failed) shows its kind's icon, or its first lines. The pictures are kept for 30 days in the app's data folder, so a folder you come back to shows them at once; a file that changed gets a new one.
+
+**The list** puts folders first. In it, pictures show a small thumbnail in place of their icon. For each thing it shows its name, when it changed ("just now", "5 min ago", the time for today, "Yesterday", or the date) and its size. Click a column's title to sort by it, and again for the other way round.
+
+In a narrow window the bar keeps the field behind a search button, and **As a list** and **As tiles, with pictures** move under **More**; the date and size columns give way to the names.
 
 - Click a folder to go into it, or its arrow to open it in place, as in a tree; the folder remembers which of its folders were open.
 - Click a file to open it.
@@ -192,7 +212,14 @@ A file is copied to the top of the project's folder, or into a folder you pick i
 
 Sessions you start in the project then find the files there: each is told what the project's folder holds and which other folders it works with.
 
-**Pick a folder inside the project.** Clicking a project puts the thing at the top of its folder. A project whose folder has folders also shows a folder button at the end of its row (**Pick a folder in it**). It lists those folders: click one to put the thing there, or its › (**Show the folders in it**) to go inside. The first row, **Top of** *the project* (**This folder** once you are inside one), picks the folder you are in, and the row above goes back up. You find the same choice in **Keep** (its **Keep it in** menu), **Keep a copy**, **Move to a project** and **Move to another project**, the Browser's **Save** menu (▾) and the **New** window's project. Picking a folder in the project a thing is already in moves its file there. The message then names the folder ("Added notes.pdf to drafts", "Moved to drafts").
+**Pick a folder inside the project.** Clicking a project puts the thing at the top of its folder.
+
+A project whose folder has folders also shows a folder button at the end of its row (**Pick a folder in it**). It lists those folders:
+
+- Click one to put the thing there, or its › (**Show the folders in it**) to go inside.
+- The first row, **Top of** *the project* (**This folder** once you are inside one), picks the folder you are in, and the row above goes back up.
+
+You find the same choice in **Keep** (its **Keep it in** menu), **Keep a copy**, **Move to a project** and **Move to another project**, the Browser's **Save** menu (▾) and the **New** window's project. Picking a folder in the project a thing is already in moves its file there. The message then names the folder ("Added notes.pdf to drafts", "Moved to drafts").
 
 ## Kept things are files too
 
@@ -204,9 +231,15 @@ What you or an agent keep in a project (see [Keep a page](/guide/library#keep-a-
 - A LaTeX document is a .tex file, or a folder named after it when it has pictures or other files.
 - A picture, a video or a sound is a file of its own kind.
 
-This covers what agents save in a project's sessions too. Boards have no file, as their cards are live, and nothing a session marked **Confidential** kept goes into the folder. Things you kept in a project before Hydor did this get their files shortly after it starts. An agent can name the folder inside the project that a file goes in, and one working in such a folder saves there. Agents are told to change a kept thing with the tools that save it rather than by editing its file.
+This covers what agents save in a project's sessions too. Boards have no file, as their cards are live, and nothing a session marked **Confidential** kept goes into the folder.
 
-**Open one.** In **Files** and in a project's **Files** tab, the file has a badge saying what it is (**Document**, **Slides**, **Picture**…). A click opens it in Hydor's editor, or the picture's, video's or sound's own page, with its versions, comments and sharing. Its ⋯ menu is a file's menu (see [Work with files and folders](/guide/files-git#work-with-files-and-folders)); what belongs to the thing itself, such as sharing it, exporting it or moving it to **No project**, is on the page that opens. A LaTeX document that is a folder has the **LaTeX** badge: a click opens the folder, and its main.tex there opens the document in Hydor's editor.
+Things you kept in a project before Hydor did this get their files shortly after it starts. An agent can name the folder inside the project that a file goes in, and one working in such a folder saves there. Agents are told to change a kept thing with the tools that save it rather than by editing its file.
+
+**Open one.** In **Files** and in a project's **Files** tab, the file has a badge saying what it is (**Document**, **Slides**, **Picture**…).
+
+- A click opens it in Hydor's editor, or the picture's, video's or sound's own page, with its versions, comments and sharing.
+- Its ⋯ menu is a file's menu (see [Work with files and folders](/guide/files-git#work-with-files-and-folders)); what belongs to the thing itself, such as sharing it, exporting it or moving it to **No project**, is on the page that opens.
+- A LaTeX document that is a folder has the **LaTeX** badge: a click opens the folder, and its main.tex there opens the document in Hydor's editor.
 
 **Changes made outside Hydor.** When you, another program (such as Word) or an agent's script change the file, the change comes back in as a new version, which the thing's versions show as **changed in its file**. A picture, a video or a sound keeps the one it was among its **Earlier versions**.
 
@@ -256,11 +289,25 @@ Before anything is sent, the app checks for files with the same names in that fo
 
 Click a file in the folder. It opens in the editor, in a tab of its own. The first tab goes back to the folder (or the search, the recent files or the trash) you opened it from. The last 12 files you opened stay as tabs: click one to go back to it, and close it with its ✕ or a middle click. **Recent files**, among the places, lists the ones you opened lately.
 
-Above the file its path shows: a house for your home folder (or **Computer**, for a file outside it), then the folders, then the file's name. Each folder goes to that folder in the Files page, with the next step of the path picked there; "…" lists the folders between when the path is long (**The folders between**); the file's name shows it in its folder, picked (**Show in its folder**). On a phone the folder line under the file's name opens **Go to a folder**: every folder on the path, then **Show in its folder**. The same path shows above the files of the editors for [Word, Excel, CSV and LaTeX files](#edit-word-excel-csv-and-latex-files).
+![A file open in the editor: its path and tools above the text, and the cursor, language, indentation and line ends below](images/files-git-editor.webp)
+
+Above the file its path shows: a house for your home folder (or **Computer**, for a file outside it), then the folders, then the file's name.
+
+- Each folder goes to that folder in the Files page, with the next step of the path picked there.
+- "…" lists the folders between when the path is long (**The folders between**).
+- The file's name shows it in its folder, picked (**Show in its folder**).
+- On a phone the folder line under the file's name opens **Go to a folder**: every folder on the path, then **Show in its folder**.
+
+The same path shows above the files of the editors for [Word, Excel, CSV and LaTeX files](#edit-word-excel-csv-and-latex-files).
 
 The editor numbers the lines, colours the text by the file's language, matches brackets and, on a computer, folds blocks and suggests completions as you type. Tab indents.
 
-To save, click **Save** (it lights up once you change something) or press Ctrl+S (⌘S on a Mac). A dot beside the file's name means there are unsaved changes. The app keeps them while it is open: go to another file's tab and come back, and the file is as you left it, with its undo history, cursor and place. A dot on the file's tab shows that it has changes not saved, and closing such a tab (its ✕ or a middle click), or leaving the file with **Back** on a phone, asks **Save the changes?**: **Save**, **Don't save** or **Cancel**. Reloading or closing the page loses what is not saved, and the browser asks first. A file whose lines end the Windows way (CRLF) is saved the same way, not turned into the other.
+To save, click **Save** (it lights up once you change something) or press Ctrl+S (⌘S on a Mac). A dot beside the file's name means there are unsaved changes.
+
+- The app keeps them while it is open: go to another file's tab and come back, and the file is as you left it, with its undo history, cursor and place.
+- A dot on the file's tab shows that it has changes not saved. Closing such a tab (its ✕ or a middle click), or leaving the file with **Back** on a phone, asks **Save the changes?**: **Save**, **Don't save** or **Cancel**.
+- Reloading or closing the page loses what is not saved, and the browser asks first.
+- A file whose lines end the Windows way (CRLF) is saved the same way, not turned into the other.
 
 ### The editor's tools
 
@@ -282,7 +329,11 @@ Right-click in the text (or press the menu key or Shift+F10 for the menu at the 
 
 The strip under the text shows where the cursor is (**Ln 12, Col 5**, with how many characters are picked; click it to go to a line), the file's language, its indentation (**Spaces: 2**, **Spaces: 4**, **Tabs**: read from the file; click to pick another for what you type next), **LF** or **CRLF** (how the file's lines end; click to save it with the other) and **Wrap** or **No wrap** (click to switch).
 
-On a phone the bar shows **Back**, the file's name over its folder, **Preview** or **Show as a page**, **Ask an agent** (✨), **Save** (once you change something) and **More** (⋯), which holds **Find**, **Go to line**, **Ask about the selection**, **Word wrap**, **Changes since the last commit**, **Terminal in this folder**, **Download**, **Start a session with it**, **Add to a project**, **Show in its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) and **Copy path**. Phones wrap long lines unless you turn **Word wrap** off.
+On a phone the bar shows **Back**, the file's name over its folder, **Preview** or **Show as a page**, **Ask an agent** (✨), **Save** (once you change something) and **More** (⋯).
+
+**More** holds **Find**, **Go to line**, **Ask about the selection**, **Word wrap**, **Changes since the last commit**, **Terminal in this folder**, **Download**, **Start a session with it**, **Add to a project**, **Show in its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) and **Copy path**.
+
+Phones wrap long lines unless you turn **Word wrap** off.
 
 ### Ask an agent about the file
 
@@ -291,20 +342,42 @@ Click **Ask** in the editor's bar (✨ on a phone) and say what should change ("
 - Unsaved changes are saved first, so the agent works on them.
 - The agent starts in the file's folder, knows which file you mean, and changes that file itself. You watch each change arrive in the editor as soon as it is written, the changed lines tinted for a moment, with your place in the file kept.
 - The conversation goes on in the panel: write back to ask for more. **A new request** starts again, and **Open as a session** opens it in full; it is in your sessions too. On a phone, **See the file** folds the panel away to watch the file, and the bar at the bottom brings it back.
-- The panel stays open as you switch between files' tabs, each with its own conversation. It works the same in the Word, Excel, CSV and LaTeX editors, and in notebooks, where the agent changes cells and keeps the outputs of the others. On a PDF, the agent reads it and answers, and you can ask about a passage, an equation or a figure you picked in it ([Ask about a part of a PDF](#ask-about-a-part-of-a-pdf)). As with [asking from an editor](/guide/library#change-it-by-asking-an-agent), the agent's remembered model and permissions stay as they were.
+- The panel stays open as you switch between files' tabs, each with its own conversation.
+  - It works the same in the Word, Excel, CSV and LaTeX editors, and in notebooks, where the agent changes cells and keeps the outputs of the others.
+  - On a PDF, the agent reads it and answers, and you can ask about a passage, an equation or a figure you picked in it ([Ask about a part of a PDF](#ask-about-a-part-of-a-pdf)).
+  - As with [asking from an editor](/guide/library#change-it-by-asking-an-agent), the agent's remembered model and permissions stay as they were.
 
 ### Edit a file together, live
 
-A text file is edited by everyone who has it open at the same time, live: you, people with an account on your Hydor (see [Give other people accounts of their own](/guide/app#give-other-people-accounts-of-their-own)), and people who opened an edit link for the file or its folder (see [Share a file or a folder](#share-a-file-or-a-folder)). Each person's cursor and picked words show in their colour with their name, and what one types shows in the others' editors as it is typed. A bar in the top bar shows who is there, with **Live sync connected** while the connection is up and **Reconnecting…** while it comes back. What an agent writes to the file shows live too. The file on disk changes only when someone presses **Save** (there is no autosave to disk), and the others then see it saved, with no "changed on disk" warning. [LaTeX](/guide/library#edit-together-live), documents, spreadsheets, slides and diagrams in the Library are edited live the same way, but save themselves.
+A text file is edited by everyone who has it open at the same time, live:
+
+- you;
+- people with an account on your Hydor (see [Give other people accounts of their own](/guide/app#give-other-people-accounts-of-their-own));
+- people who opened an edit link for the file or its folder (see [Share a file or a folder](#share-a-file-or-a-folder)).
+
+Each person's cursor and picked words show in their colour with their name, and what one types shows in the others' editors as it is typed. A bar in the top bar shows who is there, with **Live sync connected** while the connection is up and **Reconnecting…** while it comes back. What an agent writes to the file shows live too.
+
+The file on disk changes only when someone presses **Save** (there is no autosave to disk), and the others then see it saved, with no "changed on disk" warning. [LaTeX](/guide/library#edit-together-live), documents, spreadsheets, slides and diagrams in the Library are edited live the same way, but save themselves.
 
 ### Share a file or a folder
 
-To let someone read, or edit, one file or one folder of yours, without giving them anything else: in a file's editor, click **Share with people** (the share button in the top bar, or in its **More** menu), or pick **Share…** in the file's or the folder's menu in the folder. The Share dialog is the same as for [a project](/guide/projects#share-a-project-with-people): make a link for **Specific person** (their name) or **Anyone with link**, pick how long it works, and, if you like, a **Password (optional)**.
+To let someone read, or edit, one file or one folder of yours, without giving them anything else: in a file's editor, click **Share with people** (the share button in the top bar, or in its **More** menu), or pick **Share…** in the file's or the folder's menu in the folder.
+
+The Share dialog is the same as for [a project](/guide/projects#share-a-project-with-people): make a link for **Specific person** (their name) or **Anyone with link**, pick how long it works, and, if you like, a **Password (optional)**.
 
 - **View only**: they browse (a folder), view and download what you shared. They cannot change or upload anything.
 - **Edit**: they also edit text files in it (a folder's text files, or the one file), live with anyone else who has it open.
 
-Only you and admin accounts can share files and folders. There is no comment role for files. A visitor sees only what you shared, never its parent folder or your other files, and hidden files and folders (those starting with a dot, such as `.git`) stay out of a folder's link; a file over 10 MB is not opened to edit. If the file or folder is deleted, its links stop. Beside the link role, **Hydor accounts** in the dialog gives an account of your Hydor access to it, as to a project.
+Only you and admin accounts can share files and folders. There is no comment role for files.
+
+What a visitor gets:
+
+- A visitor sees only what you shared, never its parent folder or your other files.
+- Hidden files and folders (those starting with a dot, such as `.git`) stay out of a folder's link.
+- A file over 10 MB is not opened to edit.
+- If the file or folder is deleted, its links stop.
+
+Beside the link role, **Hydor accounts** in the dialog gives an account of your Hydor access to it, as to a project.
 
 ### When the file changes while you have it open
 
@@ -313,13 +386,25 @@ Agents and terminals change files all the time. Every few seconds (every second 
 - With nothing unsaved, it puts in the new version by itself, where you are reading: only the lines that changed change, tinted for a moment.
 - With unsaved changes of yours, a bar says "The file changed on disk since you opened it." Choose **Reload (discard mine)** to take the new version, or **Overwrite with mine** to save yours over it.
 
+```mermaid
+flowchart TD
+  A[The editor checks the file every few seconds] --> B{Unsaved changes of yours?}
+  B -- No --> C[The new version goes in by itself, changed lines tinted]
+  B -- Yes --> D[A bar says the file changed on disk]
+  D --> E[Reload and take the new version]
+  D --> F[Overwrite and save yours over it]
+```
+
 Saving never writes over a newer version without this question.
 
 ### Files the editor doesn't edit
 
 - Files over 10 MB: "File is too large to edit here". Download it, or open it in a terminal. (Notebooks may be up to 40 MB.)
 - Binary files (anything that isn't text): "Binary file". Download it to open it on your device.
-- Word, Excel, CSV and LaTeX files open in editors of their own (the next section); Parquet, Arrow, Feather and JSON Lines files, and CSV and TSV files over 1 MB, open as tables ([Look at data files as tables](#look-at-data-files-as-tables)); images, PDFs, video, audio and other Office documents show as previews ([See images, PDFs, documents and web pages](#see-images-pdfs-documents-and-web-pages)).
+- Other kinds open in a viewer of their own:
+  - Word, Excel, CSV and LaTeX files open in editors of their own (the next section).
+  - Parquet, Arrow, Feather and JSON Lines files, and CSV and TSV files over 1 MB, open as tables ([Look at data files as tables](#look-at-data-files-as-tables)).
+  - Images, PDFs, video, audio and other Office documents show as previews ([See images, PDFs, documents and web pages](#see-images-pdfs-documents-and-web-pages)).
 
 ## Edit Word, Excel, CSV and LaTeX files
 
@@ -327,15 +412,34 @@ These files open in the app's own editors for them (the [document editor](/guide
 
 - **Word documents** (.docx) open in the document editor, as in Word or Google Docs, on a sheet of their paper.
 - **Excel files** (.xlsx), **CSV** and **TSV** files open in the spreadsheet editor, with their sheets and working formulas (and an Excel file's filters, conditional formatting, dropdowns and checkboxes, merged cells, notes and charts). A CSV or TSV file over 1 MB opens as a [table](#look-at-data-files-as-tables) instead.
-- **LaTeX files** (.tex) open in the LaTeX editor, the source beside its typeset pages. The files the document reads (chapters it puts in with `\input`, its bibliography) open with it, and it is typeset among the rest of its folder (its pictures, styles and data), which TeX reads but never changes. A chapter opens the document it belongs to (the one it names with `% !TEX root = …` or as a subfile's, else the one in its folder, or a folder or two up, that reads it), with the chapter open and the document's files in the [files tree](/guide/library#the-files-tree): the files it reads, in their folders, and, greyed, what TeX takes from the folder as it is (its pictures, styles and classes, data), to look at; change those in Files. On a narrow screen, **Files** over the source opens the tree. Comments work as in [LaTeX documents](/guide/library#latex-documents): a file keeps only its text, so the app keeps its comments beside it, by the file's path, saved with **Save**; they go along when you rename or move the file (or its folder) here, and an agent [asked about the file](#ask-an-agent-about-the-file) reads them, answers and resolves them, its answers showing as they come. **Resolve with AI**, on a comment or at the top of **Comments**, sends them to that agent at once ([Resolve comments with AI](/guide/library#resolve-comments-with-ai)). **Compare versions** is for LaTeX documents the app keeps (made with **New** → **LaTeX**, or by an agent), not for a .tex file in a folder.
+- **LaTeX files** (.tex) open in the LaTeX editor, the source beside its typeset pages.
+  - The files the document reads (chapters it puts in with `\input`, its bibliography) open with it, and it is typeset among the rest of its folder (its pictures, styles and data), which TeX reads but never changes.
+  - A chapter opens the document it belongs to (the one it names with `% !TEX root = …` or as a subfile's, else the one in its folder, or a folder or two up, that reads it).
+  - With the chapter open, the document's files show in the [files tree](/guide/library#the-files-tree): the files it reads, in their folders, and, greyed, what TeX takes from the folder as it is (its pictures, styles and classes, data), to look at; change those in Files.
+  - On a narrow screen, **Files** over the source opens the tree.
+  - Comments work as in [LaTeX documents](/guide/library#latex-documents): a file keeps only its text, so the app keeps its comments beside it, by the file's path, saved with **Save**.
+  - They go along when you rename or move the file (or its folder) here, and an agent [asked about the file](#ask-an-agent-about-the-file) reads them, answers and resolves them, its answers showing as they come.
+  - **Resolve with AI**, on a comment or at the top of **Comments**, sends them to that agent at once ([Resolve comments with AI](/guide/library#resolve-comments-with-ai)).
+  - **Compare versions** is for LaTeX documents the app keeps (made with **New** → **LaTeX**, or by an agent), not for a .tex file in a folder.
 
-Change it as in [the document editor](/guide/library#documents), then click **Save** in the bar at the bottom, or press Ctrl+S (⌘S on a Mac); **Discard** goes back to the file as it was. The bar above has the file's path, **Ask** ([ask an agent](#ask-an-agent-about-the-file)), **Download** and **More** (⋯): **Edit as text** (CSV, TSV and LaTeX files), **Show as a table** (CSV and TSV files) or **Show as a preview** (Word and Excel files) shows the file that way instead, with a button in the bar to come back to the editor, and the Files page's **Start a session with it**, **Add to a project**, **Show in its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) and **Copy path**. A file opened at a line, from a search, opens as text.
+Change it as in [the document editor](/guide/library#documents), then click **Save** in the bar at the bottom, or press Ctrl+S (⌘S on a Mac); **Discard** goes back to the file as it was.
+
+The bar above has the file's path, **Ask** ([ask an agent](#ask-an-agent-about-the-file)), **Download** and **More** (⋯):
+
+- **Edit as text** (CSV, TSV and LaTeX files), **Show as a table** (CSV and TSV files) or **Show as a preview** (Word and Excel files) shows the file that way instead, with a button in the bar to come back to the editor.
+- The Files page's **Start a session with it**, **Add to a project**, **Show in its folder**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) and **Copy path**.
+
+A file opened at a line, from a search, opens as text.
 
 What saving keeps of the file:
 
 - **CSV and TSV**: the rows and cells you didn't change keep their text exactly as it was, and the file its separator, quotes and line ends. A CSV file holds one sheet's values: when you added formulas, sheets or formatting, the first save asks first, and formulas are saved as the values they give.
 - **LaTeX**: only the files you changed are written, each with its own line ends. A file you add in the editor goes into the folder; one you delete goes to the [Trash](#delete-and-put-back).
-- **Word and Excel** files are written again from what the editor holds: a Word file's comments, tracked changes, equations, table of contents, header and footer come along, and an Excel file's filters, conditional formatting, dropdowns and checkboxes, merged cells, notes, comments and charts. Where a file has what the editor doesn't keep (a Word file's footnotes, charts, or a header with a picture or a table; an Excel file's pictures, shapes, pivot tables, formatted tables, hyperlinks, named ranges, macros or grouped rows), a bar above says so: "Saving replaces the file without what this editor does not keep", and which. The first save asks before replacing the file, and **Save as a copy**, in that bar, writes your changes to a new file beside it instead ("report (edited).docx"). The first time you save a Word or Excel file, the file as it was goes to the [Trash](#delete-and-put-back), where **Put back** brings it back beside the new one.
+- **Word and Excel** files are written again from what the editor holds.
+  - A Word file's comments, tracked changes, equations, table of contents, header and footer come along, and an Excel file's filters, conditional formatting, dropdowns and checkboxes, merged cells, notes, comments and charts.
+  - Where a file has what the editor doesn't keep (a Word file's footnotes, charts, or a header with a picture or a table; an Excel file's pictures, shapes, pivot tables, formatted tables, hyperlinks, named ranges, macros or grouped rows), a bar above says so: "Saving replaces the file without what this editor does not keep", and which.
+  - The first save asks before replacing the file, and **Save as a copy**, in that bar, writes your changes to a new file beside it instead ("report (edited).docx").
+  - The first time you save a Word or Excel file, the file as it was goes to the [Trash](#delete-and-put-back), where **Put back** brings it back beside the new one.
 - A file too long for the editor shows its start, to read only: **Edit as text** or **Show as a preview** shows all of it.
 
 When an agent or a terminal changes the file while it is open, the editor takes the new version if you changed nothing, or asks, as the text editor does: **Reload (discard mine)** or **Overwrite with mine**.
@@ -344,30 +448,57 @@ PowerPoint files, older Office files (.doc, .xls, .ppt), OpenDocument files, RTF
 
 ## Look at data files as tables
 
-Parquet, Arrow and Feather, JSON Lines and CSV and TSV files open as a table in the file viewer, on the Files page and in the window a file opens in over a session: files ending in .parquet, .arrow, .arrows, .feather, .jsonl, .ndjson, .csv or .tsv. The data files of Hugging Face datasets open the same way. A CSV or TSV file of up to 1 MB opens in the [spreadsheet editor](#edit-word-excel-csv-and-latex-files) first, with **Show as a table** in **More** (⋯); a bigger one opens as a table, with **Edit as a spreadsheet** and **Edit as text** in **More** (⋯).
+Parquet, Arrow and Feather, JSON Lines and CSV and TSV files open as a table in the file viewer, on the Files page and in the window a file opens in over a session: files ending in .parquet, .arrow, .arrows, .feather, .jsonl, .ndjson, .csv or .tsv. The data files of Hugging Face datasets open the same way.
 
-- **A big file opens at once.** Hydor reads one page of rows at a time, and only the columns shown, never the whole file: a 1 GB Parquet file shows its first rows in a fraction of a second. A JSON Lines, CSV or TSV file shows its first rows at once too, and is counted in the background ("about 5,000,000 rows · counting…"). The line above the table says what the file is: its kind, how it is compressed, its rows and columns and its size. Pick 50, 100 or 250 rows to a page; the arrows below go to the first, previous, next and last page, and **Go to row** jumps to a row.
+![A JSON Lines file as a table: its kind, rows and size above it, the search box and Filter, and the page controls below](images/files-git-table.webp)
+
+A CSV or TSV file of up to 1 MB opens in the [spreadsheet editor](#edit-word-excel-csv-and-latex-files) first, with **Show as a table** in **More** (⋯). A bigger one opens as a table, with **Edit as a spreadsheet** and **Edit as text** in **More** (⋯).
+
+- **A big file opens at once.** Hydor reads one page of rows at a time, and only the columns shown, never the whole file: a 1 GB Parquet file shows its first rows in a fraction of a second.
+  - A JSON Lines, CSV or TSV file shows its first rows at once too, and is counted in the background ("about 5,000,000 rows · counting…").
+  - The line above the table says what the file is: its kind, how it is compressed, its rows and columns and its size.
+  - Pick 50, 100 or 250 rows to a page; the arrows below go to the first, previous, next and last page, and **Go to row** jumps to a row.
 - **Sort** by clicking a column's name: ascending, then descending, then off again. The ⋯ in a column's heading has the same, and **Hide this column**.
-- **Filter** with the search box, which keeps the rows where any column holds your words, and with **Filter**: pick a column, what to ask of it (for numbers "≥", for dates "is on or after", for text "contains") and a value. Each filter shows as a chip above the table, with an ✕ to remove it, and a row has to pass all of them. Sorting and filtering read the file through in the background: a thin bar above the table and "Reading the file… 42%" say how far it has got, and a filter shows its rows as they are found ("≥ 1,203 rows match" until it is done). A table of more than a million rows shows only its first 10,000 rows in the sorted order, and says so.
-- **Columns** opens a panel with each column's type, how many of its values are empty, how many are different, and a small histogram of its numbers or dates, or its commonest values when it holds words. Open a column for its smallest, largest and mean. A file of more than 3,000,000 rows is read in part (spread through a Parquet or Arrow file, the first rows of a text file), and the column says so. **Shown columns** picks the columns the table has; one with more than 40 starts with the first 40.
-- **Nested values**, the lists and records in Parquet, Arrow and JSON Lines files, show folded to one line: `{3}` or `[5]` for how many parts, then the first of them. Click a cell to read it in full: a nested value opens as a tree you fold and unfold, **Copy** copies it, and **Show only this value** or **Hide this value** adds a filter. Text over 1,000 characters is cut in the table.
+- **Filter** with the search box, which keeps the rows where any column holds your words, and with **Filter**: pick a column, what to ask of it (for numbers "≥", for dates "is on or after", for text "contains") and a value.
+  - Each filter shows as a chip above the table, with an ✕ to remove it, and a row has to pass all of them.
+  - Sorting and filtering read the file through in the background: a thin bar above the table and "Reading the file… 42%" say how far it has got, and a filter shows its rows as they are found ("≥ 1,203 rows match" until it is done).
+  - A table of more than a million rows shows only its first 10,000 rows in the sorted order, and says so.
+- **Columns** opens a panel with each column's type, how many of its values are empty, how many are different, and a small histogram of its numbers or dates, or its commonest values when it holds words.
+  - Open a column for its smallest, largest and mean.
+  - A file of more than 3,000,000 rows is read in part (spread through a Parquet or Arrow file, the first rows of a text file), and the column says so.
+  - **Shown columns** picks the columns the table has; one with more than 40 starts with the first 40.
+- **Nested values**, the lists and records in Parquet, Arrow and JSON Lines files, show folded to one line: `{3}` or `[5]` for how many parts, then the first of them.
+  - Click a cell to read it in full: a nested value opens as a tree you fold and unfold, **Copy** copies it, and **Show only this value** or **Hide this value** adds a filter.
+  - Text over 1,000 characters is cut in the table.
 - **Ask about this data** (above the table) starts a session with the file attached. Its message box starts with the file's rows and columns, and the filters you had on, for you to go on from.
 
-The table follows the file: when an agent or a program writes it, it is read again. A JSON Lines file's columns come from lines taken at its start and through it (a key that first appears later is not a column), and a CSV's names from its first line and its types from its first 500 rows. Feather version 1 files, an Arrow file kept as one record batch of more than 768 MB, compressed text files (.gz, .zst) and a .json file that is one array do not open as tables: the file opens as it did before, or the table says why it cannot.
+The table follows the file: when an agent or a program writes it, it is read again.
+
+A JSON Lines file's columns come from lines taken at its start and through it (a key that first appears later is not a column), and a CSV's names from its first line and its types from its first 500 rows.
+
+Feather version 1 files, an Arrow file kept as one record batch of more than 768 MB, compressed text files (.gz, .zst) and a .json file that is one array do not open as tables: the file opens as it did before, or the table says why it cannot.
 
 ## See images, PDFs, documents and web pages
 
 The file viewer shows files as they look:
 
 - **Images** (PNG, JPEG, GIF, WebP, SVG, ICO, BMP, AVIF): shown whole, on a checkerboard where they are see-through. **Edit** at the top opens one in the picture editor ([Edit pictures and videos](/guide/library#edit-pictures-and-videos)).
-- **PDFs**: local PDFs open in Hydor’s reader on every device, including in the panel beside a session’s conversation. By default, pages open at 50% of the available reading width and scroll continuously. Enter a page number to jump there, or use **Previous page** and **Next page** to step through the PDF. Select the zoom percentage to open **View**, with **Continuous scrolling**, **Single page**, **Fit page** and **Fit width**. On a phone or tablet, you can also pinch or double-tap to zoom. Use **Highlight** to mark passages and keep notes (see [Read and highlight a PDF](#read-and-highlight-a-pdf)) or **Fill & sign** to fill in and sign the PDF (see [Fill in and sign a PDF](#fill-in-and-sign-a-pdf)). Use **Open the PDF** in the reading bar to open the original in a new tab, where you can follow links in the PDF or print it.
+- **PDFs**: local PDFs open in Hydor’s reader on every device, including in the panel beside a session’s conversation.
+  - By default, pages open at 50% of the available reading width and scroll continuously.
+  - Enter a page number to jump there, or use **Previous page** and **Next page** to step through the PDF.
+  - Select the zoom percentage to open **View**, with **Continuous scrolling**, **Single page**, **Fit page** and **Fit width**. On a phone or tablet, you can also pinch or double-tap to zoom.
+  - Use **Highlight** to mark passages and keep notes (see [Read and highlight a PDF](#read-and-highlight-a-pdf)) or **Fill & sign** to fill in and sign the PDF (see [Fill in and sign a PDF](#fill-in-and-sign-a-pdf)).
+  - Use **Open the PDF** in the reading bar to open the original in a new tab, where you can follow links in the PDF or print it.
 - **Video** (MP4, WebM, MOV and M4V; MKV and OGV where your browser plays them): in the app's own player (see [Watch a video](#watch-a-video) below); **Edit** at the top opens an MP4, MOV, M4V or WebM one in the video editor. **Audio** (MP3, WAV, OGG) plays in place.
 - **Office documents**: PowerPoint (.pptx, .ppt), older Word and Excel files (.doc, .xls and the like), OpenDocument (.odt, .ods, .odp), RTF and EPUB; and Word (.docx) and Excel (.xlsx) files from **More** (⋯) → **Show as a preview** in their editors. A switch at the top picks the view:
-  - **Slides** (PowerPoint files: .pptx and its macro, slide-show and template kinds): each slide as it looks, drawn as the slide editor draws slides, with its pictures, shapes, tables, charts and background in place, its number above it and its speaker notes under it. Where this computer lacks a font the deck uses, the words of a box that need more room than it has are made a little smaller, so none are cut off.
+  - **Slides** (PowerPoint files: .pptx and its macro, slide-show and template kinds): each slide as it looks, drawn as the slide editor draws slides, with its pictures, shapes, tables, charts and background in place, its number above it and its speaker notes under it.
+    - Where this computer lacks a font the deck uses, the words of a box that need more room than it has are made a little smaller, so none are cut off.
   - **Pages**: the document as LibreOffice lays it out, page by page ("Laying out the pages…" the first time). This view is there only when LibreOffice is installed on this computer, and not for EPUB books.
   - **Text**: its text, sheets and slides as the app reads them.
 
-  A PowerPoint file opens on **Slides**, on a phone too. Other documents open on **Pages** when LibreOffice is installed, but phones start on **Text**, which scrolls and zooms better there. If a deck's slides can't be drawn, it opens on **Text** and says why. If a document can't be read, it says "No preview for this file": download it instead.
+  A PowerPoint file opens on **Slides**, on a phone too. Other documents open on **Pages** when LibreOffice is installed, but phones start on **Text**, which scrolls and zooms better there.
+
+  If a deck's slides can't be drawn, it opens on **Text** and says why. If a document can't be read, it says "No preview for this file": download it instead.
 - **Markdown** and **HTML**: see **Preview** and **Show as a page** above.
 
 **Download** is always in the bar.
@@ -377,7 +508,9 @@ The file viewer shows files as they look:
 A video opens in the app's own player, which fills the viewer:
 
 - **Play and pause**: the round button in the middle, the button at the bottom left, a click on the picture, or Space (K works too). A double click on the picture fills the screen.
-- **Move through it**: drag along the bar at the bottom, or click a point on it; resting the pointer on the bar shows the time there, and its paler part is what has loaded. ← and → move 5 seconds, J and L 10 seconds, Home and End go to the start and the end, 0 to 9 jump to that tenth of the video, and , and . step one frame while it is paused.
+- **Move through it**: drag along the bar at the bottom, or click a point on it; resting the pointer on the bar shows the time there, and its paler part is what has loaded.
+  - ← and → move 5 seconds, J and L 10 seconds, Home and End go to the start and the end.
+  - 0 to 9 jump to that tenth of the video, and , and . step one frame while it is paused.
 - **Sound**: the speaker mutes and unmutes it (M). On a computer, rest the pointer on the speaker for a volume slider; ↑ and ↓ change the volume too.
 - **Speed**: the **1×** button picks from 0.5× to 2× (**Normal** is 1×).
 - **Loop** plays it again from the start each time it ends, **Picture in picture** keeps it playing in a small window over everything else (where your browser has it), **Download** saves the file, and **Full screen** (F) fills the screen; the same button, or Esc, comes back.
@@ -415,10 +548,18 @@ Agents fill in, write on and change PDFs too, with their own tools: see [Documen
 
 In the PDF reader, press **Highlight** at the top (the marker icon on a phone). You can select words directly on the page. A PDF you’ve already highlighted in Hydor opens with **Highlight** active, so your notes are there when you come back. **Close Highlight** returns you to reading.
 
-- **Highlight words**: select them with the mouse, or on a phone press and hold a word and drag the handles. A small bar comes up: one of its four colours (yellow, green, blue or pink) highlights them, **Note** highlights them and opens a note to write, **Ask** asks an agent about them ([below](#ask-about-a-part-of-a-pdf)), and **Copy** copies them, a word broken over a line's end put back together. A selection runs from one column of a paper into the next, as you read it.
-- **Highlight a figure or an equation**: press **Select an area** and drag a box around it; on a computer, hold Alt and drag, without the button. The same bar comes up for that part of the page, which is kept as a picture of it (**Copy** copies the picture, or its words where the browser doesn't let a page copy pictures).
+- **Highlight words**: select them with the mouse, or on a phone press and hold a word and drag the handles. A small bar comes up:
+  - One of its four colours (yellow, green, blue or pink) highlights them.
+  - **Note** highlights them and opens a note to write.
+  - **Ask** asks an agent about them ([below](#ask-about-a-part-of-a-pdf)).
+  - **Copy** copies them, a word broken over a line's end put back together.
+  - A selection runs from one column of a paper into the next, as you read it.
+- **Highlight a figure or an equation**: press **Select an area** and drag a box around it; on a computer, hold Alt and drag, without the button. The same bar comes up for that part of the page, which is kept as a picture of it.
+  - **Copy** copies the picture, or its words where the browser doesn't let a page copy pictures.
 - **Change a highlight**: click it for its bar, to pick another colour, **Edit note**, **Ask**, **Copy** or delete it (the bin, or Delete; **Undo** in the message that follows brings it back). Resting the pointer on a highlight shows its note, and a small dot marks the ones that have one. Highlighting the same words again changes their colour.
-- **Zoom**: pinch on a phone or tablet; on a computer, Ctrl with the mouse wheel, or Ctrl+= and Ctrl+−. Open **View** from the zoom percentage to choose **Fit page** or **Fit width**. Ctrl+0 also fits the width. Highlights stay on their words at any size. On a phone or tablet, a double tap zooms in where you tap and back again.
+- **Zoom**: pinch on a phone or tablet; on a computer, Ctrl with the mouse wheel, or Ctrl+= and Ctrl+−. Open **View** from the zoom percentage to choose **Fit page** or **Fit width**. Ctrl+0 also fits the width.
+  - Highlights stay on their words at any size.
+  - On a phone or tablet, a double tap zooms in where you tap and back again.
 
 A page that is only a picture (a scan) has no words to select: highlight its parts with **Select an area**. Words that run up or down a page (a page turned sideways) can't be selected either. Highlights other apps saved in a PDF show on its pages, but not in **Notes**.
 
@@ -426,17 +567,28 @@ A page that is only a picture (a scan) has no words to select: highlight its par
 
 **Notes** lists your highlights beside the pages (as a sheet from the bottom on a phone), page by page: each one's words or the picture of its area, its note, which you write or change right there, and its colour. Click one to go to it on its page; the bin deletes it, and ✨ asks an agent about it.
 
-The app keeps your highlights and notes beside the file, by its path: the PDF itself doesn't change. They go along when you rename or move the file (or its folder) here, and a file moved some other way (in a terminal, by an agent) finds its notes again by its contents when you open it. When the file itself changes (a paper you typeset again), each highlight is found again by its words, on another page too; one whose words are no longer in it stays where it was, marked "The file changed, and these words are not in it now".
+The app keeps your highlights and notes beside the file, by its path: the PDF itself doesn't change. They go along when you rename or move the file (or its folder) here, and a file moved some other way (in a terminal, by an agent) finds its notes again by its contents when you open it.
+
+When the file itself changes (a paper you typeset again), each highlight is found again by its words, on another page too; one whose words are no longer in it stays where it was, marked "The file changed, and these words are not in it now".
 
 **More** (⋯) in Notes has:
 
-- **Keep in a project**: your highlights and notes go into a project's [knowledge](/guide/projects#memory) as one document named after the paper ("Sparse Retrieval with Learned Term Weights (notes).md", say): the paper's title, then each highlight's words (a line for an area) and your note, page by page, so the project's sessions find them when they search its documents. The project whose folder holds the PDF comes first. The document follows every change you make to the notes; **Open the project's knowledge** shows it there, and **Stop keeping them there** takes it out.
-- **Save into the PDF**: writes the highlights into the file as its own, each note as its highlight's comment, so other PDF apps show them. **Save a copy beside it** writes "name (highlighted).pdf", which keeps your notes too; **Replace the file** writes over it, its old version to the [Trash](#delete-and-put-back). Saving again puts them in as they are then, in place of the ones saved before. A file whose owner forbids comments, or one certified against them, can't take them: they stay beside it.
+- **Keep in a project**: your highlights and notes go into a project's [knowledge](/guide/projects#memory) as one document named after the paper ("Sparse Retrieval with Learned Term Weights (notes).md", say): the paper's title, then each highlight's words (a line for an area) and your note, page by page, so the project's sessions find them when they search its documents.
+  - The project whose folder holds the PDF comes first.
+  - The document follows every change you make to the notes; **Open the project's knowledge** shows it there, and **Stop keeping them there** takes it out.
+- **Save into the PDF**: writes the highlights into the file as its own, each note as its highlight's comment, so other PDF apps show them.
+  - **Save a copy beside it** writes "name (highlighted).pdf", which keeps your notes too; **Replace the file** writes over it, its old version to the [Trash](#delete-and-put-back).
+  - Saving again puts them in as they are then, in place of the ones saved before.
+  - A file whose owner forbids comments, or one certified against them, can't take them: they stay beside it.
 - **Copy all**: the notes as text, to paste elsewhere.
 
 ### Ask about a part of a PDF
 
-**Ask** on the bar opens [Ask an agent](#ask-an-agent-about-the-file) beside the PDF (over it on a narrow screen) with what you picked: the words, or a picture of the area, and its page. Pick an example ("Explain this passage", "What does this equation say?", "How does this compare with my approach?", "Sum up this section") or write your own question; the agent can read the whole PDF too. While a conversation about the file is going on, **Ask** puts the part into its message box instead, so you ask about it next. Agents also read your highlights and notes of a PDF when you ask them to ("sum up my highlights of this paper").
+**Ask** on the bar opens [Ask an agent](#ask-an-agent-about-the-file) beside the PDF (over it on a narrow screen) with what you picked: the words, or a picture of the area, and its page.
+
+Pick an example ("Explain this passage", "What does this equation say?", "How does this compare with my approach?", "Sum up this section") or write your own question; the agent can read the whole PDF too. While a conversation about the file is going on, **Ask** puts the part into its message box instead, so you ask about it next.
+
+Agents also read your highlights and notes of a PDF when you ask them to ("sum up my highlights of this paper").
 
 ## Find a file by name
 
@@ -447,6 +599,8 @@ The search box (Ctrl+K, ⌘K on a Mac) finds files by name too, from the same fo
 ## Search files
 
 One search finds files by their names and by the text inside them, everywhere under a folder. Type in a folder's **Find in** field and press Enter, or go to [Search in files](/search).
+
+![A search for "discount" in a folder: the file with that name first, then the matching lines in each file with the word marked](images/files-git-search.webp)
 
 1. Type what to look for in "Search names and the text inside files". Results come as you type.
 2. Under the field, **In** says where it searches: at first the folder you came from. Click it to search somewhere else: a project's folder, a pinned folder, one sessions worked in, your **Home folder**, or any folder you find by name or type the path of.
@@ -468,11 +622,20 @@ The search is in the page's address, so Back and a reload keep it. It skips file
 
 A notebook (`.ipynb`) opens as a notebook: its cells, each with its output. The bar at the top holds the kernel button, **Run all cells**, **Interrupt (I, I)**, **Restart the kernel (0, 0)**, **Clear all outputs**, **View the notebook file (JSON)**, **Download**, **Ask** (see [Ask an agent about the file](#ask-an-agent-about-the-file)) and **Save**. On a phone, the less used ones are under **More**: **Restart the kernel**, **Restart and run all**, **Clear all outputs**, **View the file (JSON)** and **Download**.
 
+![A notebook: its cells with their outputs, and the bar above with the kernel button, the run buttons and Save](images/files-git-notebook.webp)
+
 Make one with **New** → **New notebook** in a folder (see [Make a file or folder](/guide/files-git#make-a-file-or-folder)), or ask an agent for one: it writes the notebook, runs it from the top so its outputs are there, sets up an environment to run it in when none fits, and hands it over as a card that opens it here.
 
 ### Pick where the code runs
 
-The kernel button (a dot and a name, or "No kernel") opens **Run this notebook with**: the Python environments on this computer. It lists virtual environments named `.venv`, `venv` or `env` in the notebook's folder or the folders above it, conda environments, the system Python, and Jupyter kernels registered here (other languages too). Each shows its version, and the one the notebook asks for (or a virtual environment beside it) is marked **suggested**.
+The kernel button (a dot and a name, or "No kernel") opens **Run this notebook with**: the Python environments on this computer. It lists:
+
+- virtual environments named `.venv`, `venv` or `env` in the notebook's folder or the folders above it;
+- conda environments;
+- the system Python;
+- Jupyter kernels registered here (other languages too).
+
+Each shows its version, and the one the notebook asks for (or a virtual environment beside it) is marked **suggested**.
 
 - An environment marked "needs ipykernel" has an **Install** button: it runs `pip install ipykernel` in that environment, after you confirm, and nothing else in it changes.
 - Running a cell with no kernel yet starts one in the suggested environment. If that fails, the list opens so you can pick another.
@@ -484,9 +647,16 @@ Kernels keep running after you close the notebook, and through restarts of the a
 
 A cell is **Code**, **Text** (Markdown) or **Raw**. Click a code cell to edit it, or double-click a text cell. While a cell runs it shows `[*]` and a timer; afterwards its run number, `[3]`.
 
-- Point at a code cell and a run button takes the place of its number ("Run (Shift+Enter)": it runs the cell and goes to the next; while the cell runs, it interrupts the kernel). Its tools show in the corner: **Edit** (text cells), the cell type, **Move up**, **Move down**, **Add a cell below**, **Delete the cell** and **More for this cell** (⋯, the cell's menu, below). On a phone, tap a cell: its tools show above it, **Run** included.
+- Point at a code cell and a run button takes the place of its number ("Run (Shift+Enter)": it runs the cell and goes to the next; while the cell runs, it interrupts the kernel).
+  - Its tools show in the corner: **Edit** (text cells), the cell type, **Move up**, **Move down**, **Add a cell below**, **Delete the cell** and **More for this cell** (⋯, the cell's menu, below).
+  - On a phone, tap a cell: its tools show above it, **Run** included.
 - On a computer, pointing between two cells shows **+ Code** and **+ Text**. The same two buttons sit below the last cell.
-- **The cell's menu**: right-click a cell (or its ⋯ in the corner, which is how it opens on a phone). It has **Run this cell**, **Run all above**, **Run this and below** and **Run all below** (code cells only run), **Cut**, **Copy**, **Paste below**, **Paste above**, **Duplicate**, **Split at the cursor** (while you edit the cell, with the cursor where it should split), **Merge with the next cell**, **Add a cell above** and **below**, **Move up** and **down**, **Cell type**, **Clear the output**, **Fold the output** or **Show the output**, and **Delete the cell**, each with its key. Cut, copied and duplicated cells keep their outputs; a paste may go into another notebook while the app is open. Splitting or merging clears the outputs of the cells it makes.
+- **The cell's menu**: right-click a cell (or its ⋯ in the corner, which is how it opens on a phone). It has:
+  - **Run this cell**, **Run all above**, **Run this and below** and **Run all below** (code cells only run);
+  - **Cut**, **Copy**, **Paste below**, **Paste above**, **Duplicate**, **Split at the cursor** (while you edit the cell, with the cursor where it should split) and **Merge with the next cell**;
+  - **Add a cell above** and **below**, **Move up** and **down**, **Cell type**, **Clear the output**, **Fold the output** or **Show the output**, and **Delete the cell**;
+  - each with its key.
+  - Cut, copied and duplicated cells keep their outputs; a paste may go into another notebook while the app is open. Splitting or merging clears the outputs of the cells it makes.
 - **Several cells together**: Shift+↑ / Shift+↓ (or Shift+click) picks the cells between where you started and where you are, shown tinted; the menu, **Copy**, **Cut**, **Duplicate**, **Merge** and D, D then work on all of them. Esc lets go.
 - **Fold an output**: the small arrows by a cell's number (or **Fold the output** in its menu) hide its output behind "Output hidden"; click that to show it again. It is kept in the notebook's file (as Jupyter does), so it stays folded when you open it again.
 - When code asks for input (Python's `input()`), a field appears under the cell: "Type, then Enter". Passwords stay hidden.
@@ -513,15 +683,30 @@ When no cell is being edited:
 - M, Y, R: make the cell Text, Code or Raw.
 - I, I: interrupt the kernel. 0, 0: restart it.
 
-**More** (⋯) in the bar above the notebook has **Run all cells**, **Run all above**, **Run this and below** and **Run all below** (those last three for the cell picked), **Restart the kernel**, **Restart and run all**, **Clear all outputs**, **Outline** and **Keyboard shortcuts**. **Outline** shows the headings of the text cells (the lines that start with #) in a list beside the cells (a sheet on a phone): click one to go to its cell. **Keyboard shortcuts** lists every key. A cell run while the kernel is still starting waits for it, and runs when it is ready.
+**More** (⋯) in the bar above the notebook has **Run all cells**, **Run all above**, **Run this and below** and **Run all below** (those last three for the cell picked), **Restart the kernel**, **Restart and run all**, **Clear all outputs**, **Outline** and **Keyboard shortcuts**.
+
+**Outline** shows the headings of the text cells (the lines that start with #) in a list beside the cells (a sheet on a phone): click one to go to its cell. **Keyboard shortcuts** lists every key.
+
+A cell run while the kernel is still starting waits for it, and runs when it is ready.
 
 Ctrl+S (⌘S on a Mac) saves. As with other files, if the notebook changes on disk while you have unsaved changes, a bar offers **Reload (discard mine)** or **Overwrite with mine**. **View the notebook file (JSON)** shows the file as text in the editor; **Open as a notebook** goes back.
 
 ## See your repositories on the Git page
 
-Click **Git** on the rail, or go to [Git](/git). On the left it lists your git repositories, the most recently used first: those your sessions worked in (a session's folder, or a file a session edited; throwaway places such as `/tmp` are left out) and those you added yourself. Once there are more than six, a field at the top finds one by name.
+Click **Git** on the rail, or go to [Git](/git). On the left it lists your git repositories, the most recently used first:
 
-The first time you open the Git page, a short tour written for people new to Git shows you around. It comes while tips are on, after the welcome tour. A card in plain words says what Git is (save points for a folder: commits, in a repository), then each part of the page lights up in turn with a card of its own: your repositories, **Changes**, **Commit**, keeping a copy online (**Push** and **Pull**), **History**, **Branches**, and that you can just ask an agent. Move with **Next** and **Back**; **Done** ends it, and **Skip** or Esc closes it sooner. **Show me around** (the compass button at the top right of the page) starts it again any time.
+- those your sessions worked in (a session's folder, or a file a session edited; throwaway places such as `/tmp` are left out);
+- those you added yourself.
+
+Once there are more than six, a field at the top finds one by name.
+
+![The list of repositories, each with its branch and marks for changes and commits to push, and the open repository's name, branch and tabs](images/files-git-repos.webp)
+
+The first time you open the Git page, a short tour written for people new to Git shows you around. It comes while tips are on, after the welcome tour.
+
+A card in plain words says what Git is (save points for a folder: commits, in a repository), then each part of the page lights up in turn with a card of its own: your repositories, **Changes**, **Commit**, keeping a copy online (**Push** and **Pull**), **History**, **Branches**, and that you can just ask an agent.
+
+Move with **Next** and **Back**; **Done** ends it, and **Skip** or Esc closes it sooner. **Show me around** (the compass button at the top right of the page) starts it again any time.
 
 Each repository shows its name and branch, and small marks when there is something to do:
 
@@ -532,20 +717,28 @@ Each repository shows its name and branch, and small marks when there is somethi
 
 At the top of the page, **Fetch every repository’s remote** (the cloud) asks every remote what is new, and **Refresh** reads the list again.
 
-Click a repository to open it beside the list. At its top: its name and folder, the branch you are on, a line on where it stands against the remote, **Sync** and a ⋯ menu. Under them, four tabs: **Changes**, **History**, **Branches** and **Stashes**. On a computer the repository you used last opens when you come to the page. In a small window the list folds into the page's title (click the repository's name to pick another); on a phone the list is a page of its own, and a repository opens over it with a back arrow.
+Click a repository to open it beside the list. At its top: its name and folder, the branch you are on, a line on where it stands against the remote, **Sync** and a ⋯ menu. Under them, four tabs: **Changes**, **History**, **Branches** and **Stashes**.
+
+- On a computer the repository you used last opens when you come to the page.
+- In a small window the list folds into the page's title (click the repository's name to pick another).
+- On a phone the list is a page of its own, and a repository opens over it with a back arrow.
 
 ### Add a repository
 
 **Add** at the top of the page has two ways:
 
 - **Add a folder on this computer**: type or pick a project's folder and click **Add**. A folder inside a repository adds that repository. A folder git doesn't keep yet can start a repository of its own: **Start a repository here** (git's `git init`).
-- **Clone from a link**: paste the address of a repository on GitHub, GitLab or another git server (`https://…`, `ssh://…` or `git@host:owner/project`). **Where it goes** suggests a folder of its own (in `~/code` if you have one); it must not exist yet, or be empty. **Clone** shows how far it got; you can close the dialog and it carries on. The repository opens when it is done.
+- **Clone from a link**: paste the address of a repository on GitHub, GitLab or another git server (`https://…`, `ssh://…` or `git@host:owner/project`).
+  - **Where it goes** suggests a folder of its own (in `~/code` if you have one); it must not exist yet, or be empty.
+  - **Clone** shows how far it got; you can close the dialog and it carries on. The repository opens when it is done.
 
 What you add stays on the list until you take it off: ⋯ → **Remove from the list**. Its folder stays as it is.
 
 ## Sync with the remote
 
 The remote is where the repository is shared, such as GitHub. The line under the branch says where yours stands: "2 to push · 1 to pull · fetched 5m ago", **Up to date**, **Not on the remote yet** or **No remote**.
+
+![Sync with its arrow for the commit to push, and the menu behind the ⋯ button: Fetch, Pull, Push, Open a terminal here, Remotes and Push tags](images/files-git-sync.webp)
 
 **Sync** does what is needed in one click: it asks the remote what is new, brings those commits in, then sends yours up. Its arrows show how many go each way (**Sync ↑2 ↓1**). A branch the remote doesn't have yet shows **Publish branch** instead: it puts the branch there and keeps the two in step from then on.
 
@@ -556,6 +749,19 @@ When your branch and the remote's have both moved on, Sync changes nothing yet a
 
 Then Sync sends yours up. If both sides changed the same lines, it stops so you can settle them (see [When a merge stops on conflicts](/guide/files-git#when-a-merge-stops-on-conflicts)). If your uncommitted changes touch files that changed on the remote, it says so: commit them or put them aside in a stash first.
 
+```mermaid
+flowchart TD
+  A[Click Sync] --> B[Ask the remote what is new]
+  B --> C{Did both sides move on?}
+  C -- No --> D[Bring in the new commits]
+  C -- Yes --> E[Ask how to put them together]
+  E --> F[Put my commits on top or Merge]
+  D --> G{Same lines changed on both sides?}
+  F --> G
+  G -- Yes --> H[Stop so you can settle the files]
+  G -- No --> I[Send your commits up]
+```
+
 The ⋯ menu has the steps one at a time, and the rest:
 
 - **Fetch** asks the remote what is new without changing anything here. **Pull** brings it in (when both sides moved on, it asks the same question). **Push** sends your commits up.
@@ -563,16 +769,25 @@ The ⋯ menu has the steps one at a time, and the rest:
 - **Remotes**: the repository's remotes and their addresses. A repository without one says **No remote · Add one**: paste an address and click **Add remote** (it is called origin), then **Publish branch**.
 - **Push tags**, when the repository has tags.
 
-When something doesn't go through, a red box says what happened, in plain words when it can, with **What git said** for git's own message. The app's git never asks for a password: pushing and pulling use this computer's SSH keys or saved git credentials, and say so when those don't work without a prompt.
+When something doesn't go through, a red box says what happened, in plain words when it can, with **What git said** for git's own message.
+
+The app's git never asks for a password: pushing and pulling use this computer's SSH keys or saved git credentials, and say so when those don't work without a prompt.
 
 ## Commit changes
 
-**Changes** lists every file changed since the last commit, with the letters the Files page uses (see [What the letters beside files mean](/guide/files-git#what-the-letters-beside-files-mean)), its name in bold with its folder after it, and the lines added and removed. Click a file to see its changes beside the list (on a phone, on a page of their own). Where there is room, **Unified** and **Side by side** show the old and new lines one under the other or next to each other.
+**Changes** lists every file changed since the last commit, with the letters the Files page uses (see [What the letters beside files mean](/guide/files-git#what-the-letters-beside-files-mean)), its name in bold with its folder after it, and the lines added and removed.
+
+![The Changes tab: each changed file with its letter and the lines added and removed, the box that puts it in the commit, and the summary, description, Write message, Commit and Commit & push below](images/files-git-commit.webp)
+
+Click a file to see its changes beside the list (on a phone, on a page of their own). Where there is room, **Unified** and **Side by side** show the old and new lines one under the other or next to each other.
 
 There is no separate staging step: each file has a box that puts it in the next commit (all of them at first), and the box at the top ticks or unticks them all ("3 of 4 in the commit").
 
 - **Discard this part**, at the top of each part of a file's changes, puts just those lines back as they were in the last commit (after a question).
-- A file's ⋯ menu: **Open the file**, **Show in Files**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app), **Discard the changes** (for a new file, **Delete the new file**; both ask first and can't be undone), and **Ignore it** (a new file) or **Stop tracking and ignore** (a file git keeps: the next commit takes it out of the repository, and it stays on this computer). Both add it to `.gitignore`.
+- A file's ⋯ menu:
+  - **Open the file**, **Show in Files**, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app).
+  - **Discard the changes** (for a new file, **Delete the new file**; both ask first and can't be undone).
+  - **Ignore it** (a new file) or **Stop tracking and ignore** (a file git keeps: the next commit takes it out of the repository, and it stays on this computer). Both add it to `.gitignore`.
 - The box icon at the top of the list puts every change aside in a stash (see [Put changes aside with a stash](/guide/files-git#put-changes-aside-with-a-stash)).
 
 To commit, at the bottom of the list:
@@ -602,6 +817,8 @@ Until then, Sync and the commit box wait: Continue makes the commit.
 
 **History** lists the commits, newest first, with a graph on the left of how branches split and join: each line is a branch and each dot a commit; a ring is a commit the remote doesn't have yet. Labels show the branches (yours outlined), the remote's branches (with a cloud) and the tags on each commit, then its message, who made it and when.
 
+![The History tab with every branch: the graph on the left, labels for branches and tags, and a commit open beside it with its message, author, hash and the files it changed](images/files-git-history.webp)
+
 - **This branch** shows the history that led to the branch you are on; **All branches** shows every branch's, the remote's too.
 - **Find a commit** finds commits by words in their message, their author's name or address, or their hash.
 - **Find what broke it**, the button beside it, has an agent find the commit that broke something (see [Find what broke it](#find-what-broke-it)).
@@ -611,7 +828,12 @@ Click a commit to open it beside the list (on a phone, on a page of its own): it
 
 - **Explain** opens the start page with a prompt that asks an agent to explain the commit in plain words.
 - **Undo this commit** shows on the last commit while no remote has it: the commit goes away, and what it changed goes back to Changes, ready to commit again.
-- The ⋯ menu also has **Copy hash**, **Find what broke it** (from this commit, as where it last worked), **New branch from here** (a branch that starts at this commit; you switch to it), **Tag this commit** (a name such as `v1.2.0` and, if you like, a message; **Push tags** in the repository's ⋯ menu sends tags to the remote) and **Revert this commit**: a new commit that undoes what this one changed, after a question. The commit itself stays in the history.
+- The ⋯ menu also has:
+  - **Copy hash**.
+  - **Find what broke it** (from this commit, as where it last worked).
+  - **New branch from here** (a branch that starts at this commit; you switch to it).
+  - **Tag this commit** (a name such as `v1.2.0` and, if you like, a message; **Push tags** in the repository's ⋯ menu sends tags to the remote).
+  - **Revert this commit**: a new commit that undoes what this one changed, after a question. The commit itself stays in the history.
 
 ### Find what broke it
 
@@ -626,7 +848,11 @@ When something worked in an earlier version and is broken now, open the commit w
 
 ## Work with branches
 
-Click the branch's name under the repository's to switch: the branches here come first, newest first, with ↑↓ against their branch on the remote, then those **Only on the remote**. Type to find one; a name that is no branch yet offers **New branch “…” from here**. With uncommitted changes the app asks first: they come along, and if they clash with that branch, git refuses and nothing changes. A branch only on the remote becomes a branch here that tracks it.
+Click the branch's name under the repository's to switch: the branches here come first, newest first, with ↑↓ against their branch on the remote, then those **Only on the remote**. Type to find one; a name that is no branch yet offers **New branch “…” from here**.
+
+With uncommitted changes the app asks first: they come along, and if they clash with that branch, git refuses and nothing changes. A branch only on the remote becomes a branch here that tracks it.
+
+![The Branches tab: the branch you are on, the other branches with their marks and a Switch button, and the remote's branches under Only on the remote](images/files-git-branches.webp)
 
 **Branches** shows the branch you are on first, then the others, each with its last commit and marks: **merged** (its work is in your branch already), **only here** (not on the remote), **gone from the remote**, and ↑↓ against its branch on the remote. **New branch** makes one from where you are and switches to it. Each branch has **Switch** and a ⋯ menu:
 
@@ -641,6 +867,8 @@ Folded under **Only on the remote** are the remote's branches with none here: **
 ## Put changes aside with a stash
 
 A stash puts your uncommitted changes aside, so you can work on something else and bring them back later. **Stash changes** (on the **Stashes** tab, or the box icon at the top of Changes) asks what the changes are and whether to **Take new files too**; the files then go back to how they were at the last commit.
+
+![The Stashes tab: a stash with its message, branch and time, and what it holds, with Apply and remove, Apply and the bin](images/files-git-stash.webp)
 
 **Stashes** lists them with their message, the branch they were made on, when, and how many files. Click one to see what it holds, file by file:
 
@@ -691,7 +919,9 @@ Each changed file shows its status letter (A added, M changed, D deleted, R rena
 
 - Tick **Viewed** on a file you've read: it folds away and counts towards "… of … viewed". The mark lasts until the file changes again, and is kept in this browser.
 - On a wide screen, a list of the files sits on the left with a progress bar: click a file to jump to it.
-- **Guide me through it**: the [helper model](/settings?s=models&find=Helper%20model) reads the changes and writes a short summary, an order that is easy to follow (the core idea first, then what uses it, tests and documentation last) and a note on each file about what changed and what to look at closely. Then **Guided order** and **By path** switch between that order and the files by name. The guide is kept for exactly these changes, so it is there next time until the branch changes.
+- **Guide me through it**: the [helper model](/settings?s=models&find=Helper%20model) reads the changes and writes a short summary, an order that is easy to follow (the core idea first, then what uses it, tests and documentation last) and a note on each file about what changed and what to look at closely.
+  - Then **Guided order** and **By path** switch between that order and the files by name.
+  - The guide is kept for exactly these changes, so it is there next time until the branch changes.
 - **Reload** reads the changes again.
 
 New files git doesn't track yet are shown when they are small text files. Binary files say "A binary file: no text changes to show."
@@ -699,6 +929,8 @@ New files git doesn't track yet are shown when they are small text files. Binary
 ## Use the terminal
 
 Click **System**, then **Terminal**, or go to [Terminal](/terminal): real shells on this computer. If none is open, one starts in your home folder.
+
+![The Terminal page: one shell, its tab named after its folder, and the output of git commands](images/files-git-terminal.webp)
 
 - Each terminal is a tab, named after its folder and the program running in it. **New terminal** (+) opens another, also in your home folder.
 - Double-click a tab to rename it.
@@ -711,7 +943,9 @@ To open one in another folder, start it from there: on the Files page, a folder'
 
 ### The terminal panel
 
-On a computer, `` Ctrl+` `` (also on a Mac) shows or hides a terminal panel at the bottom of any page, with the same terminals as the Terminal page. Drag its top edge to make it taller or shorter, and click **Hide panel** to close it. The search box's **Show or hide the terminal panel** does the same. Terminals opened from other pages appear in this panel. One the app opens for you to sign in to something (an MCP server, say) makes the panel taller until you drag or hide it.
+On a computer, `` Ctrl+` `` (also on a Mac) shows or hides a terminal panel at the bottom of any page, with the same terminals as the Terminal page. Drag its top edge to make it taller or shorter, and click **Hide panel** to close it. The search box's **Show or hide the terminal panel** does the same.
+
+Terminals opened from other pages appear in this panel. One the app opens for you to sign in to something (an MCP server, say) makes the panel taller until you drag or hide it.
 
 ### Grey suggestions
 
@@ -742,28 +976,49 @@ The Terminal page adds a row of keys phones lack: **Ctrl** and **Alt** (they app
 
 When you or an agent run a web app's dev server here (`npm run dev`, a Python server), Preview shows it, on this computer or any other device that reaches the app. Click **System**, then **Preview**, or go to [Preview](/preview).
 
-On the left, **Web apps** lists the servers on this computer that answer with a web page: each with its project's name (its package's, else its folder's), its port, the page's title, what serves it when the app can tell (Vite, Next.js, Python…) and its folder. **Other servers**, folded, lists the rest: APIs, databases and the like. **Another port** opens one that isn't listed. The list refreshes every 5 seconds; the refresh button reads it at once.
+![Preview: the web apps running on this computer on the left, and one of them shown live on the right, with the address bar, the screen sizes and the mark-up button above it](images/files-git-preview.webp)
+
+On the left, **Web apps** lists the servers on this computer that answer with a web page: each with its project's name (its package's, else its folder's), its port, the page's title, what serves it when the app can tell (Vite, Next.js, Python…) and its folder.
+
+**Other servers**, folded, lists the rest: APIs, databases and the like. **Another port** opens one that isn't listed. The list refreshes every 5 seconds; the refresh button reads it at once.
 
 Click a web app to show it on the right. On a computer the first one shows at once; on a phone it fills the screen, with **All servers** to go back. Above it:
 
 - **Back**, **Forward** and **Reload**, and the address bar with the port and the page's path. It follows the links you click inside the app; type another path and press Enter to go there.
 - **Computer**, **Tablet** and **Phone**: the app at that screen's width (a phone's is 390 pixels), scaled down to fit.
-- **Mark up** (the pen button): pick parts of the page, draw boxes, arrows and freehand lines, and write a note beside each; **Send to the agent** starts a session in the app's folder with a picture of the page with your marks, and each picked part's selector, words and HTML, and the file and line it comes from when the dev server's source maps say. It is for a page shown live, not as a picture (see [Mark up a page](/guide/web#mark-up-a-page)).
+- **Mark up** (the pen button): pick parts of the page, draw boxes, arrows and freehand lines, and write a note beside each.
+  - **Send to the agent** starts a session in the app's folder with a picture of the page with your marks, and each picked part's selector, words and HTML, and the file and line it comes from when the dev server's source maps say.
+  - It is for a page shown live, not as a picture (see [Mark up a page](/guide/web#mark-up-a-page)).
 - **More** (⋯): **Open in a tab of its own**, **Ask an agent about this screen** (the start page opens with a picture of the screen attached, set to work in the app's folder, and "About this screen of …" for you to finish), **Save a picture of it**, and **Show it as a picture** or **Show it live**.
 
 ### Live, or as pictures
 
 Preview shows a dev server live through the app's preview port (8791 unless your install set another), which keeps the dev server apart from the app: your sign-in never reaches it, and hot reload works. A browser previews one server at a time: showing another moves the preview port to it.
 
-When your browser can't reach the preview port (you reach the app through a tunnel or a proxy with one hostname, say), the page opens in a browser on this computer instead, at the size you picked, and streams to Preview live: click, type, scroll and paste in it as in any page, and hot reload shows there too. On a phone, tap and drag; **Type** under the page brings up the keyboard, beside keys phones lack (Tab, Enter, Esc, the arrows). The page reaches that dev server only, not the other servers on this computer. Coming back to Preview finds it where you left it; after 15 minutes with nobody looking it closes, and opens again when you do. **Save a picture of it** and **Ask an agent about this screen** take the page as it is on screen.
+When your browser can't reach the preview port (you reach the app through a tunnel or a proxy with one hostname, say), the page opens in a browser on this computer instead, at the size you picked, and streams to Preview live: click, type, scroll and paste in it as in any page, and hot reload shows there too.
+
+- On a phone, tap and drag; **Type** under the page brings up the keyboard, beside keys phones lack (Tab, Enter, Esc, the arrows).
+- The page reaches that dev server only, not the other servers on this computer.
+- Coming back to Preview finds it where you left it; after 15 minutes with nobody looking it closes, and opens again when you do.
+- **Save a picture of it** and **Ask an agent about this screen** take the page as it is on screen.
+
+```mermaid
+flowchart TD
+  A[Pick a web app in Preview] --> B{Does your browser reach the preview port?}
+  B -- Yes --> C[The dev server shows live and hot reload works]
+  B -- No --> D[A browser on this computer streams the page to you live]
+```
 
 To have the page itself in your browser rather than streamed:
 
-- behind Cloudflare (a Cloudflare Tunnel, or a name Cloudflare proxies to Hydor over https), nothing needs setting up: Preview shows the page itself at your Hydor name on port 8443, which Cloudflare carries to Hydor too. `PREVIEW_CF_PORT` picks another of the ports Cloudflare carries (2053, 2083, 2087 and 2096), and `0` turns this off.
+- behind Cloudflare (a Cloudflare Tunnel, or a name Cloudflare proxies to Hydor over https), nothing needs setting up: Preview shows the page itself at your Hydor name on port 8443, which Cloudflare carries to Hydor too.
+  - `PREVIEW_CF_PORT` picks another of the ports Cloudflare carries (2053, 2083, 2087 and 2096), and `0` turns this off.
 - on the same network, or over a VPN such as Tailscale or WireGuard, open the app at this computer's own address: the port works directly;
 - behind a tunnel or a proxy, give the preview port a hostname of its own (preview.example.com → localhost:8791) and start the app with `PREVIEW_ORIGIN` set to it.
 
-**Show it as a picture** in **More** (⋯) shows still pictures taken on this computer instead; **Reload** then takes a new one. Streaming and pictures need a Chromium on this computer: the one the browser uses ([Settings → Capabilities → Browser](/settings?s=browser) can download one). "Previews are off" means the app was started with `PREVIEW_PORT=0`. Preview is there only for the machine you opened the app on, not for other machines you switch to.
+**Show it as a picture** in **More** (⋯) shows still pictures taken on this computer instead; **Reload** then takes a new one.
+
+Streaming and pictures need a Chromium on this computer: the one the browser uses ([Settings → Capabilities → Browser](/settings?s=browser) can download one). "Previews are off" means the app was started with `PREVIEW_PORT=0`. Preview is there only for the machine you opened the app on, not for other machines you switch to.
 
 ## Review an agent's changes to a web app
 
@@ -771,8 +1026,12 @@ When an agent changes how a web app looks or works (a site or an app with a dev 
 
 An agent that has screenshots as files (it took them with a script, in another browser, or was given them) shows them the same way, in one card instead of pictures pasted into its reply. That needs no Chromium on this computer, and it works in a [confidential session](/guide/sessions#keep-a-session-confidential) too.
 
-- The screenshots of one reply show together, in one card of small pictures, one for each screen. The agent can group the screens under headings of its own ("Adding a server", "Settings"). A **Before** card shows the screens as they were; in a **Before and after** card, a screen's pair is marked **Before → after**, its before and after split down the middle.
-- A screen's other versions are part of its picture, not more pictures: a phone sign marks a screen the agent took at a phone's size too, and a sun-and-moon sign one it took in the dark and the light themes too (when only some screens have both). When a reply has more screens than fit in a row, the card shows the first row with **Show all** under it (**Show fewer** folds them again).
+- The screenshots of one reply show together, in one card of small pictures, one for each screen.
+  - The agent can group the screens under headings of its own ("Adding a server", "Settings").
+  - A **Before** card shows the screens as they were; in a **Before and after** card, a screen's pair is marked **Before → after**, its before and after split down the middle.
+- A screen's other versions are part of its picture, not more pictures:
+  - A phone sign marks a screen the agent took at a phone's size too, and a sun-and-moon sign one it took in the dark and the light themes too (when only some screens have both).
+  - When a reply has more screens than fit in a row, the card shows the first row with **Show all** under it (**Show fewer** folds them again).
 - Click a picture to review it: on a wide screen it opens beside the conversation, as pages do; in a narrower window or on a phone, over the app. The arrows at its top go to the reply's other screens. If the agent wrote a note about the screen, it shows at the top.
 - The computer and phone buttons switch between the sizes, and the moon and sun buttons between the dark and light themes, when the agent took both. **See them large** opens the pictures over the app.
 - When the agent gave a before picture for a screen, its before and after show one over the other: drag the slider (or press ← and →) to sweep between them, or pick **Side by side**.
@@ -780,11 +1039,17 @@ An agent that has screenshots as files (it took them with a script, in another b
 - On a wide screen, a screen's after opens beside the conversation by itself when it comes.
 - An after picture without a before one shows alone, with "No before picture to compare with"; the agent is told to take the before one first next time.
 
-You can also ask for a screenshot any time: "show me the settings page on a phone", or "in the dark theme" (a site that follows your computer's light or dark shows in the one you name, and in the light otherwise). A page an agent made for the conversation or kept in a project (a mock-up, a report) is pictured as the app shows it, in the dark theme unless the light one is asked for, so the agent sees what would not read well before you do. The pictures the app takes of a web app are taken on this computer by a Chromium ([Settings → Capabilities → Browser](/settings?s=browser)); the ones an agent shows from files are copied into the app. Either way they are kept with their session, so they stay after the agent tidies up its own files: they go when the session is deleted, and the oldest go first past 500 MB in all.
+You can also ask for a screenshot any time: "show me the settings page on a phone", or "in the dark theme" (a site that follows your computer's light or dark shows in the one you name, and in the light otherwise).
+
+A page an agent made for the conversation or kept in a project (a mock-up, a report) is pictured as the app shows it, in the dark theme unless the light one is asked for, so the agent sees what would not read well before you do.
+
+The pictures the app takes of a web app are taken on this computer by a Chromium ([Settings → Capabilities → Browser](/settings?s=browser)); the ones an agent shows from files are copied into the app. Either way they are kept with their session, so they stay after the agent tidies up its own files: they go when the session is deleted, and the oldest go first past 500 MB in all.
 
 ## Watch this computer in Monitor
 
 Click **System**, then **Monitor**, or go to [Monitor](/system/monitor). At the top: the computer's name, its processor, how many threads it has, how long it has been up, and its operating system.
+
+![Monitor: tiles for CPU, memory, network and disk with a small chart each, and below them larger charts for the processor and its cores, memory, network and storage](images/files-git-monitor.webp)
 
 The tiles at the top show, with a small chart of the last two minutes:
 
@@ -803,7 +1068,9 @@ Below, in more detail:
 - **Storage**: reads and writes, and every disk with its free space, filesystem and how full it is.
 - **Sensors**: temperatures, red from 85 °C.
 - **Notebook kernels** (while any run): each with its environment, state, memory, **Show in Finder**, **Show in File Explorer** or **Show in folder** (in the desktop app) for its notebook, and **Shut down**.
-- **Sessions** (while any run, on Linux and a Mac): each live session's programs (its agent's, the commands it runs, the servers it started), the most memory first, with how many there are, their CPU and their memory. On the right, the limits sessions run under: click them to change them ([Limit each session](/guide/app#limit-each-session)). Click a session to open it.
+- **Sessions** (while any run, on Linux and a Mac): each live session's programs (its agent's, the commands it runs, the servers it started), the most memory first, with how many there are, their CPU and their memory.
+  - On the right, the limits sessions run under: click them to change them ([Limit each session](/guide/app#limit-each-session)).
+  - Click a session to open it.
 - **Processes**: the 12 busiest programs by **CPU** or **Memory** (or **GPU**, for those using one), with process ID, user, CPU and memory. Point at a row for its full command.
 
 It takes a reading every 2 seconds while the page is open and keeps the last 10 minutes.
