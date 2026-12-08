@@ -1,6 +1,6 @@
 # Teléfonos, otras máquinas y compartir
 
-Hydor funciona desde cualquier navegador: en tu teléfono, en otra computadora y en varias máquinas que lo ejecutan cada una. Este tema trata de cómo usarlo en un teléfono (al que se llega de forma privada con Tailscale, configurado en unos pocos clics), cómo acceder a él de forma segura desde otro lugar, cómo trabajar con otras máquinas desde una sola app, cómo compartir una sesión con un enlace de solo lectura, cómo dejar que agentes de otros lugares empiecen y dirijan sesiones aquí, y cómo añadir las cuentas de GitHub o Gitea con las que se abren los pull requests.
+Hydor funciona desde cualquier navegador: en tu teléfono, en otra computadora y en varias máquinas que lo ejecutan cada una. Este tema trata de cómo usarlo en un teléfono (al que se llega de forma privada con Tailscale, configurado en unos pocos clics), cómo acceder a él de forma segura desde otro lugar, cómo trabajar con otras máquinas desde una sola app, cómo ejecutar una sesión en una caja propia en la nube, cómo compartir una sesión con un enlace de solo lectura, cómo dejar que agentes de otros lugares empiecen y dirijan sesiones aquí, y cómo añadir las cuentas de GitHub o Gitea con las que se abren los pull requests.
 
 ![La app en un teléfono: una sesión que te necesita](images/devices.webp)
 
@@ -274,6 +274,48 @@ Cuando la laptop dice que sí, aparece en las **Máquinas** del servidor como cu
 
 Para que se lo pidan, la laptop debe estar conectada: con Hydor en ejecución y la laptop encendida. Ambas máquinas necesitan Hydor 0.126.0 o más reciente. Una laptop con un Hydor más antiguo no tiene **Pedir que permita abrirla**: su fila indica que hay que activar allí **Permitir que … abra esta máquina**, o actualizar Hydor allí.
 
+## Ejecutar una sesión en la nube
+
+Una sesión puede ejecutarse en una máquina propia en un proveedor de nube en lugar de en esta computadora: **Se ejecuta en** → **En la nube** en la página de inicio. Hydor inicia una caja en un proveedor del que tienes una clave, instala Hydor allí, la une como una de tus máquinas, copia la carpeta e inicia la sesión. Cuando la sesión lleva un rato inactiva, Hydor trae los cambios como una rama o un parche y elimina la caja. Ves el precio por hora antes de que empiece nada, y las horas de la caja cuentan para tus [presupuestos](/settings?s=usage).
+
+Se ofrecen tres proveedores:
+
+- **Hetzner Cloud**: un servidor Linux sencillo, barato para trabajo que no necesita tarjeta gráfica, que se factura por cada hora empezada, en euros. Hydor crea una clave SSH solo para esa caja y llega a ella por SSH.
+- **Modal**: un sandbox con GPU cuando eliges una (de una T4 a una H100), que se factura por segundo, 24 horas como máximo.
+- **E2B**: un sandbox que arranca en un segundo más o menos, que se factura por segundo, 24 horas como máximo (una hora en el plan gratuito de E2B).
+
+### Añadir la clave de un proveedor
+
+Abre [Configuración → Capacidades → Nube](/settings?s=cloud&find=Hetzner%20Cloud) y haz clic en **Añadir clave** junto al proveedor. La tarjeta de claves dice dónde conseguirla: un token de API de Hetzner Cloud con Read & Write, un id de token y un secreto de Modal, o una clave de API de E2B. La clave se queda en la bóveda, solo para el servidor de Hydor: ningún agente puede usarla ni verla, y nunca va a una caja. Sin clave, no se ofrece nada para ese proveedor. Junto a un proveedor con clave, el menú **⋯** tiene **Reemplazar clave** y **Olvidar clave**; para Hetzner, **Ubicación** elige dónde se crean sus servidores.
+
+### Iniciar una sesión en la nube
+
+1. En la página de inicio, abre **Se ejecuta en** y elige **En la nube**, en **Dónde se ejecuta**.
+2. Elige el proveedor y un tamaño. Cada tamaño muestra su precio por hora. **Usarlo** guarda la elección, y **Se ejecuta en** muestra una nube junto al programa.
+3. Escribe tu mensaje y pulsa **Inicio**. Un diálogo vuelve a mostrar el precio por hora, cuándo se elimina la caja, qué se envía (la rama de un repositorio en su último commit, o la carpeta), cómo vuelven los cambios y si el agente de la caja inicia sesión desde aquí. No empieza nada hasta que haces clic en **Iniciar la caja**.
+4. El diálogo sigue los pasos: iniciar la caja, instalar Hydor allí, unirla como máquina, copiar la carpeta e iniciar la sesión. Después la sesión se abre en la caja, como en cualquiera de tus [otras máquinas](#use-other-machines-from-one-app).
+
+La primera caja de cada versión de Hydor tarda varios minutos mientras se instala Hydor; en Modal y E2B, las cajas siguientes arrancan con lo que se construyó entonces. Puedes cerrar el diálogo: la caja sigue arrancando y Configuración → Nube la muestra. **Detener y eliminar** la cancela.
+
+Lo que no tiene commit en un repositorio se queda aquí (el diálogo dice cuántos archivos): haz commit antes para enviarlo. Una carpeta de más de 300 MB, sin contar `node_modules` y similares, no se envía, y los archivos adjuntos también se quedan aquí. Cuando **Iniciar sesión del agente de la caja desde aquí** está activado, Claude Code en la caja recibe tu clave de API de [Configuración → Agentes → Cuentas](/settings?s=accounts), y Custom tu clave de OpenRouter; si no, inicias sesión en la caja, en su propia Configuración. Un plan de Claude o ChatGPT se queda en esta computadora.
+
+### Cuándo se va la caja y qué vuelve
+
+Una caja se elimina, después de que vuelvan sus cambios:
+
+- cuando su sesión lleva inactiva el tiempo fijado en **Eliminar una caja cuando su sesión lleve inactiva** (30 minutos, salvo que lo cambies);
+- cuando eliminas su sesión, o quitas su máquina de Configuración → Máquinas;
+- diez minutos antes de que su proveedor la fuera a terminar (las 24 horas de Modal y E2B);
+- cuando la eliminas tú, en **Cajas en ejecución**: **⋯** → **Traer los cambios y eliminarla**, o **Eliminarla sin sus cambios**.
+
+Una caja que no arranca se elimina enseguida, y una notificación dice por qué. Cuando Hydor arranca, elimina cualquier caja de un proveedor que haya creado y ya no conozca, para que ninguna caja quede en marcha por error. La clave SSH creada para una caja de Hetzner se borra con ella.
+
+Lo que el agente dejó sin commit en la caja recibe allí un commit primero. Los commits nuevos de un repositorio vuelven como una rama propia en el repositorio de aquí, llamada `cloud/` y el nombre de la caja: tus archivos y tu rama actual no cambian, y fusionas la rama cuando quieras. Una carpeta que no es un repositorio vuelve como un parche: **Descargar el parche** en la línea de la caja, en **Cajas eliminadas**. **Traer los cambios ahora** hace lo mismo mientras la caja sigue en marcha.
+
+### Lo que cuesta
+
+**Cajas en ejecución** muestra el tamaño de cada caja, su precio por hora, lo que lleva costado y cuánto tiempo lleva inactiva su sesión; **Cajas eliminadas** guarda las últimas 40, con lo que costó cada una y por qué se eliminó. Las horas de cada caja cuentan para tus presupuestos diario y mensual al precio con el que arrancó, y ninguna caja arranca mientras un presupuesto está agotado. Hetzner factura en euros: **Un euro en dólares** fija el cambio con el que se muestran y se cuentan sus precios.
+
 ## Compartir una sesión con un enlace de solo lectura
 
 Un enlace de solo lectura permite que alguien sin tu contraseña siga una sesión mientras ocurre. Abre el menú de la sesión (⋯) → **Compartir un enlace de solo lectura**. Para compartir en cambio un proyecto entero con alguien (sus documentos, sesiones, ejecuciones y lista de lectura, con comentarios bajo su nombre), consulta [Compartir un proyecto con otras personas](/guide/projects#share-a-project-with-people); para compartir algo guardado (un documento, una página, una imagen, un video…) para comentarlo o editarlo, consulta [Compartir con otras personas](/guide/library#share-with-people).
@@ -352,6 +394,9 @@ Cómo se abren y se siguen los pull requests: [Abrir un pull request desde una s
 - «¿Cuáles de mis máquinas pueden abrir esta mediante su propia conexión, y están conectadas ahora mismo?».
 - «Deja de permitir que mi servidor doméstico abra esta máquina».
 - «¿Qué sesiones terminaron en mis otras máquinas mientras estuve fuera?».
+- «¿Qué cajas en la nube están en ejecución y cuánto han costado hasta ahora?».
+- «Trae los cambios de mi caja en la nube y elimínala».
+- «Elimina las cajas en la nube tras 15 minutos de inactividad en lugar de 30».
 - «Lista los tokens que usan otros agentes para acceder a esta app y revoca el llamado portátil antiguo».
 - «Añade mi cuenta de GitHub usando el inicio de sesión de la CLI de GitHub».
 - «Envía a mis chats de Telegram, Discord y Slack los avisos de todas las sesiones, no solo de las que empezaron ellos».

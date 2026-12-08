@@ -1,6 +1,6 @@
 # Phones, other machines and sharing
 
-Hydor works from any browser: on your phone, on another computer, and across several machines that each run it. This topic covers using it on a phone (reached privately through Tailscale, set up in a few clicks), reaching it safely from elsewhere, working with other machines from one app, sharing a session with a read-only link, letting agents elsewhere start and steer sessions here, and adding the GitHub or Gitea accounts that pull requests open with.
+Hydor works from any browser: on your phone, on another computer, and across several machines that each run it. This topic covers using it on a phone (reached privately through Tailscale, set up in a few clicks), reaching it safely from elsewhere, working with other machines from one app, running a session on a cloud box of its own, sharing a session with a read-only link, letting agents elsewhere start and steer sessions here, and adding the GitHub or Gitea accounts that pull requests open with.
 
 ![The app on a phone: a session that needs you](images/devices.webp)
 
@@ -274,6 +274,48 @@ Once the laptop says yes, it is in the server's **Machines** like any other, rea
 
 To be asked, the laptop must be connected: Hydor running there and the laptop awake. Both machines need Hydor 0.126.0 or newer. A laptop with an older Hydor has no **Ask to open it**: its row says to switch on **Let … open this machine** there, or to update Hydor there.
 
+## Run a session in the cloud
+
+A session can run on a machine of its own at a cloud provider instead of this computer: **Runs on** → **In the cloud** on the start page. Hydor starts a box at a provider you have a key for, installs Hydor there, joins it as one of your machines, copies the folder and starts the session. Once the session has been idle for a while, Hydor brings the changes back as a branch or a patch and removes the box. You see the price per hour before anything starts, and the box's hours count toward your [budgets](/settings?s=usage).
+
+Three providers are offered:
+
+- **Hetzner Cloud**: a plain Linux server, cheap for work that needs no graphics card, billed by each hour begun, in euros. Hydor makes an SSH key for that box alone and reaches it over SSH.
+- **Modal**: a sandbox with a GPU when you pick one (from a T4 to an H100), billed by the second, 24 hours at most.
+- **E2B**: a sandbox that starts in about a second, billed by the second, 24 hours at most (one hour on E2B's free plan).
+
+### Add a provider's key
+
+Open [Settings → Capabilities → Cloud](/settings?s=cloud&find=Hetzner%20Cloud) and click **Add key** beside the provider. The keys card says where to get it: a Hetzner Cloud API token with Read & Write, a Modal token id and secret, or an E2B API key. The key stays in the vault for Hydor's server alone: no agent can use it or see it, and it never goes to a box. Without a key, nothing is offered for that provider. Beside a provider with a key, the **⋯** menu has **Replace key** and **Forget key**; for Hetzner, **Location** picks where its servers are made.
+
+### Start a session in the cloud
+
+1. On the start page, open **Runs on** and pick **In the cloud**, under **Where it runs**.
+2. Pick the provider and a size. Each size shows its price per hour. **Use it** keeps the choice, and **Runs on** shows a cloud beside the program.
+3. Write your message and press **Start**. A dialog shows the price per hour again, when the box is removed, what is sent (a repository's branch at its last commit, or the folder), how the changes come back, and whether the box's agent is signed in from here. Nothing starts until you click **Start the box**.
+4. The dialog follows the steps: starting the box, installing Hydor there, joining it as a machine, copying the folder and starting the session. Then the session opens on the box, as on any of your [other machines](#use-other-machines-from-one-app).
+
+The first box of each Hydor version takes several minutes while Hydor is installed; on Modal and E2B, later boxes start from what was built then. You can close the dialog: the box keeps starting, and Settings → Cloud shows it. **Stop and remove it** calls it off.
+
+What is not committed in a repository stays here (the dialog says how many files): commit it first to send it. A folder bigger than 300 MB, leaving out `node_modules` and the like, is not sent, and attached files stay here too. When **Sign the box’s agent in from here** is on, Claude Code on the box gets your API key from [Settings → Agents → Accounts](/settings?s=accounts), and Custom your OpenRouter key; otherwise you sign in on the box, in its own Settings. A Claude or ChatGPT plan stays on this computer.
+
+### When the box goes, and what comes back
+
+A box is removed, after its changes come back:
+
+- when its session has been idle for the time set in **Remove a box when its session has been idle for** (30 minutes unless you change it);
+- when you delete its session, or take its machine out of Settings → Machines;
+- ten minutes before its provider would end it (Modal's and E2B's 24 hours);
+- when you remove it yourself, under **Boxes running**: **⋯** → **Bring the changes back and remove it**, or **Remove it without its changes**.
+
+A box that fails to start is removed at once, and a notification says why. When Hydor starts, it removes any box at a provider that it made and no longer knows, so no box is left running by mistake. The SSH key made for a Hetzner box is deleted with it.
+
+What the agent left uncommitted on the box is committed there first. A repository's new commits come back as a branch of their own in the repository here, named `cloud/` and the box's name: your files and your checked-out branch do not change, and you merge the branch when you want. A folder that is not a repository comes back as a patch: **Download the patch** on the box's line under **Removed boxes**. **Bring the changes back now** does the same while the box keeps running.
+
+### What it costs
+
+**Boxes running** shows each box's size, price per hour, cost so far and how long its session has been idle; **Removed boxes** keeps the last 40, with what each cost and why it was removed. Every box's hours count toward your daily and monthly budgets at the price it started with, and no box starts while a budget is used up. Hetzner bills in euros: **A euro in dollars** sets the rate its prices are shown and counted at.
+
 ## Share a session with a read-only link
 
 A read-only link lets someone without your password follow one session as it happens. Open the session's menu (⋯) → **Share a read-only link**. To share a whole project with someone instead (its documents, sessions, runs and reading list, with comments under their name), see [Share a project with people](/guide/projects#share-a-project-with-people); to share one kept thing (a document, a page, a picture, a video…) to comment on or edit, see [Share with people](/guide/library#share-with-people).
@@ -352,6 +394,9 @@ How pull requests are opened and followed: [Open a pull request from a session](
 - "Which of my machines can open this one through their own connection, and are they connected right now?"
 - "Stop letting my home server open this machine."
 - "Which sessions finished on my other machines while I was away?"
+- "Which cloud boxes are running, and what have they cost so far?"
+- "Bring the changes back from my cloud box and remove it."
+- "Remove cloud boxes after 15 minutes of idle time instead of 30."
 - "List the tokens other agents use to reach this app, and revoke the one named old laptop."
 - "Add my GitHub account using the GitHub CLI's sign-in."
 - "Send my chats in Telegram, Discord and Slack the notices of every session, not only the ones they started."

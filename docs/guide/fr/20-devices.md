@@ -1,6 +1,6 @@
 # Téléphones, autres machines et partage
 
-Hydor fonctionne depuis n’importe quel navigateur : sur votre téléphone, sur un autre ordinateur, et sur plusieurs machines qui l’exécutent chacune. Ce sujet explique comment l’utiliser sur un téléphone (atteint en privé via Tailscale, configuré en quelques clics), y accéder en toute sécurité depuis l’extérieur, travailler avec d’autres machines depuis une seule app, partager une session avec un lien en lecture seule, laisser des agents situés ailleurs démarrer et piloter des sessions ici, et ajouter les comptes GitHub ou Gitea avec lesquels les pull requests sont ouvertes.
+Hydor fonctionne depuis n’importe quel navigateur : sur votre téléphone, sur un autre ordinateur, et sur plusieurs machines qui l’exécutent chacune. Ce sujet explique comment l’utiliser sur un téléphone (atteint en privé via Tailscale, configuré en quelques clics), y accéder en toute sécurité depuis l’extérieur, travailler avec d’autres machines depuis une seule app, exécuter une session sur une boîte à elle dans le cloud, partager une session avec un lien en lecture seule, laisser des agents situés ailleurs démarrer et piloter des sessions ici, et ajouter les comptes GitHub ou Gitea avec lesquels les pull requests sont ouvertes.
 
 ![L’app sur un téléphone : une session qui a besoin de vous](images/devices.webp)
 
@@ -274,6 +274,48 @@ Une fois que le portable a dit oui, il figure dans les **Machines** du serveur c
 
 Pour recevoir la demande, le portable doit être connecté : Hydor en cours d’exécution et le portable allumé. Les deux machines ont besoin de Hydor 0.126.0 ou plus récent. Un portable dont Hydor est plus ancien n’a pas de **Demander à l’ouvrir** : sa ligne indique d’activer **Lui permettre d’ouvrir cette machine** là-bas, ou d’y mettre Hydor à jour.
 
+## Exécuter une session dans le cloud
+
+Une session peut s’exécuter sur une machine à elle chez un fournisseur cloud au lieu de cet ordinateur : **Fonctionne avec** → **Dans le cloud** sur la page de démarrage. Hydor démarre une boîte chez un fournisseur dont vous avez une clé, y installe Hydor, la rejoint comme l’une de vos machines, copie le dossier et démarre la session. Une fois la session inactive depuis un moment, Hydor rapatrie les modifications sous forme de branche ou de patch et supprime la boîte. Vous voyez le prix par heure avant que quoi que ce soit ne démarre, et les heures de la boîte comptent dans vos [budgets](/settings?s=usage).
+
+Trois fournisseurs sont proposés :
+
+- **Hetzner Cloud** : un simple serveur Linux, bon marché pour un travail qui n’a pas besoin de carte graphique, facturé par heure entamée, en euros. Hydor crée une clé SSH pour cette seule boîte et l’atteint par SSH.
+- **Modal** : un sandbox avec un GPU si vous en choisissez un (d’une T4 à une H100), facturé à la seconde, 24 heures au plus.
+- **E2B** : un sandbox qui démarre en une seconde environ, facturé à la seconde, 24 heures au plus (une heure avec l’offre gratuite d’E2B).
+
+### Ajouter la clé d’un fournisseur
+
+Ouvrez [Paramètres → Capacités → Cloud](/settings?s=cloud&find=Hetzner%20Cloud) et cliquez sur **Ajouter la clé** à côté du fournisseur. La carte des clés indique où l’obtenir : un jeton d’API Hetzner Cloud avec Read & Write, un identifiant de jeton et un secret Modal, ou une clé d’API E2B. La clé reste dans le coffre, pour le seul serveur de Hydor : aucun agent ne peut l’utiliser ni la voir, et elle ne va jamais sur une boîte. Sans clé, rien n’est proposé pour ce fournisseur. À côté d’un fournisseur qui a une clé, le menu **⋯** propose **Remplacer la clé** et **Oublier la clé** ; pour Hetzner, **Emplacement** choisit où ses serveurs sont créés.
+
+### Démarrer une session dans le cloud
+
+1. Sur la page de démarrage, ouvrez **Fonctionne avec** et choisissez **Dans le cloud**, sous **Où elle s’exécute**.
+2. Choisissez le fournisseur et une taille. Chaque taille affiche son prix par heure. **L’utiliser** garde le choix, et **Fonctionne avec** affiche un nuage à côté du programme.
+3. Écrivez votre message et appuyez sur **Début**. Une fenêtre affiche de nouveau le prix par heure, quand la boîte sera supprimée, ce qui est envoyé (la branche d’un dépôt à son dernier commit, ou le dossier), comment les modifications reviennent, et si l’agent de la boîte est connecté depuis ici. Rien ne démarre tant que vous n’avez pas cliqué sur **Démarrer la boîte**.
+4. La fenêtre suit les étapes : démarrer la boîte, y installer Hydor, la rejoindre comme machine, copier le dossier et démarrer la session. Puis la session s’ouvre sur la boîte, comme sur n’importe laquelle de vos [autres machines](#use-other-machines-from-one-app).
+
+La première boîte de chaque version de Hydor prend plusieurs minutes, le temps d’installer Hydor ; chez Modal et E2B, les boîtes suivantes démarrent à partir de ce qui a été construit alors. Vous pouvez fermer la fenêtre : la boîte continue de démarrer, et Paramètres → Cloud l’affiche. **Arrêter et supprimer** l’annule.
+
+Ce qui n’est pas commité dans un dépôt reste ici (la fenêtre indique combien de fichiers) : commitez-le d’abord pour l’envoyer. Un dossier de plus de 300 Mo, sans compter `node_modules` et autres, n’est pas envoyé, et les fichiers joints restent ici aussi. Quand **Connecter l’agent de la boîte depuis ici** est activé, Claude Code sur la boîte reçoit votre clé d’API de [Paramètres → Agents → Comptes](/settings?s=accounts), et Custom votre clé OpenRouter ; sinon, vous vous connectez sur la boîte, dans ses propres Paramètres. Une offre Claude ou ChatGPT reste sur cet ordinateur.
+
+### Quand la boîte s’en va, et ce qui revient
+
+Une boîte est supprimée, une fois ses modifications revenues :
+
+- quand sa session est inactive depuis la durée réglée dans **Supprimer une boîte quand sa session est inactive depuis** (30 minutes sauf si vous la changez) ;
+- quand vous supprimez sa session, ou retirez sa machine de Paramètres → Machines ;
+- dix minutes avant que son fournisseur n’y mette fin (les 24 heures de Modal et d’E2B) ;
+- quand vous la supprimez vous-même, sous **Boîtes en cours** : **⋯** → **Rapatrier les modifications et la supprimer**, ou **La supprimer sans ses modifications**.
+
+Une boîte qui ne démarre pas est supprimée aussitôt, et une notification dit pourquoi. Au démarrage, Hydor supprime chez un fournisseur toute boîte qu’il a créée et qu’il ne connaît plus, pour qu’aucune boîte ne reste allumée par erreur. La clé SSH créée pour une boîte Hetzner est supprimée avec elle.
+
+Ce que l’agent a laissé non commité sur la boîte y est d’abord commité. Les nouveaux commits d’un dépôt reviennent sous forme de branche à part dans le dépôt d’ici, nommée `cloud/` suivi du nom de la boîte : vos fichiers et votre branche courante ne changent pas, et vous fusionnez la branche quand vous le voulez. Un dossier qui n’est pas un dépôt revient sous forme de patch : **Télécharger le patch** sur la ligne de la boîte sous **Boîtes supprimées**. **Rapatrier les modifications maintenant** fait de même pendant que la boîte continue de tourner.
+
+### Ce que ça coûte
+
+**Boîtes en cours** affiche pour chaque boîte sa taille, son prix par heure, son coût jusqu’ici et depuis combien de temps sa session est inactive ; **Boîtes supprimées** garde les 40 dernières, avec ce que chacune a coûté et pourquoi elle a été supprimée. Les heures de chaque boîte comptent dans vos budgets quotidien et mensuel au prix auquel elle a démarré, et aucune boîte ne démarre tant qu’un budget est épuisé. Hetzner facture en euros : **Un euro en dollars** règle le taux auquel ses prix sont affichés et comptés.
+
 ## Partager une session avec un lien en lecture seule
 
 Un lien en lecture seule permet à quelqu’un qui n’a pas votre mot de passe de suivre une session en direct. Ouvrez le menu de la session (⋯) → **Partager un lien en lecture seule**. Pour partager à la place un projet entier avec quelqu’un (ses documents, ses sessions, ses exécutions et sa liste de lecture, avec des commentaires sous son nom), consultez [Partager un projet avec des personnes](/guide/projects#share-a-project-with-people) ; pour partager un élément conservé (un document, une page, une image, une vidéo…) afin de le commenter ou de le modifier, consultez [Partager avec des personnes](/guide/library#share-with-people).
@@ -352,6 +394,9 @@ Comment les pull requests sont ouvertes et suivies : [Ouvrir une pull request de
 - « Lesquelles de mes machines peuvent ouvrir celle-ci par leur propre connexion, et sont-elles connectées en ce moment ? »
 - « Arrête d’autoriser mon serveur à la maison à ouvrir cette machine. »
 - « Quelles sessions se sont terminées sur mes autres machines pendant mon absence ? »
+- « Quelles boîtes cloud sont en cours, et combien ont-elles coûté jusqu’ici ? »
+- « Rapatrie les modifications de ma boîte cloud et supprime-la. »
+- « Supprime les boîtes cloud après 15 minutes d’inactivité au lieu de 30. »
 - « Liste les jetons que d’autres agents utilisent pour accéder à cette app, et révoque celui qui s’appelle ancien portable. »
 - « Ajoute mon compte GitHub avec la connexion de la CLI GitHub. »
 - « Envoie à mes discussions Telegram, Discord et Slack les notifications de toutes les sessions, pas seulement de celles qu’elles ont démarrées. »

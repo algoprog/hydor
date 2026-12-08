@@ -3103,6 +3103,22 @@ programs shows each program's version and what is out, with Check now, Update no
   which can't update itself past Hydor's rewritten history, gets the command to run on it once; newer copies with no
   commits of their own move to a rewritten history by themselves when they update. A project can be copied to another
   machine, moved there, kept in sync with a copy there or linked by a shared folder, from its ⋯ menu → Send to another machine…, also to a machine that uses this one while it is connected (see Projects). A scheduled task can move to another machine (see Scheduled tasks). Settings → Machines → a machine's ⋯ → Skills, plugins and connections… picks skills of your own, plugins, connected accounts and MCP servers to keep the same on this machine and that one: the thing itself is kept the same (a skill's files, a plugin and its version, an account and what each tool may do, a server's command or address), and whether it is on, its sign-in, its keys and values stay on each machine; what changed on one goes to the other (the later one when both changed, a replaced skill going to the Trash), removing one never spreads, one that holds a key is not sent, and rounds run when you pick, on **Sync now**, soon after a change and every ten minutes.
+- Cloud boxes (Runs on → In the cloud on the start page; Settings → Capabilities → Cloud): a session runs on a machine of
+  its own at Hetzner Cloud (a plain server over SSH, by the hour), Modal (a sandbox with a GPU when picked, through its
+  tunnel, by the second) or E2B (a sandbox that starts in about a second, by the second, 24 hours at most). Each provider's
+  key is added on its keys card and kept in the vault for Hydor's server alone; without one nothing is offered. You pick the
+  provider and a size with its price per hour, and a dialog shows that price again with what goes to the box (a repository's
+  branch at its last commit, or the folder), how the changes come back and whether its agent is signed in from here, before
+  anything starts. Hydor starts the box, installs Hydor there with install.sh (once per version on Modal and E2B), joins it as
+  a machine (with an SSH key and host identity made for that box alone on Hetzner), copies the folder, signs Claude Code in
+  with your API key or Custom with your OpenRouter key over standard input (Sign the box’s agent in from here), and opens the
+  session on it. The box is removed when its session has been idle for the set time (30 minutes by default), when the
+  session is deleted, when its machine is taken out, and ten minutes before its provider would end it, after its changes
+  come back: a repository's commits as a branch here (cloud/<name>) and a plain folder's as a patch to download (Bring the
+  changes back now does it while it runs). A box that fails to start goes at once, and at every start Hydor removes boxes of
+  its own a provider still has and it no longer knows. Settings → Cloud lists the boxes running with their cost so far and
+  the last 40 removed with what each cost and why; their hours count toward the daily and monthly budgets, and none starts
+  while a budget is used up. Agents can list and remove boxes, never start one.
 - One password guards what a browser can reach (the owner's, and the one each account of **Settings → Users** has, signed in with a username), and a browser stays signed in for 30 days. The desktop apps never ask for
   it: the app signs its own window in over a private channel with its server, a new desktop install has no password
   (the window opens on the welcome tour), and wrong passwords never lock it out. In the desktop app, Settings → App →

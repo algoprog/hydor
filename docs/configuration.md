@@ -41,6 +41,8 @@ for the service and the desktop apps; on Windows `%USERPROFILE%\.config\hydor.en
 | `HYDOR_PICTURES_DEVICE` | the graphics card when there is one they can use | `cpu`: the picture tools (taking backgrounds out, erasing) run on the CPU and set up without ONNX Runtime's NVIDIA build (2.1 GB), leaving the graphics card to other work. Otherwise an NVIDIA GPU runs them through CUDA (the GPUs in `CUDA_VISIBLE_DEVICES` when it is set) and a Mac's through Core ML |
 | `HYDOR_FFMPEG`, `HYDOR_FFPROBE` | `ffmpeg`, `ffprobe` on the `PATH` | The ffmpeg programs that take videos' frames and stills (and the pictures of videos in a project's Files) and sounds' lengths and shapes, and voice samples are read with |
 | `HYDOR_UPDATE_FEED` | the newest GitHub release's `hydor-mac.json`, `hydor-windows.json` or `hydor-linux.json` | Where a desktop app looks for new versions |
+| `HYDOR_CLOUD_REPO` | `https://github.com/algoprog/hydor.git` | Where a cloud box gets Hydor from (Runs on → In the cloud): a fork's repository, cloned at this version's tag |
+| `HYDOR_CLOUD_FAKE` | unset | `local`: Settings → Cloud and Runs on → In the cloud also offer a stand-in provider, "Test cloud", whose boxes are Hydor servers from this copy's build on this computer, with no key and no cost: for a demo's or a test's copy, never the app you use |
 | `HYDOR_URL`, `HYDOR_TOKEN` | this computer's Hydor, with the command line's own token | For the `hydor` command: another computer's Hydor, by its address and an access token made there (the same as `--server` and `--token`) |
 | `NO_COLOR`, `FORCE_COLOR` | colours in a terminal, none when piped | For the `hydor` command: `NO_COLOR` turns its colours off, `FORCE_COLOR` on |
 
