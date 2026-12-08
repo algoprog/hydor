@@ -69,6 +69,8 @@ export class FakeProvider implements CloudProvider {
   constructor(public o: FakeOptions = {}) {
     this.dir = o.dir ?? path.join(config.dataDir, 'cloud', 'fake');
     this.keyNames = o.keyless ? [] : [FAKE_KEY];
+    // A demo's boxes go with the app: nothing would remove them later, as the demo's own folder goes too.
+    if (o.local) process.once('exit', () => this.running().forEach((b) => this.stopLocal(b)));
   }
 
   private file() {
@@ -176,6 +178,9 @@ export class FakeProvider implements CloudProvider {
       PORT: String(port),
       CUDA_VISIBLE_DEVICES: '',
       HYDOR_CLOUD_FAKE: '',
+      // The agents' programs this app uses, as a real box installs its own (the demo's stand-ins, never another sign-in).
+      ...(process.env.CLAUDE_BIN ? { CLAUDE_BIN: process.env.CLAUDE_BIN } : {}),
+      ...(process.env.CODEX_BIN ? { CODEX_BIN: process.env.CODEX_BIN } : {}),
     };
     const here = path.dirname(fileURLToPath(import.meta.url));
     const token = await new Promise<string>((resolve, reject) => {
@@ -207,16 +212,38 @@ export class FakeProvider implements CloudProvider {
     throw new ProviderError('The demo box’s Hydor did not start');
   }
 
+  /** Stops a box's Hydor, and the runners its sessions run in (detached, to outlive a restart: on a real box they go with it). */
   private stopLocal(b: FakeBox) {
     const child = this.children.get(b.id);
     this.children.delete(b.id);
-    const pid = child?.pid ?? b.pid;
-    if (!pid) return;
-    try {
-      process.kill(-pid, 'SIGTERM');
-    } catch {
+    const home = this.home(b.id);
+    // Only a process of this box (its HOME is the box's): a pid kept from an earlier run may be another program's by now.
+    const ours = (pid: number) => {
       try {
-        process.kill(pid, 'SIGTERM');
+        return fs.readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').includes(`HOME=${home}`);
+      } catch {
+        return false;
+      }
+    };
+    const stop = (pid: unknown, group = false) => {
+      if (typeof pid !== 'number' || pid <= 1 || !ours(pid)) return;
+      try {
+        process.kill(group ? -pid : pid, 'SIGTERM');
+      } catch {
+        if (group) stop(pid);
+      }
+    };
+    stop(child?.pid ?? b.pid, true);
+    const runs = path.join(home, '.hydor-data', 'runs');
+    let dirs: string[] = [];
+    try {
+      dirs = fs.readdirSync(runs);
+    } catch {}
+    for (const d of dirs) {
+      try {
+        const s = JSON.parse(fs.readFileSync(path.join(runs, d, 'state.json'), 'utf8'));
+        stop(s.childPid);
+        stop(s.runnerPid);
       } catch {}
     }
   }
