@@ -565,6 +565,7 @@ export function PdfReader({ path, mtime, originalUrl, canAsk, view = false, onNo
     };
     const onCopy = (e: ClipboardEvent) => {
       if (pick?.kind !== 'text' || !e.clipboardData) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return;
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || !root.current?.contains(sel.anchorNode)) return;
       e.clipboardData.setData('text/plain', pick.text);
@@ -880,9 +881,9 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
     sc.scrollTop = el.offsetTop - PAGE_GUTTER;
     setAt(next);
   };
-  const buttonSize = '[@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-8';
+  const buttonSize = '@max-[320px]:w-6 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-8';
   return (
-    <div role="group" aria-label="PDF" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line bg-bg px-1.5 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2">
+    <div role="group" aria-label="PDF" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line bg-bg px-1.5 pt-1 pb-[max(4px,var(--safe-bottom))] text-fg-2 @max-[320px]:gap-x-1">
       <div className="flex items-center gap-0.5">
         <IconButton label="Previous page" type="button" size="sm" className={buttonSize} disabled={at <= 1} onClick={() => jump(at - 1)}>
           <ChevronLeft size={15} />
@@ -924,10 +925,10 @@ function ReadingControls({ originalUrl, scroller, elements, count, width, zoom, 
         <IconButton label="Zoom in" type="button" size="sm" className={buttonSize} disabled={zoom >= 4} onClick={() => zoomTo(zoom * 1.25)}>
           <Plus size={14} />
         </IconButton>
+        <a href={originalUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the PDF" title="Open the PDF" className={cx('ml-1 inline-flex h-7 w-7 items-center justify-center rounded-lg text-fg-3 hover:bg-bg-2 hover:text-fg', buttonSize)}>
+          <ExternalLink size={14} aria-hidden />
+        </a>
       </div>
-      <a href={originalUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the PDF" title="Open the PDF" className={cx('inline-flex h-7 w-7 items-center justify-center rounded-lg text-fg-3 hover:bg-bg-2 hover:text-fg', buttonSize)}>
-        <ExternalLink size={14} aria-hidden />
-      </a>
     </div>
   );
 }
