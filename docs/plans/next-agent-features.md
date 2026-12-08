@@ -240,7 +240,14 @@ A session can run on a disposable cloud machine instead of this computer: **Runs
 with a provider the person has a key for, installs Hydor there, connects it as a machine (the existing machine link), runs
 the session, brings the changes back as a branch or a patch, and removes the box when the session has been idle for a set
 time (default 30 minutes). The cost per hour is shown before it starts and counts toward budgets. Providers come as small
-adapters behind one interface. The first providers are the user's choice (asked before this wave starts).
+adapters behind one interface. The first three, the user's choice (8 December 2026):
+- **Hetzner Cloud**: a plain machine made from the API with an SSH key Hydor makes for it, joined over SSH as the
+  existing machine link does; cheap for CPU work.
+- **Modal**: a sandbox with a GPU when the person picks one, its Hydor reached through a Modal tunnel; billed by the second.
+- **E2B**: an agent sandbox that starts in about a second and lives up to 24 hours, its Hydor reached through E2B's port
+  address.
+Keys come from the vault (asked for with the keys card when first used). Without a key nothing is offered. Tests use a fake
+provider; a live check runs only when a key is there.
 
 ## For every feature
 
