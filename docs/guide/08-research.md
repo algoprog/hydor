@@ -220,18 +220,20 @@ The message names the reviewer, lists each point with its severity and file, and
 
 ## Compare models in the arena
 
-The model arena sends the same prompt to two or three models at once, so you can compare their answers side by side and keep the best. A Claude Code or Codex you are not signed in to is not offered. Each answer you keep counts toward a rating that shows which models win on your own tasks.
+The model arena sends the same prompt to two or three models at once, so you can compare their answers side by side and keep the best. Before you keep one, the models can debate each other's answers and one of them can merge the answers into a single one. A Claude Code or Codex you are not signed in to is not offered. Each answer you keep counts toward a rating that shows which models win on your own tasks.
 
 ### Start a match
 
 1. On the start page, pick the agent and model as usual: that is the first model in the match.
-2. Open **Options** → **Arena** and choose **Compare models** ("The same prompt to more models, side by side").
+2. Open **Options** → **Arena** and choose **Compare models** ("The same prompt to more models, side by side"), or **Debate** ("They read each other's answers and revise, then one merges them").
 3. Under "Beside the model you picked, also ask (up to 2)", tick one or two more models. The list offers a few models each of Claude Code, Codex and Custom, and the other agents you added; when it is long, a **Find a model** field narrows it.
 4. Type the prompt and press **Start**.
 
-The Arena row reads "+1 model" or "+2 models", and the Options chip names it. This browser remembers your last picks, but the arena is not kept on for your next session.
+The Arena row reads "+1 model" or "+2 models" ("Debate · +2 models" for a debate), and the Options chip names it. This browser remembers your last picks, but the arena is not kept on for your next session.
 
-The first time you choose **Compare models**, a dialog called "Before you use Arena" explains what it does, what it is worth it for, what it is not worth it for and what it costs; press **Use Arena** to go on, or **Cancel**. It shows once for you, on every device, whether tips are on or not. Unlike a deep research or a swarm, the arena is a choice for the start page only: it sends your first message to the other models, so it cannot be added to a session that is already going.
+With **Debate**, **Rounds** picks one to three (two to begin with). Once every model has answered, the match runs the rounds and then the merge by itself, as described below; you still choose which answer to keep.
+
+The first time you choose **Compare models** or **Debate**, a dialog called "Before you use Arena" explains what it does, what it is worth it for, what it is not worth it for and what it costs; press **Use Arena** to go on, or **Cancel**. It shows once for you, on every device, whether tips are on or not. Unlike a deep research or a swarm, the arena is a choice for the start page only: it sends your first message to the other models, so it cannot be added to a session that is already going.
 
 Each model works in a session of its own, with the same prompt, attachments, folder and session settings (agent, memory, spending cap), and its agent's usual effort and permissions. In a git repository, turn on **New worktree** in the folder menu so that each model gets its own copy of the code instead of all of them changing one folder. If a model cannot start, the app says so and the match goes on without it.
 
@@ -243,11 +245,26 @@ Each session in a match has a bar above the message box: **Arena** · "the same 
 - **Open** goes to a model's session. On the kept one it reads **Go on here**, to carry on the conversation with the winner.
 - **Which models win** (**Board** on a phone) opens Usage → Arena.
 
+### Debate and merge before you keep
+
+When every model has answered, **Debate** and **Merge** appear above the columns. Nothing is kept by itself: you still press **Keep this one**.
+
+**Debate** has the models argue it out for 1, 2 or 3 rounds (**1 round**, **2 rounds**, **3 rounds** beside it; two to begin with). In each round every model reads the others' latest answers, which it sees as Answer A, B and C without the names of the models, says where it disagrees and why, and answers again. This happens in each model's own session, so the messages are in those conversations too. After each round a helper model lists the points the answers agree on and the points still in dispute. A debate ends early when no point is disputed any more or no answer changes, and a model that stops with an error drops out while the others go on.
+
+- The tabs above the columns, **First answers**, **Round 1**, **Round 2** and so on, show each round in the columns. The parts that are new or changed since the round before are marked at their side. **Where it disagrees** under a model's name opens what it objected to.
+- A strip above the columns lists **Agreed** and **Still disputed** for the round shown, with each model's position on a disputed point. When no helper model can answer, the strip says so instead of listing anything.
+- With **New worktree** on, a round is a code review: each model reads the others' changes as diffs, leaves **Review comments** by file and line, and may change its own files.
+- **Stop** ends a debate or a merge that is running; what was done so far stays. **Debate again** starts a new one after a debate that was stopped or failed. A match is debated once, and not after it was merged or an answer was kept.
+
+**Merge** has one model write a single answer from the best of each. **written by** beside the button names the model, which is the one rated highest in your arena to begin with, and opens a list to pick another. The merged answer is a session of its own, shown under the columns as **Merged**, with each part marked by the model it came from and a **Still disputed** list of what the answers did not settle. After a debate it starts from where the debate left the answers. In a worktree match it works in the folder of the model that writes it and applies the best ideas of the others' changes there. Keep it like any other answer. **Merge again** archives the first merge and writes another with the model you pick.
+
+A debate costs one more turn for each model in every round, plus a short helper-model call to list the points. A merge costs one more session.
+
 ### See which models win
 
 [Usage → Arena](/arena) (in the search box, Ctrl+K, it is "Model arena") shows **Which models win on your tasks**: each model with its **Rating**, how many times it was **Kept** out of the matches it played, and its **Win rate** (not shown on a phone). The rating is an Elo rating, the kind used to rank chess players, starting at 1000: in each match you decided, the answer you kept beat each of the others.
 
-Below it, **Matches** lists your latest matches (up to 100): the prompt, the models and when, marked with the winner, or **Open** for a match you have not decided. Click one to compare its answers.
+A merged answer that is kept, or beaten by another, counts as one row called **Merged**, whichever model wrote it: it shows whether merging beats choosing. Below it, **Matches** lists your latest matches (up to 100): the prompt, the models and when, marked with the winner, or **Open** for a match you have not decided. Click one to compare its answers.
 
 ## Put a spending cap on a session
 
@@ -310,3 +327,4 @@ Each new Hydor subagent gets a cap of its own: an equal share of what is left of
 - "Which of these subagents did Hydor start, and which did Claude Code?"
 - "Get a second opinion on the last turn of my 'Billing refactor' session, and tell me what it found."
 - "Which models win in my arena? In the latest match, keep the Claude Code answer."
+- "Debate the answers of my latest arena match for two rounds, then merge them with the model rated highest."

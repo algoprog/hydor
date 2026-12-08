@@ -102,7 +102,7 @@ import { suggestService } from './suggest/index.ts';
 import { shareRoutes } from './share-target.ts';
 import { eventSent, featureContext, featureDeps, inboxItems, registerFeatures, startFeatures, stopFeatures } from './features/registry.ts';
 import { registerAway } from './away/index.ts';
-import { arenaOf } from '../shared/arena.ts';
+import { arenaOf, debateOf } from '../shared/arena.ts';
 import { startMatch } from './arena/index.ts';
 import { helper, helperOptions, helperSees, setHelperModel, setHelperModels } from './helper.ts';
 import { setOneShotAccounts } from './oneshot.ts';
@@ -614,7 +614,7 @@ app.post('/api/sessions', async (req) => {
     if (policy) setSessionOwner(db, key, user.id);
     // What a person typed names the programs its Hydor subagents may run on besides its own (server/children/asked.ts).
     if (opts.person) noteAsked(db, key, prompt);
-    if (others) await startMatch({ db, sessions, broadcast }, { key, agent: b.agent, ...(opts.acpAgent ? { acpAgent: opts.acpAgent } : {}), ...(opts.model ? { model: opts.model } : {}) }, opts, others);
+    if (others) await startMatch({ db, sessions, broadcast }, { key, agent: b.agent, ...(opts.acpAgent ? { acpAgent: opts.acpAgent } : {}), ...(opts.model ? { model: opts.model } : {}) }, opts, others, debateOf(extra));
     return key;
   });
   return { key };

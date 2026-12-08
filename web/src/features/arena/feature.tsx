@@ -2,14 +2,14 @@
 // models; in each of a match's sessions, a bar to compare their answers; the compare page, where you keep the
 // best one; and the board of which models win (Usage → Arena).
 import { useMemo, useRef, useState } from 'react';
-import { Swords } from 'lucide-react';
+import { MessagesSquare, Swords } from 'lucide-react';
 import type { SessionExtra } from '@shared/features';
-import { ARENA_MAX, arenaOf, contenderId, type Contender } from '@shared/arena';
+import { ARENA_MAX, arenaOf, contenderId, DEBATE_ROUNDS_DEFAULT, DEBATE_ROUNDS_MAX, debateOf, type Contender } from '@shared/arena';
 import { programUsable } from '@shared/programs';
 import type { SessionSummary } from '@shared/types';
 import { AgentIcon } from '../../components/AgentIcon';
 import { useCatalog } from '../../components/AgentPickers';
-import { cx, inputCls, OptionRow, Popover, SettingChip } from '../../components/ui';
+import { cx, inputCls, OptionRow, Popover, Segmented, SettingChip } from '../../components/ui';
 import { go } from '../../lib/nav';
 import { toast, useApp } from '../../lib/store';
 import type { WebFeature } from '../registry';
@@ -42,7 +42,10 @@ function useChoices(): Contender[] {
   }, [claude, codex, custom, acps, programs]);
 }
 
-/** On the start page, under Options: one model, or the same prompt on one or two more, side by side. Not kept for the next start. */
+/**
+ * On the start page, under Options: one model, or the same prompt on one or two more, side by side (Compare models), or
+ * that and then a debate of one to three rounds and a merge, by itself (Debate). Not kept for the next start.
+ */
 function ArenaStartOption({ value, onChange }: { value: SessionExtra; onChange: (patch: Partial<SessionExtra>) => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -52,21 +55,22 @@ function ArenaStartOption({ value, onChange }: { value: SessionExtra; onChange: 
   const programs = useApp((s) => s.boot?.programs);
   const picked = arenaOf(value) ?? [];
   const ids = new Set(picked.map(contenderId));
-  const set = (next: Contender[]) => {
+  const debate = debateOf(value);
+  const set = (next: Contender[], rounds: number | null = debate) => {
     if (next.length) localStorage.setItem(LAST, JSON.stringify(next));
-    onChange(next.length ? { arena: { with: next }, goal: undefined } : { arena: undefined });
+    onChange(next.length ? { arena: { with: next, ...(rounds ? { debate: rounds } : {}) }, goal: undefined } : { arena: undefined });
   };
   const toggle = (c: Contender) => {
     const id = contenderId(c);
     if (ids.has(id)) set(picked.filter((x) => contenderId(x) !== id));
     else set([...picked, c].slice(-(ARENA_MAX - 1)));
   };
-  const turnOn = () => {
+  const turnOn = (rounds: number | null) => {
     let last: Contender[] = [];
     try {
       last = (arenaOf({ arena: { with: JSON.parse(localStorage.getItem(LAST) ?? '[]') } }) ?? []).filter((c) => programUsable(programs, c.agent));
     } catch {}
-    set(last.length ? last : choices.slice(0, 1));
+    set(last.length ? last : choices.slice(0, 1), rounds);
   };
   // Picked for the first time, it is explained before it is on (what it is for, what it costs).
   const { ask, dialog } = useCostlyMode();
@@ -78,15 +82,28 @@ function ArenaStartOption({ value, onChange }: { value: SessionExtra; onChange: 
         ref={ref}
         label="Arena"
         icon={<Swords size={14} />}
-        value={picked.length ? `+${picked.length} model${picked.length === 1 ? '' : 's'}` : 'Off'}
+        value={picked.length ? `${debate ? 'Debate · ' : ''}+${picked.length} model${picked.length === 1 ? '' : 's'}` : 'Off'}
         on={!!picked.length}
         open={open}
         onClick={() => setOpen((o) => !o)}
-        title={picked.length ? `The same prompt also goes to ${picked.map(name).join(' and ')}: compare the answers and keep the best` : 'One model answers'}
+        title={picked.length ? `The same prompt also goes to ${picked.map(name).join(' and ')}: ${debate ? 'they debate, then one merges the answers, and you keep the best' : 'compare the answers and keep the best'}` : 'One model answers'}
       />
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={320} title="Arena">
         <OptionRow label="Off" hint="One model answers" selected={!picked.length} onClick={() => (set([]), setOpen(false))} />
-        <OptionRow label="Compare models" hint="The same prompt to more models, side by side" selected={!!picked.length} onClick={() => !picked.length && ask('arena', turnOn)} />
+        <OptionRow label="Compare models" hint="The same prompt to more models, side by side" selected={!!picked.length && !debate} onClick={() => (picked.length ? set(picked, null) : ask('arena', () => turnOn(null)))} />
+        <OptionRow
+          label="Debate"
+          icon={<MessagesSquare size={14} />}
+          hint="They read each other’s answers and revise, then one merges them"
+          selected={!!debate}
+          onClick={() => (picked.length ? set(picked, DEBATE_ROUNDS_DEFAULT) : ask('arena', () => turnOn(DEBATE_ROUNDS_DEFAULT)))}
+        />
+        {!!debate && (
+          <div className="mx-1 mt-1 flex items-center gap-2 px-2 pb-1">
+            <span className="text-[12px] text-fg-3">Rounds</span>
+            <Segmented size="sm" value={String(debate)} onChange={(v) => set(picked, Number(v))} options={Array.from({ length: DEBATE_ROUNDS_MAX }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))} />
+          </div>
+        )}
         {!!picked.length && (
           <div className="mx-1 mt-1 border-t border-line pt-1.5">
             <div className="px-2 pb-1 text-[11.5px] text-fg-3">Beside the model you picked, also ask (up to {ARENA_MAX - 1}):</div>
@@ -108,6 +125,7 @@ function ArenaStartOption({ value, onChange }: { value: SessionExtra; onChange: 
         <div className="mx-1 mt-1 border-t border-line px-2 pt-2 pb-1 text-[12px] leading-snug text-fg-3">
           Each model works in a session of its own, in the same folder (turn on New worktree in a git repository, so each gets its own copy). Keep the best answer; the
           others are archived, and every pick counts toward which models win on your tasks (Usage → Arena).
+          {!!debate && ' A debate asks every model once more in each round, and the merge is one more session: roughly twice to three times the cost of comparing. You still decide which answer to keep.'}
         </div>
         {dialog}
       </Popover>

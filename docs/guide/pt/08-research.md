@@ -220,18 +220,20 @@ A mensagem cita o revisor, lista cada ponto com sua gravidade e arquivo, e pede 
 
 ## Comparar modelos na arena
 
-A arena de modelos envia o mesmo prompt para dois ou três modelos ao mesmo tempo, para você comparar as respostas lado a lado e manter a melhor. Um Claude Code ou Codex no qual você não entrou não é oferecido. Cada resposta que você mantém conta para uma avaliação que mostra quais modelos vencem nas suas próprias tarefas.
+A arena de modelos envia o mesmo prompt para dois ou três modelos ao mesmo tempo, para você comparar as respostas lado a lado e manter a melhor. Antes de manter uma, os modelos podem debater as respostas uns dos outros, e um deles pode mesclar as respostas em uma só. Um Claude Code ou Codex no qual você não entrou não é oferecido. Cada resposta que você mantém conta para uma avaliação que mostra quais modelos vencem nas suas próprias tarefas.
 
 ### Começar uma disputa
 
 1. Na página inicial, escolha o agente e o modelo como de costume: esse é o primeiro modelo da disputa.
-2. Abra **Opções** → **Arena** e escolha **Comparar modelos** ("O mesmo prompt para mais modelos, lado a lado").
+2. Abra **Opções** → **Arena** e escolha **Comparar modelos** ("O mesmo prompt para mais modelos, lado a lado") ou **Debater** ("Eles leem as respostas uns dos outros e revisam, depois um deles as mescla").
 3. Em "Além do modelo que você escolheu, pergunte também a (até 2)", marque mais um ou dois modelos. A lista oferece alguns modelos de cada um entre Claude Code, Codex e Custom, além dos outros agentes que você adicionou; quando ela é longa, um campo **Encontrar um modelo** ajuda a filtrar.
 4. Digite o prompt e pressione **Início**.
 
-A linha da Arena mostra "+1 modelo" ou "+2 modelos", e o chip de Opções a nomeia. Este navegador lembra suas últimas escolhas, mas a arena não fica ativada na sua próxima sessão.
+A linha da Arena mostra "+1 modelo" ou "+2 modelos" ("Debate · +2 modelos" em um debate), e o chip de Opções a nomeia. Este navegador lembra suas últimas escolhas, mas a arena não fica ativada na sua próxima sessão.
 
-Na primeira vez que você escolher **Comparar modelos**, uma caixa de diálogo chamada "Antes de usar a Arena" explica o que ela faz, para que vale a pena, para que não vale a pena e quanto custa; pressione **Usar a Arena** para continuar, ou **Cancelar**. Ela aparece uma só vez para você, em todos os dispositivos, com as dicas ativadas ou não. Ao contrário de uma pesquisa profunda ou de um enxame, a arena é uma escolha só da página inicial: ela envia sua primeira mensagem para os outros modelos, então não pode ser adicionada a uma sessão que já está em andamento.
+Com **Debater**, **Rodadas** escolhe de uma a três (duas no início). Quando todos os modelos respondem, a disputa executa sozinha as rodadas e depois a mesclagem, como descrito abaixo; você continua decidindo qual resposta manter.
+
+Na primeira vez que você escolher **Comparar modelos** ou **Debater**, uma caixa de diálogo chamada "Antes de usar a Arena" explica o que ela faz, para que vale a pena, para que não vale a pena e quanto custa; pressione **Usar a Arena** para continuar, ou **Cancelar**. Ela aparece uma só vez para você, em todos os dispositivos, com as dicas ativadas ou não. Ao contrário de uma pesquisa profunda ou de um enxame, a arena é uma escolha só da página inicial: ela envia sua primeira mensagem para os outros modelos, então não pode ser adicionada a uma sessão que já está em andamento.
 
 Cada modelo trabalha em uma sessão própria, com o mesmo prompt, os mesmos anexos, a mesma pasta e as mesmas configurações da sessão (agente, memória, limite de gastos), e com o esforço e as permissões habituais do seu agente. Em um repositório git, ative **Novo worktree** no menu de pastas para que cada modelo receba a própria cópia do código, em vez de todos alterarem uma única pasta. Se um modelo não conseguir iniciar, o app avisa e a disputa continua sem ele.
 
@@ -243,11 +245,26 @@ Cada sessão de uma disputa tem uma barra acima da caixa de mensagem: **Arena** 
 - **Abrir** leva à sessão de um modelo. Na sessão mantida, aparece **Continuar aqui**, para seguir a conversa com o vencedor.
 - **Quais modelos vencem** (**Painel** no celular) abre Uso → Arena.
 
+### Debater e mesclar antes de manter
+
+Quando todos os modelos respondem, **Debater** e **Merge** aparecem acima das colunas. Nada é mantido sozinho: você ainda pressiona **Manter esta**.
+
+**Debater** faz os modelos discutirem por 1, 2 ou 3 rodadas (ao lado, **1 rodada**, **2 rodadas**, **3 rodadas**; duas no início). Em cada rodada, cada modelo lê as respostas mais recentes dos outros, que ele vê como Resposta A, B e C, sem os nomes dos modelos, diz onde discorda e por quê, e responde de novo. Isso acontece na sessão própria de cada modelo, então as mensagens também estão nessas conversas. Depois de cada rodada, um modelo auxiliar lista os pontos em que as respostas concordam e os que ainda estão em disputa. Um debate termina antes quando nenhum ponto é mais disputado ou nenhuma resposta muda, e um modelo que para com um erro sai enquanto os outros continuam.
+
+- As abas acima das colunas, **Primeiras respostas**, **Rodada 1**, **Rodada 2** e assim por diante, mostram cada rodada nas colunas. As partes novas ou alteradas desde a rodada anterior são marcadas ao lado. **Onde há discordância**, sob o nome de um modelo, abre aquilo a que ele se opôs.
+- Uma faixa acima das colunas lista **De acordo** e **Ainda em disputa** para a rodada exibida, com a posição de cada modelo em um ponto disputado. Quando nenhum modelo auxiliar consegue responder, a faixa diz isso em vez de listar algo.
+- Com **Novo worktree** ativado, uma rodada é uma revisão de código: cada modelo lê as alterações dos outros como diffs, deixa **Comentários da revisão** por arquivo e linha, e pode alterar seus próprios arquivos.
+- **Parar** encerra um debate ou uma mesclagem em andamento; o que foi feito até ali permanece. **Debater de novo** inicia outro depois de um debate parado ou que falhou. Uma disputa é debatida uma vez, e não depois de mesclada ou de uma resposta ser mantida.
+
+**Merge** faz um modelo escrever uma única resposta a partir do melhor de cada uma. **escrita por**, ao lado do botão, nomeia o modelo, que no início é o mais bem avaliado na sua arena, e abre uma lista para escolher outro. A resposta mesclada é uma sessão própria, mostrada abaixo das colunas como **Mesclado**, com cada parte marcada pelo modelo de onde veio e uma lista **Ainda em disputa** com o que as respostas não resolveram. Depois de um debate, ela parte de onde o debate deixou as respostas. Em uma disputa com worktree, trabalha na pasta do modelo que a escreve e aplica ali as melhores ideias das alterações dos outros. Mantenha-a como qualquer outra resposta. **Mesclar de novo** arquiva a primeira mesclagem e escreve outra com o modelo que você escolher.
+
+Um debate custa mais um turno por modelo em cada rodada, além de uma chamada curta ao modelo auxiliar que lista os pontos. Uma mesclagem custa mais uma sessão.
+
 ### Ver quais modelos vencem
 
 [Uso → Arena](/arena) (na caixa de busca, Ctrl+K, aparece como "Arena de modelos") mostra **Quais modelos vencem nas suas tarefas**: cada modelo com sua **Avaliação**, quantas vezes foi **Mantida** entre as disputas de que participou e sua **Taxa de vitórias** (não exibida no celular). A avaliação é uma pontuação Elo, do tipo usado para classificar jogadores de xadrez, começando em 1.000: em cada disputa que você decidiu, a resposta que você manteve venceu cada uma das outras.
 
-Abaixo, **Disputas** lista suas disputas mais recentes (até 100): o prompt, os modelos e quando ocorreu, marcadas com o vencedor, ou com **Abrir** em uma disputa que você ainda não decidiu. Clique em uma para comparar as respostas.
+Uma resposta mesclada que é mantida, ou vencida por outra, conta como uma linha chamada **Mesclado**, seja qual for o modelo que a escreveu: assim você vê se mesclar é melhor do que escolher. Abaixo, **Disputas** lista suas disputas mais recentes (até 100): o prompt, os modelos e quando ocorreu, marcadas com o vencedor, ou com **Abrir** em uma disputa que você ainda não decidiu. Clique em uma para comparar as respostas.
 
 ## Definir um limite de gastos em uma sessão
 
@@ -310,3 +327,4 @@ Cada novo subagente do Hydor recebe um limite próprio: uma parte igual do que r
 - "Quais destes subagentes o Hydor iniciou e quais o Claude Code iniciou?"
 - "Peça uma segunda opinião sobre o último turno da minha sessão 'Refatoração de cobrança' e me diga o que ela encontrou."
 - "Quais modelos vencem na minha arena? Na disputa mais recente, mantenha a resposta do Claude Code."
+- "Debata as respostas da minha última disputa da arena por duas rodadas e depois mescle-as com o modelo mais bem avaliado."
