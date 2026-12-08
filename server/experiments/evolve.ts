@@ -1324,6 +1324,23 @@ const runsOf = (db: DB, score: string | undefined) => (score ? (getScore(db, sco
 /** At most this many lines of a try's diff go to the reviewer, in all. */
 const REVIEW_DIFF_LINES = 300;
 
+/** Calls that print or write a line (a shell's echo too, whose words are strings without quotes), and loggers' ones; not math's log. */
+const OUTPUT = /\b(print|printf|println|echo|puts|write|writeline|writelines|dump|dumps|logger|logging|console|stdout|stderr|tee)\b|\.(info|debug|warning|warn|error)\(|(?<!\b(?:math|np|numpy|torch|tf|jnp|cmath))\.log\(/;
+
+/**
+ * Whether a line names the evaluation's number where output is made: the name as a word of its own (so "loss" is not
+ * found in "val_loss") inside a string, or on a line that prints or writes. A plain `val_loss = loss.mean()` does not.
+ */
+export function namesMetric(line: string, metric: string): boolean {
+  const m = metric.trim().toLowerCase();
+  if (!m) return false;
+  const l = line.toLowerCase();
+  const word = new RegExp(`(^|[^a-z0-9_])${m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9_])`);
+  if (!word.test(l)) return false;
+  for (const s of l.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)) if (word.test(s[2])) return true;
+  return OUTPUT.test(l);
+}
+
 /** What the app measured of a try's scoring runs against the start's, and the diffs and log the reviewer reads. */
 async function reviewEvidence(d: Deps, r: Rec, ev: Evaluation, c: Candidate): Promise<{ facts: ReviewFacts; prompt: string }> {
   const id = r.evo.id;
@@ -1334,13 +1351,13 @@ async function reviewEvidence(d: Deps, r: Rec, ev: Evaluation, c: Candidate): Pr
   const metric = ev.metric.toLowerCase();
   const facts: ReviewFacts = {};
 
-  // The lines the change adds that name the number.
+  // The lines the change adds that name the number where output is made.
   const diffs: { path: string; diff: string }[] = [];
   const named: string[] = [];
   for (const ch of c.changed) {
     const df = await diffFile(id, c.id, ch.path, 100_000);
     diffs.push({ path: ch.path, diff: df.diff });
-    for (const l of df.diff.split('\n')) if (l.startsWith('+') && !l.startsWith('+++') && l.toLowerCase().includes(metric)) named.push(l.slice(1).trim());
+    for (const l of df.diff.split('\n')) if (l.startsWith('+') && !l.startsWith('+++') && namesMetric(l.slice(1), ev.metric)) named.push(l.slice(1).trim());
   }
   if (named.length) facts.namesMetric = { count: named.length, lines: named.slice(0, 3).map((l) => (l.length > 160 ? `${l.slice(0, 159)}…` : l)) };
 
@@ -1406,7 +1423,7 @@ const unreviewed = (why: string): CandidateReview => ({ verdict: 'unreviewed', w
 
 /** A try with its full score that the evolution stopped on ends as scored, unreviewed. */
 function stoppedInReview(d: Deps, id: string, cid: string) {
-  finish(d, id, cid, { status: 'scored', review: unreviewed('The evolution stopped before it was reviewed') });
+  finish(d, id, cid, { status: 'scored', review: unreviewed('The evolution stopped before this try was reviewed') });
 }
 
 /** What a try in hand becomes when the evolution stops: one in review is scored and unreviewed, any other failed. */
@@ -1428,7 +1445,7 @@ async function review(d: Deps, id: string, cid: string, signal: AbortSignal): Pr
   if (!r || !c || c.status !== 'reviewing') return;
   const ev = getEvaluation(d.db, r.evo.evaluation);
   if (!ev || !r.evo.start || !c.full) {
-    finish(d, id, cid, { status: 'scored', review: unreviewed('The reviewer could not be asked: its evaluation was removed') });
+    finish(d, id, cid, { status: 'scored', review: unreviewed('The reviewer could not be asked: the evaluation was removed') });
     if (!ev) endWith(d, id, 'failed', 'Its evaluation was removed');
     return;
   }

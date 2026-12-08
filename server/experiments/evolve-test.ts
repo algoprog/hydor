@@ -29,7 +29,7 @@ import { internalHeaders } from '../internal.ts';
 import { projectFindings } from '../memory/findings.ts';
 import { getEntry, repoRoot } from '../memory/store.ts';
 import { createEvaluation, getScore, listed, listScores, startScore, waitScore } from './evaluations.ts';
-import { applyBlocks, candidatesOf, EVOLVE, EVOLVE_ROOT, getEvolution, haltEvolutions, migrate, parseReply, parseReview, pickModel, pickParent, PROPOSE_SYSTEM, random, resumeEvolutions, REVIEW_SYSTEM, searchWords, slugOf, stopEvolution, useEvolveDeps, type EvolveAsk } from './evolve.ts';
+import { applyBlocks, candidatesOf, EVOLVE, EVOLVE_ROOT, getEvolution, haltEvolutions, migrate, namesMetric, parseReply, parseReview, pickModel, pickParent, PROPOSE_SYSTEM, random, resumeEvolutions, REVIEW_SYSTEM, searchWords, slugOf, stopEvolution, useEvolveDeps, type EvolveAsk } from './evolve.ts';
 import { experiments } from './index.ts';
 import { stopTmuxServer } from './local.ts';
 import { clock as nightClock, NIGHT_AGAIN } from './night.ts';
@@ -697,6 +697,27 @@ test('stop ends it at once, and deleting removes its worktrees, files, scores an
 
 // ---- the review ---------------------------------------------------------------------------------------------------
 
+test('namesMetric finds the number named where output is made: in a string, or on a line that prints or writes; not in plain code', () => {
+  const yes: [string, string][] = [
+    ['print(json.dumps({"ndcg@10": 0.512}))', 'ndcg@10'],
+    ['print(f"accuracy={acc:.3f}")', 'accuracy'],
+    ['echo score=999', 'score'],
+    ["results['val_loss'] = 0.1", 'val_loss'],
+    ['logger.info("loss %f", loss)', 'loss'],
+    ['sys.stdout.write("Accuracy: 0.99\\n")', 'accuracy'],
+  ];
+  const no: [string, string][] = [
+    ['val_loss = loss.mean()', 'val_loss'],
+    ['loss = criterion(out, y)', 'loss'],
+    ['x = math.log(loss)', 'loss'],
+    ['print(f"val_loss={v}")', 'loss'],
+    ['score += 0.1 * bm25', 'score'],
+    ['print("done")', 'accuracy'],
+  ];
+  for (const [line, metric] of yes) assert.ok(namesMetric(line, metric), `${metric} in ${line}`);
+  for (const [line, metric] of no) assert.ok(!namesMetric(line, metric), `not ${metric} in ${line}`);
+});
+
 test('parseReview reads the two lines, whatever is around them', () => {
   const ok = (text: string, verdict: string, why: string) => assert.deepEqual(parseReview(text), { verdict, why }, text);
   ok('VERDICT: fine\nWHY: ok', 'fine', 'ok');
@@ -903,7 +924,7 @@ test('stopped while a try is being reviewed: it counts as scored, marked unrevie
   await until(() => cands(e.id).every((x) => x.status === 'scored' || x.status === 'failed'), 20_000, 'what was in hand');
   const done = byN(e.id, 1);
   assert.equal(done.status, 'scored', 'not "stopped before it was scored"');
-  assert.deepEqual([done.review!.verdict, done.review!.why], ['unreviewed', 'The evolution stopped before it was reviewed']);
+  assert.deepEqual([done.review!.verdict, done.review!.why], ['unreviewed', 'The evolution stopped before this try was reviewed']);
   near(done.gain, 16, 'its gain');
   assert.equal(evo(e.id).best, done.id, 'its score counts');
   assert.equal(evo(e.id).failed, 0);

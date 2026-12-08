@@ -76,7 +76,10 @@ export type ReviewVerdict = 'fine' | 'doubtful' | 'gaming' | 'unreviewed';
 
 /** What the app measured of a try's scoring runs against the start's, given to the reviewer and shown with its review. */
 export interface ReviewFacts {
-  /** How many lines its change adds that name the evaluation's number (its metric), and the first few of them. */
+  /**
+   * How many lines its change adds that name the evaluation's number (its metric) where output is made (inside a string,
+   * or on a line that prints or writes), and the first few of them.
+   */
   namesMetric?: { count: number; lines: string[] };
   /** The middle time of its runs and of the start's, in ms. */
   ms?: { its: number; start: number };
