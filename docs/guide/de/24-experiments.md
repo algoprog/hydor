@@ -1,512 +1,1194 @@
 # Experimente
 
-Experimente führt Trainings- und Evaluationsjobs für dich aus. Ein Job wartet auf eine GPU mit genügend freiem Speicher auf einem deiner Computer (oder bis er in der Warteschlange eines Clusters an der Reihe ist), läuft dann selbstständig und wird als Aufzeichnung aufbewahrt: Code, Hyperparameter, Umgebung, Protokoll und Metriken sowie das, was der zuständige Agent unternommen hat, wenn etwas schiefging. Jedes Experiment (die Läufe, die du gemeinsam vergleichst) hat einen Titel, eine Beschreibung und eine Kategorie. Seine Seite zeigt die Läufe als Tabelle, ihre Metriken als Diagramme und welche Hyperparameter wichtig sind. Du kannst Läufe vergleichen oder eine Ergebnistabelle mit Signifikanztests für dein Paper erstellen. Auch Agenten nutzen diese Funktion: Bitte einen beliebigen Agenten, etwas auf einer freien GPU zu trainieren, und er startet hier einen Lauf.
+Experimente führt deine Trainings- und Evaluationsjobs für dich aus. Ein Job wartet auf eine GPU mit genug freiem Speicher auf einem deiner Computer (oder kommt in der Warteschlange eines Clusters an die Reihe), läuft von allein und wird als Aufzeichnung behalten. Die Aufzeichnung enthält den Code, die Hyperparameter, die Umgebung, das Log und die Metriken sowie das, was der Agent in Bereitschaft getan hat, wenn etwas schiefging.
 
-![Die Experimente-Seite: links die Experimente nach Kategorie, daneben der Tab Diagramme eines Sweeps: die Kurven seiner sechs Läufe in gemeinsamen Diagrammen, jeder Lauf in seiner eigenen Farbe](images/experiments.webp)
+Jedes Experiment (die Läufe, die du gemeinsam vergleichst) hat einen Titel, eine Beschreibung und eine Kategorie. Seine Seite zeigt die Läufe als Tabelle, ihre Metriken als Diagramme und welche Hyperparameter wichtig sind. Du kannst Läufe vergleichen oder eine Ergebnistabelle mit Signifikanztests für dein Paper erstellen.
+
+Auch Agenten nutzen es: Bitte einen beliebigen Agenten, etwas auf einer freien GPU zu trainieren, und er startet hier einen Lauf.
+
+![Die Seite „Experimente“: links die Experimente nach Kategorie, und der Tab „Charts“ eines Sweeps: die Kurven seiner sechs Läufe in gemeinsamen Diagrammen, jeder Lauf in einer eigenen Farbe](images/experiments.webp)
 
 ## Experimente öffnen
 
-Klicke in der Werkzeugleiste auf **Experimente** oder öffne [Experimente](/experiments).
+Klicke in der Leiste auf **Experimente** oder gehe zu [Experimente](/experiments).
 
-Wenn du die Seite zum ersten Mal öffnest, führt dich ein kurzer Rundgang herum, der für Neulinge bei Experimenten geschrieben ist. Er kommt, solange Tipps eingeschaltet sind, nach der Willkommenstour. Eine Karte erklärt in einfachen Worten, was ein Experiment und ein Lauf sind, dann leuchtet jeder Teil der Seite der Reihe nach mit einer eigenen Karte auf: **Neuer Lauf**, die Warteschlange und die GPUs, deine Experimente nach Kategorie, einen Lauf live verfolgen, Läufe vergleichen und Ergebnistabellen sowie einen Agenten die Arbeit machen lassen. Mit **Weiter** und **Zurück** bewegst du dich durch den Rundgang; **Fertig** beendet ihn, und **Überspringen** oder Esc schließt ihn früher. **Rundgang zeigen** (die Kompass-Schaltfläche oben rechts auf der Seite) startet ihn jederzeit erneut.
+![Die Seite „Experimente“ auf einem Computer: die Warteschlangenzeile, die GPUs und die Experimente nach Kategorie in der Spalte, daneben die Übersicht mit den gerade laufenden Läufen und den Experimenten als Karten](images/experiments-overview.webp)
 
-Auf einem Computer bleibt links eine Spalte neben allem stehen, was du hier öffnest:
+### Der Rundgang
 
-- Die Warteschlangenzeile ganz oben sagt, was gerade passiert („2 aktiv · 1 wartend“ oder „Derzeit keine aktiven Läufe“). Darunter stehen die GPUs dieses Computers als kleine Anzeigen: der Speicher, den jede belegt, in der Akzentfarbe, wenn einer deiner Läufe sie belegt (fahre darüber, um zu sehen, wie stark sie ausgelastet ist und welcher Lauf sie belegt; ein Klick öffnet diesen Lauf). Wenn du die [GPU-Stunden von Agenten begrenzt](#what-agents-may-use-gpu-hours) und mehr als vier Fünftel des Limits verbraucht sind, sagt das eine Zeile unter den GPUs: „Agenten: 92 von 100 GPU-Stunden in sieben Tagen“.
-- **Experiment finden** filtert die Liste nach dem, was du eintippst: Titel, Beschreibung, Kategorie, Änderungen und Gelerntes eines Experiments, sein Name sowie Namen und Befehle seiner Läufe. Passt ein Experiment nur über seine Läufe, steht dort, wie viele es sind („3 Läufe passen“).
+Wenn du die Seite zum ersten Mal öffnest, zeigt dir ein kurzer Rundgang für Neulinge bei Experimenten, wie alles funktioniert. Er erscheint, solange Tipps eingeschaltet sind, nach dem Willkommensrundgang.
+
+- Eine Karte in einfachen Worten erklärt, was ein Experiment und ein Lauf sind.
+- Danach leuchtet jeder Teil der Seite nacheinander mit einer eigenen Karte auf: **Neuer Lauf**, die Warteschlange und die GPUs, deine Experimente nach Kategorie, einen Lauf live verfolgen, Läufe vergleichen und Ergebnistabellen sowie einen Agenten die Arbeit erledigen lassen.
+- Mit **Weiter** und **Zurück** navigierst du. **Fertig** beendet ihn, und mit **Überspringen** oder Esc schließt du ihn früher.
+- **Rundgang zeigen** (die Kompass-Schaltfläche oben rechts auf der Seite) startet ihn jederzeit neu.
+
+### Die Spalte
+
+Auf einem Computer bleibt links eine Spalte neben allem stehen, was du hier öffnest. Von oben nach unten:
+
+- **Die Warteschlangenzeile** sagt, was gerade passiert („2 laufen · 1 wartet“ oder „Gerade läuft nichts“).
+- **Die GPUs** darunter: die GPUs dieses Computers als kleine Anzeigen, die den jeweils genutzten Speicher zeigen.
+  - Eine Anzeige hat die Akzentfarbe, wenn einer deiner Läufe die GPU belegt.
+  - Zeige auf eine, um zu sehen, wie ausgelastet sie ist und welcher Lauf sie belegt; klicke darauf, um diesen Lauf zu öffnen.
+  - Wenn du die [GPU-Stunden der Agenten begrenzt](#what-agents-may-use-gpu-hours) und mehr als vier Fünftel des Limits verbraucht sind, weist eine Zeile unter den GPUs darauf hin: „Agenten: 92 von 100 GPU-Stunden in sieben Tagen“.
+- **Experiment finden** filtert die Liste nach deiner Eingabe: Titel, Beschreibung und Kategorie eines Experiments, was es verändert und was es gelernt hat, sein Name sowie die Namen und Befehle seiner Läufe. Ein Experiment, das nur über seine Läufe passt, nennt die Anzahl („3 Läufe passen“).
 - **Übersicht** bringt dich zurück zur unten beschriebenen Seite.
-- **Evaluationen**, wenn du welche hast, mit ihren neuesten Bewertungen ([Evaluationen](#evaluations-keeping-score-the-same-way)).
-- Darunter folgen die Experimente, nach Kategorie gruppiert (jeweils mit einer kleinen Überschrift; die Kategorie mit dem neuesten Lauf steht zuerst; Experimente ohne Kategorie stehen unter **Weitere Experimente**, und solange keines eine Kategorie hat, gibt es gar keine Überschriften). Jedes zeigt seinen Titel und darunter, wie viele Läufe es hat und wie viele davon aktiv sind („6 Läufe · 1 aktiv“) oder wann sein letzter Lauf war („23 Läufe · vor 2 Std.“). Ein Experiment, das auf einem anderen aufbaut, steht darunter, eine Stufe eingerückt, in der Reihenfolge der Liste (siehe [Experimente, die auf anderen aufbauen](#experiments-built-on-others)). In einer Kategorie steht das Experiment mit dem neuesten Lauf zuerst. **Läufe ohne Experiment** ist der letzte Eintrag, sofern es solche Läufe gibt.
+- **Evaluationen**, wenn du welche hast, mit ihren neuesten Ergebnissen ([Evaluationen](#evaluations-keeping-score-the-same-way)).
+- **Die Experimente**, nach Kategorie gruppiert.
 
-Die **Übersicht** zeigt:
+Die Experimente in der Spalte funktionieren so:
 
-- **Läuft gerade**, wenn etwas läuft oder wartet: eine Karte pro Lauf mit Status, Name, Experiment, Fortschritt („54% · noch etwa 41 Min.“), seiner wichtigsten Metrik mit einer kleinen Kurve und seinen GPUs. Ein wartender Lauf nennt den Grund. Ein Klick auf eine Karte öffnet den Lauf. Sind mehr als 12 aktiv, zeigt **Alle N anzeigen** alle.
-- **Experimente**: eine Karte pro Experiment mit Kategorie, Titel und Beschreibung, der Anzahl seiner Läufe, der Anzahl der aktiven und dem Zeitpunkt des letzten Laufs sowie dem besten Wert seiner wichtigsten Metrik („Bestwert dev_bpb 1.599“). Ein Klick öffnet das Experiment.
-- **Neueste Läufe**: eine Tabelle der 10 neuesten Läufe aus allen deinen Experimenten. **Alle N Läufe anzeigen** zeigt alle, mit **Lauf finden** darüber.
+- Jede Kategorie hat eine kleine Überschrift, wobei die Kategorie mit dem neuesten Lauf zuerst steht. Experimente ohne Kategorie stehen unter **Weitere Experimente**, und solange keines eine Kategorie hat, gibt es gar keine Überschriften.
+- Jedes Experiment zeigt seinen Titel und darunter, wie viele Läufe es hat und wie viele davon laufen („6 Läufe · 1 läuft“) oder wann sein letzter Lauf war („23 Läufe · vor 2 Std.“).
+- In einer Kategorie steht das Experiment mit dem neuesten Lauf zuerst.
+- Ein Experiment, das auf einem anderen aufbaut, steht darunter, eine Stufe eingerückt, in der Reihenfolge der Liste (siehe [Auf anderen aufbauende Experimente](#experiments-built-on-others)).
+- **Läufe ohne Experiment** ist der letzte Eintrag, wenn es solche Läufe gibt.
+
+### Die Übersicht
+
+Die **Übersicht** zeigt drei Dinge:
+
+- **Läuft gerade**, wenn etwas läuft oder wartet: eine Karte für jeden Lauf. Eine Karte zeigt:
+  - seinen Status, Namen und sein Experiment;
+  - wie weit er ist („54 % · noch etwa 41 Min.“);
+  - seine Hauptmetrik mit einer kleinen Kurve und seine GPUs.
+
+  Ein wartender Lauf nennt den Grund. Klicke auf eine Karte, um den Lauf zu öffnen. Wenn mehr als 12 laufen, zeigt **Alle N anzeigen** sie alle.
+- **Experimente**: eine Karte für jedes, mit Kategorie, Titel und Beschreibung, der Anzahl seiner Läufe, wie viele davon laufen und wann der letzte war, sowie dem besten Wert seiner Hauptmetrik („Bester dev_bpb 1,599“). Klicke auf eine, um sie zu öffnen.
+- **Neueste Läufe**: eine Tabelle der 10 neuesten Läufe deiner Experimente. **Alle N Läufe anzeigen** zeigt sie alle, mit **Lauf finden** darüber.
 
 Auf einem schmalen Bildschirm gibt es keine Spalte: Die Übersicht selbst beginnt mit der Warteschlangenzeile, den GPUs und **Experiment finden** und zeigt die Experimente als Karten.
 
-Sind noch keine Läufe vorhanden, erklärt die Seite, was Experimente ist, und bietet **Neuer Lauf** an – oder: „Bitte einen beliebigen Agenten: ‚Trainiere das auf einer freien GPU und sag mir Bescheid, wenn es fertig ist‘“.
+Solange es noch keine Läufe gibt, erklärt die Seite, was Experimente ist, mit **Neuer Lauf** oder „Bitte einen beliebigen Agenten: ‚Trainiere das auf einer freien GPU und sag mir Bescheid, wenn es fertig ist‘“.
 
 ## Die Seite eines Experiments
 
-Klicke in der Spalte oder auf der Übersicht auf ein Experiment. Oben stehen:
+Klicke in der Spalte oder in der Übersicht auf ein Experiment. Oben findest du:
 
-- Seine Kategorie und sein Name (der Name, den seine Läufe tragen, so wie du ihn unter **Experiment** eingegeben hast), darunter sein Titel in großen Buchstaben und seine Beschreibung. Eine Beschreibung mit mehr als drei Zeilen hat **Mehr**.
-- Unter der Beschreibung, wenn das Experiment auf einem anderen aufbaut (siehe [Experimente, die auf anderen aufbauen](#experiments-built-on-others)): **Baut auf** und der Titel des übergeordneten Experiments, **Änderungen:** und **Gelernt:** mit dem, was dort geschrieben wurde, und **Darauf aufgebaut:** mit den Experimenten, die darauf aufbauen. Die Titel sind Links; jede Zeile erscheint nur, wenn es etwas zu sagen gibt.
-- Darunter steht, was herausgefunden wurde: die Erkenntnisse, die deine Agenten festgehalten haben und deren Belege Läufe des Experiments sind oder eine Ergebnistabelle davon. Jede steht in einer Zeile mit **Bestätigt**, **Widerlegt**, **Unklar** oder **Offen**, so wie das [Memory](/guide/memory) des Projekts sie zeigt, mit ihrer Aussage und dem, was man daraus gelernt hat. Die neuesten drei werden angezeigt; **N mehr** zeigt die übrigen, und eine Erkenntnis, die durch eine spätere ersetzt wurde, erscheint nicht. Ein Tippen öffnet sie im Memory ihres Projekts. Sind Läufe fertig und keine Erkenntnis nennt sie, steht dort eine unauffällige Zeile „Noch keine Erkenntnis sagt, was dieses Experiment gezeigt hat“ mit **Agenten bitten, sie zu schreiben**: Die Startseite öffnet sich mit der fertig formulierten, aber noch nicht gesendeten Bitte, im Ordner des neuesten Laufs.
-- Eine Zeile mit Zahlen: „9 Läufe + 6 frühere Versuche · 1 aktiv · 2 wartend · 5 erledigt · 1 fehlgeschlagen · letzter Lauf vor 2 Std.“ (nur, was größer als null ist). Gezählt werden die Läufe, die angezeigt werden; [frühere Versuche](#the-runs-table) und archivierte Läufe nicht.
-- Rechts ein ⋯-Menü, **Dieses Experiment**: **Titel und Beschreibung bearbeiten** und **Erneut schreiben** (siehe [Titel, Beschreibungen und Kategorien](#titles-descriptions-and-categories)), **Neuer Lauf in diesem Experiment**, **Neuer Sweep in diesem Experiment**, **Tabelle erstellen** (aus seinen abgeschlossenen Läufen; siehe [Ergebnistabellen für Papers](#results-tables-for-your-paper)), **Die letzten 6 vergleichen**, **Alle auswählen** (markiert jeden Lauf) und **Dieses Experiment archivieren** (nicht, solange Läufe davon unterwegs sind). Ein archiviertes Experiment verschwindet aus der Spalte und der Übersicht, gelöscht wird nichts: **Archiviert · 3**, eine unauffällige Zeile unten in der Spalte (und auf einem Smartphone unten in der Übersicht), öffnet die archivierten, jedes mit **Wiederherstellen**. Ein Lauf, der in einem archivierten Experiment gestartet wird, holt es ebenfalls zurück. Auf einem Smartphone führt ein Pfeil links vom Titel zurück.
+- **Seine Namen**: seine Kategorie und sein Name (der Name, den seine Läufe tragen, so wie du ihn bei **Experiment** eingegeben hast), dann sein Titel in großen Buchstaben und seine Beschreibung. Bei einer Beschreibung, die länger als drei Zeilen ist, gibt es **Mehr**.
+- **Worauf es aufbaut**, wenn das Experiment auf einem anderen aufbaut (siehe [Experimente, die auf anderen aufbauen](#experiments-built-on-others)): **Baut auf** und der Titel des übergeordneten Experiments, **Änderungen:** und **Gelernt:** mit dem, was geschrieben wurde, und **Darauf aufgebaut:** mit den Experimenten, die darauf aufbauen. Die Titel sind Links; jede Zeile erscheint nur, wenn es etwas zu sagen gibt.
+- **Was wurde gefunden**: die Erkenntnisse, die deine Agenten festgehalten haben und deren Beleg einer der Läufe des Experiments ist, oder eine Ergebnistabelle dazu.
+  - Jede steht in einer Zeile mit **Bestätigt**, **Widerlegt**, **Unklar** oder **Öffnen**, so wie das [Memory](/guide/memory) des Projekts sie zeigt, dazu was sie besagt und was gelernt wurde.
+  - Die neuesten drei werden angezeigt; mit **N mehr** siehst du die übrigen, und eine Erkenntnis, die durch eine spätere ersetzt wurde, wird nicht angezeigt. Ein Tippen öffnet sie im Memory ihres Projekts.
+  - Wenn Läufe fertig sind und keine Erkenntnis sie nennt, steht dort eine unauffällige Zeile „Noch keine Erkenntnis sagt, was dieses Experiment gezeigt hat“ mit **Agenten bitten, den Text zu schreiben**: Die Startseite öffnet sich mit der geschriebenen, aber nicht gesendeten Anfrage, im Ordner des letzten Laufs.
+- **Eine Zeile mit Zahlen**: „9 Läufe + 6 frühere Versuche · 1 läuft · 2 warten · 5 fertig · 1 fehlgeschlagen · letzter Lauf vor 2 Std.“ (nur das, was größer als null ist). Angezeigte Läufe werden mitgezählt; [frühere Versuche](#the-runs-table) und archivierte Läufe nicht.
+- **Rechts ein ⋯-Menü**, **Dieses Experiment**, mit den folgenden Optionen.
 
-Darunter stehen drei Tabs: **Läufe** (mit der Anzahl), **Diagramme** und **Hyperparameter** (sobald das Experiment zwei oder mehr Läufe hat, die sich in einem Hyperparameter unterscheiden). Der Tab, den du zuletzt gewählt hast, öffnet sich beim nächsten Mal zuerst, auf diesem Gerät.
+Das ⋯-Menü bietet:
 
-### Die Tabelle der Läufe
+- **Titel und Beschreibung bearbeiten** und **Erneut schreiben** (siehe [Titel, Beschreibungen und Kategorien](#titles-descriptions-and-categories)).
+- **Neuer Lauf in diesem Experiment** und **Neuer Sweep in diesem Experiment**.
+- **Tabelle erstellen** (aus den abgeschlossenen Läufen: siehe [Ergebnistabellen für dein Paper](#results-tables-for-your-paper)).
+- **Die letzten 6 vergleichen** und **Alle auswählen** (setzt bei jedem Lauf ein Häkchen).
+- **Dieses Experiment archivieren** (nicht, solange Läufe davon aktiv sind).
 
-Der Tab **Läufe** listet die Läufe des Experiments als Tabelle auf, eine Zeile pro Lauf: einen Stern, seinen Namen, seinen Status („Läuft 54%“, „Fertig“, „Fehlgeschlagen“, „Warten auf eine GPU“; fahre über einen wartenden Status, um den Grund zu sehen), eine Spalte je Metrik (ihr letzter Wert; der beste jeder Spalte fett) und je Hyperparameter, dann **Laufzeit** und **Begonnen**. Liegen die Läufe des Experiments an mehr als einem Ort, nennt eine Spalte **Wo** den Ort. Zuerst stehen die Läufe, die gerade laufen, dann die wartenden in der Reihenfolge, in der sie starten, dann die beendeten, der letzte zuerst. Klicke auf den Namen einer Spalte, um danach zu sortieren (bei einer Metrik steht beim ersten Klick der beste Wert oben; ein weiterer Klick kehrt die Reihenfolge um, ein dritter geht zu dieser Reihenfolge zurück). Die Tabelle scrollt seitwärts, und Kästchen und Name jedes Laufs bleiben im Blick.
+Ein archiviertes Experiment verschwindet aus der Spalte und aus der Übersicht, ohne dass etwas gelöscht wird. **Archiviert · 3**, eine unauffällige Zeile am Ende der Spalte (und auf einem Smartphone am Ende der Übersicht), öffnet sie, jedes mit **Wiederherstellen**. Ein Lauf, der in einem archivierten Experiment gestartet wird, holt es ebenfalls zurück. Auf einem Smartphone führt ein Pfeil links vom Titel zurück.
 
-- **Versuche.** Ein Lauf, der fehlgeschlagen, verschollen oder gestoppt worden ist und erneut gestartet wurde (mit **Erneut ausführen**, durch einen Agenten, der angibt, welchen Lauf er ersetzt, oder einfach dadurch, dass genau derselbe Befehl, Ordner, Seed und dieselben Einstellungen nach seinem Ende eingereiht wurden; wohin sie schreiben und von welchem Checkpoint sie weitermachen, zählt dabei nicht), teilt sich eine Zeile mit dem späteren Lauf: Zu sehen ist der neueste, mit einem Chip wie **4. Versuch**. Tippe auf den Chip, um die früheren Versuche darunter aufzuklappen, jeweils mit Status und in wenigen Worten, warum er endete; tippe erneut, um sie wieder einzuklappen. Einen erfolgreich beendeten Lauf noch einmal auszuführen ist eine Wiederholung, kein neuer Versuch: Beide behalten ihre eigene Zeile.
-- **Sterne.** Tippe auf den Stern links neben einem Lauf, um die zu markieren, die zählen. Läufe mit Stern stehen oben und kommen in den Diagrammen zuerst. Die Seite eines Laufs hat denselben Stern.
-- **Notizen.** Eine Notiz, die du oder ein Agent zu einem Lauf geschrieben hat („in diesem steckte noch der Tokenizer-Fehler“), steht als zweite Zeile unter seinem Namen; bei der eines Agenten steht zuerst **Agent:**. Schreiben oder ändern kannst du sie auf [der Seite des Laufs](#a-runs-page).
+Darunter liegen drei Tabs: **Ausführungen** (mit der Anzahl), **Diagramme** und **Hyperparameter** (sobald das Experiment zwei oder mehr Läufe hat, die sich in einem Hyperparameter unterscheiden). Der Tab, den du zuletzt gewählt hast, öffnet sich beim nächsten Mal zuerst, auf diesem Gerät.
+
+### Die Lauftabelle
+
+Der Tab **Ausführungen** listet die Läufe des Experiments als Tabelle auf, jeweils eine Zeile pro Lauf.
+
+![Der Tab „Ausführungen“: eine Zeile pro Lauf mit Status, Metrikspalten, Hyperparametern, Laufzeit und Start, ein Lauf mit Stern steht zuerst](images/experiments-runs.webp)
+
+Eine Zeile enthält:
+
+- einen Stern, den Namen und den Status („Läuft 54 %“, „Fertig“, „Fehlgeschlagen“, „Wartet auf eine GPU“; zeige auf einen wartenden Status, um den Grund zu sehen);
+- eine Spalte für jede Metrik (ihr letzter Wert; der beste jeder Spalte fett) und für jeden Hyperparameter;
+- **Laufzeit** und **Begonnen**;
+- wenn die Läufe des Experiments an mehr als einem Ort liegen, eine Spalte **Wo**, die den Ort nennt.
+
+Die Reihenfolge ist: zuerst die Läufe, die gerade laufen, dann die wartenden in der Reihenfolge, in der sie starten, dann die beendeten, die neuesten zuerst. Klicke auf den Namen einer Spalte, um danach zu sortieren. Bei einer Metrik steht beim ersten Klick der beste Wert oben; klicke erneut, um die Reihenfolge umzukehren, und ein drittes Mal, um zu dieser Reihenfolge zurückzukehren. Die Tabelle lässt sich seitlich scrollen, und das Kontrollkästchen und der Name jedes Laufs bleiben sichtbar.
+
+- **Versuche.** Ein Lauf, der fehlgeschlagen ist, verloren ging oder angehalten und erneut gestartet wurde, teilt sich eine Zeile mit dem späteren Lauf: dem neuesten, mit einem Chip wie **4. Versuch**.
+  - Er gilt als erneut gestartet, wenn du **Erneut ausführen** verwendet hast, wenn ein Agent angegeben hat, welchen Lauf er ersetzt, oder wenn nach dem Ende genau derselbe Befehl, derselbe Ordner, derselbe Seed und dieselben Einstellungen eingereiht wurden. Wohin die Läufe schreiben und von welchem Checkpoint sie weitermachen, zählt nicht.
+  - Tippe auf den Chip, um die früheren Versuche darunter aufzuklappen, jeweils mit ihrem Status und in wenigen Worten dem Grund, warum sie endeten; tippe erneut, um sie zuzuklappen.
+  - Ein abgeschlossener Lauf, der erneut ausgeführt wird, ist eine Wiederholung, kein Versuch: Beide behalten ihre Zeilen.
+- **Sterne.** Tippe auf den Stern links von einem Lauf, um die Läufe zu markieren, die zählen. Läufe mit Stern stehen zuerst und kommen in den Diagrammen als Erste. Die Seite eines Laufs hat denselben Stern.
+- **Notizen.** Eine Notiz, die du oder ein Agent zu einem Lauf geschrieben hat („der Tokenizer-Fehler war in diesem noch drin“), erscheint als zweite Zeile unter seinem Namen; bei einem Agenten steht zuerst **Agent:**. Schreibe oder ändere sie auf [der Seite des Laufs](#a-runs-page).
 
 Über der Tabelle:
 
-- **Lauf finden** durchsucht Namen, Notizen, Befehle und Tags der Läufe (ein Treffer in einem früheren Versuch klappt seine Zeile auf).
-- **Filtern**: nach **Status** (**Alle Läufe**, **Aktive und wartende Läufe**, **Fertig**, **Fehlgeschlagen oder verloren**, **Angehalten**), wenn Läufe an mehr als einem Ort liegen nach **Wo**, und unter **Anzeigen**: **Mit Stern**, **Auch frühere Versuche** (jeder Lauf in einer eigenen Zeile, auch in den Diagrammen und Hyperparametern) und **Archiviert** (die beiseitegelegten Läufe, jeder mit **Wiederherstellen**). Solange eine Suche oder ein Filter aktiv ist, hebt **× N angezeigt** ihn auf.
-- **Spalten**: Wähle die Metriken und Hyperparameter, die angezeigt werden (ein Feld findet eine bestimmte; ein Hyperparameter, der sich zwischen den Läufen unterscheidet, trägt den Hinweis **Unterscheidet sich**). **Zurücksetzen** geht zu den Spalten zurück, die die Seite gewählt hat: die Metriken, die am meisten über die Läufe aussagen, und die Hyperparameter, die sich unterscheiden. Jedes Experiment merkt sich seine eigenen Spalten auf diesem Gerät.
+- **Lauf finden** durchsucht die Namen, Notizen, Befehle und Tags der Läufe (ein Treffer in einem früheren Versuch klappt seine Zeile auf).
+- **Filtern**: nach **Status** (**Alle Läufe**, **Aktive und wartende Läufe**, **Fertig**, **Fehlgeschlagen oder verloren**, **Angehalten**), bei Läufen an mehr als einem Ort nach **Wo**, und unter **Anzeigen**:
+  - **Mit Stern**;
+  - **Auch frühere Versuche** (jeder Lauf in einer eigenen Zeile, auch in den Diagrammen und bei Hyperparameter);
+  - **Archiviert** (die beiseitegelegten Läufe, jeweils mit **Wiederherstellen**).
 
-Ein Klick auf eine Zeile öffnet den Lauf. Markiere die Kästchen, um Läufe zu vergleichen oder mit mehreren auf einmal etwas zu tun (siehe [Läufe vergleichen](#compare-runs)). Die Tabelle zeigt 50 Zeilen; **N mehr anzeigen** zeigt den Rest.
+  Solange eine Suche oder ein Filter aktiv ist, hebt **× N angezeigt** ihn auf.
+- **Spalten**: Hake die Metriken und Hyperparameter an, die angezeigt werden sollen (ein Feld findet sie; ein Hyperparameter, der sich zwischen den Läufen unterscheidet, trägt **Unterscheidet sich**). **Zurücksetzen** kehrt zu den Spalten zurück, die die Seite gewählt hat: die Metriken, die am meisten über die Läufe aussagen, und die Hyperparameter, die sich unterscheiden. Jedes Experiment behält seine eigenen Spalten auf diesem Gerät.
 
-Wenn du einen Lauf archivierst, verschwindet er aus der Tabelle, den Diagrammen, den Zählungen und den Zahlen der Spalte, gelöscht wird dabei nichts: Archiviere ihn über das ⋯-Menü des Laufs oder über die Leiste unten. Eine archivierte Zeile nimmt ihre früheren Versuche mit. Ein Lauf, der noch nicht beendet ist, lässt sich nicht archivieren: Stoppe ihn zuerst. Bereits erstellte Ergebnistabellen zählen weiterhin die Läufe, die sie gezählt haben, und eine neue Tabelle des Experiments lässt archivierte Läufe weg.
+Klicke auf eine Zeile, um den Lauf zu öffnen. Setze Häkchen, um Läufe zu vergleichen oder auf mehrere gleichzeitig etwas anzuwenden (siehe [Läufe vergleichen](#compare-runs)). Die Tabelle zeigt 50 Zeilen; **N weitere anzeigen** zeigt den Rest.
+
+Wenn du einen Lauf archivierst, verschwindet er aus der Tabelle, den Diagrammen, den Zählungen und den Zahlen der Spalte, ohne dass etwas gelöscht wird. Archiviere ihn über das ⋯-Menü des Laufs oder über die Leiste unten.
+
+- Eine archivierte Zeile nimmt ihre früheren Versuche mit.
+- Ein Lauf, der noch nicht beendet ist, wird nicht archiviert: Halte ihn zuerst an.
+- Ergebnistabellen, die du schon erstellt hast, zählen weiter die Läufe, die sie gezählt haben, und eine neue des Experiments lässt archivierte Läufe weg.
 
 ### Diagramme
 
-Der Tab **Diagramme** zeichnet jede Metrik, die die Läufe ausgeben, über die Schritte, ein Diagramm je Metrik und eine Linie je Lauf. Links (auf einem Smartphone über den Diagrammen) stehen die Läufe in den Diagrammen: **In den Diagrammen** mit der Anzahl („6 von 23“), dann jeder Lauf des Experiments, mit einem farbigen Punkt, wenn er angezeigt wird, und einem leeren Ring, wenn nicht. Ein Klick auf einen Lauf blendet ihn ein oder aus. Es werden höchstens 8 Läufe gleichzeitig angezeigt („Es werden höchstens 8 Läufe gleichzeitig angezeigt: Blende zuerst einen aus“). Ein Lauf behält seine Farbe, solange er angezeigt wird, was du auch sonst ein- oder ausblendest, sodass du einen Lauf durch deine Änderungen hindurch verfolgen kannst; dieselbe Farbe kennzeichnet ihn in der Tabelle der Läufe. Das ⋯-Menü (**Welche Läufe angezeigt werden**) bietet **Die neuesten 8 anzeigen**, **Die besten 8 anzeigen** (nach der wichtigsten Metrik des Experiments), **Ausgewählte Läufe anzeigen** (die, die du in der Tabelle markiert hast) und **Alle ausblenden**. Zu Beginn werden die Läufe mit Stern angezeigt, dann die ersten mit Kurven, 8 insgesamt. Archivierte Läufe fehlen, hier und unter **Hyperparameter**, ebenso frühere Versuche, solange nicht **Filtern** → **Auch frühere Versuche** eingeschaltet ist. Jedes Experiment merkt sich deine Auswahl auf diesem Gerät.
+Der Tab **Diagramme** zeichnet jede Metrik, die die Läufe ausgeben, über die Schritte, je ein Diagramm, mit einer Linie pro Lauf.
 
-Die Diagramme sind nach dem Anfang des Metriknamens in Abschnitte gegliedert: **dev** (oder val, validation, eval, test …), **train**, jedes andere Präfix, das zwei oder mehr Metriken vor einem Schrägstrich teilen (`eval/…`), dann **Metriken** für die, die aussagen, wie gut ein Lauf ist, und **Andere** für den Rest (eingeklappt, bis du ihn öffnest). Ein Klick auf den Namen eines Abschnitts klappt ihn ein oder aus. Über den Diagrammen:
+Links (auf einem Smartphone über den Diagrammen) stehen die Läufe in den Diagrammen: **In den Diagrammen** mit der Anzahl („6 von 23“), dann jeder Lauf des Experiments. Ein farbiger Punkt bedeutet, dass er angezeigt wird, ein leerer Ring, dass nicht. Klicke auf einen Lauf, um ihn ein- oder auszublenden.
 
-- **Metrik finden** zeigt in jedem Abschnitt nur die Diagramme, deren Name enthält, was du eintippst.
-- **Glättung**: ein Regler von 0 (die Kurven, wie sie sind) bis 0.99, ein gleitender Mittelwert, wie ihn TensorBoard und Weights & Biases zeichnen; die Rohkurve bleibt blass dahinter.
-- **Diagrammoptionen** (die Schaltfläche mit den Reglern): **X-Achse** (**Schritt** oder eine andere Metrik, die nur wächst, etwa Token oder Zeit), **Logarithmische Skala** und **Ausreißer ignorieren** (der Wertebereich eines Diagramms richtet sich nach den meisten Werten statt nach einer Spitze). Sie werden für alle Diagramme auf diesem Gerät gemerkt.
+- Bis zu 8 Läufe werden gleichzeitig angezeigt („Bis zu 8 Läufe werden gleichzeitig angezeigt: blende zuerst einen aus“).
+- Ein Lauf behält seine Farbe, solange er angezeigt wird, egal was du sonst aus- oder einblendest, sodass du einen Lauf durch deine Änderungen hindurch verfolgen kannst. Dieselbe Farbe kennzeichnet ihn in der Lauftabelle.
+- Das ⋯-Menü (**Welche Läufe angezeigt werden**) bietet **Die letzten 8 anzeigen**, **Die besten 8 anzeigen** (nach der Hauptmetrik des Experiments), **Ausgewählte Läufe anzeigen** (die, die du in der Tabelle angehakt hast) und **Alle ausblenden**.
+- Zunächst werden die Läufe mit Stern angezeigt, dann die ersten Läufe mit Kurven, insgesamt 8.
+- Archivierte Läufe bleiben hier und bei **Hyperparameter** außen vor, ebenso frühere Versuche, es sei denn, **Filtern** → **Auch frühere Versuche** ist aktiviert.
+- Jedes Experiment behält seine Auswahl auf diesem Gerät.
 
-Fahre über ein Diagramm, um den Wert jedes Laufs bei diesem Schritt zu lesen. Mit einer Maus zoomst du hinein, indem du über ein Diagramm ziehst; ein Doppelklick (oder **Zoom zurücksetzen**) geht zurück. Auf einem Touchscreen zeigt ein Tippen oder Ziehen die Werte. **Größer** oben rechts in einem Diagramm öffnet es groß, mit einer Tabelle mit **Zuletzt**, **Am besten**, **Min** und **Max** jedes Laufs.
+Die Diagramme sind nach dem Anfang des Metriknamens in Abschnitte gegliedert:
+
+- **dev** (oder val, validation, eval, test …) und **train**;
+- jedes andere Präfix, das zwei oder mehr Metriken vor einem Schrägstrich teilen (`eval/…`);
+- **Metriken**, für die, die aussagen, wie gut ein Lauf abschneidet;
+- **Andere**, für den Rest (zugeklappt, bis du ihn öffnest).
+
+Klicke auf den Namen eines Abschnitts, um ihn zu- oder aufzuklappen. Über den Diagrammen:
+
+- **Metrik finden** zeigt nur die Diagramme, deren Name enthält, was du eintippst, in jedem Abschnitt.
+- **Glättung**: ein Regler von 0 (die Kurven unverändert) bis 0,99, ein gleitender Durchschnitt, wie ihn TensorBoard und Weights & Biases zeichnen; die Rohkurve bleibt blass im Hintergrund.
+- **Diagrammoptionen** (die Schaltfläche mit den Reglern): **X-Achse** (**Schritt** oder eine andere Metrik, die nur wächst, etwa Tokens oder Zeit), **Logarithmische Skala** und **Ausreißer ignorieren** (der Bereich eines Diagramms richtet sich nach den meisten Werten statt nach einer einzelnen Spitze). Sie werden auf diesem Gerät für alle Diagramme gespeichert.
+
+Zeige auf ein Diagramm, um den Wert jedes Laufs bei diesem Schritt abzulesen. Mit einer Maus ziehst du über ein Diagramm, um hineinzuzoomen; doppelklicke darauf (oder wähle **Zoom zurücksetzen**), um zurückzukehren. Auf einem Touchscreen zeigt ein Tippen oder Ziehen über das Diagramm die Werte. **Größer**, oben rechts an einem Diagramm, öffnet es groß, mit einer Tabelle mit **Zuletzt**, **Am besten**, **Min** und **Max** jedes Laufs.
 
 ### Hyperparameter
 
-Der Tab **Hyperparameter** zeigt, wie die Hyperparameter der Läufe mit einer Metrik zusammenhängen. So liest du einen Sweep. Wähle die Metrik (zuerst die wichtigste) und ob jeder Lauf mit seinem **Zuletzt**- oder seinem **Am besten**-Wert zählt; die Seite sagt, ob für sie niedriger oder höher besser ist. Bilden die Läufe einen Sweep, sagt eine Zeile das: „Ein Sweep aus 12 Läufen · jede Kombination · 9 erledigt · 2 aktiv · 1 vorzeitig gestoppt · vorzeitig gestoppt bei dev_loss“. Darunter:
+Der Tab **Hyperparameter** zeigt, wie die Hyperparameter der Läufe mit einer Metrik zusammenhängen, und so liest du einen Sweep.
 
-- Der **beste** Lauf: „Bestwert dev_bpb“, sein Wert, der Lauf und die Werte der Hyperparameter, die sich unterscheiden. Ein Klick öffnet den Lauf.
-- **Parallele Koordinaten**: eine Linie je Lauf über die Hyperparameter (die wichtigsten zuerst, bis zu 8) und zuletzt die Metrik. Je kräftiger die Linie, desto besser war der Lauf. Fahre über eine Linie, um zu sehen, welcher Lauf es ist; ein Klick öffnet den Lauf.
-- **Welche Hyperparameter wichtig sind**: ein Balken je Hyperparameter, der sich unterscheidet, der stärkste zuerst. Bei einer Zahl sagt ρ (von −1 bis 1), wie ihre Rangfolge mit der der Metrik zusammenhängt: Ein Balken links von der Mitte bedeutet, dass ein höherer Wert mit einer niedrigeren Metrik einhergeht, und die Worte sagen „höher ist besser“ oder „niedriger ist besser“. Bei anderen Werten (ein Name, wahr oder falsch) sagt η (von 0 bis 1), wie stark sich die Gruppen unterscheiden, mit „am besten:“ und dem Wert, dessen Läufe im Durchschnitt am besten abschnitten. Darunter steht, aus wie vielen Läufen es berechnet wurde. Es ist eine Korrelation, kein Beweis für eine Ursache: Andere Hyperparameter ändern sich gleichzeitig, und bei wenigen Läufen kann ein Balken zufällig entstehen. Ein Hyperparameter, der in jedem Lauf gleich ist oder den weniger als 3 Läufe haben, bleibt außen vor.
-- **Jeder Hyperparameter im Verhältnis zu** der Metrik: ein Diagramm je Hyperparameter, ein Punkt pro Lauf, der beste umrandet (auf einer logarithmischen Skala, wenn die Werte weit auseinanderliegen, wie bei Lernraten).
+![Der Tab „Hyperparameter“ eines Sweeps: der beste Lauf, parallele Koordinaten über die Hyperparameter und ein Balken für jeden Hyperparameter, der wichtig ist](images/experiments-hyperparameters.webp)
+
+Wähle die Metrik (zunächst die Hauptmetrik) und ob jeder Lauf nach seinem **Zuletzt**- oder seinem **Am besten**-Wert zählt; die Seite sagt, ob für sie niedriger oder höher besser ist. Wenn die Läufe ein Sweep sind, sagt das eine Zeile: „Ein Sweep aus 12 Läufen · jede Kombination · 9 fertig · 2 laufen · 1 vorzeitig angehalten · vorzeitig angehalten bei dev_loss“. Darunter:
+
+- **Am besten**: Lauf: „Bestes dev_bpb“, sein Wert, der Lauf und die Werte der Hyperparameter, die sich unterscheiden. Klicke darauf, um den Lauf zu öffnen.
+- **Parallele Koordinaten**: eine Linie für jeden Lauf über die Hyperparameter (die wichtigsten zuerst, bis zu 8) und, zuletzt, die Metrik. Je kräftiger die Linie, desto besser schnitt der Lauf ab. Zeige auf eine Linie, um zu sehen, welcher Lauf es ist; klicke darauf, um den Lauf zu öffnen.
+- **Welche Hyperparameter wichtig sind**: ein Balken für jeden Hyperparameter, der sich unterscheidet, der stärkste zuerst (mehr dazu unten).
+- **Jeder Hyperparameter gegen** die Metrik: ein Diagramm für jeden, ein Punkt pro Lauf, der beste umkreist (auf einer logarithmischen Skala, wenn die Werte weit auseinanderliegen, wie bei Lernraten).
 
 Am Ende stehen **Tabelle erstellen** und **Die besten 6 vergleichen**.
+
+Die Balken von **Welche Hyperparameter wichtig sind** liest du so:
+
+| Art des Werts | Die Zahl | Was sie aussagt |
+| --- | --- | --- |
+| Eine Zahl | ρ, von −1 bis 1 | Wie ihre Reihenfolge mit der der Metrik zusammenhängt. Ein Balken links von der Mitte bedeutet, dass ein höherer Wert mit einer niedrigeren Metrik einhergeht; die Worte sagen „höher ist besser“ oder „niedriger ist besser“. |
+| Alles andere (ein Name, wahr oder falsch) | η, von 0 bis 1 | Wie stark sich die Gruppen unterscheiden, mit „am besten:“ und dem Wert, dessen Läufe im Durchschnitt am besten abschnitten. |
+
+- Unter den Balken steht, aus wie vielen Läufen sie berechnet wurden.
+- Es ist eine Korrelation, kein Beweis für eine Ursache: Andere Hyperparameter ändern sich gleichzeitig, und bei wenigen Läufen kann ein Balken zufällig entstehen.
+- Ein Hyperparameter, der in jedem Lauf gleich ist oder den weniger als 3 Läufe haben, wird weggelassen.
 
 ## Einen Lauf starten
 
 1. Klicke oben rechts auf [**Neuer Lauf**](/experiments?new=1).
-2. Trage den **Befehl** so ein, wie du ihn in seinem Ordner ausführen würdest: `python train.py --lr 3e-4`.
-3. Wähle den **Ordner**, in dem er läuft, und den **Ausführungsort**: **Dieser Computer**, einen deiner anderen Computer, einen Cluster oder Hugging Face Jobs (siehe [Ausführungsorte](#where-runs-go)).
-4. Lege fest, wie viele **GPUs** er braucht (bei 0 läuft er ohne), und **Freier Speicher je GPU (GB)**. Bleibt das Feld leer, wartet er auf eine GPU, die niemand nutzt. Ist es ausgefüllt, darf er sich eine GPU mit anderen deiner Läufe teilen, wenn sein Speicherbedarf hineinpasst (siehe [Wie die Warteschlange entscheidet](#how-the-queue-chooses)). Bei Hugging Face Jobs wählst du stattdessen seinen **Flavor** und das **Zeitlimit (Stunden)**, und es sagt, was der Lauf kosten darf (siehe [Hugging Face Jobs](#hugging-face-jobs)).
-5. Gib ihm bei Bedarf einen **Namen** (sonst der Name seines Skripts) und ein **Experiment**: Die Läufe eines Experiments werden gemeinsam aufgelistet, als Diagramm gezeichnet und verglichen (das Feld schlägt die vorhandenen vor).
-6. **Starten** legt fest, wann es losgeht: **Wenn eine GPU frei ist** oder **Heute Abend** (siehe [Läufe, die auf die Nacht warten](#runs-that-wait-for-the-night)). Klicke dann auf **Starten** (oder [probiere ihn zuerst aus](#try-it-first)).
+2. Gib den **Befehl** ein, so wie du ihn in seinem Ordner eingeben würdest: `python train.py --lr 3e-4`.
+3. Wähle den **Ordner**, in dem er läuft, und den **Ausführungsort**: **Dieser Computer**, einer deiner anderen Computer, ein Cluster oder Hugging Face Jobs (siehe [Wohin Läufe gehen](#where-runs-go)).
+4. Lege die **GPUs** fest, die er braucht (0 führt ihn ohne GPU aus), und den **Freien Speicher je GPU (GB)**.
+   - Bleibt das Feld leer, wartet er auf eine GPU, die niemand nutzt.
+   - Ist es ausgefüllt, darf er sich eine GPU mit anderen Läufen von dir teilen, wenn sein Speicher passt (siehe [Wie die Warteschlange auswählt](#how-the-queue-chooses)).
+   - Bei Hugging Face Jobs wählst du stattdessen seinen **Flavor** und das **Zeitlimit (Stunden)**, und es wird angezeigt, was der Lauf kosten darf (siehe [Hugging Face Jobs](#hugging-face-jobs)).
+5. Gib ihm einen **Namen**, wenn du möchtest (sonst der Name seines Skripts), und ein **Experiment**: Die Läufe eines Experiments werden gemeinsam aufgelistet, dargestellt und verglichen (das Feld schlägt die vor, die du hast).
+6. **Starten** legt fest, wann er losgeht: **Wenn eine GPU frei ist** oder **Heute Abend** (siehe [Läufe, die auf die Nacht warten](#runs-that-wait-for-the-night)). Klicke dann auf **Starten** (oder [probiere es zuerst aus](#try-it-first)).
 
-Unter **Weitere Optionen** findest du den Rest:
+![Das Fenster „Neuer Lauf“: der Befehl, der Ordner, der Ausführungsort, die GPUs, der Startzeitpunkt, ein Name und ein Experiment, mit „Weitere Optionen“ zugeklappt am unteren Rand](images/experiments-new-run.webp)
 
-- **Hyperparameter**: Zeilen im Format name=value (`lr=3e-4`), die mit dem Lauf gespeichert, als Spalten in der Tabelle der Läufe seines Experiments angezeigt und in Tabellen verglichen werden. Hyperparameter im Befehl selbst werden von allein erkannt: `--name value`, `--name=value` und `name=value`-Wörter hinter dem Programm (wie Hydra sie übernimmt). Ein Flag, das nur sagt, wohin der Befehl schreibt oder von welchem Checkpoint er weitermacht (`--out outputs/a`, `--resume last.pt`), wird nicht als Hyperparameter gelesen. `{name}` im Befehl wird durch den Wert eines Hyperparameters ersetzt.
-- **Seed** (`{seed}` im Befehl übernimmt ihn; ein `--seed` im Befehl wird ebenfalls erkannt), **Priorität** (höhere Werte kommen zuerst) und **Zeitlimit (Stunden)** (danach wird der Lauf gestoppt).
-- **Zum Weitermachen nach einem Stopp**: der Befehl, der beim letzten Checkpoint des Laufs weitermacht, etwa `python train.py --resume outputs/a/last.pt`, und darunter **So viele Sekunden vor einem Stopp warnen** (30, wenn du nichts änderst, 5 bis 600). Siehe [Anhalten und weitermachen](#stopping-and-carrying-on).
-- **Eine GPU für sich allein** (für einen Lauf, der GPUs braucht): Solange er läuft, kommt kein anderer deiner Läufe auf seine GPUs, egal wie viel Speicher er verlangt. Nützlich, wenn du die Geschwindigkeit misst.
-- **Metrikdatei**: eine Datei, in die der Lauf zusätzlich zu seiner Ausgabe Metriken als JSON-Zeilen schreibt. **Bewertungen pro Beispiel**: eine Datei mit Bewertungen je Beispiel (siehe [Ergebnistabellen für Papers](#results-tables-for-your-paper)).
-- **Benachrichtige mich**: **Bei Abschluss** und **Bei Fehlern** (beide aktiviert, solange du sie nicht abwählst) und **Wenn eine Metrik einen Schwellenwert überschreitet** („val_acc > 0.9“).
-- **Überwachung durch einen Agenten**: siehe [Der zuständige Agent](#the-agent-on-call).
-- Bei einem SLURM-Cluster: **Prozessoren**, **Arbeitsspeicher (GB)** und **Partition**.
+**Weitere Optionen** enthält den Rest:
 
-Der neue Lauf öffnet sich, damit du seinen Start verfolgen kannst. Um einem Experiment, das du gerade ansiehst, einen Lauf hinzuzufügen, wähle in seinem ⋯-Menü **Neuer Lauf in diesem Experiment**: **Experiment** ist dann ausgefüllt. Kurz nach dem ersten Lauf eines Experiments gibt ihm das Hilfsmodell einen Titel, eine Beschreibung und eine Kategorie (siehe [Titel, Beschreibungen und Kategorien](#titles-descriptions-and-categories)).
+- **Hyperparameter**: Zeilen der Form name=wert (`lr=3e-4`), die beim Lauf gespeichert, als Spalten in der Lauftabelle seines Experiments angezeigt und in Tabellen verglichen werden.
+  - Hyperparameter im Befehl selbst werden automatisch gelesen: `--name wert`, `--name=wert` und Wörter der Form `name=wert` nach dem Programm (so wie Hydra sie nimmt).
+  - Ein Flag, das nur sagt, wohin der Befehl schreibt oder von welchem Checkpoint er weitermacht (`--out outputs/a`, `--resume last.pt`), wird nicht als Hyperparameter gelesen.
+  - `{name}` im Befehl übernimmt den Wert eines Hyperparameters.
+- **Seed** (`{seed}` im Befehl übernimmt ihn; `--seed` im Befehl wird ebenfalls gelesen), **Priorität** (höher kommt zuerst) und **Zeitlimit (Stunden)** (danach wird er angehalten).
+- **Zum Weitermachen nach einem Stopp**: der Befehl, der vom letzten Checkpoint des Laufs weitermacht, etwa `python train.py --resume outputs/a/last.pt`, und darunter **So viele Sekunden vor einem Stopp warnen** (30, wenn du es nicht änderst, 5 bis 600). Siehe [Anhalten und weitermachen](#stopping-and-carrying-on).
+- **Eine GPU für sich allein** (für einen Lauf, der GPUs braucht): Kein anderer Lauf von dir nutzt seine GPUs, solange er läuft, egal wie viel Speicher er verlangt. Nützlich, wenn du die Geschwindigkeit misst.
+- **Metrikdatei**: eine Datei, in die der Lauf Metriken als JSON-Zeilen schreibt, zusätzlich zu dem, was er ausgibt.
+- **Bewertungen pro Beispiel**: eine Datei mit Bewertungen pro Beispiel (siehe [Ergebnistabellen für dein Paper](#results-tables-for-your-paper)).
+- **Benachrichtige mich**: **Bei Abschluss** und **Bei Fehlern** (beides aktiv, solange du die Häkchen nicht entfernst) und **Wenn eine Metrik einen Schwellenwert überschreitet** („val_acc > 0.9“).
+- **Überwachung durch einen Agenten**: siehe [Der Agent auf Abruf](#the-agent-on-call).
+- Auf einem SLURM-Cluster: **Prozessoren**, **Arbeitsspeicher (GB)** und **Partition**.
+
+Der neue Lauf öffnet sich, sodass du zusehen kannst, wie er startet. Um einen Lauf zu einem Experiment hinzuzufügen, das du gerade ansiehst, nutze **Neuer Lauf in diesem Experiment** in seinem ⋯-Menü: **Experiment** ist bereits ausgefüllt. Kurz nach dem ersten Lauf eines Experiments gibt ihm das Hilfsmodell einen Titel, eine Beschreibung und eine Kategorie (siehe [Titel, Beschreibungen und Kategorien](#titles-descriptions-and-categories)).
 
 ## Erst ausprobieren
 
-Vor einem langen Lauf führt **Erst ausprobieren** (neben **Starten** unter „Neuer Lauf“, für einen Befehl auf diesem Computer) denselben Befehl im selben Ordner und mit derselben Umgebung 90 Sekunden lang aus und stoppt ihn dann. Bei einem Sweep wird die erste Kombination ausprobiert. Der Probelauf wartet wie der echte Lauf in der Warteschlange auf eine GPU; **Stoppen** beendet ihn vorzeitig, ebenso das Schließen des Fensters.
+Vor einem langen Lauf führt **Erst ausprobieren** (neben **Starten** in „Neuer Lauf“, für einen Befehl auf diesem Computer) denselben Befehl im selben Ordner und mit derselben Umgebung 90 Sekunden lang aus und stoppt ihn dann. Bei einem Sweep wird die erste Kombination ausprobiert. Der Versuch wartet wie der echte Lauf in der Schlange auf eine GPU; **Stoppen** beendet ihn vorzeitig, ebenso das Schließen des Fensters.
 
-Danach sagt das Fenster in wenigen Zeilen:
+Das Fenster nennt dann in wenigen Zeilen:
 
-- ob er läuft (ein fehlgeschlagener Probelauf zeigt, wo zuerst etwas schiefging),
-- wie viel GPU-Speicher er höchstens genutzt hat und was das für **Freier Speicher je GPU (GB)** bedeutet (ein Zehntel mehr, auf ganze GB aufgerundet),
-- wie lange der ganze Lauf dauern dürfte, wenn die Ausgabe verrät, wie weit er noch gehen muss (ein Fortschrittsbalken oder „step 40/5000“); ein Probelauf, der bis zum Ende gelaufen ist, hat etwa so lange gedauert wie der ganze Lauf.
+- ob der Befehl läuft (bei einem fehlgeschlagenen Versuch wird gezeigt, wo es zuerst schiefging);
+- wie viel GPU-Speicher höchstens belegt war und was das für **Freier Speicher je GPU (GB)** bedeutet (ein Zehntel mehr, auf ganze GB aufgerundet);
+- wie lange der ganze Lauf dauern dürfte, wenn die Ausgabe zeigt, wie weit es noch ist (ein Fortschrittsbalken oder „step 40/5000“); ein Versuch, der bis zum Ende lief, dauerte etwa so lange wie der ganze Lauf.
 
-**Diese verwenden** trägt diesen Speicher und ein Zeitlimit (die Schätzung und ein Viertel mehr) in die Felder ein.
+**Diese verwenden** trägt diesen Speicher und ein Zeitlimit (die Schätzung plus ein Viertel) in die Felder ein.
 
-Während des Probelaufs findet der Befehl `HYDOR_TRY=1` und `HYDOR_TRY_SECONDS` in seiner Umgebung: Ein Skript, das sie liest, kann Langwieriges überspringen oder früher aufhören (dann dauert der ganze Lauf länger als ein Probelauf, der bis zum Ende gelaufen ist). Ein Probelauf führt den echten Befehl im echten Ordner aus, schreibt also die echten Ausgabe- und Checkpoint-Dateien des Befehls. Ein Probelauf ist kein Ergebnis: Er erscheint weder in den Listen und Tabellen der Experimente noch in der Meldung am Morgen und benachrichtigt niemanden. Seine Seite mit dem Protokoll gibt es trotzdem.
+Während des Versuchs findet der Befehl `HYDOR_TRY=1` und `HYDOR_TRY_SECONDS` in seiner Umgebung. Ein Skript, das sie liest, kann Langwieriges überspringen oder früher aufhören (dann dauert der ganze Lauf länger als ein Versuch, der bis zum Ende lief).
 
-Das Gelernte wird gemerkt: Wenn du denselben Befehl das nächste Mal im selben Ordner startest (die Zahlen darin dürfen abweichen), zeigt **Freier Speicher je GPU (GB)**, wie viel er beim letzten Mal höchstens genutzt hat, und ein Agent, der ihn startet, erfährt es.
+- Ein Versuch führt den echten Befehl im echten Ordner aus, also schreibt er die echten Ausgabe- und Checkpoint-Dateien des Befehls.
+- Ein Versuch ist kein Ergebnis: Er taucht nicht in den Listen und Tabellen der Experimente und nicht in der Morgenmeldung auf und benachrichtigt niemanden. Seine Seite gibt es trotzdem weiter, mit ihrem Log.
+
+Das Gelernte wird gemerkt: Wenn du denselben Befehl das nächste Mal im selben Ordner startest (die Zahlen darin dürfen abweichen), zeigt **Freier Speicher je GPU (GB)**, was er beim letzten Mal höchstens belegt hat, und ein Agent, der ihn startet, bekommt es gesagt.
 
 ## Wie die Warteschlange entscheidet
 
-- Jobs kommen nach Priorität an die Reihe, dann nach Alter. Ein Job, der GPUs braucht, nimmt solche mit genug freiem Speicher: zuerst eine leere, dann die mit dem meisten Platz. Bis genug frei sind, wartet er und sagt, warum: „Wartet auf 1 GPU mit 20 GB frei: am meisten frei sind derzeit 12 GB, auf GPU 2; deine anderen Läufe belegen GPU 0“. Wenn ein anderes Programm Speicher auf einer GPU belegt, nennt die Begründung es beim Namen: „ein anderes Programm (ollama) belegt 9 GB auf GPU 2“. Ein kleinerer Job dahinter darf zuerst starten, wenn frei ist, was er braucht.
-- **Eine GPU teilen**: Ein Job, der angibt, wie viel Speicher er braucht (**Freier Speicher je GPU (GB)**), kann auf eine GPU kommen, auf der schon andere deiner Läufe sind, wenn der Speicher reicht. Gerechnet wird mit dem Speicher der Karte, abzüglich dessen, was belegt ist oder was diese Läufe angefordert haben (je nachdem, was mehr ist, denn ein gerade gestarteter Lauf hat seinen Speicher noch nicht belegt), abzüglich einer Reserve von 1 GB oder 5 % der Karte (je nachdem, was mehr ist). Drei Läufe, die je 7 GB brauchen, passen auf eine Karte mit 24 GB, ein vierter wartet. Ein Job, der nicht angibt, wie viel er braucht, bekommt eine GPU für sich, und nichts kommt dazu; dasselbe gilt für einen mit eingeschaltetem **Eine GPU für sich allein**. Unter [Ausführungsorte](#where-runs-go) kannst du das Teilen ausschalten, damit jede GPU immer nur einen Lauf bekommt. Läufe auf einem Cluster oder über reines SSH werden nicht geteilt; ein Lauf, der an einen anderen deiner Computer geschickt wird, folgt der Einstellung dieses Computers.
-- **Langes Warten**: Ein Job, der 20 Minuten auf GPUs gewartet hat, ist als Nächster dran. Bis er startet, nimmt kein Job hinter ihm eine GPU, die er nutzen könnte, außer dieser Job hat ein **Zeitlimit (Stunden)**, das vor dem frühesten Zeitpunkt endet, an dem alle GPUs, auf die der wartende Job wartet, frei sein könnten. Die anderen melden „Wartet hinter „big training“, der 4 GPUs braucht und schon 2 h wartet“. Ein Job mit höherer Priorität kommt weiterhin zuerst, und Jobs ohne GPU werden nicht aufgehalten. Für einen Job, dem andere Programme zu wenige GPUs übrig lassen, wird nichts freigehalten.
-- **Wann er ungefähr startet**: Die Begründung eines wartenden Jobs endet mit einer Uhrzeit nach deiner eigenen Uhr, „Etwa 14:20, wenn „trainer“ enden sollte“. Sie wird daraus berechnet, wie weit die Läufe sind, die belegen, was er braucht (so wie sie es ausgeben), oder aus ihren Zeitlimits. Wenn die Zeit von einem Zeitlimit kommt, steht das da, „Spätestens etwa 14:20, wenn „trainer“ das Zeitlimit erreicht“, denn der Lauf kann gut früher enden. Wenn sie weder das eine noch das andere angeben, steht dort „Zeitpunkt nicht absehbar: Diese Läufe geben nicht an, wie weit sie noch müssen“. Die Zeit wird etwa einmal pro Minute neu berechnet und ist eine Schätzung: Ein Lauf kann länger dauern.
-- Nach 6 Stunden Wartezeit bekommst du eine Meldung, etwa „„big training“ wartet seit 6 Stunden auf 4 GPUs“, die den Lauf öffnet (eine für einen ganzen Sweep).
-- Jobs ohne GPU starten sofort, einige gleichzeitig; wie viele, wird unter [Ausführungsorte](#where-runs-go) festgelegt (anfangs die Hälfte der Threads des Computers, von 1 bis 16).
-- Fordert ein Job mehr GPUs an, als der Computer hat, oder eine GPU auf einem Computer ohne NVIDIA-GPU, schlägt er sofort fehl und sagt, warum.
-- Ein Lauf sieht über CUDA_VISIBLE_DEVICES nur seine eigenen GPUs; ein Lauf ohne GPU sieht keine. Außerdem erhält er HYDOR_RUN (seine Kennung), HYDOR_RUN_DIR (sein Ordner), HYDOR_SEED, HYDOR_GRACE_SECONDS (die Sekunden, die er zwischen der Warnung und dem harten Stopp hat) und, auf diesem Computer und auf deinen anderen Computern, HYDOR_NOTIFY_FILE (eine Datei, in die er Zeilen schreiben darf, um der Sitzung, die ihn gestartet hat, etwas mitzuteilen: siehe [Benachrichtigungen](#notifications)), und Python gibt sofort aus (PYTHONUNBUFFERED), sodass sein Protokoll laufend mitwächst.
-- Läufe laufen bei einem Neustart oder Update der App in tmux weiter (ohne tmux als Hintergrundprozesse). Ist die App zurück, findet sie sie wieder, liest, was sie inzwischen ausgegeben haben, und erkennt, welche beendet sind. Ein Lauf, dessen Prozess verschwunden ist, erhält den Status **Nicht mehr vorhanden** (und wird, wenn er angibt, wie er weitermacht, erneut gestartet: siehe [Anhalten und weitermachen](#stopping-and-carrying-on)).
+Ein Lauf durchläuft diese Zustände, von der Warteschlange bis zu seinem Ende:
+
+```mermaid
+flowchart TD
+  A[Du oder ein Agent stellt einen Lauf in die Warteschlange] --> B{Worauf wartet er?}
+  B -- eine freie GPU --> C[Wartet auf eine GPU]
+  B -- die Nacht --> D[Wartet auf die Nacht]
+  B -- Agenten haben ihr Limit erreicht --> E[Wartet auf dich]
+  C --> F[Läuft]
+  D --> F
+  E -- Laufen lassen oder wieder Platz --> F
+  F --> G{Wie endet er?}
+  G -- Exit-Code 0 --> H[Fertig]
+  G -- ein Fehler --> I[Fehlgeschlagen]
+  G -- du oder eine Regel stoppt ihn --> J[Angehalten]
+  G -- sein Prozess ist weg --> K[Nicht mehr vorhanden]
+  K -- er kann weitermachen --> A
+  J -- Erneut ausführen --> A
+  I -- Erneut ausführen --> A
+```
+
+Jeder Zustand wird unten beschrieben, dazu, was entscheidet, wann ein Lauf die Warteschlange verlässt.
+
+### Wer zuerst drankommt
+
+- **Priorität und Alter.** Jobs gehen nach Priorität, dann nach Alter. Ein Job, der GPUs braucht, bekommt solche mit genug freiem Speicher: zuerst eine leere, dann die mit dem meisten Platz.
+- **Warten.** Solange nicht genug GPUs frei sind, wartet ein Job und sagt, warum: „Wartet auf 1 GPU mit 20 GB frei: Am meisten ist jetzt frei mit 12 GB, auf GPU 2; deine anderen Läufe belegen GPU 0“.
+  - Wenn ein anderes Programm Speicher auf einer GPU belegt, nennt der Grund es: „ein anderes Programm (ollama) belegt 9 GB auf GPU 2“.
+  - Ein kleinerer Job dahinter darf zuerst starten, wenn frei ist, was er braucht.
+- **Jobs ohne GPU** starten sofort, einige gleichzeitig. Wie viele, legst du in [Wohin Läufe gehen](#where-runs-go) fest (anfangs die Hälfte der Threads des Computers, von 1 bis 16).
+- **Zu viele GPUs.** Ein Job, der mehr GPUs verlangt, als der Computer hat, oder eine auf einem Computer ohne NVIDIA-GPUs, schlägt sofort fehl und sagt das.
+
+### Eine GPU teilen
+
+Ein Job, der angibt, wie viel Speicher er braucht (**Freier Speicher je GPU (GB)**), darf auf eine GPU, auf der schon deine anderen Läufe sind, wenn der Speicher reicht. Es zählt:
+
+- der Speicher der Karte,
+- abzüglich dessen, was belegt ist oder was diese Läufe angefordert haben (je nachdem, was mehr ist, da ein gerade gestarteter Lauf seinen Speicher noch nicht belegt hat),
+- abzüglich einer Reserve von 1 GB oder 5 % der Karte (je nachdem, was mehr ist).
+
+Drei Läufe, die je 7 GB brauchen, passen auf eine 24-GB-Karte, ein vierter wartet.
+
+- Ein Job, der nicht angibt, wie viel er braucht, bekommt eine GPU für sich allein, und nichts gesellt sich dazu. Dasselbe gilt für einen mit eingeschaltetem **Eine GPU für sich allein**.
+- Schalte das Teilen in [Wohin Läufe gehen](#where-runs-go) aus, damit jede GPU nur einen Lauf zur Zeit bekommt.
+- Läufe auf einem Cluster oder über reines SSH werden nicht geteilt. Ein Lauf, der an einen anderen deiner Computer geschickt wird, folgt der Einstellung dieses Computers.
+
+### Langes Warten
+
+Ein Job, der 20 Minuten auf GPUs gewartet hat, ist als Nächster dran. Bis er startet, nimmt kein Job hinter ihm eine GPU, die er nutzen könnte, es sei denn, dieser Job hat ein **Zeitlimit (Stunden)**, das vor dem frühesten Zeitpunkt endet, zu dem alle GPUs, auf die er wartet, frei sein könnten.
+
+- Die anderen sagen „Wartet hinter „big training“, das 4 GPUs braucht und seit 2 h wartet“.
+- Ein Job mit höherer Priorität kommt weiterhin zuerst dran, und Jobs ohne GPU werden nicht aufgehalten.
+- Für einen Job, für den andere Programme zu wenige GPUs übrig lassen, wird nichts freigehalten.
+- Nach 6 Stunden Warten erhältst du eine Meldung, etwa „„big training“ wartet seit 6 Stunden auf 4 GPUs“, die den Lauf öffnet (eine für einen ganzen Sweep).
+
+### Ungefährer Start
+
+Der Grund eines wartenden Jobs endet mit einer Uhrzeit nach deiner eigenen Uhr: „Etwa 14:20, wenn „trainer“ enden dürfte“. Sie wird daraus berechnet, wie weit die Läufe sind, die belegen, was er braucht (so, wie sie es ausgeben), oder aus deren Zeitlimits.
+
+- Wenn ein Zeitlimit die Zeit liefert, steht das dabei: „Etwa 14:20 spätestens, wenn „trainer“ sein Zeitlimit erreicht“, denn der Lauf kann gut früher enden.
+- Wenn beides fehlt, heißt es „Nicht absehbar: Diese Läufe sagen nicht, wie weit sie noch müssen“.
+- Sie wird etwa einmal pro Minute neu berechnet und ist eine Schätzung: Ein Lauf kann länger dauern.
+
+### Was ein Lauf sieht
+
+- Er sieht nur seine eigenen GPUs (CUDA_VISIBLE_DEVICES); einer ohne GPU sieht keine.
+- Er erhält HYDOR_RUN (seine ID), HYDOR_RUN_DIR (sein Ordner), HYDOR_SEED und HYDOR_GRACE_SECONDS (die Sekunden zwischen der Warnung und einem harten Stopp).
+- Auf diesem Computer und deinen anderen Computern erhält er auch HYDOR_NOTIFY_FILE: eine Datei, in die er Zeilen schreiben darf, um der Sitzung, die ihn gestartet hat, etwas mitzuteilen (siehe [Benachrichtigungen](#notifications)).
+- Python gibt sofort aus (PYTHONUNBUFFERED), sodass sein Log laufend mitwächst.
+
+### Wenn die App neu startet
+
+Läufe laufen in tmux weiter (oder im Hintergrund, wo es kein tmux gibt), wenn die App neu startet oder aktualisiert wird. Sobald die App zurück ist, findet sie sie wieder, liest, was sie inzwischen ausgegeben haben, und sieht, welche beendet sind. Ein Lauf, dessen Prozess weg ist, wird als **Nicht mehr vorhanden** markiert (und, wenn er angibt, wie er weitermacht, wieder gestartet: siehe [Stoppen und Weitermachen](#stopping-and-carrying-on)).
 
 ## Läufe, die auf die Nacht warten
 
-Wenn deine GPUs tagsüber auch für deine eigene Arbeit oder für Dienste da sind, die schnell bleiben müssen, schick alles, was warten kann (Kontrollläufe, breitere Sweeps, Ideen, die einen Versuch wert sind), in die Nacht. Ein Nachtlauf startet nur in den Nachtstunden des Computers, auf dem er läuft, und nur, wenn keiner deiner anderen Läufe dort auf dasselbe wartet (eine GPU oder einen Platz unter den Läufen ohne GPU): Diese kommen immer zuerst, egal welche Prioritäten gelten. Bis dahin steht dort **Wartet auf die Nacht (ab 23:00)**, und die Zeile zur Warteschlange zählt diese Läufe gesondert.
+Wenn deine GPUs tagsüber auch für deine eigene Arbeit oder für Dienste da sind, die schnell bleiben müssen, schicke alles, was warten kann (Kontrollläufe, breitere Sweeps, Ideen, die einen Versuch wert sind), in die Nacht.
 
-- **Die Uhrzeiten**: Unter [Ausführungsorte](#where-runs-go) legst du **Nacht von** einer Uhrzeit **bis** zu einer anderen fest, 23:00 bis 07:00, sofern du sie nicht änderst (eine Nacht darf über Mitternacht gehen). Es gilt deine eigene Zeitzone, wie dein Browser sie gemeldet hat (sonst die Uhr dieses Computers); ein Lauf, der an einen anderen deiner Computer geschickt wird, wartet auf die Nacht dieses Computers. Steht in beiden Feldern dieselbe Uhrzeit, gibt es keine Nacht, und Nachtläufe warten, bis du eine festlegst. Ein Cluster hat seine eigene Warteschlange, deshalb kann ein Nachtlauf nicht dorthin geschickt werden.
-- **Wenn die Nacht endet**: **Laufende zu Ende laufen lassen** (so ist es anfangs eingestellt) oder **Stoppen und in der nächsten Nacht erneut starten**. Ein angehaltener Lauf wird vorher gewarnt (siehe [Anhalten und weitermachen](#stopping-and-carrying-on)). Sofern er nicht angibt, wie er weitermachen soll, beginnt er wieder von vorn (das bisherige Protokoll wird in seinem Ordner aufbewahrt) und meldet bis dahin „Die Nacht ist zu Ende: Er startet heute Nacht erneut“. Gibt er es an, macht er in der nächsten Nacht bei seinem Checkpoint weiter, mit demselben Code und ohne seine Kurven zu verlieren, und meldet „Am Ende der Nacht gestoppt: Heute Nacht geht es ab dem Checkpoint weiter“. Wenn du die Uhrzeiten so änderst, dass nicht mehr Nacht ist, endet die Nacht ebenfalls.
-- **Einen starten**: Setze unter „Neuer Lauf“, für einen Lauf oder einen Sweep, **Beginn** auf **Heute Nacht**; die Nachtstunden stehen daneben. Der Dialog öffnet sich jedes Mal mit **Wenn eine GPU frei ist**, auch bei **Erneut ausführen**. Ist **Heute Nacht** für einen Ordner in Git auf diesem Computer gewählt, sagt eine Zeile darunter „Er führt den Code aus, wie er jetzt ist, auch wenn sich der Ordner vor heute Nacht ändert.“ (siehe [Was ein Lauf festhält](#what-a-run-records)), du oder ein Agent könnt den Ordner also weiter bearbeiten.
-- **Am Morgen**: Eine Benachrichtigung, etwa „Letzte Nacht: 5 Läufe fertig, 1 fehlgeschlagen, 2 warten noch auf heute Nacht“, öffnet Experimente mit den Läufen dieser Nacht an erster Stelle. Ein Nachtlauf, der in der Nacht endet, schickt keine eigene „Fertig“-Benachrichtigung (ein Fehlschlag wird wie immer gemeldet, und eine Sitzung, die darum gebeten hat, erfährt weiterhin, wie es ausging); einer, der nach der Morgenbenachrichtigung endet, wird einzeln gemeldet. Ein Nachtlauf, der an deinem [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) zurückgehalten wird, wird gesondert gezählt („3 warten auf dich“). Wenn kein Nachtlauf beendet ist oder wartet, gibt es keine Benachrichtigung.
-- **Eine Suche in der Nacht**: Wird [Weiterentwickeln](#evolve-searching-for-a-better-version) mit **Heute Nacht** gestartet, arbeitet es nur in diesen Stunden. Seine Scores zählen nicht zu den Läufen der Nacht: Die Benachrichtigung sagt in einem eigenen Satz, wie viele weitere Versionen es ausprobiert hat und was sein Bestwert ist (und wenn nur Suchen gearbeitet haben, öffnet sie die erste davon).
-- **Agenten** schicken auch erkundende Läufe dorthin; ihre Genehmigungskarte sagt, wann ein Lauf starten wird.
+Ein Nachtlauf startet nur in den Nachtstunden des Computers, auf dem er läuft, und nur, wenn keiner deiner anderen Läufe dort auf dasselbe wartet (eine GPU oder einen Platz unter den Läufen ohne GPU): Diese kommen immer zuerst dran, gleich welche Prioritäten gelten. Bis dahin steht dort **Wartet auf die Nacht (ab 23:00)**, und die Warteschlange zählt diese Läufe gesondert.
 
-## Anhalten und weitermachen
+### Die Stunden
 
-Ein Lauf, den die App selbst anhält, weil er sein **Zeitlimit (Stunden)** erreicht hat, die Nacht zu Ende ist oder der vorzeitige Stopp eines Sweeps ihn als unterlegen erkannt hat, wird vorher gewarnt. Er bekommt Strg-C (das Signal SIGINT, das Python in `KeyboardInterrupt` umwandelt) und dann 30 Sekunden, oder die Zahl unter **So viele Sekunden vor einem Stopp warnen**, um einen Checkpoint zu speichern und sich zu beenden. Ein Lauf, der sich in dieser Zeit beendet, ist **Angehalten**, mit demselben Grund, egal welchen Exit-Code er hat. Einer, der das nicht tut, wird hart beendet (TERM, und 10 Sekunden später KILL), und **Was ist passiert?** sagt das. Ein Skript liest die Zahl als `HYDOR_GRACE_SECONDS`. Wenn du einen Lauf selbst anhältst (oder ein Agent das tut), bekommt er wie immer Strg-C und 10 Sekunden, außer der Lauf hat eine Anzahl Sekunden verlangt: Dann hat er diese. Unter Windows gibt es keine Warnung: Er wird sofort beendet.
+In [Wohin Läufe gehen](#where-runs-go) stellst du **Nacht von** eine Uhrzeit **An** eine andere ein, 23:00 bis 07:00, sofern du sie nicht änderst (eine Nacht darf über Mitternacht gehen).
 
-**Zum Weitermachen nach einem Stopp** ist der Befehl, der beim letzten Checkpoint des Laufs weitermacht, oft derselbe Befehl mit einem Flag. Platzhalter wie `{name}` werden wie im Befehl ausgefüllt. Damit gilt:
+- Sie gelten in deiner eigenen Zeitzone, so wie dein Browser sie gemeldet hat (die Uhr dieses Computers, wenn nicht).
+- Ein Lauf, der an einen anderen deiner Computer geschickt wird, wartet auf die Nacht dieses Computers.
+- Bei gleicher Zeit in beiden Feldern gibt es keine Nacht, und Nachtläufe warten, bis du eine festlegst.
+- Ein Cluster hat seine eigene Warteschlange, daher kann ein Nachtlauf nicht an einen geschickt werden.
 
-- Ein Nachtlauf, der am Ende der Nacht angehalten wurde, macht in der nächsten Nacht bei seinem Checkpoint weiter, statt neu zu beginnen.
-- Ein Lauf, der **Nicht mehr vorhanden** ist (sein Prozess ist ohne Exit-Code verschwunden: Der Computer wurde neu gestartet oder tmux wurde beendet), wird mit diesem Befehl erneut gestartet, als neuer Lauf, der sich wie jeder andere anstellt und als nächster Versuch derselben Sache angezeigt wird. Höchstens zweimal hintereinander; danach bleibt er verschwunden und du wirst benachrichtigt. Das funktioniert auf diesem Computer, auf deinen anderen Computern und auf reinen SSH-Computern.
-- Ein Lauf, den ein SLURM-Cluster zurücknimmt (preempted), wird auf dieselbe Weise erneut abgeschickt, höchstens zweimal.
-- **Erneut ausführen** bietet bei einem Lauf, der angehalten wurde oder fehlgeschlagen ist, neben **Neu beginnen** auch **Dort weitermachen, wo gestoppt wurde** an (bei einem angehaltenen Lauf ist das Zweite vorausgewählt, bei einem fehlgeschlagenen das Erste).
+### Wenn die Nacht endet
 
-Ein Lauf, der sein Zeitlimit erreicht hat, wird nicht von selbst erneut gestartet: **Erneut ausführen** bietet an, weiterzumachen.
+**Wenn die Nacht endet** ist **Laufende zu Ende laufen lassen** (die Voreinstellung) oder **Stoppen und in der nächsten Nacht erneut starten**. Ein gestoppter Lauf wird vorher gewarnt (siehe [Stoppen und Weitermachen](#stopping-and-carrying-on)).
 
-Ein Lauf, der auf eine dieser Arten weitermacht, führt **denselben Code** aus wie der Lauf, den er fortsetzt, aufbewahrt wie unter [Was ein Lauf festhält](#what-a-run-records) beschrieben, auch wenn du den Ordner seitdem geändert hast: Ein Training wechselt nie zwischen Checkpoints seinen Code. Deshalb fragt **Erneut ausführen** nicht nach **Code**, solange **Dort weitermachen, wo gestoppt wurde** ausgewählt ist. Wenn sich dieser Code nicht wiederherstellen lässt (er war zu groß zum Aufbewahren), macht der Lauf nicht weiter und sagt das. (Der Lauf eines Clusters und einer außerhalb von Git führen aus, was ihr Ordner enthält.) Um absichtlich mit geändertem Code weiterzumachen, starte einen neuen Lauf, dessen Befehl derjenige zum Fortsetzen ist.
+- Wenn er nicht angibt, wie er weitermacht, beginnt er wieder von vorn (sein bisheriges Log bleibt in seinem Ordner erhalten) und sagt bis dahin „Die Nacht ist zu Ende: Er startet heute Abend erneut“.
+- Wenn er angibt, wie er weitermacht, macht er in der nächsten Nacht an seinem Checkpoint weiter, mit demselben Code und unter Beibehaltung seiner Kurven, und sagt „Am Ende der Nacht gestoppt: Er macht heute Abend an seinem Checkpoint weiter“.
+- Wer die Stunden so ändert, dass es keine Nacht mehr ist, beendet auch die Nacht.
 
-Ein Lauf, den die App von selbst erneut startet, wird als nächster Versuch angezeigt, zählt für das [Limit für GPU-Stunden der Agenten](#what-agents-may-use-gpu-hours) als Lauf desselben Agenten oder als dein eigener (er wird zurückgehalten, wenn das Limit erreicht ist, wie jeder Lauf dieses Agenten), und einer, den du über das Limit hinaus erlaubt hattest, bleibt erlaubt.
+### Einen starten
 
-Ein neuer Lauf hat einen eigenen Ordner. Bewahre Checkpoints also an einem Ort auf, der zwischen den Läufen gleich bleibt (im Ordner des Projekts, nicht in `$HYDOR_RUN_DIR`), und sorge dafür, dass der Befehl damit zurechtkommt, wenn es noch keinen Checkpoint gibt. Die Seite eines Laufs zeigt, welchen Befehl er ausgeführt hat („Der Lauf hat ab einem Checkpoint weitergemacht“).
+Stelle in „Neuer Lauf“ bei einem Lauf oder Sweep **Starten** auf **Heute Abend**; die Stunden der Nacht stehen daneben. Der Dialog öffnet sich jedes Mal mit **Wenn eine GPU frei ist**, auch bei **Erneut ausführen**.
+
+Wenn für einen Ordner in Git auf diesem Computer **Heute Abend** gewählt ist, steht darunter eine Zeile: „Er führt den Code so aus, wie er jetzt ist, auch wenn sich der Ordner vor heute Abend ändert.“ (siehe [Was ein Lauf aufzeichnet](#what-a-run-records)), sodass du oder ein Agent den Ordner weiter bearbeiten könnt.
+
+### Am Morgen
+
+- Eine Meldung, etwa „Letzte Nacht: 5 Läufe fertig, 1 fehlgeschlagen, 2 warten noch auf heute Abend“, öffnet Experimente mit den Läufen dieser Nacht zuerst.
+- Ein Nachtlauf, der in der Nacht endet, sendet keine eigene „Fertig“-Meldung (ein Fehlschlag wird wie immer gemeldet, und eine Sitzung, die nachgefragt hat, erfährt weiterhin, wie es ausging). Einer, der nach der Morgenmeldung endet, wird einzeln gemeldet.
+- Ein Nachtlauf, der an deinem [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) festgehalten wird, wird gesondert gezählt („3 warten auf dich“).
+- Es gibt keine Meldung, wenn kein Nachtlauf geendet hat oder wartet.
+
+### Eine Suche in der Nacht und Agenten
+
+- [Evolve](#evolve-searching-for-a-better-version), das **Heute Abend** gestartet wurde, arbeitet nur in diesen Stunden. Seine Bewertungen zählen nicht zu den Läufen der Nacht: Die Meldung nennt in einem eigenen Satz, wie viele weitere Versionen es probiert hat und welche die beste war (und öffnet, wenn nur Suchen gearbeitet haben, die erste davon).
+- **Agenten** schicken explorative Läufe ebenfalls dorthin; auf ihrer Genehmigungskarte steht, wann ein Lauf startet.
+
+## Stoppen und Weitermachen
+
+Ein Lauf wird zuerst gewarnt, wenn die App selbst ihn stoppt. Das geschieht, wenn er sein **Zeitlimit (Stunden)** erreicht hat, wenn die Nacht endete oder wenn das frühe Stoppen eines Sweeps ihn als Verlierer erkannt hat.
+
+1. Er erhält Ctrl-C (das Signal SIGINT, das Python in `KeyboardInterrupt` umwandelt).
+2. Danach hat er 30 Sekunden, oder die Zahl unter **So viele Sekunden vor einem Stopp warnen**, um einen Checkpoint zu speichern und sich zu beenden.
+3. Ein Lauf, der sich in dieser Zeit beendet, ist **Angehalten** mit demselben Grund, gleich welcher Exit-Code.
+4. Einer, der das nicht tut, wird hart gestoppt (TERM, und 10 Sekunden später KILL), und **Was ist passiert?** sagt das.
+
+Ein Skript liest die Zahl als `HYDOR_GRACE_SECONDS`. Wenn du einen Lauf selbst stoppst (oder ein Agent), erhält er wie immer Ctrl-C und 10 Sekunden, es sei denn, der Lauf hat um eine Anzahl Sekunden gebeten: Dann hat er diese. Unter Windows gibt es keine Warnung: Er wird sofort gestoppt.
+
+### Zum Weitermachen nach einem Stopp
+
+**Zum Weitermachen nach einem Stopp** ist der Befehl, der am letzten Checkpoint des Laufs weitermacht, oft derselbe Befehl mit einem Flag. Platzhalter wie `{name}` werden wie im Befehl ersetzt. Damit gilt:
+
+- Ein Nachtlauf, der am Ende der Nacht gestoppt wurde, macht in der nächsten Nacht an seinem Checkpoint weiter, statt neu zu beginnen.
+- Ein Lauf, der **Nicht mehr vorhanden** ist (sein Prozess ist ohne Exit-Code weg: Der Computer wurde neu gestartet oder tmux ist abgestürzt), wird mit diesem Befehl erneut gestartet, als neuer Lauf in der Warteschlange wie jeder andere, angezeigt als nächster Versuch derselben Sache.
+  - Höchstens zweimal hintereinander; danach bleibt er verschwunden, und du wirst benachrichtigt.
+  - Das funktioniert auf diesem Computer, auf deinen anderen Computern und auf reinen SSH-Computern.
+- Ein Lauf, den ein SLURM-Cluster zurücknimmt (Preemption), wird auf dieselbe Weise erneut gesendet, höchstens zweimal.
+- **Erneut ausführen** bei einem Lauf, der gestoppt wurde oder fehlgeschlagen ist, bietet **Dort weitermachen, wo gestoppt wurde** neben **Neu beginnen** an (das Erste ist bei einem gestoppten Lauf vorgewählt, das Zweite bei einem fehlgeschlagenen).
+
+Ein Lauf, der sein Zeitlimit erreicht hat, wird nicht von selbst neu gestartet: **Erneut ausführen** bietet an, weiterzumachen.
+
+### Derselbe Code
+
+Ein Lauf, der weitermacht, führt auf jede dieser Arten **denselben Code** aus wie der Lauf, den er fortsetzt, aufbewahrt, wie [Was ein Lauf aufzeichnet](#what-a-run-records) beschreibt, auch wenn du den Ordner inzwischen geändert hast: Ein Training ändert seinen Code zwischen Checkpoints nie.
+
+- **Erneut ausführen** fragt nicht nach **Code**, solange **Dort weitermachen, wo gestoppt wurde** gewählt ist.
+- Wenn dieser Code nicht wiederhergestellt werden kann (er war zu groß, um aufbewahrt zu werden), macht der Lauf nicht weiter und sagt das.
+- Der Lauf eines Clusters und einer außerhalb von Git führt aus, was sein Ordner enthält.
+- Um absichtlich mit geändertem Code weiterzumachen, starte einen neuen Lauf, dessen Befehl der ist, der fortsetzt.
+
+Ein Lauf, den die App von selbst neu startet, wird als nächster Versuch angezeigt, zählt für das [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) als der des gleichen Agenten oder dein eigener (festgehalten, wenn das Limit erreicht ist, wie jeder Lauf dieses Agenten), und einer, den du über das Limit hinaus hattest laufen lassen, bleibt zugelassen.
+
+Ein neuer Lauf hat einen eigenen Ordner, also lege Checkpoints dort ab, wo sie zwischen Läufen gleich bleiben (im Ordner des Projekts, nicht in `$HYDOR_RUN_DIR`), und lass den Befehl damit zurechtkommen, dass es noch keinen Checkpoint gibt. Die Seite eines Laufs sagt, welchen Befehl er ausgeführt hat („Er hat an einem Checkpoint weitergemacht“).
 
 ## Regeln, die einen Lauf stoppen oder dir Bescheid geben
 
-Ein Agent (oder ein Aufruf der API) kann einem Lauf beim Einreihen **Regeln** mitgeben, damit ein Lauf, der eindeutig schlecht liegt, von selbst stoppt und seine GPUs freigibt. Hydor prüft sie, während der Lauf seine Zahlen ausgibt, ohne Modell: Es wird nichts bei einem Agent nachgefragt und nichts geraten. Die Seite eines Laufs listet sie unter **Übersicht** → **Details** in einfachen Worten auf („Stoppt, wenn val_loss > 2,5 ab Schritt 2.000“), und **Erneut ausführen** behält sie. Für einen neuen Lauf gibt es keinen Editor dafür: Frag einen Agent oder nutze die API.
+Ein Agent (oder ein Aufruf der API) kann einem Lauf beim Einreihen **Regeln** mitgeben, damit ein Lauf, der klar verliert, von selbst stoppt und seine GPUs freigibt. Hydor prüft sie, während der Lauf seine Zahlen ausgibt, ohne Modell: Es wird nichts bei einem Agenten nachgefragt und nichts geraten.
+
+Die Seite eines Laufs listet sie unter **Übersicht** → **Details** in einfachen Worten auf („Stoppt, wenn val_loss > 2.5 ab Schritt 2.000“), und **Erneut ausführen** behält sie bei. „Neuer Lauf“ hat keinen Editor dafür: Frag einen Agenten oder nutze die API.
 
 Eine Regel ist eine der folgenden:
 
-- **Ein Wert**: eine Metrik über oder unter einem Wert, wenn du möchtest ab einem bestimmten Schritt („val_loss > 2,5 ab Schritt 2.000“). Es zählt der letzte Messwert.
-- **Kein neuer Bestwert**: Eine Metrik hatte seit so vielen Schritten keinen neuen Bestwert. Niedriger ist besser bei einem Loss, einem Fehler oder einer Perplexity, erkennbar am Namen, höher bei allen anderen, es sei denn, der Lauf gibt die Richtung an.
-- **Hinter einem anderen Lauf**: Eine Metrik ist schlechter als in einem von dir genannten Lauf beim selben Schritt, und zwar um mehr als eine von dir angegebene Marge (ein Bruchteil des Werts jenes Laufs, 0, wenn du nichts angibst), bei 3 Messwerten in Folge oder der Anzahl, die du angibst, wenn du möchtest ab einem bestimmten Schritt. Verglichen wird mit dem Messwert jenes Laufs bei oder vor dem Schritt, sobald jener Lauf so weit gekommen ist.
-- **Stillstand**: Seit so vielen Minuten gibt es keine neue Ausgabe.
-- **Zu spät**: Bei seinem bisherigen Tempo wird der Lauf nicht innerhalb seines **Zeitlimits (Stunden)** fertig. Er wird beurteilt, sobald 5 % erledigt sind oder 10 Minuten vergangen sind, anhand des Fortschritts, den seine Ausgabe zeigt („step 120/1000“, ein Fortschrittsbalken); ein Lauf, der keinen zeigt, wird nicht beurteilt.
-- **NaN**: Eine Metrik (irgendeine Metrik, wenn keine genannt ist) wird NaN oder unendlich.
+| Regel | Sie greift, wenn |
+| --- | --- |
+| **Ein Wert** | Eine Metrik über oder unter einem Wert liegt, auf Wunsch ab einem bestimmten Schritt („val_loss > 2.5 ab Schritt 2.000“). Der letzte Messwert zählt. |
+| **Kein neuer Bestwert** | Eine Metrik seit so vielen Schritten keinen neuen Bestwert mehr erreicht hat. Bei einem Loss, einem Fehler oder einer Perplexity gilt aufgrund des Namens: niedriger ist besser, bei allen anderen höher, es sei denn, der Lauf gibt die Richtung an. |
+| **Hinter einem anderen Lauf** | Eine Metrik beim gleichen Schritt schlechter ist als in einem von dir genannten Lauf, und zwar um mehr als eine angegebene Toleranz (ein Bruchteil des Werts dieses Laufs, 0, wenn du nichts angibst). Das muss bei 3 Messwerten in Folge oder der von dir angegebenen Anzahl zutreffen, auf Wunsch ab einem bestimmten Schritt. Verglichen wird mit dem Messwert dieses Laufs bei oder vor dem Schritt, sobald dieser Lauf so weit gekommen ist. |
+| **Ein Stillstand** | Seit so vielen Minuten gibt es keine neue Ausgabe. |
+| **Zu spät** | In seinem bisherigen Tempo wird der Lauf nicht innerhalb seines **Zeitlimits (Stunden)** fertig. Das wird beurteilt, sobald 5 % geschafft sind oder 10 Minuten vergangen sind, anhand des Fortschritts, den seine Ausgabe zeigt („step 120/1000“, ein Fortschrittsbalken). Ein Lauf, der keinen zeigt, wird nicht beurteilt. |
+| **NaN** | Eine Metrik (jede Metrik, wenn keine genannt ist) NaN oder unendlich wird. |
 
-Jede Regel **stoppt** den Lauf entweder oder gibt nur **Bescheid**. Ein Stopp kommt von der App selbst: Der Lauf erhält Strg-C und seine Sekunden, um einen Checkpoint zu speichern und sich zu beenden, wie unter [Anhalten und weitermachen](#stopping-and-carrying-on), und endet als **Angehalten** mit der Regel als Grund („Von seiner Regel gestoppt: val_loss war 3,12 bei Schritt 2.000, über 2,5“). Eine Regel, die Bescheid gibt, fügt unter **Was ist passiert?** ein Ereignis hinzu, sendet eine Benachrichtigung und informiert die Sitzung, die den Lauf gestartet hat, als **Experimente · Ein Lauf braucht einen Blick**; der Lauf geht weiter. Jede Regel greift einmal pro Start des Laufs, ein Lauf hat höchstens 8, und Schritte sind so, wie seine Ausgabe sie angibt (eine Metrik, die ohne Schritte ausgegeben wird, zählt ihre Messwerte).
+Jede Regel **stoppt** den Lauf entweder oder gibt nur Bescheid:
 
-Sie funktionieren überall, wo Hydor die Ausgabe eines Laufs verfolgt: auf diesem Computer, auf einem Cluster und bei Hugging Face Jobs (dort bricht ein Stopp den Job ab). Ein Lauf, der an einen anderen deiner Computer geschickt wird, wird von diesem Computer beurteilt, der dafür ein Hydor braucht, das Regeln kennt (sonst wird der Lauf dort gestoppt und du wirst informiert), und eine Regel, die mit einem anderen Lauf vergleicht, kann nur einen auf diesem Computer nennen.
+- Ein Stopp stammt von der App selbst: Der Lauf erhält Strg+C und seine Sekunden, um einen Checkpoint zu speichern und sich zu beenden, wie in [Stoppen und weitermachen](#stopping-and-carrying-on), und endet als **Angehalten** mit der Regel als Grund („Von seiner Regel gestoppt: val_loss war 3,12 bei Schritt 2.000, über 2,5“).
+- Eine Regel, die nur Bescheid gibt, fügt unter **Was ist passiert?** ein Ereignis hinzu, sendet eine Benachrichtigung und informiert die Sitzung, die den Lauf gestartet hat, als **Experimente · Ein Lauf braucht einen Blick**; der Lauf geht weiter.
+- Jede Regel greift einmal bei jedem Start des Laufs, ein Lauf hat höchstens 8, und Schritte sind so, wie seine Ausgabe sie angibt (bei einer Metrik, die ohne Schritte ausgegeben wird, zählen ihre Messwerte).
 
-## Was Agenten verbrauchen dürfen: GPU-Stunden
+Sie funktionieren überall dort, wo Hydor die Ausgabe eines Laufs verfolgt: auf diesem Computer, auf einem Cluster und auf Hugging Face Jobs (wo ein Stopp den Job abbricht). Ein Lauf, der an einen anderen deiner Computer geschickt wird, wird von diesem Computer beurteilt. Dieser braucht ein Hydor, das Regeln kennt (sonst wird der Lauf dort gestoppt und du wirst benachrichtigt), und eine Regel, die mit einem anderen Lauf vergleicht, kann nur einen Lauf auf diesem Computer nennen.
+
+## Was Agenten nutzen dürfen: GPU-Stunden
 
 Die **GPU-Stunden** eines Laufs sind seine GPUs mal die Stunden, die er läuft: 4 GPUs für 6 Stunden sind 24. Ein Lauf ohne GPU zählt keine.
 
-**Bevor ein Lauf startet**, steht auf der Karte, mit der dich ein Agent fragt, was der Lauf verbrauchen darf:
+### Bevor ein Lauf startet
 
-- „At most 24 GPU hours (4 GPUs × 6 h)“, wenn der Lauf ein Zeitlimit hat (ein Sweep: „At most 24 GPU hours (12 runs × 1 GPU × 2 h)“),
-- sonst „About 3 GPU hours, going by its last run“, geschätzt danach, wie lange der letzte beendete Lauf desselben Befehls im selben Ordner gedauert hat,
-- sonst „No time limit: it runs until it ends“.
+Die Karte, mit der ein Agent dich fragt, sagt, was der Lauf nutzen darf:
 
-Ein Zeitlimit zählt überall, wo der Lauf läuft, auch auf einem Computer, der nur über SSH erreicht wird.
+- „Höchstens 24 GPU-Stunden (4 GPUs × 6 h)“, wenn der Lauf ein Zeitlimit hat (bei einem Sweep: „Höchstens 24 GPU-Stunden (12 Läufe × 1 GPU × 2 h)“);
+- sonst „Etwa 3 GPU-Stunden, nach seinem letzten Lauf“, abgeleitet davon, wie lange der letzte beendete Lauf desselben Befehls im selben Ordner gedauert hat;
+- sonst „Kein Zeitlimit: Er läuft, bis er endet“.
 
-**Ein Budget für einen Plan.** Statt für jeden Lauf eine Karte zu zeigen, kann ein Agent einmal um die GPU-Stunden bitten, die sein Plan braucht: „36 GPU-Stunden für Läufe erlauben?“, mit Begründung und „This session's runs that stay within it start without asking you again.“, dazu **Erlauben** oder **Nicht**. Dadurch startet noch nichts. Sobald du es erlaubst, starten die Läufe dieser Sitzung ohne Karte, solange das, was ihre Läufe seitdem verbraucht haben, plus die Zeitlimits der wartenden und laufenden Läufe plus das des neuen innerhalb des Budgets bleibt. Unter einem Budget braucht jeder Lauf auf einer GPU ein Zeitlimit. Ein Lauf, der darüber hinausginge, fragt mit der gewöhnlichen Karte, auf der auch „This session's budget of 36 GPU hours has 4 left“ steht. Ein neues Budget ersetzt das alte, und es endet, wenn die Sitzung gelöscht wird. Nach einer Suche ([Weiterentwickeln](#evolve-searching-for-a-better-version)) wird immer einzeln gefragt.
+Ein Zeitlimit gilt überall, wohin der Lauf geht, auch auf einem Computer, der über einfaches SSH erreicht wird.
 
-**Ein Limit für alle Agenten.** Unter [Ausführungsorte](/experiments?places=1) legst du mit **Läufe von Agenten: höchstens N GPU-Stunden in sieben Tagen** fest, was die Läufe von Agenten auf den GPUs dieses Computers in beliebigen sieben Tagen verbrauchen dürfen (leer: kein Limit, wie am Anfang). Es gilt auch in Sitzungen mit vollem Zugriff. Läufe von Agenten sind solche, die von einer Sitzung gestartet werden (der Agent einer geplanten Aufgabe und der [Agent in Bereitschaft](#the-agent-on-call) eingeschlossen), vom Schritt einer App, von der Bewertung eines Ziels oder von einer Evolution, die ein Agent gestartet hat. Läufe, die du selbst startest, werden nie gezählt oder zurückgehalten; Läufe auf einem Cluster oder auf einem anderen Computer werden hier nicht gezählt (ein anderer Computer hat sein eigenes Limit), ebenso wenig Läufe auf Hugging Face Jobs, die stattdessen Geld kosten (siehe [Hugging Face Jobs](#hugging-face-jobs)).
+### Ein Budget für einen Plan
 
-Ist das Limit erreicht, wird ein neuer Lauf eines Agenten auf einer GPU zwar angenommen, aber **zurückgehalten**: Er zeigt **Wartet auf dich**, mit „Wartet auf dich: Agenten haben in den letzten sieben Tagen 100 von 100 GPU-Stunden genutzt“, startet nicht und hält keinen anderen Lauf auf. Du bekommst eine Benachrichtigung pro Tag, und der Agent erfährt davon, damit er es dir sagen kann, statt weitere Läufe zu starten. Auf der Seite des Laufs:
+Statt einer Karte für jeden Lauf kann ein Agent einmal nach den GPU-Stunden fragen, die sein Plan braucht: „36 GPU-Stunden für Läufe erlauben?“, mit der Begründung und „Läufe dieser Sitzung, die darin bleiben, starten, ohne dich erneut zu fragen.“, und **Erlauben** oder **Nicht erlauben**. Dadurch startet nichts.
 
-- **Laufen lassen** startet diesen Lauf über das Limit hinaus, sobald er an der Reihe ist.
-- **Limit ändern …** öffnet Ausführungsorte.
+- Sobald du es erlaubst, starten die Läufe dieser Sitzung ohne Karte, solange Folgendes innerhalb des Budgets bleibt: was ihre Läufe seitdem verbraucht haben, plus die Zeitlimits der wartenden oder laufenden Läufe, plus das des neuen.
+- Mit einem Budget braucht jeder Lauf auf einer GPU ein Zeitlimit.
+- Ein Lauf, der darüber hinausginge, fragt auf der gewöhnlichen Karte, die auch sagt: „Das Budget dieser Sitzung von 36 GPU-Stunden hat noch 4 übrig“.
+- Ein neues Budget ersetzt das alte und endet, wenn die Sitzung gelöscht wird.
+- Nach einer Suche ([Evolve](#evolve-searching-for-a-better-version)) wird immer gesondert gefragt.
 
-Zurückgehaltene Läufe starten von selbst, die ältesten zuerst, wenn die sieben Tage wieder Spielraum lassen oder wenn du das Limit erhöhst oder leerst. Ob ein Lauf zurückgehalten wird, entscheidet sich unmittelbar vor seinem Start, nach dem, was die Läufe von Agenten bis dahin verbraucht haben: Sind 99 von 100 verbraucht, dürfen Läufe starten, die eine freie GPU finden, und wer noch in der Schlange steht, wenn die 100 überschritten werden, wird zurückgehalten.
+### Ein Limit für alle Agenten
 
-Eine neue Bewertung oder Suche eines Agenten wird abgelehnt, solange das Limit erreicht ist. Auch eine bereits laufende hält am Limit an: Die Läufe, die sie bewerten (bei einer Suche, die ein Agent gestartet hat, oder bei einem Ziel), werden wie alle anderen zurückgehalten, und die Suche wartet auf ihre Bewertung. Ihre Seite nennt den Grund mit denselben Worten und wie viele sie schon ausprobiert hat, und mit **Laufen lassen** darf dort die ganze Suche über das Limit hinaus weiterlaufen. Deine eigenen Bewertungen und Suchen werden nie zurückgehalten. Ein Ziel rechnet die Zeit, in der seine Bewertung zurückgehalten wird, nicht auf die Zeit an, die es einer Bewertung gibt.
+Unter [Wohin Läufe gehen](/experiments?places=1) legt **Läufe von Agenten: höchstens N GPU-Stunden in sieben Tagen** fest, was die Läufe von Agenten auf den GPUs dieses Computers in beliebigen sieben Tagen nutzen dürfen (leer: kein Limit, wie anfangs). Es gilt auch in Sitzungen mit Vollem Zugriff.
 
-## Was ein Lauf aufzeichnet
+- **Gezählt** werden die Läufe von Agenten: die, die von einer Sitzung gestartet werden (einschließlich des Agenten einer Geplanten Aufgabe und des [Agenten in Bereitschaft](#the-agent-on-call)), von einem Schritt einer App, von der Bewertung eines Ziels oder von einer Evolution, die ein Agent gestartet hat.
+- **Nie gezählt oder zurückgehalten** werden Läufe, die du selbst startest. Läufe auf einem Cluster oder auf einem anderen Computer werden hier ebenfalls nicht gezählt (ein anderer Computer hat sein eigenes Limit), ebenso wenig Läufe auf Hugging Face Jobs, die stattdessen Geld kosten (siehe [Hugging Face Jobs](#hugging-face-jobs)).
 
-- **Sein Code**: der Commit und Branch des Git-Repositorys seines Ordners und ob es nicht committete Änderungen gab; falls ja, ein Patch davon (ohne Binärdateien, höchstens 2 MB) und wie viele Dateien Git nicht verfolgt. Auf diesem Computer (und auf deinen anderen Computern) wird das alles gelesen, **wenn der Lauf eingereiht wird**, und das ist der Code, den er ausführt, auch wenn sich der Ordner ändert, während er wartet (siehe unten **Der Code, den er ausführt**); ein Lauf auf einem Cluster, eine Probe und ein Lauf, der eine Evaluation bewertet, lesen es beim Start. Auf diesem Computer werden die Dateien, die sein Befehl nennt und die Git nicht verfolgt oder ignoriert (ein Skript, das du nicht committet hast, eine kleine Einstellungsdatei), unter `untracked/` in seinen Ordner kopiert, damit du ihn später erneut ausführen kannst; was der Befehl schreibt (die Ergebnisse eines früheren Laufs) und seine Checkpoints (`--ckpt`, `--resume`) werden nicht kopiert. Auch eigene Dateien außerhalb des Ordners des Laufs, die der Befehl nennt (mit einem vollständigen Pfad, einem Pfad mit `..` oder `~`), werden kopiert, unter `untracked/outside/` mit ihren Namen, und so aufgelistet, wie der Befehl sie geschrieben hat: etwa ein Skript in deinem Haupt-Checkout, das aus einem Git-Worktree ausgeführt wird. Nicht kopiert werden solche, die ein anderer Checkout oder Worktree desselben Repositorys unverändert im Commit des Laufs committet hat, ebenso wenig System- oder Paketdateien (unter `/usr`, `/opt`, `node_modules`, `site-packages`, die Programme einer virtuellen Umgebung …) und auch nicht die eigenen Daten der App. Insgesamt höchstens 1 MB pro Datei und 5 MB pro Lauf, niemals eine, die aussieht, als enthielte sie einen Key oder ein Passwort. Im Datensatz steht „Nicht in Git, mit dem Lauf aufbewahrt“ und welche zu groß zum Aufbewahren waren.
-- **Der Code, den er ausführt** (dieser Computer und deine anderen Computer, in einem Git-Repository; Linux und macOS): Ein Lauf kann stundenlang auf eine GPU oder auf die Nacht warten, während im selben Ordner schon für das nächste Experiment gearbeitet wird. Wird ein Lauf eingereiht, behält die App deshalb auch die anderen Dateien des Ordners, die Git nicht verfolgt (und nicht ignoriert) und die Code oder Einstellungen sind (`.py`, `.sh`, `.bash`, `.yaml`, `.yml`, `.toml`, `.cfg`, `.ini`, `.conf`, `.jinja`, `.j2`, `.sql`, `.r`, `.jl`, `.lua`, `.js`, `.ts`, `.mjs`), innerhalb derselben Grenzen. Beim Start wird der Code des Ordners damit verglichen. Ist er gleich, läuft der Lauf wie immer in seinem Ordner. Ist er geändert (eine Datei bearbeitet, gelöscht oder mit anderem Inhalt committet; eine seitdem neu hinzugekommene Datei zählt nicht), läuft er mit **einer Kopie des Codes vom Zeitpunkt des Einreihens**, angelegt im eigenen Ordner des Laufs.
-- **Code oder Daten** wird für jede Datei beim Einreihen des Laufs entschieden. **Daten** werden nie verglichen und sind in einer Kopie ein Link auf deine eigene Datei, sodass Geschriebenes in deinem Ordner landet: alles, was Git nicht verfolgt und kein Code ist; was der Befehl schreibt (eine Umleitung wie `> log.txt` oder `| tee` und der Wert eines Flags, dessen Name mit `-o`, `--out`, `--save`, `--log`, `--result`, `--dump`, `--report`, `--write`, `--pred`, `--export`, `--checkpoint` oder `--ckpt` beginnt; in einem so benannten Ordner alles außer Programmquellen), seine Dateien für Metriken und Bewertungen; und jede Datei, verfolgt oder nicht, die auf `.csv`, `.tsv`, `.jsonl`, `.ndjson`, `.log`, `.out`, `.parquet`, `.feather`, `.pkl`, `.pickle`, `.pt`, `.pth`, `.ckpt`, `.safetensors`, `.npy`, `.npz`, `.h5`, `.hdf5`, `.db`, `.sqlite` oder `.sqlite3` endet. **Code** ist der Rest: die Dateien, die Git verfolgt, die Dateien, die der Befehl nennt, und andere nicht verfolgte Dateien mit einer Code-Endung. Ein Sweep, dessen Läufe jeweils eine Ergebnisdatei neu schreiben, läuft also am Ort. Ein Lauf, der verfolgten Code oder verfolgte Einstellungen neu schreibt (etwa eine verfolgte `.json`), führt allerdings dazu, dass später eingereihte Läufe eine Kopie nehmen: Schreibe Ergebnisse in Dateien, die Git nicht verfolgt oder ignoriert, oder gib sie mit einem Ausgabe-Flag an.
-- **In der Kopie** führen Pfade im Befehl, die deinen Ordner nennen, zur Kopie (die Seite des Laufs zeigt den Befehl dann als **Ausgeführt als**); `$HYDOR_CODE_DIR` ist die Kopie und `$HYDOR_PROJECT_DIR` dein Ordner (sonst sind beide dein Ordner). Die Kopie hat eine eigene Git-Historie, die sich die deines Repositorys leiht, sodass `git rev-parse HEAD` darin den Commit vom Einreihen liefert; in deinem Repository ändert sich nichts. Endet der Lauf, wird das, was er in der Kopie erzeugt hat (ein neuer Ordner `results`, eine neue Datei), an dieselbe Stelle in deinem Ordner verschoben, aber nur dort, wo noch nichts ist: Nichts von dir wird je überschrieben. Was nicht verschoben werden konnte (dort ist schon etwas, der Lauf hat eine Datei an die Stelle eines Links gesetzt oder eine Datei des Codes geändert), bleibt in der Kopie, und die Seite des Laufs listet es auf; der Rest der Kopie wird entfernt. Caches (`__pycache__`, `.pyc`) werden nicht verschoben. Wenn der Code zu groß zum Aufbewahren war (ein Patch über 2 MB oder Code und Einstellungen über den Grenzen) und sich der Ordner geändert hat, startet der Lauf nicht mit Code, den niemand gewählt hat: Er schlägt fehl mit „Sein Code hat sich geändert, während er wartete, und war zu groß, um ihn wie eingereiht aufzubewahren: Führe ihn erneut aus“. Große Datendateien und Checkpoints werden verlinkt, nicht aufbewahrt, und zählen nicht mit. Ein Agent kann stattdessen den Ordner so verlangen, wie er beim Start des Laufs ist (`code: "now"`); der Lauf sagt das dann. Ein Agent, der einen Lauf erneut ausführt, nachdem sich der Code geändert hat, muss wie bei **Erneut ausführen** sagen, was er meint: den eigenen Code des Laufs oder den Ordner, wie er jetzt ist. Ein Lauf auf einem **Cluster** ist nicht betroffen: Sein Code ist das, was sein Ordner dort beim Start enthält.
-- **Seine Umgebung**: der Computer; das Python, mit dem der Befehl läuft, und die Versionen von PyTorch, Transformers, JAX, TensorFlow und NumPy darin (aus den Paketen gelesen, nichts wird importiert); bei GPUs die CUDA- und Treiberversionen und die Namen der GPUs.
-- **Seine Hyperparameter und sein Seed**, sein **Protokoll**, sein **Exit-Code** und ein eigener Ordner in den App-Daten (sein Protokoll, Patch, Exit-Code und seine Metriken).
-- **Was er verbraucht hat** (Läufe auf diesem Computer): Während er läuft, alle 10 Sekunden (nach zehn Minuten alle 30) der GPU-Speicher, den seine eigenen Programme auf jeder seiner GPUs belegen, und wie ausgelastet diese GPUs sind, sowie Prozessor und Arbeitsspeicher seiner Programme (unter Linux). Sein Eintrag behält den höchsten Verbrauch und was andere Programme beim Start und am Ende auf seinen GPUs belegt haben.
-- **Seine Metriken**, aus der wachsenden Ausgabe gelesen: `key=value`-Paare (`loss=0.42`, wie Lightning sie in seinen Fortschrittsbalken ausgibt), ein JSON-Objekt pro Zeile (`{"step": 100, "loss": 0.42}`), ausgegebene Python-Dictionaries (wie der Trainer von Hugging Face sie ausgibt), Keras-Ausgaben wie „loss: 0.41 - accuracy: 0.87“ und die Metrikdatei. Der Schritt wird aus `step`, `global_step`, `iter` oder `epoch` gelesen. Für jede Metrik speichert die App den letzten Wert, den besten (bei Verlust, Fehler, Perplexität und ähnlich benannten Metriken sind kleinere Werte besser, bei anderen größere) und eine Zeitreihe für die Diagramme. Eine Metrik, die er immer wieder ausgibt, ist eine Kurve; eine Zahl, die er nur einmal ausgibt, ist ein Wert (seine Hyperparameter am Anfang, seine Ergebnisse am Ende). Es werden bis zu 100 Metriken gespeichert: Gibt ein Lauf mehr aus, bleiben seine Kurven vor den Zahlen, die er nur einmal ausgegeben hat.
-- **Wie weit er ist**, wenn seine Ausgabe es verrät: ein Fortschrittsbalken (der von tqdm, wie ihn der Trainer von Hugging Face zeichnet, oder einer, der nach Training oder Schritten benannt ist), „step 120/1000“ oder eine Gesamtzahl von Schritten, die er ausgibt (`total_steps`, `max_steps`, `num_training_steps` …), neben seinen Schritten.
+Sobald das Limit erreicht ist, wird der neue Lauf eines Agenten auf einer GPU zwar angenommen, aber **zurückgehalten**: Er zeigt **Wartet auf dich** mit „Wartet auf dich: Agenten haben in den letzten sieben Tagen 100 von 100 GPU-Stunden verbraucht“, startet nicht und hält keinen anderen Lauf auf. Du bekommst einmal am Tag eine Benachrichtigung, und der Agent wird informiert, damit er es dir sagen kann, statt weitere zu starten. Auf der Seite des Laufs:
 
-## Die Detailseite eines Laufs
+- **Laufen lassen** startet diesen Lauf, wenn er an der Reihe ist, über das Limit hinaus.
+- **Limit ändern …** öffnet „Wohin Läufe gehen“.
 
-Klicke auf einen Lauf (in einer Tabelle, auf einer Karte oder auf die Anzeige einer GPU). Auf einem Computer öffnet er sich anstelle des Experiments, mit der Spalte weiterhin links; auf einem schmalen Bildschirm füllt er den ganzen Bildschirm, mit einem Zurück-Pfeil. Der Weg zurück ist der Link oben links, benannt nach dem Experiment des Laufs (**Übersicht** bei einem Lauf ohne Experiment).
+Zurückgehaltene Läufe starten von selbst, der älteste zuerst, wenn die sieben Tage wieder Platz lassen oder wenn du das Limit erhöhst oder leerst. Ob ein Lauf zurückgehalten wird, wird entschieden, wenn er gerade starten soll, anhand dessen, was die Läufe von Agenten bis dahin verbraucht haben: Bei 99 von 100 verbrauchten dürfen Läufe starten, die eine GPU frei finden, und die, die noch in der Schlange stehen, wenn 100 überschritten sind, werden zurückgehalten.
 
-- Unter dem Namen: wo der Lauf in der Reihe der Versuche steht („Der 4. Versuch: Dem 3. ging der Speicher aus“, mit einem Link zurück zu diesem; bei einem früheren „Neu gestartet als“ mit einem Link zum späteren Lauf), dann **Notiz hinzufügen**, eine Zeile von höchstens 500 Zeichen über den Lauf für alle, die ihn später lesen, mit einem Tippen direkt dort änderbar (eine leere entfernt sie).
-- Die Kopfzeile: der Name des Laufs; ein Stern; **Stoppen**, solange er läuft oder wartet („Anhalten“, während er gestoppt wird); **Erneut ausführen**, das einen neuen Lauf öffnet, ausgefüllt mit seinen Hyperparametern, die du vor dem Start ändern kannst (hat sich der Code des Ordners seitdem geändert, fragt es auch nach **Code**: **Sein eigener Code**, vorausgewählt, oder **Der Ordner, wie er jetzt ist**; bei einem abgebrochenen Lauf, der angibt, wie er weitermacht, fragt es nach **Checkpoint**: **Dort weitermachen, wo gestoppt wurde** oder **Neu beginnen**); und **Mehr** (⋯): **Archivieren** oder **Wiederherstellen** (sobald er beendet ist), **Befehl kopieren**, **Arbeitsordner in Dateien öffnen**, **Im Finder anzeigen**, **Im Datei-Explorer anzeigen** oder **Im Ordner anzeigen** (in der Desktop-App; siehe [Mit Dateien und Ordnern arbeiten](/guide/files-git#work-with-files-and-folders)) sowie, sobald er beendet ist, **Datensatz löschen** (siehe unten). Auf dem Handy findest du **Erneut ausführen** im Menü ⋯.
-- Die Statuszeile: sein Status, nach dem Ende mit der Dauer, sein Exit-Code, wenn er nicht 0 ist, sein Ausführungsort, seine GPUs und sein Start. Solange er läuft und seine Ausgabe verrät, wie weit er ist: ein Balken, die erledigten Schritte von allen („9.120 von 10.878 · 84%“) und ungefähr die verbleibende Zeit, berechnet aus der bisherigen Dauer. Ein Lauf, der wartet oder fehlgeschlagen ist, nennt den Grund. Bei einem, der am [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) zurückgehalten wird, stehen dort **Laufen lassen** und **Limit ändern …**.
-- Drei Tabs: **Übersicht**, **Diagramme** (mit der Anzahl seiner Kurven) und **Protokoll**.
+Eine neue Bewertung oder Suche eines Agenten wird abgelehnt, solange das Limit erreicht ist. Eine bereits laufende stoppt ebenfalls am Limit:
 
-**Übersicht** enthält:
+- Die Läufe, die sie bewerten (bei einer Suche, die ein Agent gestartet hat, oder bei einem Ziel), werden wie alle anderen zurückgehalten, und die Suche wartet auf ihre Bewertung.
+- Ihre Seite nennt den Grund in denselben Worten, mit der Zahl der bisher ausprobierten, und **Laufen lassen** dort lässt die ganze Suche über das Limit hinaus weitergehen.
+- Deine eigenen Bewertungen und Suchen werden nie zurückgehalten.
+- Ein Ziel rechnet die Zeit, in der seine Bewertung zurückgehalten wird, nicht auf die Zeit an, die es für eine Bewertung hat.
 
-- **Wo es zuerst schiefging**, ganz oben, bei einem fehlgeschlagenen oder verschwundenen Lauf, wenn sein Protokoll es zeigt: der erste Python-Traceback (mit seiner letzten Zeile) oder die erste Zeile mit einem Fehler, ein paar Zeilen darum herum und **Log bei Zeile N öffnen**, das das Protokoll ab dieser Stelle zeigt. Nicht genügend Speicher wird nur dann als Grund genannt, wenn das Protokoll oder der Computer das sagt: „Der Speicher auf GPU 2 ging aus: Der Lauf hatte 21.8 von 24 GB erreicht, und beim Start belegte ein anderes Programm dort 9.1 GB“. Ein Lauf, der ohne dieses Anzeichen abgebrochen wurde, meldet „Der Lauf wurde zwangsweise beendet (Exit-Code 137)“.
+## Was ein Lauf festhält
+
+Jeder Lauf bewahrt eine Aufzeichnung darüber auf, was er war und was er getan hat:
+
+![Details und Code eines Laufs: sein Experiment, Status, Start und Ende, wo er lief, sein Seed, der Commit und der Branch seines Codes und ob sich seither etwas geändert hat](images/experiments-run-record.webp)
+
+- **Sein Code**: der Commit und der Branch des Git-Repositorys seines Ordners und ob es Änderungen gab, die nicht committet wurden. Falls ja, ein Patch davon (Binärdateien ausgenommen, höchstens 2 MB) und wie viele Dateien Git nicht verfolgt. Siehe [Sein Code](#its-code) weiter unten.
+- **Seine Umgebung**: der Computer; das Python, mit dem der Befehl läuft, und die Versionen von PyTorch, Transformers, JAX, TensorFlow und NumPy darin (aus den Paketen gelesen, es wird nichts importiert); bei GPUs die CUDA- und Treiberversionen und die Namen der GPUs.
+- **Seine Hyperparameter und der Seed**, sein **Protokoll**, sein **Exit-Code** und sein eigener Ordner in den Daten der App (sein Protokoll, Patch, Exit-Code und seine Metriken).
+- **Was er verbraucht hat** (Läufe auf diesem Computer): Während er läuft, alle 10 Sekunden (nach zehn Minuten alle 30), der GPU-Speicher, den seine eigenen Programme auf jeder seiner GPUs belegen, und wie ausgelastet diese GPUs sind, sowie Prozessor und Speicher seiner Programme (unter Linux).
+  - Seine Aufzeichnung behält den höchsten Verbrauch und das, was andere Programme beim Start und am Ende auf seinen GPUs belegt haben.
+- **Seine Metriken**, aus seiner Ausgabe gelesen, während sie wächst (siehe unten).
+- **Wie weit er ist**, wenn seine Ausgabe es verrät: ein Fortschrittsbalken (der von tqdm, wie ihn der Trainer von Hugging Face zeichnet, oder einer, der nach Training oder Schritten benannt ist), „step 120/1000“ oder eine Gesamtzahl an Schritten, die er neben seinen Schritten ausgibt (`total_steps`, `max_steps`, `num_training_steps` …).
+
+### Seine Metriken
+
+Die Metriken eines Laufs werden aus seiner Ausgabe gelesen, während sie wächst, in diesen Formen:
+
+- `key=value`-Paare (`loss=0.42`, wie sie die Fortschrittsbalken von Lightning ausgeben);
+- ein JSON-Objekt in einer Zeile (`{"step": 100, "loss": 0.42}`);
+- von Python ausgegebene Dicts (wie sie der Trainer von Hugging Face ausgibt);
+- Keras' „loss: 0.41 - accuracy: 0.87“;
+- die Metrikdatei.
+
+Der Schritt stammt aus `step`, `global_step`, `iter` oder `epoch`. Für jede Metrik werden der letzte Wert, der beste Wert (niedriger ist besser bei Verlusten, Fehlern, Perplexity und Ähnlichem nach ihren Namen, höher bei den übrigen) und eine Reihe für die Diagramme behalten.
+
+Eine Metrik, die immer wieder ausgegeben wird, ist eine Kurve. Eine Zahl, die einmal ausgegeben wird, ist ein Wert (seine Hyperparameter am Anfang, seine Ergebnisse am Ende). Es werden bis zu 100 Metriken behalten: Gibt ein Lauf mehr aus, werden seine Kurven vor den Zahlen behalten, die nur einmal ausgegeben wurden.
+
+### Sein Code
+
+Auf diesem Computer (und auf deinen anderen Computern) wird der Code gelesen, **wenn der Lauf in die Warteschlange kommt**, und dieser Code wird ausgeführt, auch wenn sich der Ordner ändert, während der Lauf wartet (siehe [Der Code, den er ausführt](#the-code-it-runs) weiter unten). Der Lauf auf einem Cluster, ein Trial und ein Lauf, der eine Auswertung bewertet, lesen ihn, wenn sie starten.
+
+Auf diesem Computer werden einige Dateien mit dem Lauf aufbewahrt, damit du ihn später erneut ausführen kannst:
+
+- Die Dateien, die sein Befehl nennt und die Git nicht verfolgt oder ignoriert (ein Skript, das du nicht committet hast, eine kleine Einstellungsdatei), werden in seinen Ordner unter `untracked/` kopiert. Was der Befehl schreibt (die Ergebnisse eines früheren Laufs) und seine Checkpoints (`--ckpt`, `--resume`) werden nicht kopiert.
+- Eigene Dateien außerhalb des Ordners des Laufs, die der Befehl nennt (mit einem vollständigen Pfad, einem Pfad mit `..` oder `~`), werden ebenfalls kopiert, und zwar unter `untracked/outside/` nach ihren Namen, und so aufgelistet, wie der Befehl sie geschrieben hat: zum Beispiel ein Skript in deinem Haupt-Checkout, das aus einem Git-Worktree ausgeführt wird.
+- Nicht kopiert werden Dateien, die ein anderer Checkout oder Worktree desselben Repositorys unverändert am Commit des Laufs committet hat, System- oder Paketdateien (unter `/usr`, `/opt`, `node_modules`, `site-packages`, die Programme einer virtuellen Umgebung …) und die eigenen Daten der App.
+- Insgesamt höchstens 1 MB pro Datei und 5 MB pro Lauf, und nie eine Datei, die aussieht, als enthielte sie einen Key oder ein Passwort.
+
+Seine Aufzeichnung vermerkt „Not in git, kept with the run“ und welche Dateien zu groß waren, um behalten zu werden.
+
+### Der Code, den er ausführt
+
+Das gilt für einen Lauf auf diesem Computer oder auf deinen anderen Computern, in einem Git-Repository, unter Linux und macOS.
+
+Ein Lauf kann Stunden auf eine GPU warten, oder auf die Nacht, während derselbe Ordner für das nächste Experiment bearbeitet wird. Deshalb behält die App, wenn ein Lauf in die Warteschlange kommt, auch die übrigen Dateien des Ordners, die Git nicht verfolgt (und nicht ignoriert) und die Code oder Einstellungen sind, innerhalb derselben Grenzen. Das sind `.py`, `.sh`, `.bash`, `.yaml`, `.yml`, `.toml`, `.cfg`, `.ini`, `.conf`, `.jinja`, `.j2`, `.sql`, `.r`, `.jl`, `.lua`, `.js`, `.ts` und `.mjs`.
+
+Wenn der Lauf startet, wird der Code des Ordners damit verglichen:
+
+```mermaid
+flowchart TD
+  A[Der Lauf kommt in die Warteschlange: sein Code wird behalten] --> B[Der Lauf startet: der Ordner wird damit verglichen]
+  B --> C{Hat sich der Code geändert?}
+  C -- nein --> D[Er läuft wie immer in seinem Ordner]
+  C -- ja --> E[Er läuft aus einer Kopie des Codes, wie er in die Warteschlange kam]
+  E --> F[Am Ende wird, was er erzeugt hat, in deinen Ordner verschoben, wo noch nichts ist]
+```
+
+- **Unverändert**: Er läuft wie immer in seinem Ordner.
+- **Geändert** (eine Datei bearbeitet, gelöscht oder mit anderem Inhalt committet; eine seither neue Datei zählt nicht): Er läuft aus **einer Kopie des Codes, wie er in die Warteschlange kam**, die im eigenen Ordner des Laufs angelegt wird.
+
+#### Code oder Daten
+
+Jede Datei wird beim Einreihen des Laufs als **Code** oder als **Daten** eingestuft. **Daten** werden nie verglichen, und in einer Kopie sind sie ein Link auf deine eigene Datei, sodass das, was geschrieben wird, in deinem Ordner landet. Daten sind:
+
+- alles, was Git nicht verfolgt und was kein Code ist;
+- was der Befehl schreibt: eine Umleitung wie `> log.txt` oder `| tee` und der Wert eines Flags, dessen Name mit `-o`, `--out`, `--save`, `--log`, `--result`, `--dump`, `--report`, `--write`, `--pred`, `--export`, `--checkpoint` oder `--ckpt` beginnt (in einem so benannten Ordner alles außer den Quellen von Programmen), sowie seine Metrik- und Score-Dateien;
+- jede Datei, verfolgt oder nicht, die auf `.csv`, `.tsv`, `.jsonl`, `.ndjson`, `.log`, `.out`, `.parquet`, `.feather`, `.pkl`, `.pickle`, `.pt`, `.pth`, `.ckpt`, `.safetensors`, `.npy`, `.npz`, `.h5`, `.hdf5`, `.db`, `.sqlite` oder `.sqlite3` endet.
+
+**Code** ist der Rest: die Dateien, die Git verfolgt, die Dateien, die der Befehl nennt, und andere nicht verfolgte Dateien mit einer Code-Endung.
+
+Ein Sweep, dessen Läufe jeweils eine Ergebnisdatei neu schreiben, läuft also am Ort. Ein Lauf, der verfolgten Code oder verfolgte Einstellungen neu schreibt (zum Beispiel eine verfolgte `.json`), führt dazu, dass spätere Läufe in der Warteschlange eine Kopie nehmen: Schreibe Ergebnisse in Dateien, die Git nicht verfolgt oder ignoriert, oder benenne sie mit einem Ausgabe-Flag.
+
+#### In der Kopie
+
+- Pfade im Befehl, die auf deinen Ordner zeigen, führen zur Kopie (die Seite des Laufs zeigt den Befehl dann als **Run as**). `$HYDOR_CODE_DIR` ist die Kopie und `$HYDOR_PROJECT_DIR` dein Ordner (beide sind sonst dein Ordner).
+- Die Kopie hat einen eigenen Git-Verlauf, der sich den deines Repositorys borgt, sodass `git rev-parse HEAD` darin den Commit aus der Warteschlange liefert; in deinem Repository ändert sich nichts.
+- Wenn der Lauf endet, wird das, was er in der Kopie erzeugt hat (ein neuer Ordner `results`, eine neue Datei), an dieselbe Stelle in deinem Ordner verschoben, aber nur dort, wo noch nichts ist: Nichts von dir wird je überschrieben.
+- Was nicht verschoben werden konnte (dort ist schon etwas, der Lauf hat eine Datei an die Stelle eines Links gelegt oder eine Datei des Codes geändert), bleibt in der Kopie, und die Seite des Laufs listet es auf. Der Rest der Kopie wird entfernt. Caches (`__pycache__`, `.pyc`) werden nicht verschoben.
+- Wenn der Code zu groß war, um behalten zu werden (ein Patch über 2 MB oder Code und Einstellungen über den Grenzen), und der Ordner sich geändert hat, startet der Lauf nicht mit Code, den niemand gewählt hat: Er schlägt fehl mit „Its code changed while it waited and was too large to keep as queued: run it again“.
+  - Große Datendateien und Checkpoints werden verlinkt, nicht behalten, und zählen nicht mit.
+- Ein Agent kann stattdessen den Ordner so verlangen, wie er beim Start des Laufs ist (`code: "now"`); der Lauf vermerkt das dann. Ein Agent, der einen Lauf erneut ausführt, nachdem sich der Code geändert hat, muss sagen, welchen er meint, wie es **Erneut ausführen** verlangt: den eigenen Code des Laufs oder den Ordner, wie er jetzt ist.
+- Ein Lauf auf einem **Cluster** ist nicht betroffen: Sein Code ist das, was sein Ordner dort beim Start enthält.
+
+## Die Seite eines Laufs
+
+Klicke auf einen Lauf (in einer Tabelle, auf einer Karte oder in der Anzeige einer GPU). Auf einem Computer öffnet er sich anstelle des Experiments, wobei die Spalte links bleibt; auf einem schmalen Bildschirm füllt er den ganzen Bildschirm aus, mit einem Pfeil zurück. Der Weg zurück ist der Link oben links, benannt nach dem Experiment des Laufs (**Übersicht** bei einem Lauf ohne Experiment).
+
+![Die Seite eines Laufs: sein Name mit Stern und Erneut ausführen, die Statuszeile, die Tabs Übersicht, Diagramme und Protokoll sowie seine wichtigen Metriken, Hyperparameter und Details](images/experiments-run.webp)
+
+Unter dem Namen:
+
+- wo der Lauf unter den Versuchen steht („Der 4. Versuch: der 3. hatte nicht genügend Speicher“, mit einem Link zurück zu diesem; bei einem früheren Lauf „Neu gestartet als“ mit einem Link zum späteren Lauf);
+- **Notiz hinzufügen**: eine Zeile von höchstens 500 Zeichen über den Lauf für alle, die ihn später ansehen, die sich mit einem Tipp direkt ändern lässt (eine leere Notiz wird entfernt).
+
+### Die Kopfzeile und die Statuszeile
+
+Die Kopfzeile enthält:
+
+- den Namen des Laufs und einen Stern;
+- **Stoppen**, solange er läuft oder wartet („Wird gestoppt“, solange das geschieht);
+- **Erneut ausführen**, was „Neuer Lauf“ mit seinen Hyperparametern vorausgefüllt öffnet, damit du sie vor dem Start ändern kannst. Auf einem Smartphone befindet sich **Erneut ausführen** im Menü ⋯;
+- **Mehr** (⋯).
+
+**Erneut ausführen** fragt außerdem nach, wenn es darauf ankommt:
+
+- **Code**, wenn sich der Code des Ordners seither geändert hat: **Sein eigener Code**, zuerst ausgewählt, oder **Der Ordner, wie er jetzt ist**;
+- **Checkpoint**, bei einem abgebrochenen Lauf, der angibt, wie man weitermacht: **Dort weitermachen, wo gestoppt wurde** oder **Neu beginnen**.
+
+**Mehr** (⋯) enthält **Archivieren** oder **Wiederherstellen** (sobald er beendet ist), **Befehl kopieren**, **Arbeitsordner in Dateien öffnen**, **Im Finder anzeigen**, **Im Datei-Explorer anzeigen** oder **Im Ordner anzeigen** (in der Desktop-App; siehe [Mit Dateien und Ordnern arbeiten](/guide/files-git#work-with-files-and-folders)) und, sobald er beendet ist, **Datensatz löschen** (siehe unten).
+
+Die Statuszeile zeigt:
+
+- den Status, mit der Dauer, sobald er beendet ist, den Exit-Code, wenn er nicht 0 ist, wo er läuft, seine GPUs und wann er gestartet wurde;
+- solange er läuft und seine Ausgabe verrät, wie weit er ist: einen Balken, die erledigten Schritte von allen („9.120 von 10.878 · 84 %“) und ungefähr, wie viel Zeit noch bleibt, berechnet aus der bisherigen Dauer;
+- warum er wartet oder fehlgeschlagen ist;
+- bei einem Lauf, der am [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) angehalten wurde, **Laufen lassen** und **Limit ändern …**.
+
+Darunter befinden sich drei Tabs: **Übersicht**, **Diagramme** (mit der Anzahl seiner Kurven) und **Protokoll**.
+
+### Übersicht
+
+Die **Übersicht** enthält:
+
+- **Wo es zuerst schiefging**, an erster Stelle, bei einem Lauf, der fehlgeschlagen ist oder verschwunden ist, wenn sein Protokoll es zeigt: den ersten Python-Traceback (mit seiner letzten Zeile) oder die erste Zeile mit einem Fehler, einige Zeilen drumherum und **Protokoll öffnen bei Zeile N**, was das Protokoll ab dort zeigt.
+  - „Nicht genügend Speicher“ wird nur dann als Grund genannt, wenn das Protokoll oder der Computer es sagt: „Auf GPU 2 war nicht genügend Speicher vorhanden: Er hatte 21,8 von 24 GB erreicht, und ein anderes Programm belegte dort beim Start 9,1 GB“.
+  - Ein Lauf, der ohne dieses Anzeichen beendet wurde, meldet „Er wurde beendet (Exit-Code 137)“.
 - **Wie er endete**: die letzten Zeilen seines Protokolls und **Protokoll öffnen** (entfällt, wenn es dieselben Zeilen sind).
-- **Wichtige Metriken**: eine Kachel für jede von bis zu sechs Metriken, die aussagen, wie gut er ist (nie Verwaltungsangaben wie die Lernrate oder Token-Zahlen), mit dem letzten Wert, dem besten, wenn er abweicht, und einer kleinen Kurve. Ein Klick auf eine Kachel öffnet den Tab **Diagramme** bei dieser Metrik. Ein beendeter Lauf eines Experiments, das auf einem anderen aufbaut, sagt außerdem unter jeder Zahl, die auch der beste Lauf des übergeordneten Experiments hat, wie weit er darüber oder darunter liegt (**+0.012 über dem übergeordneten Experiment** oder **0.5 unter dem übergeordneten Experiment**: grün, wenn es besser ist, und rot, wenn schlechter); ein Klick darauf öffnet diesen Lauf.
-- **Hyperparameter**: die, die er erhalten hat oder die aus seinem Befehl gelesen wurden (ein Feld findet einen bestimmten, wenn es viele gibt).
-- **Werte**: die Zahlen, die er nur einmal ausgegeben hat, nach Namen: seine Hyperparameter am Anfang, seine Ergebnisse am Ende. **Alle N** blendet mehr als zwölf ein, mit einem Feld, um einen Wert zu finden.
-- **Details**: sein Experiment (mit Link dorthin), Status, wann er gestartet und beendet wurde, wie lange er gedauert hat, wo er läuft, GPUs, was er höchstens genutzt hat, Seed, Priorität, seine **Regeln** (siehe [Regeln, die einen Lauf stoppen oder dir Bescheid geben](#rules-that-stop-a-run-or-tell-you); die, die gegriffen haben, geben das an), die Sitzung, die ihn gestartet hat, und der Lauf, von dem er eine Neuausführung ist.
-- **Code**: Commit und Branch, **Änderungen anzeigen** für den Patch (oder „Seitdem hat sich nichts geändert“; „Alles committet“, wo sich der Ordner während des Wartens geändert hatte), wie viele Dateien Git nicht verfolgt, und die Namen derjenigen, die der Befehl verwendet und die mit dem Lauf behalten wurden oder zu groß dafür waren. Hatte sich der Ordner zwischen Einreihen und Start geändert, sagt ein Satz, welchen Code er ausgeführt hat („Ausgeführt wurde der Code im Stand beim Einreihen. Der Ordner hatte sich seitdem geändert: train.py, config.yaml und 2 weitere.“), und solange er aus einer Kopie läuft, dass das, was er in neue Ordner schreibt, in deinem Ordner erscheint, wenn er endet. **Code öffnen** (bei einem Lauf dieses Computers, der begonnen hat) zeigt den Code unter **Dateien**: solange ein Lauf aus einer Kopie läuft, diese Kopie; sonst den Code, wie er aufbewahrt wurde, dann zusammengestellt (neben dem, was von seiner Kopie geblieben ist und so belassen wird, wie der Lauf es hinterlassen hat, sodass du beides vergleichen kannst). Ein Lauf, der Dateien in seiner Kopie zurückgelassen hat, listet sie auf, mit ihrem Ort.
-- **Befehl**: der Befehl und der Ordner, mit **Arbeitsordner in Dateien öffnen**; bei einem Lauf aus einer Kopie, dessen Befehl oder Variablen auf die Kopie umgelenkt wurden, darunter **Ausgeführt als**; der Befehl **Zum Weitermachen nach einem Stopp**, wenn er einen hat, und darüber „Der Lauf hat ab einem Checkpoint weitergemacht“, wenn der Lauf das getan hat. **Umgebung**: der Computer, Python, Pakete und GPUs.
-- **Was ist passiert?**: seine Ereignisse mit Zeitstempeln: wann er gewartet, begonnen und geendet hat, was der zuständige Agent gesehen und getan hat, mit **Sitzung öffnen**, welche seiner Regeln gegriffen haben, und die Zeilen, die er in `$HYDOR_NOTIFY_FILE` geschrieben hat (**Lauf meldete**).
+- **Wichtige Metriken**: eine Kachel für jede von bis zu sechs Metriken, die zeigen, wie gut er abschneidet (nie Verwaltungswerte wie die Lernrate oder Token-Zahlen), mit dem letzten Wert, dem besten, wenn er abweicht, und einer kleinen Kurve. Klicke auf eine Kachel, um den Tab **Diagramme** bei dieser Metrik zu öffnen.
+  - Ein beendeter Lauf eines Experiments, das auf einem anderen aufbaut, gibt außerdem unter jeder Zahl, die auch der beste Lauf des übergeordneten Experiments hat, an, wie weit er darüber oder darunter liegt (**+0,012 über dem Vorgänger** oder **0,5 unter dem Vorgänger**: grün, wenn es besser ist, und rot, wenn es schlechter ist).
+  - Ein Klick darauf öffnet diesen Lauf.
+- **Hyperparameter**: die, die er erhalten hat oder die aus seinem Befehl gelesen wurden (ein Feld hilft, einen zu finden, wenn es viele sind).
+- **Werte**: die Zahlen, die er einmal ausgegeben hat, nach Namen: seine Hyperparameter am Anfang, seine Ergebnisse am Ende. **Alle N** zeigt mehr als zwölf, mit einem Feld, um einen zu finden.
+- **Details**: sein Experiment (ein Link dorthin), Status, wann er gestartet und beendet wurde, wie lange er gedauert hat, wo er läuft, GPUs, was er höchstens verbraucht hat, Seed, Priorität, seine **Regeln** (siehe [Regeln, die einen Lauf stoppen oder dich benachrichtigen](#rules-that-stop-a-run-or-tell-you); die, die gewirkt haben, sagen es), die Sitzung, die ihn gestartet hat, und der Lauf, dessen Neustart er ist.
+- **Code**: der Commit und der Branch, **Änderungen anzeigen** für den Patch (oder „Seither nichts geändert“; „Alles committet“, wo sich der Ordner geändert hatte, während er wartete), wie viele Dateien Git nicht verfolgt, und die Namen derjenigen, die der Befehl benutzt und die mit dem Lauf behalten wurden oder zu groß zum Behalten waren (mehr unten).
+- **Befehl**: der Befehl und der Ordner, mit **Arbeitsordner in Dateien öffnen**. Bei einem Lauf aus einer Kopie, deren Befehl oder Variablen auf die Kopie zeigten, steht darunter **Ausgeführt als**. Der Befehl **Zum Weitermachen nach einem Stopp** wird angezeigt, wenn es einen gibt, und „Er hat von einem Checkpoint aus weitergemacht“ darüber, wenn der Lauf das getan hat.
+- **Umgebung**: der Computer, Python, Pakete und GPUs.
+- **Was ist passiert?**: seine Ereignisse mit ihren Zeiten: wann er wartete, startete und endete, was der Agent bei der Überwachung sah und tat, mit **Sitzung öffnen**, welche seiner Regeln gewirkt haben, und die Zeilen, die er in `$HYDOR_NOTIFY_FILE` geschrieben hat (**Lauf meldete**).
 
-**Diagramme** zeichnet die Kurven des Laufs so, wie es der Tab eines Experiments tut (siehe [Diagramme](#charts)), nur für diesen einen Lauf, und liest sie während des Laufs alle paar Sekunden neu ein. Darunter zeigt **System**, was er im Zeitverlauf genutzt hat, in Minuten seit dem Start: GPU-Speicher und GPU-Auslastung für jede seiner GPUs, Prozessor (100% ist ein Kern, vier ausgelastete Kerne sind also 400%) und Arbeitsspeicher (auf dem Handy eingeklappt, bis du ihn öffnest). **Protokoll** zeigt seine Ausgabe, das Neueste unten. Während er läuft, hält **Folgen** das Neueste im Blick; scrollst du zum Lesen nach oben, wird nicht mehr gefolgt. **Im Protokoll suchen** zeigt nur die passenden Zeilen („12 Zeilen passen“), und das Folgen pausiert solange.
+Was **Code** darüber hinaus sagt:
 
-Ein fehlgeschlagener oder verschwundener Lauf hat oben **Einen Agenten nach dem Grund fragen** (auf dem Handy im Menü ⋯): Eine neue Sitzung im Ordner des Laufs liest seinen Datensatz und sein Protokoll, nennt die Ursache in zwei Sätzen und schlägt die kleinste Korrektur vor. Sie ändert und startet nichts, bevor du zustimmst.
+- Hatte sich der Ordner zwischen dem Einreihen und dem Start geändert, sagt ein Satz, welchen Code er ausgeführt hat („Er hat den Code so ausgeführt, wie er beim Einreihen war. Der Ordner hatte sich seither geändert: train.py, config.yaml und 2 weitere.“), und, solange er aus einer Kopie läuft, dass das, was er in neue Ordner schreibt, nach seinem Ende in deinem Ordner erscheint.
+- **Code öffnen** (bei einem Lauf dieses Computers, der gestartet ist) zeigt den Code in **Dateien**: solange ein Lauf aus einer Kopie läuft, diese Kopie; sonst den Code, wie er behalten wurde, dann zusammengesetzt (neben dem, was von seiner Kopie übrig blieb und so bleibt, wie der Lauf es hinterlassen hat, damit du beide vergleichen kannst).
+- Ein Lauf, der Dateien in seiner Kopie hinterlassen hat, listet sie auf, mit ihrem Ort.
 
-**Stoppen** sendet zunächst Strg+C an die Programme. Nach 10 Sekunden, oder nach den Sekunden, die der Lauf verlangt hat (siehe [Anhalten und weitermachen](#stopping-and-carrying-on)), werden noch aktive Prozesse zwangsweise beendet. Ein Lauf, der nur gewartet hat, wird sofort aus der Warteschlange entfernt.
+### Diagramme und Protokoll
 
-**Datensatz löschen** fragt vorher nach und sagt, was verloren geht: der Datensatz des Laufs und sein Protokoll sowie die Dateien, die er in seinen eigenen Laufordner geschrieben hat (den er als `$HYDOR_RUN_DIR` findet, etwa Checkpoints und Bewertungen pro Beispiel; Kopien seines Codes werden mit entfernt, ohne gezählt zu werden, außer dem, was der Lauf in einer zurückgelassen hat; Links in einer Kopie werden entfernt, niemals das, worauf sie zeigen), mit ihrer Anzahl, ihrer Größe und den Namen von bis zu drei Dateien, die größte zuerst. Was er in den Ordner des Projekts geschrieben hat, bleibt erhalten. Wenn diese Dateien über 100 MB groß sind, gibt es außerdem **Diese Dateien behalten**: Der Datensatz wird trotzdem gelöscht, die Dateien werden nach `kept-runs/` und in einen Ordner mit der ID des Laufs im Datenordner von Hydor verschoben, neben dem Ordner für Experimente, und das Fenster sagt, wohin sie gegangen sind. Löschst du die Kopie eines Laufs, den ein anderer deiner Computer aufbewahrt, wird nur die Kopie entfernt, und bei einem Lauf auf einem Cluster bleibt das, was er geschrieben hat, auf dem Cluster.
+**Diagramme** zeichnet die Kurven des Laufs wie der Tab eines Experiments (siehe [Diagramme](#charts)), nur für diesen Lauf, und liest sie, solange er läuft, alle paar Sekunden neu ein.
 
-## Der zuständige Agent
+Darunter zeigt **System**, was er im Zeitverlauf verbraucht hat, in Minuten seit dem Start: GPU-Speicher und GPU-Auslastung für jede seiner GPUs, Prozessor (100 % ist ein Kern, vier ausgelastete Kerne sind also 400 %) und Arbeitsspeicher (auf einem Smartphone eingeklappt, bis du ihn öffnest).
 
-Unter **Weitere Optionen** → **Überwachung durch einen Agenten**:
+**Protokoll** zeigt seine Ausgabe, das Neueste unten.
 
-- **Aus**, die Voreinstellung: Probleme werden weiterhin auf der Seite des Laufs erfasst.
-- **Benachrichtige mich**: Du erhältst bei einem Problem eine Benachrichtigung.
-- **Durch Agenten prüfen lassen**: Ein Agent startet eine Sitzung im Ordner des Laufs. Er erhält das, was passiert ist, das Ende des Protokolls, die Aufzeichnung des Laufs und **Was der Agent tun darf**, deine Vorgaben für ihn. Innerhalb dieses Rahmens handelt er und berichtet dir anschließend in wenigen Zeilen, was passiert ist und was er getan hat. Die Seite des Laufs verlinkt seine Sitzung.
+- Solange er läuft, hält **Folgen** das Neueste im Blick; scrolle nach oben, um zu lesen, und es folgt nicht mehr.
+- **Im Protokoll suchen** zeigt nur die passenden Zeilen („12 Zeilen passen“), und das Folgen pausiert währenddessen.
 
-Er achtet auf Folgendes (auf alles, sofern du nichts abwählst): **NaN** (eine Metrik wird NaN oder unendlich, oder ein NaN-Loss steht im Protokoll), **Nicht genügend Speicher** (die Meldungen von CUDA und `OutOfMemoryError`, oder das Programm wurde wegen des Speichers mit Exit-Code 137 beendet), **Stillstand** (keine neue Ausgabe seit 30 Minuten oder seit den Minuten, die du festlegst), **Ein Absturz** (ein anderer Exit-Code als 0 oder ein Prozess, der gestorben ist) und **Divergenz** (ein Loss von mehr als dem Doppelten seines besten Werts, fünf Messungen in Folge).
+### Wenn ein Lauf fehlschlägt
 
-Ohne eigene Vorgaben gilt sinngemäß: „Lies Protokoll und Code. Ist eine Korrektur eindeutig und sicher, starte den Lauf mit experiment_run erneut, wenn möglich vom letzten Checkpoint. Ändere so wenig wie möglich. Lösche niemals Dateien oder Checkpoints. Berichte dem Nutzer anschließend kurz, was passiert ist und was du getan hast.“ Zuständig ist der Agent, der den Lauf gestartet hat (wenn ein Agent es war), sonst der Agent und das Modell, die du zuletzt auf der Startseite gewählt hast. Pro Lauf untersucht nur ein Agent gleichzeitig das Problem, und höchstens drei Einsätze werden pro Stunde gestartet; danach erhältst du stattdessen eine Benachrichtigung.
+Ein fehlgeschlagener oder verschwundener Lauf hat oben **Einen Agenten nach dem Grund fragen** (auf einem Smartphone im Menü ⋯): Eine neue Sitzung im Ordner des Laufs liest seinen Datensatz und sein Protokoll, nennt die Ursache in zwei Sätzen und schlägt die kleinste Korrektur vor. Sie ändert und startet nichts, bevor du es sagst.
+
+### Einen Lauf stoppen
+
+**Stoppen** sendet Strg+C an die Programme des Laufs und beendet sie dann gewaltsamer, wenn sie nach 10 Sekunden nicht beendet sind, oder nach den Sekunden, die der Lauf angefordert hat (siehe [Stoppen und Weitermachen](#stopping-and-carrying-on)). Ein Lauf, der nur gewartet hat, wird sofort aus der Warteschlange genommen.
+
+### Den Datensatz eines Laufs löschen
+
+**Datensatz löschen** fragt zuerst nach und sagt, was verschwindet:
+
+- der Datensatz des Laufs und sein Protokoll;
+- die Dateien, die er in seinen eigenen Lauf-Ordner geschrieben hat (den, den er als `$HYDOR_RUN_DIR` findet, etwa Checkpoints und Bewertungen pro Beispiel), mit ihrer Anzahl, ihrer Größe und den Namen von bis zu drei, die größten zuerst;
+- Kopien seines Codes, ohne dass sie gezählt werden, außer dem, was der Lauf in einer hinterlassen hat. Links in einer Kopie werden entfernt, nie das, worauf sie zeigen.
+
+Was er in den Ordner des Projekts geschrieben hat, bleibt erhalten.
+
+- Sind diese Dateien größer als 100 MB, gibt es außerdem **Diese Dateien behalten**: Der Datensatz wird trotzdem gelöscht, die Dateien werden nach `kept-runs/` und die ID des Laufs im Datenordner von Hydor verschoben, neben dessen Experimente-Ordner, und das Fenster sagt, wohin sie gegangen sind.
+- Wird die Kopie eines Laufs gelöscht, den ein anderer deiner Computer behält, wird nur die Kopie entfernt, und der Lauf eines Clusters lässt, was er geschrieben hat, auf dem Cluster.
+
+## Die Überwachung durch einen Agenten
+
+Unter **Weitere Optionen** → **Überwachung durch einen Agenten** legst du fest, was geschieht, wenn etwas schiefgeht:
+
+| Auswahl | Was geschieht |
+| --- | --- |
+| **Aus** (zu Beginn) | Was schiefgeht, wird trotzdem auf der Seite des Laufs vermerkt. |
+| **Benachrichtige mich** | Eine Benachrichtigung, wenn es passiert. |
+| **Durch Agenten prüfen lassen** | Ein Agent startet eine Sitzung im Ordner des Laufs mit dem, was passiert ist, dem Ende des Protokolls, dem Datensatz des Laufs und **Was der Agent tun darf**, deinen Regeln für ihn. Er handelt innerhalb dieser Regeln und sagt dir dann in wenigen Zeilen, was passiert ist und was er getan hat. Die Seite des Laufs verlinkt auf seine Sitzung. |
+
+Er achtet auf Folgendes (auf alles, außer du entfernst Haken):
+
+- **NaN**: eine Metrik, die NaN oder unendlich wird, oder ein NaN-Loss im Protokoll.
+- **Nicht genügend Speicher**: Meldungen von CUDA und `OutOfMemoryError` oder das Programm, das wegen Speichers mit dem Exit-Code 137 beendet wurde.
+- **Stillstand**: keine neue Ausgabe seit 30 Minuten oder den Minuten, die du festlegst.
+- **Ein Absturz**: ein Exit-Code ungleich 0 oder ein Prozess, der gestorben ist.
+- **Divergenz**: ein Loss, der fünf Messungen in Folge mehr als doppelt so hoch wie sein bester ist.
+
+Bleiben die Regeln leer, lauten sie: „Lies das Protokoll und den Code. Wenn eine Korrektur klar und sicher ist, führe den Lauf mit experiment_run erneut aus (vom letzten Checkpoint aus, falls es einen gibt) und ändere so wenig wie möglich. Lösche nie Dateien oder Checkpoints. Sag dem Nutzer dann in wenigen Zeilen, was passiert ist und was du getan hast.“
+
+Der Agent ist derjenige, der den Lauf gestartet hat (wenn es ein Agent war), sonst der Agent und das Modell, die du zuletzt auf der Startseite gewählt hast. Ein Agent prüft einen Lauf jeweils allein, und höchstens drei werden pro Stunde eingesetzt: Darüber hinaus wirst du stattdessen benachrichtigt.
 
 ## Benachrichtigungen
 
-Du erfährst, wenn ein Lauf fertig ist oder fehlschlägt (sofern du das nicht abwählst), wenn eine Metrik den von dir festgelegten Wert überschreitet, und vom überwachenden Agenten. Eine Benachrichtigung öffnet die Seite des Laufs. Ein Sweep meldet sich einmal, wenn alle seine Läufe beendet sind, mit der besten Einstellung (über die Seeds gemittelt) oder mit der Zahl, die alle Läufe ergeben haben, wenn sie dieselbe ergeben haben; seine Benachrichtigung öffnet das Experiment des Sweeps auf dem Tab **Hyperparameter**. Höchstens acht Benachrichtigungen zu Läufen kommen innerhalb von zehn Minuten; darüber hinaus sagt dir eine, wie viele es noch waren.
+Du erfährst, wenn ein Lauf fertig ist oder fehlschlägt (außer du entfernst die Haken), wenn eine Metrik den Wert überschreitet, den du festgelegt hast, und vom Agenten bei der Überwachung. Eine Benachrichtigung öffnet die Seite des Laufs.
 
-Auch ohne den zuständigen Agenten wirst du benachrichtigt, einmal pro Lauf, wenn ein Lauf seit 30 Minuten nichts ausgegeben hat oder sein Loss NaN geworden ist. Eine Sitzung, die über den Lauf informiert werden wollte (report), erfährt sofort von einem NaN, einem Stillstand oder einem steigenden Loss, als **Experimente · Ein Lauf braucht einen Blick**.
+- Ein Sweep meldet sich einmal, wenn alle seine Läufe beendet sind, mit seiner besten Einstellung (seine Seeds gemittelt) oder mit der Zahl, die alle seine Läufe ergeben haben, wenn sie dieselbe ergaben. Seine Mitteilung öffnet das Experiment des Sweeps im Tab **Hyperparameter**.
+- Höchstens acht Mitteilungen über Läufe kommen innerhalb von zehn Minuten; darüber hinaus sagt eine, wie viele es noch waren.
 
-Ein langer Lauf auf diesem Computer oder auf einem deiner anderen Computer kann auch etwas mitteilen, während er läuft: Jede Zeile, die er an die Datei anhängt, die `$HYDOR_NOTIFY_FILE` nennt (eine Zwischenauswertung, ein gespeicherter Checkpoint), ist ein Ereignis unter **Was ist passiert?** (die ersten 100; der Rest wird mitgezählt) und eine Nachricht an die Sitzung, die ihn gestartet hat, egal ob sie darum gebeten hat, zu erfahren, wie der Lauf endet, als **Experimente · Ein Lauf meldet sich**. Eine Zeile ist eine vollständige Zeile, ohne Leerraum am Rand, mit höchstens 500 Zeichen. Pro Lauf kommt höchstens alle 10 Minuten eine Nachricht: Die Zeilen dazwischen werden gesammelt, die letzten 10 werden gesendet, zusammen mit der Anzahl früherer Zeilen, die ausgelassen wurden. Die Nachricht sagt, dass das Programm des Laufs sie geschrieben hat und nicht du und dass sie Daten und keine Anweisungen sind. Ein Lauf, den keine Sitzung gestartet hat, sagt es dir stattdessen mit einer Benachrichtigung. Ein Trial und ein Lauf, der eine Auswertung bewertet, haben keine solche Datei, und der Lauf auf einem Cluster hat ebenfalls keine; bei einem anderen Computer gehören die Zeilen und Benachrichtigungen diesem Computer.
+Auch ohne die Überwachung durch einen Agenten wirst du einmal pro Lauf benachrichtigt, wenn ein Lauf 30 Minuten lang nichts ausgegeben hat oder sein Loss NaN geworden ist. Eine Sitzung, die darum gebeten hat, über den Lauf informiert zu werden (report), erfährt sofort von einem NaN, einem Stillstand oder einem steigenden Loss, als **Experimente · Ein Lauf braucht einen Blick**.
 
-Ein Lauf, den ein Agent mit „sag mir Bescheid, wenn er endet“ (report) gestartet hat, schickt dieser Sitzung beim Ende auch eine Nachricht, damit ihr Agent von dort aus weitermachen kann. Läufe einer Sitzung, die kurz nacheinander enden oder während ihr Agent arbeitet, werden in einer Nachricht gemeldet, unter den Namen ihrer Experimente, mit den wichtigsten Zahlen. Läufe, die sich nur im Seed unterscheiden, bilden eine Zeile, mit Mittelwert und Streuung jeder Zahl darüber, und ein fehlgeschlagener oder gestoppter Seed wird darin genannt. Wenn das Experiment des Laufs auf einem anderen aufbaut, sagt die erste Zahl, wie weit sie über oder unter dem besten beendeten Lauf des übergeordneten Experiments liegt (`nDCG@10 0.431 (+0.012 over its parent “BM25 base”)`; bei Seeds ihr Mittelwert im Vergleich dazu). Wie lange ein Lauf gedauert hat, wird angegeben, wenn es eine Minute oder länger war oder er fehlgeschlagen ist; nach 20 Zeilen zählt die Nachricht, was in jedem Experiment noch übrig ist. Die Nachricht kommt nach dem Zug des Agenten, wenn er gerade arbeitet, und ein Lauf, den der Agent seit dessen Ende gelesen hat, wird ausgelassen; in der Unterhaltung erscheint sie als eine Zeile, **Experimente · Läufe beendet**, die sich per Klick öffnet. Es ist eine Benachrichtigung der App selbst, keine Nachricht von dir, deshalb wird ihr nichts aus Memory oder Wiki hinzugefügt (und auch nicht den Nachrichten eines Ziels).
+### Was ein Lauf während des Laufs sagt
+
+Ein langer Lauf auf diesem Computer oder auf einem deiner anderen Computer kann auch während des Laufs etwas mitteilen. Jede Zeile, die er an die Datei anhängt, die durch `$HYDOR_NOTIFY_FILE` benannt ist (eine Zwischenbewertung, ein gespeicherter Checkpoint), ist:
+
+- ein Ereignis unter **Was ist passiert?** (die ersten 100 davon; der Rest wird gezählt);
+- eine Nachricht an die Sitzung, die ihn gestartet hat, egal ob sie darum gebeten hat, zu erfahren, wie der Lauf endet, als **Experimente · Ein Lauf meldet**.
+
+Die Regeln für diese Zeilen:
+
+- Eine Zeile ist eine vollständige Zeile, getrimmt, mit höchstens 500 Zeichen.
+- Höchstens eine Nachricht kommt alle 10 Minuten für einen Lauf: Die Zeilen dazwischen werden gesammelt, die letzten 10 gesendet, mit der Anzahl der früheren, die ausgelassen wurden.
+- Die Nachricht sagt, dass das Programm des Laufs sie geschrieben hat, nicht du, und dass es Daten und keine Anweisungen sind.
+- Ein Lauf, den keine Sitzung gestartet hat, benachrichtigt dich stattdessen mit einer Mitteilung.
+- Ein Versuch und ein Lauf, der eine Bewertung berechnet, haben keine solche Datei, und der Lauf eines Clusters hat auch keine; auf einem anderen Computer sind die Zeilen und Mitteilungen die dieses Computers.
+
+### Wenn ein Lauf endet
+
+Ein Lauf, den ein Agent mit „sag mir Bescheid, wenn er endet“ (report) gestartet hat, sendet der Sitzung außerdem eine Nachricht, wenn er endet, damit ihr Agent von dort aus weitermachen kann.
+
+- Läufe einer Sitzung, die kurz nacheinander enden oder während der Agent arbeitet, werden in einer Nachricht gemeldet, unter den Namen ihrer Experimente, mit den wichtigsten Zahlen.
+- Läufe, die sich nur im Seed unterscheiden, sind eine Zeile, mit Mittelwert und Streuung jeder Zahl über sie, und ein fehlgeschlagener oder gestoppter Seed wird darin genannt.
+- Baut das Experiment des Laufs auf einem anderen auf, sagt die erste Zahl, wie weit sie über oder unter dem besten beendeten Lauf des übergeordneten Experiments liegt (`nDCG@10 0.431 (+0.012 über dem Vorgänger „BM25 base“)`; bei Seeds ihr Mittelwert dagegen).
+- Wie lange ein Lauf gedauert hat, wird gesagt, wenn es eine Minute oder mehr war oder er fehlgeschlagen ist; bei mehr als 20 Zeilen zählt die Nachricht, was in jedem Experiment übrig ist.
+- Die Nachricht kommt nach dem Zug des Agenten, wenn er arbeitet, und ein Lauf, den der Agent seit seinem Ende gelesen hat, wird ausgelassen.
+- In der Unterhaltung erscheint sie als eine Zeile, **Experimente · Läufe beendet**, die sich mit einem Klick öffnet. Es ist die eigene Mitteilung der App, keine Nachricht von dir, daher wird ihr nichts aus Memory oder dem Wiki hinzugefügt (ebenso wenig den Nachrichten eines Ziels).
 
 ## Titel, Beschreibungen und Kategorien
 
-Jedes Experiment hat einen Titel (ein paar einfache Worte: was trainiert oder evaluiert wird, woran und was variiert wird), eine Beschreibung (ein bis drei Sätze) und eine Kategorie (ein bis drei Wörter für das Gebiet oder die Aufgabe, etwa „Sprachmodellierung“). Sie erscheinen auf seiner Seite, in der Spalte und auf den Karten der Übersicht, sodass aus einem Namen wie `e7-pretrain` eine Zeile wird, die du verstehst, und die Suche (Strg+K) und **Experiment finden** ein Experiment darüber finden.
+Jedes Experiment hat einen Titel (ein paar einfache Wörter: was trainiert oder evaluiert wird, auf welchen Daten und was variiert wird), eine Beschreibung (ein bis drei Sätze) und eine Kategorie (ein bis drei Wörter für den Bereich oder die Aufgabe, zum Beispiel „Sprachmodellierung“). Sie werden auf der Seite des Experiments, in der Spalte und auf den Karten der Übersicht angezeigt. So wird aus einem Namen wie `e7-pretrain` eine Zeile, die du verstehst, und das Suchfeld (Ctrl+K) und **Experiment finden** finden ein Experiment anhand dieser Angaben.
 
 Wer sie schreibt:
 
-- **Das Hilfsmodell** ([Einstellungen → Agenten → Modelle](/settings?s=models&find=Helper%20model)) schreibt sie für ein Experiment, das keine hat, kurz nach seinem ersten Lauf (und für deine älteren Experimente etwas nach dem Start der App). Es liest die Namen, Befehle, Hyperparameter und Metriknamen einiger seiner Läufe. Hat es sie geschrieben und das Experiment die doppelte Anzahl Läufe erreicht (mindestens 4), schreibt es sie erneut, höchstens einmal in sechs Stunden.
-- **Ein Agent**, der Läufe startet, gibt dem Experiment einen Titel, eine Beschreibung und eine Kategorie, wenn er die ersten Läufe startet, und erneut, wenn sich ändert, was er testet (das Werkzeug experiment_describe).
-- **Du**: **Titel und Beschreibung bearbeiten** im ⋯-Menü des Experiments öffnet ein Fenster mit **Titel**, **Beschreibung** und **Kategorie** (es schlägt die bereits verwendeten Kategorien vor) sowie **Übergeordnetes Experiment**, **Änderungen** und **Gelernt** (siehe unten). **Erneut schreiben** fragt das Hilfsmodell nach einer neuen Fassung, die ersetzt, was dort steht.
+- **Das Hilfsmodell** ([Einstellungen → Agenten → Modelle](/settings?s=models&find=Helper%20model)) schreibt sie für ein Experiment, das noch keine hat, kurz nach dem ersten Lauf (und für ältere Experimente kurz nach dem Start der App).
+  - Es liest die Namen, Befehle, Hyperparameter und Metriknamen einiger Läufe.
+  - Wenn es sie geschrieben hat und das Experiment auf doppelt so viele Läufe angewachsen ist (mindestens 4), schreibt es sie erneut, höchstens einmal in sechs Stunden.
+- **Ein Agent**, der Läufe startet, gibt dem Experiment einen Titel, eine Beschreibung und eine Kategorie, wenn er die ersten Läufe startet, und erneut, wenn sich ändert, was getestet wird (das Tool experiment_describe).
+- **Du**: **Titel und Beschreibung bearbeiten** im ⋯-Menü des Experiments öffnet ein Fenster mit **Titel**, **Beschreibung** und **Kategorie** (es schlägt die bereits verwendeten Kategorien vor) sowie **Übergeordnetes Experiment**, **Änderungen** und **Gelernt** (siehe unten). **Erneut schreiben** bittet das Hilfsmodell um eine frische Version, die ersetzt, was dort steht.
 
-Was du oder ein Agent geschrieben hast, wird nie automatisch überschrieben; nur **Erneut schreiben** tut das. Die Läufe einer [vertraulichen Sitzung](/guide/sessions#keep-a-session-confidential) liest nur ein Hilfsmodell, das auf diesem Computer läuft; ist keines vorhanden, bleibt ihr Experiment, wie es ist.
+Was du oder ein Agent geschrieben hat, wird nie automatisch überschrieben; nur **Erneut schreiben** tut das. Die Läufe einer [vertraulichen Sitzung](/guide/sessions#keep-a-session-confidential) liest nur ein Hilfsmodell, das auf diesem Computer läuft; gibt es keins, bleibt ihr Experiment unverändert.
 
 ## Experimente, die auf anderen aufbauen
 
-Eine Arbeitslinie liest sich als Baum von Experimenten, die jeweils auf einem anderen aufbauen und eine Sache ändern. Ein Experiment kann angeben, auf welchem Experiment es aufbaut (sein **übergeordnetes Experiment**), die eine Sache, die es dagegen **ändert** (höchstens 200 Zeichen), und was es **gelernt** hat (höchstens 400, geschrieben, sobald seine Läufe seine Frage beantwortet haben, mit ihren Zahlen). Ein Experiment, das auf einem anderen aufbaut, steht in der Spalte darunter, und seine Seite sagt **Baut auf** dem übergeordneten Experiment, mit **Änderungen:**, **Gelernt:** und **Darauf aufgebaut:**.
+Eine Arbeitslinie liest sich als Baum von Experimenten, die jeweils auf einem anderen aufbauen und eine Sache ändern. Ein Experiment kann angeben:
 
-Das übergeordnete Experiment muss ein existierendes Experiment sein, und die übergeordneten Experimente dürfen nicht zum Experiment selbst zurückführen: Du wirst benachrichtigt, wenn sie es täten. Wer sie festlegt:
+- auf welchem Experiment es aufbaut (sein **Elternteil**);
+- die eine Sache, die es dagegen **ändert** (höchstens 200 Zeichen);
+- was es **gelernt** hat (höchstens 400, geschrieben, sobald seine Läufe seine Frage beantwortet haben, mit ihren Zahlen).
 
-- **Ein Agent** gibt **parent** und **changes** an, wenn er die ersten Läufe eines Experiments startet, das auf einem anderen aufbaut, und **learned**, sobald seine Läufe die Frage beantwortet haben (das Tool experiment_describe). Das Hilfsmodell schreibt sie nie.
+Ein Experiment, das auf einem anderen aufbaut, steht in der Spalte darunter, und auf seiner Seite steht **Baut auf** dem Elternteil, mit **Änderungen:**, **Gelernt:** und **Darauf aufgebaut:**.
+
+Das Elternteil muss ein vorhandenes Experiment sein, und die Elternteile dürfen nicht zum Experiment selbst zurückführen: Du wirst benachrichtigt, wenn sie es täten. Wer sie festlegt:
+
+- **Ein Agent** gibt **Elternteil** und **Änderungen** an, wenn er die ersten Läufe eines Experiments startet, das auf einem anderen aufbaut, und **Gelernt**, sobald seine Läufe die Frage beantwortet haben (das Tool experiment_describe). Das Hilfsmodell schreibt sie nie.
 - **Du**: **Titel und Beschreibung bearbeiten** im ⋯-Menü des Experiments hat **Übergeordnetes Experiment** (eine Liste deiner anderen Experimente; **Keine** entfernt es), **Änderungen** und **Gelernt**.
 
-Den Gewinn gegenüber dem übergeordneten Experiment berechnet die App, nicht ein Modell. Die Referenz des übergeordneten Experiments ist sein bester beendeter Lauf bei der Metrik (ein von dir archivierter Lauf zählt nicht); welche Richtung besser ist, wird wie überall in Experimenten entschieden: nach der Angabe des Laufs selbst, sonst nach dem Namen der Metrik (ein niedrigerer Loss ist besser). Die Seite eines Laufs zeigt ihn unter seinen wichtigen Metriken, die Nachricht, die eine Sitzung beim Ende ihres Laufs bekommt, trägt ihn bei der ersten Zahl, und die Antworten der Agenten (experiment_get und experiment_list) enthalten das übergeordnete Experiment, was es ändert und gelernt hat, die Experimente, die darauf aufbauen, sowie den Gewinn mit dem Referenzlauf. Experimente, denen nie ein übergeordnetes Experiment gegeben wurde, funktionieren wie bisher.
+Der Gewinn gegenüber dem Elternteil wird von der App berechnet, nicht von einem Modell.
+
+- Die Referenz des Elternteils ist sein bester abgeschlossener Lauf bei der Metrik (ein Lauf, den du archiviert hast, zählt nicht).
+- Was besser ist, wird wie überall in Experimenten entschieden: nach der Angabe des Laufs selbst, sonst nach dem Namen der Metrik (ein niedrigerer Loss ist besser).
+- Die Seite eines Laufs zeigt den Gewinn unter seinen wichtigsten Metriken, und die Nachricht, die eine Sitzung erhält, wenn ihr Lauf endet, enthält ihn bei der ersten Zahl.
+- Die Antworten an die Agenten (experiment_get und experiment_list) enthalten das Elternteil, was es ändert und gelernt hat, die darauf aufgebauten Experimente und den Gewinn mit dem Referenzlauf.
+- Experimente, denen nie ein Elternteil gegeben wurde, funktionieren wie zuvor.
 
 ## Läufe vergleichen
 
-Markiere in einer Tabelle der Läufe das Kästchen jedes Laufs, den du haben möchtest (das Kästchen im Tabellenkopf markiert jeden angezeigten Lauf). Eine Leiste unten sagt „3 ausgewählt“ und bietet **Vergleichen** (ab 2 Läufen, bis zu 8), **Mit Stern markieren** (oder **Stern entfernen**), **Archivieren** (oder **Wiederherstellen**), **Stoppen** (wenn einige laufen oder warten; es fragt vorher nach und sagt, wie viele), **Löschen** (die beendeten, über dasselbe Fenster wie **Datensatz löschen** bei einem Lauf), **Tabelle erstellen** und × zum Aufheben der Auswahl. Auf einem Smartphone liegen diese hinter **Aktionen**, in einem Blatt von unten. Die markierten Läufe bleiben markiert, während du zwischen Experimenten wechselst, sodass du Läufe verschiedener Experimente vergleichen kannst. **Vergleichen** öffnet ein Fenster, „3 Läufe vergleichen“, mit:
+Hake in einer Lauftabelle das Kästchen jedes Laufs an, den du haben möchtest (das Kästchen im Tabellenkopf wählt alle angezeigten Läufe aus). Eine Leiste am unteren Rand sagt „3 ausgewählt“ und bietet:
+
+- **Vergleichen** (ab 2 Läufen, bis zu 8);
+- **Stern** (oder **Stern entfernen**);
+- **Archivieren** (oder **Wiederherstellen**);
+- **Stoppen** (wenn einige laufen oder warten; es fragt vorher nach und nennt die Anzahl);
+- **Löschen** (die beendeten, über dasselbe Fenster wie **Datensatz löschen** bei einem einzelnen Lauf);
+- **Tabelle erstellen**;
+- × hebt die Auswahl aller auf.
+
+Auf einem Smartphone sind diese hinter **Aktionen**, in einem Sheet vom unteren Rand. Die angehakten Läufe bleiben angehakt, während du zwischen Experimenten wechselst, sodass du Läufe verschiedener Experimente vergleichen kannst. **Vergleichen** öffnet ein Fenster, „3 Läufe vergleichen“, mit:
+
+![Das Vergleichsfenster für drei Läufe: jeder Lauf mit der Farbe seiner Linie und eine Tabelle ihrer Metriken, in der der beste Wert jeder Zeile fett ist](images/experiments-compare.webp)
 
 - Den Läufen, jeweils mit der Farbe ihrer Linie.
-- **Metriken**: jede Metrik, die einer von ihnen hat, eine Spalte je Lauf, der beste Wert jeder Zeile fett. Die ersten 15 werden angezeigt; **Alle N** zeigt den Rest.
-- **Hyperparameter**: das Experiment, der Befehl, der Ordner, wo er lief, der Commit, der Seed und die GPUs sowie jeder Hyperparameter, nebeneinander. **Nur Unterschiede** (zu Beginn aktiviert) lässt die Zeilen weg, die in jedem Lauf gleich sind; ein Unterschied wird hervorgehoben.
-- **Diagramme**: die Kurven der Läufe, ein Diagramm je Metrik, eine Linie je Lauf.
+- **Metriken**: jede Metrik, die einer von ihnen hat, mit einer Spalte für jeden Lauf, der beste Wert jeder Zeile fett. Die ersten 15 werden angezeigt; **Alle N** zeigt den Rest.
+- **Hyperparameter**: das Experiment, der Befehl, der Ordner, wo er lief, Commit, Seed und GPUs sowie jeder Hyperparameter nebeneinander. **Nur Unterschiede** (anfangs aktiviert) lässt die Zeilen weg, die in allen Läufen gleich sind; ein Unterschied wird markiert.
+- **Diagramme**: die Kurven der Läufe, ein Diagramm für jede Metrik, eine Linie für jeden Lauf.
 
-Das ⋯-Menü eines Experiments bietet außerdem **Die letzten 6 vergleichen**, sein Tab **Hyperparameter** **Die besten 6 vergleichen**.
+Das ⋯-Menü eines Experiments hat außerdem **Die letzten 6 vergleichen**, und sein Tab **Hyperparameter** **Die besten 6 vergleichen**.
 
-Bevor du dich auf eine Verbesserung verlässt: Mit **Versuchen, es zu widerlegen** unten in diesem Fenster versucht ein Agent, der an der Arbeit nicht beteiligt war, sie wegzuerklären. Prüfe **Das zu prüfende Ergebnis** (ein Satz, aus den ausgewählten Läufen ausgefüllt: Ändere ihn so, dass er sagt, was du meinst), wähle die **Baseline** und wer es ausführt (**Ausgeführt von**) und klicke auf **Starten**. Der Agent sucht nach anderen Erklärungen (Glückstreffer bei den Seeds, eine nicht abgestimmte Baseline, ein Datenleck, ein Fehler in der Metrik), führt Kontrollläufe in einem eigenen Experiment aus, auf einer Kopie deines Codes, und fragt nach, bevor er viel GPU-Zeit nutzt, repariert nichts und meldet „Es hält stand“, „Es hält teilweise stand“ oder „Es hält nicht stand“, zusammen mit dem, was er versucht hat (Läufe auf anderen Computern werden nicht einbezogen).
+### Versuchen, es zu widerlegen
 
-## Evaluationen: Bewerten immer auf dieselbe Weise
+Bevor du dich auf einen Gewinn verlässt, lässt **Versuchen, es zu widerlegen** am unteren Rand dieses Fensters einen Agenten, der nichts von der Arbeit gemacht hat, versuchen, ihn wegzuerklären.
 
-Mit einer Evaluation führt ein Projekt seinen Punktestand: ein Befehl und eine Zahl, versiegelt, sodass jeder Lauf und jeder Agent auf dieselbe Weise bewertet wird. Die Dateien, aus denen das Bewertungsskript besteht, und die Daten, mit denen es vergleicht, werden versiegelt. Solange sie abweichen, gibt es keine Bewertung, und jede Bewertung ermittelt die App aus ihrem eigenen Lauf des versiegelten Befehls. So lassen sich zwei Zahlen vergleichen, ohne dass du dich fragen musst, wie sie jeweils entstanden sind.
+1. Prüfe **Das zu prüfende Ergebnis** (ein Satz, aus den ausgewählten Läufen vorausgefüllt: ändere ihn so, dass er sagt, was du meinst).
+2. Wähle die **Baseline** und wer sie ausführt (**Ausgeführt von**).
+3. Klicke auf **Starten**.
 
-Auf einem Computer führt die Spalte sie unter **Evaluationen** auf, über den Experimenten. Jede zeigt ihren neuesten Score und wie er zur Baseline steht („0.431 · 0.019 besser“), „Noch kein Score“, „Wird bewertet …“, während eine Bewertung läuft, „Wird weiterentwickelt · 37 von 200“, während [Weiterentwickeln](#evolve-searching-for-a-better-version) daran arbeitet, oder „geändert“ mit einer gelben Markierung, wenn ihre Dateien abweichen. Auf einem Handy sind sie Karten oben in der Übersicht.
+Der Agent sucht nach anderen Erklärungen (Glücks-Seeds, eine nicht abgestimmte Baseline, ein Leak, ein Metrikfehler), führt Kontrollen in einem eigenen Experiment aus, auf einer Kopie deines Codes und mit Rückfrage, bevor er viel GPU-Zeit verbraucht, repariert nichts und meldet „Es hält stand“, „Es hält teilweise stand“ oder „Es hält nicht stand“ mit dem, was er versucht hat (Läufe auf anderen Computern bleiben außen vor).
 
-### Eine Evaluation einrichten
+## Evaluationen: immer gleich bewerten
+
+Eine Evaluation ist die Art, wie ein Projekt Bewertungen vergibt: ein Befehl und eine Zahl, versiegelt, sodass jeder Lauf und jeder Agent auf dieselbe Weise bewertet wird.
+
+- Die Dateien, die den Bewerter und die Daten ausmachen, gegen die bewertet wird, sind versiegelt, und solange sie abweichen, wird keine Bewertung vergeben.
+- Jeder Score wird von der App aus einem eigenen Lauf des versiegelten Befehls berechnet, sodass sich zwei Zahlen vergleichen lassen, ohne sich zu fragen, wie sie entstanden sind.
+
+Auf einem Computer listet die Spalte die Evaluationen unter **Evaluationen** über den Experimenten auf, jeweils mit:
+
+- ihrem neuesten Score und wie er zur Baseline steht („0,431 · 0,019 besser“), oder
+- „Noch kein Score“, „Bewertung läuft …“, solange einer läuft, „Weiterentwicklung · 37 von 200“, während [Weiterentwickeln](#evolve-searching-for-a-better-version) daran arbeitet, oder „geändert“ mit einer gelben Markierung, wenn ihre Dateien abweichen.
+
+Auf einem Smartphone sind es Karten oben in der Übersicht.
+
+### Eine einrichten
 
 Klicke oben auf **Mehr** (⋯) und dann auf [**Neue Evaluation**](/experiments?new=evaluation). Das Fenster hat vier Teile:
 
-- **Was bewertet wird**: der **Name**, der **Ordner** (ein Projekt, meist ein Git-Repository), der **Befehl zum Bewerten** (zum Beispiel `python eval.py --split dev --seed {seed}`: Schreibe `{seed}` dorthin, wo der Seed hingehört, um mit mehreren Seeds zu bewerten), **Die Zahl, die zählt**, so wie der Befehl sie ausgibt (`ndcg@10` für `ndcg@10=0.412`), und **Höher ist besser** oder **Niedriger ist besser**.
-- **Was sich nicht ändern darf**: die Dateien und Ordner, aus denen das Bewertungsskript und seine Daten bestehen. Tippe einen Eintrag ein und klicke auf **Hinzufügen**, oder tippe die an, die unter **Aus deinem Befehl vorgeschlagen** stehen. Steht `{seed}` im Befehl, legt **Seeds** fest, welche verwendet werden (1, 2, 3, wenn du nichts änderst).
+- **Was bewertet wird**:
+  - ihr **Name** und der **Ordner** (ein Projekt, meist ein Git-Repository);
+  - der **Befehl zum Bewerten** (zum Beispiel `python eval.py --split dev --seed {seed}`: Schreibe `{seed}` dorthin, wo der Seed hingehört, um mit mehreren Seeds zu bewerten);
+  - **Die Zahl, die zählt**, so wie der Befehl sie ausgibt (`ndcg@10` für `ndcg@10=0.412`);
+  - **Höher ist besser** oder **Niedriger ist besser**.
+- **Was sich nicht ändern darf**: die Dateien und Ordner, die den Bewerter und seine Daten ausmachen. Tippe einen ein und klicke auf **Hinzufügen**, oder tippe auf die **Aus deinem Befehl vorgeschlagen**en. Steht `{seed}` im Befehl, legt **Seeds** fest, welche (1, 2, 3, wenn du sie nicht änderst).
 - **Abschlusstest** (optional): ein eigener Befehl und ein **Zurückgehaltener Ordner** außerhalb des Projekts, den nur der Abschlusstest bekommt: Agenten, die im Projekt arbeiten, sehen ihn dort nicht. Der Befehl findet ihn als `$HYDOR_HELD_OUT`.
-- **Ausführungsort**: die GPUs, die jeder Lauf braucht, ihr freier Speicher und ein Zeitlimit. Seine Läufe warten auf diesem Computer in der Warteschlange wie alle anderen.
+- **Ausführungsort**: die GPUs, die jeder Lauf braucht, ihr freier Speicher und ein Zeitlimit. Ihre Läufe warten auf diesem Computer wie alle anderen in der Warteschlange.
 
-**Erstellen und versiegeln** versiegelt die Dateien (bei großen Ordnern dauert das eine Weile) und öffnet die Seite der Evaluation. Du weißt nicht, was du eintragen sollst? **Mit einem Agenten einrichten**, oben im Fenster, startet eine Anfrage in diesem Ordner: Der Agent liest nach, wie du trainierst und evaluierst, und schlägt die Evaluation vor. Sie wird nur erstellt, wenn du zustimmst.
+**Erstellen und versiegeln** versiegelt die Dateien (große Ordner brauchen eine Weile) und öffnet die Seite der Evaluation. Du weißt nicht, was du eintragen sollst? **Mit einem Agenten einrichten** oben im Fenster startet eine Anfrage in diesem Ordner: Der Agent liest, wie du trainierst und evaluierst, und schlägt die Evaluation vor, die nur erstellt wird, wenn du Ja sagst.
 
 ### Die Seite der Evaluation
 
-Unter ihrem Namen stehen die Zahl, welche Richtung besser ist, die Seeds und der Befehl (tippe darauf, um ihn ganz zu sehen), dann „Versiegelt am 24. Nov.: 4 Dateien, alle unverändert“. Darauf folgen drei Kacheln:
+Unter ihrem Namen stehen die Zahl, welche Richtung besser ist, die Seeds und der Befehl (tippe darauf, um ihn ganz zu sehen), dann „Versiegelt am 24. Nov.: 4 Dateien, alle unverändert“.
 
-- **Baseline**: der Score, mit dem die anderen verglichen werden. Anfangs steht dort „Noch nicht gemessen“: Klicke auf **Baseline messen**. **Neu messen** findest du in ihrem Menü.
-- **Neuester Score**: seine Zahl, der Branch und wie er zur Baseline steht („0.019 besser als die Baseline“; „Wie die Baseline, im Rahmen des Rauschens“, wenn der Unterschied leicht Zufall sein könnte), dazu, wie oft allein der Zufall einen solchen Unterschied ergeben würde.
-- **Abschlusstest**: **Hinzufügen**, **Abschlusstest ausführen …** oder seine Zahl und wie oft er seit dem Versiegeln gelaufen ist.
+![Die Seite einer Evaluation: der versiegelte Befehl, die Kacheln für Baseline, neuesten Score und Abschlusstest sowie ein Diagramm ihrer Scores im Zeitverlauf mit gestrichelter Baseline](images/experiments-evaluation.webp)
 
-Ab zwei Scores zeigt ein Diagramm jeden einzelnen im Zeitverlauf, mit seiner Streuung über die Seeds und der Baseline als gestrichelter Linie. **Weiterentwickeln …** im ⋯-Menü der Seite startet die Suche nach einer besseren Version ([Weiterentwickeln](#evolve-searching-for-a-better-version)). Sobald es eine Suche gibt, listet **Weiterentwickeln** sie zwischen dem Diagramm und den Scores auf. **Bewertungen** listet die Scores auf, die neuesten zuerst: wann, wo (Branch und Commit, gegebenenfalls „mit nicht committeten Änderungen“), wer gefragt hat, den Score und wie er im Vergleich steht. Über das Menü eines Scores öffnest du seine Läufe, verwendest ihn als Baseline (**Als Baseline verwenden**), stoppst oder löschst ihn. Wenn du einen Score oder die Evaluation löschst (**Löschen …** im ⋯-Menü der Seite), werden auch die zugehörigen Läufe gelöscht. Dabei wird angezeigt, was sie in ihre eigenen Laufordner geschrieben haben, mit **Diese Dateien behalten**, wenn das mehr als 100 MB sind, so wie beim Löschen eines Laufs. Ist ein Score fehlgeschlagen, weil der Befehl die Zahl nicht ausgegeben hat, werden die Namen angezeigt, die er tatsächlich ausgegeben hat: Tippe einen an, um stattdessen ihn zu verwenden (dabei wird neu versiegelt).
+Drei Kacheln folgen:
 
-**Jetzt bewerten** bewertet den Ordner. Hat das Repository Git-Worktrees, fragt die App: „Den Stand in welchem Ordner bewerten?“: den Ordner selbst oder einen der Worktrees, benannt nach seinem Branch. Eine Evaluation kann ihren eigenen Ordner, einen Ordner darin oder einen Git-Worktree desselben Repositorys bewerten.
+- **Baseline**: der Score, mit dem die anderen verglichen werden. Anfangs steht dort „Noch nicht gemessen“: Klicke auf **Baseline messen**. **Neu messen** ist in ihrem Menü.
+- **Neuester Score**: seine Zahl, sein Branch und wie er zur Baseline steht („0,019 besser als die Baseline“; „Gleich wie die Baseline, im Rahmen des Rauschens“, wenn der Unterschied leicht Zufall sein könnte), dazu, wie oft der Zufall allein einen solchen Unterschied ergäbe.
+- **Abschlusstest**: **Hinzufügen**, **Abschlusstest ausführen …**, oder seine Zahl und wie oft er seit dem Versiegeln gelaufen ist.
 
-### Wenn sich versiegelte Dateien ändern
+Ab zwei Scores zeigt ein Diagramm jeden im Zeitverlauf, mit seiner Streuung über die Seeds und der Baseline als gestrichelter Linie. **Weiterentwickeln …** im ⋯-Menü der Seite startet die Suche nach einer besseren Version ([Weiterentwickeln](#evolve-searching-for-a-better-version)), und sobald es eine gibt, listet **Weiterentwickeln** sie zwischen dem Diagramm und den Scores auf.
 
-Weicht eine versiegelte Datei ab, sagt ein gelber Hinweis, welche, und Bewertungen warten, bis die Dateien wieder im alten Stand sind:
+**Bewertungen** listet sie auf, die neuesten zuerst: wann, wo (Branch und Commit, „mit nicht committeten Änderungen“, falls so), wer sie angefordert hat, den Score und den Vergleich. Das Menü eines Scores hat:
 
-- **Änderungen anzeigen**: Jede Datei ist als Geändert, Fehlt oder Neue Datei markiert, mit dem, was sich darin geändert hat.
-- **Wiederherstellen**: schreibt die versiegelten Kopien darüber und sagt, was nicht wiederhergestellt werden konnte und warum (seither hinzugefügte Dateien bleiben).
-- **Neu versiegeln …**: akzeptiert die Dateien so, wie sie jetzt sind. Frühere Scores werden nicht mehr mit neuen verglichen (sie bleiben erhalten, eingeklappt unter **Vor dem neuen Versiegeln**), und die Baseline muss neu gemessen werden. Auch wenn du mit **Bearbeiten…** den Befehl, die Zahl oder die versiegelten Dateien änderst, wird neu versiegelt.
+- **Als Baseline verwenden**;
+- das Öffnen seiner Läufe;
+- das Stoppen oder Löschen.
+
+Das Löschen eines Scores oder der Evaluation (**Löschen …** im ⋯-Menü der Seite) löscht auch ihre Läufe und sagt, was sie in ihre eigenen Laufordner geschrieben haben, mit **Diese Dateien behalten**, wenn das mehr als 100 MB sind, wie beim Löschen eines Laufs. Wenn ein Score fehlgeschlagen ist, weil der Befehl die Zahl nicht ausgegeben hat, werden die Namen angezeigt, die er ausgegeben hat: Tippe auf einen, um ihn stattdessen zu verwenden (es wird neu versiegelt).
+
+**Jetzt bewerten** bewertet den Ordner. Hat das Repository Git-Worktrees, fragt es „Was in welchem Ordner bewerten?“: den Ordner selbst oder einen der Worktrees, nach seinem Branch. Eine Evaluation kann ihren eigenen Ordner, einen Ordner darin oder einen Git-Worktree desselben Repositorys bewerten.
+
+### Wenn sich die versiegelten Dateien ändern
+
+Weicht eine versiegelte Datei ab, sagt ein gelber Hinweis, welche, und Bewertungen warten, bis sie wieder übereinstimmen. Du hast drei Möglichkeiten:
+
+- **Änderungen anzeigen**: jede Datei als Geändert, Fehlend oder Neue Datei markiert, mit dem, was sich darin geändert hat.
+- **Wiederherstellen**: schreibt die versiegelten Kopien über sie und sagt, was nicht wiederhergestellt werden konnte und warum (seither hinzugefügte Dateien bleiben).
+- **Neu versiegeln …**: übernimmt die Dateien, wie sie jetzt sind.
+  - Frühere Scores werden nicht mehr mit neuen verglichen (sie bleiben, eingeklappt unter **Vor dem neuen Versiegeln**), und die Baseline muss neu gemessen werden.
+  - Das Ändern des Befehls, der Zahl oder der versiegelten Dateien mit **Bearbeiten…** versiegelt ebenfalls neu.
 
 ### Der Abschlusstest
 
-**Abschlusstest ausführen …** (auf seiner Kachel oder im Menü der Seite) sagt, wie gut deine Arbeit wirklich auf Daten abschneidet, auf die nichts abgestimmt wurde. Jeder Blick darauf sagt etwas weniger aus, führe ihn also aus, wenn du glaubst, fertig zu sein. Das Fenster zeigt, wie oft er seit dem Versiegeln gelaufen ist. Gibt es Git-Worktrees, fragt es auch, auf welchem er läuft (**Mit dem Stand in**).
+**Abschlusstest ausführen …** (auf seiner Kachel oder im Menü der Seite) sagt, wie gut deine Arbeit wirklich bei Daten abschneidet, auf die nichts abgestimmt wurde. Jeder Blick verrät ein wenig weniger, führe ihn also aus, wenn du glaubst, fertig zu sein; das Fenster sagt, wie oft er seit dem Versiegeln gelaufen ist. Gibt es Git-Worktrees, fragt es außerdem, auf welchem er läuft (**Mit dem Stand in**).
 
 ### Was Agenten tun können
 
-Agenten können die Evaluationen lesen, eine Bewertung ihres Ordners anfordern (die App führt den versiegelten Befehl selbst aus; sie melden diese Zahl, nicht ihre eigene; solange es keine Baseline gibt, enthält die Antwort auch die neuesten Scores anderer Ordner und Branches, damit sie vergleichen können, ohne diese erneut auszuführen), eine neue Evaluation vorschlagen (du siehst jeden Teil davon auf einer Karte, und sie wird nur angelegt, wenn du zustimmst) und versiegelte Dateien wiederherstellen. Selbst erstellen oder versiegeln können sie keine, sie können weder die Baseline festlegen noch den Abschlusstest ausführen oder lesen. Solange dein [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) erreicht ist, werden ihre Bewertungen einer Evaluation abgelehnt, die eine GPU belegt.
+Agenten können:
 
-Läufe, die im Ordner einer Evaluation gestartet werden, zeigen auf ihrer Seite, ob ihre Dateien beim Start dem versiegelten Stand entsprachen, und eine Lauftabelle markiert die, bei denen das nicht so war, mit einem gelben Zeichen. Ein Lauf, der zur Bewertung für eine Evaluation diente, führt zu ihr zurück.
+- die Evaluationen lesen;
+- einen Score für ihren Ordner anfordern (die App führt den versiegelten Befehl selbst aus; sie melden diese Zahl, nicht ihre eigene). Gibt es noch keine Baseline, enthält die Antwort auch die neuesten Scores anderer Ordner und Branches, damit sie vergleichen können, ohne sie erneut auszuführen;
+- eine neue Evaluation vorschlagen (du siehst jeden Teil davon auf einer Karte, und sie wird nur erstellt, wenn du Ja sagst);
+- versiegelte Dateien wiederherstellen.
 
-## Weiterentwickeln: nach einer besseren Version suchen
+Sie können keine selbst erstellen oder versiegeln, die Baseline festlegen oder den Abschlusstest ausführen oder lesen. Solange dein [Limit für die GPU-Stunden der Agenten](#what-agents-may-use-gpu-hours) erreicht ist, werden ihre Scores einer Evaluation, die eine GPU braucht, abgelehnt.
 
-Weiterentwickeln probiert viele kleine Änderungen an den Dateien aus, die du nennst, bewertet jede mit der Evaluation und behält die beste. Deine eigenen Dateien werden nicht angerührt: Jede Änderung wird in einer eigenen Kopie der App ausprobiert, erstellt aus deinem letzten Commit. Zum Schreiben der Änderungen nutzt die App das [Hilfsmodell](/guide/agents-models#choose-the-helper-model) und baut dabei jede auf einer der bisher besten Versionen auf.
+Läufe, die im Ordner einer Evaluation gestartet wurden, sagen auf ihrer Seite, ob deren Dateien beim Start wie versiegelt waren, und eine Lauftabelle markiert die, bei denen das nicht so war, mit einem gelben Zeichen. Ein Lauf, der eine Evaluation bewertet hat, führt zu ihr zurück.
 
-Das lohnt sich bei einer Datei, deren Qualität die Evaluation gut messen kann: eine Heuristik, eine Bewertungsfunktion, ein Prompt, eine langsame Routine. Es lohnt sich nicht, wenn die Evaluation schwach ist (wenige Beispiele, eine Zahl, die sich leicht austricksen lässt): Eine Suche findet die Schwachstellen dessen, was sie bewertet. Richte deshalb einen [Abschlusstest](#the-final-test) auf Daten ein, die die Suche nie sieht.
+## Weiterentwickeln: Suche nach einer besseren Version
+
+Beim Weiterentwickeln werden viele kleine Änderungen an den Dateien ausprobiert, die du angibst. Jede wird mit der Auswertung bewertet, und die beste bleibt erhalten. Deine eigenen Dateien bleiben unberührt: Jede Änderung wird in einer eigenen Kopie der App ausprobiert, die aus deinem letzten Commit erstellt wird. Zum Schreiben der Änderungen wird das [Hilfsmodell](/guide/agents-models#choose-the-helper-model) der App verwendet. Jede Änderung baut auf einer der bisher besten Versionen auf.
+
+```mermaid
+flowchart TD
+  A[Deine Version wird mit jedem Seed bewertet] --> B[Das Modell schreibt eine Änderung für eine der besten Versionen]
+  B --> C[Die Änderung wird in einer Kopie ausprobiert und mit einem Seed bewertet]
+  C --> D{Schlägt sie ihre Entwicklungslinie?}
+  D -- nein --> E[Sie bleibt mit ihrer Bewertung in der Liste]
+  D -- ja --> F[Sie wird mit allen Seeds bewertet]
+  F --> G{Wäre sie ein neuer Bestwert?}
+  G -- nein --> E
+  G -- ja --> H[Ein Prüfer liest die Änderung]
+  H --> I{Ist die Verbesserung echt?}
+  I -- nein --> J[Nicht gezählt]
+  I -- ja --> K[Neuer Bestwert]
+  E --> L{Zeit aufzuhören?}
+  J --> L
+  K --> L
+  L -- nein --> B
+  L -- ja --> M[Den besten Stand als Branch übernehmen]
+```
+
+Es lohnt sich bei einer Datei, deren Qualität die Auswertung gut messen kann: eine Heuristik, eine Bewertungsfunktion, ein Prompt, eine langsame Routine. Es lohnt sich nicht, wenn die Auswertung schwach ist (wenige Beispiele, eine Zahl, die sich leicht austricksen lässt): Eine Suche findet die Schwachstellen von allem, was sie bewertet. Lege deshalb einen [Abschlusstest](#the-final-test) mit Daten fest, die die Suche nie sieht.
 
 ### Eine Suche starten
 
-Öffne die Seite der Evaluation, klicke auf ⋯ und **Weiterentwickeln …**. Das Fenster fragt:
+Öffne die Seite der Auswertung, klicke auf ⋯ und dann auf **Weiterentwickeln …**. Das Fenster fragt:
 
-- **Was darf geändert werden?** Tippe eine Datei ein und klicke auf **Hinzufügen**, oder tippe die unter **Vorgeschlagen** an: bis zu 8 Textdateien, die committet sind und seitdem keine Änderungen haben. Eine Datei, die die Evaluation schützt, kann nicht geändert werden: Das wird dir gesagt.
-- **Was soll ausprobiert werden?** (optional): ein paar Zeilen, etwa „Mach den Reranker schneller, ohne bei nDCG@10 zu verlieren“.
-- **Wie viele Versuche**: 50, 100, 200 oder **Andere** für eine eigene Zahl (10 bis 2000).
-- **Beginn**: **Wenn eine GPU frei ist** oder **Heute Nacht**: Dann arbeitet die Suche nur in deinen Nachtstunden (siehe [Läufe, die auf die Nacht warten](#runs-that-wait-for-the-night)), über so viele Nächte, wie sie braucht. Tagsüber steht da **Wartet auf die Nacht (ab 23:00)** und das Modell wird nach nichts gefragt, **Stoppen nach (Stunden)** zählt nur die Nächte, und die Benachrichtigung am Morgen sagt, wie weit sie gekommen ist.
+- **Was darf geändert werden?** Gib eine Datei ein und klicke auf **Hinzufügen**, oder tippe auf eine der Dateien unter **Vorgeschlagen**: bis zu 8 Textdateien, die committet sind und seitdem nicht geändert wurden. Eine Datei, die von der Auswertung geschützt wird, kann nicht geändert werden: Das wird dir mitgeteilt.
+- **Was soll ausprobiert werden?** (optional): ein paar Zeilen, zum Beispiel „Mach den Reranker schneller, ohne nDCG@10 zu verlieren“.
+- **Wie viele Versuche**: 50, 100, 200 oder **Andere** für eine eigene Zahl (10 bis 2.000).
+- **Starten**: **Wenn eine GPU frei ist** oder **Heute Abend**.
+  - **Heute Abend** funktioniert nur in deinen Nachtstunden (siehe [Läufe, die auf die Nacht warten](#runs-that-wait-for-the-night)), über so viele Nächte, wie nötig sind.
+  - Tagsüber steht dort **Wartet auf die Nacht (ab 23:00)**, und es wird kein Modell angefragt. **Stoppen nach (Stunden)** zählt nur die Nächte, und die Mitteilung am Morgen sagt, wie weit die Suche gekommen ist.
 - Unter **Mehr**: **Stoppen nach (Stunden)**, **Wie viele gleichzeitig** (1 bis 4) und **Stoppen, wenn so viele Versuche in Folge nichts Besseres gebracht haben** (40, wenn du es nicht änderst).
 
-Klicke auf **Starten**. Zuerst wird dein Ausgangsstand mit allen Seeds der Evaluation bewertet, dann geht es los. Eine Evaluation ohne Baseline zeigt **Baseline messen** statt **Starten**.
+Klicke auf **Starten**. Zuerst wird deine Ausgangsversion mit allen Seeds der Auswertung bewertet, dann beginnt die Suche. Bei einer Auswertung ohne Baseline steht statt **Starten** die Schaltfläche **Baseline messen**.
 
 ### Die Seite der Suche lesen
 
-Ihre Zeile unter **Weiterentwickeln** auf der Seite der Evaluation zeigt „Läuft · 37 von 200 ausprobiert“, „Fertig · 0,035 besser als der Ausgangsstand“ oder „Gestoppt“; klicke darauf, um sie zu öffnen. Oben stehen ihr Zweck, ihr Status (etwa „Fertig: kein neuer Bestwert in den letzten 40“) und **Pausieren** oder **Fortsetzen**, **Stoppen** (danach kann sie nicht fortgesetzt werden) und ⋯ mit **Löschen …** (ihre Versuche, deren Scores und Arbeitskopien werden entfernt; ein übernommener Branch bleibt; es wird angezeigt, was ihre Läufe in ihre eigenen Laufordner geschrieben haben, mit **Diese Dateien behalten**, wenn das mehr als 100 MB sind). Es folgen drei Kacheln:
+Ihre Zeile unter **Weiterentwickeln** auf der Seite der Auswertung lautet zum Beispiel „Läuft · 37 von 200 versucht“, „Fertig · 0,035 besser als der Start“ oder „Gestoppt“. Klicke darauf, um sie zu öffnen.
 
-- **Ausgangsstand**: der Score deiner Version.
-- **Bisher am besten**: der beste Score, wie viel besser als der Ausgangsstand er ist, eine Zeile dazu, was geändert wurde, und **Änderung ansehen**.
-- **Ausprobiert**: wie viele von wie vielen, wie viele fehlgeschlagen sind und wie oft ein Modell gefragt wurde.
+![Die Seite einer Weiterentwicklung: die Kacheln Start, Bisher am besten und Habe es versucht, ein Diagramm aller Versuche mit dem bisher besten Stand als Stufenlinie und die Liste der ausprobierten Änderungen](images/experiments-evolve.webp)
 
-Ein Diagramm zeigt alle Versuche der Reihe nach: Eine schnelle erste Bewertung (**Nur erster Seed**) ist heller als eine, die mit **Alle Seeds** geprüft wurde, fehlgeschlagene Versuche sind Markierungen am unteren Rand, **Bisher am besten** ist eine Stufenlinie und **Ausgangsstand** eine gestrichelte. Klicke auf einen Punkt, um den Versuch zu öffnen.
+Oben stehen ihr Zweck, ihr Zustand (zum Beispiel „Fertig: kein neuer Bestwert in den letzten 40“) und:
 
-**Was ausprobiert wurde** listet die Versuche auf, die neuesten zuerst: was jeder geändert hat, seinen Score (oder warum er fehlgeschlagen ist), wie er zum Ausgangsstand steht, auf welcher Version er aufbaut (**Baut auf**) und das **Modell**, das ihn geschrieben hat (**Schnell** oder ab und zu **Stark**). Ein Versuch bekommt zuerst eine schnelle Bewertung mit einem Seed; nur wenn er den besten seiner Entwicklungslinie schlägt, wird er mit allen Seeds geprüft, und nur dieser vollständige Score kann ihn zum besten machen. **Neuer Bestwert** markiert die, die bei ihrer Bewertung die besten waren, **Bestwert** den, der jetzt der beste ist. Öffne einen Versuch, um seine Änderung Datei für Datei zu sehen, und **Diesen übernehmen**.
+- **Pausieren** oder **Fortsetzen**;
+- **Stoppen** (danach kann sie nicht fortgesetzt werden);
+- ⋯ mit **Löschen …**: Die Versuche, ihre Bewertungen und Arbeitskopien werden gelöscht; ein Branch, den du übernommen hast, bleibt bestehen. Es wird angezeigt, was ihre Läufe in ihre eigenen Lauf-Ordner geschrieben haben, mit **Diese Dateien behalten**, wenn es mehr als 100 MB sind.
 
-**Jeder neue Bestwert wird geprüft, bevor er zählt.** Ein Versuch, dessen vollständiger Score ihn zum besten seiner Entwicklungslinie machen würde, zeigt **Wird geprüft …**, während ein Modell, das keine der Änderungen geschrieben hat, liest, was er geändert hat, das Ende seines Logs und wie seine Läufe im Vergleich zu denen des Ausgangsstands abschneiden (wie lange sie gedauert haben, wie viel GPU-Speicher sie belegt haben, ob sie die Zahl öfter ausgeben). Es sucht nach einem Score, der ohne echte Verbesserung zustande kam: geänderte Dateien, die die Zahl selbst ausgeben oder schreiben, die Daten der Evaluation lesen, sich an die bewerteten Beispiele anpassen oder weniger von der Arbeit erledigen und das verbergen. Ein solcher Versuch ist **Nicht gezählt**, mit der Begründung des Prüfers: Er bleibt mit seinem Score in der Liste, wird aber nie der beste, und kein späterer Versuch baut auf ihm auf. **Zweifelhaft** markiert einen, an dem der Prüfer Zweifel hatte, der aber trotzdem zählt, und **Nicht geprüft** einen, den er nicht prüfen konnte (das Modell war nicht erreichbar, oder die Suche wurde vorher gestoppt). Öffne einen Versuch, um seine **Prüfung** zu lesen; wenn du den Prüfer bei einem nicht gezählten Versuch für falsch hältst, zählt **Trotzdem zählen** ihn, und er kann dann der beste werden.
+Darunter folgen drei Kacheln:
 
-**Was die Suche gefunden hat, geht in die Erkenntnisse des Projekts.** Wenn eine Suche fertig ist oder gestoppt wird, nachdem sie eine bessere Version gefunden hat, hält die App eine [Erkenntnis](/guide/memory#findings-what-was-tried-and-what-came-of-it) für das Projekt fest: ob eine Version den Ausgangsstand geschlagen hat, die Änderung der besten, ihren Score im Vergleich zum Ausgangsstand über die Seeds, wie viele Versuche es gab und dass ein aus vielen Versuchen gewählter Bestwert auf neuen Daten wahrscheinlich weniger erreicht. Agenten sehen sich Erkenntnisse an, bevor sie etwas ausprobieren, damit sie nicht blind auf dieselbe Weise erneut suchen. Solange Memory aus ist, wird nichts festgehalten.
+- **Start**: die Bewertung deiner Version.
+- **Bisher am besten**: die beste Bewertung, wie viel besser sie als der Start ist, eine Zeile dazu, was geändert wurde, und **Änderung ansehen**.
+- **Habe es versucht**: wie viele von wie vielen, wie viele fehlgeschlagen sind und wie oft ein Modell gefragt wurde.
+
+Ein Diagramm zeigt jeden Versuch der Reihe nach. Eine schnelle erste Bewertung (**Nur erster Seed**) ist blasser als eine, die mit **Alle Seeds** geprüft wurde. Fehlgeschlagene Versuche sind Markierungen am unteren Rand, **Bisher am besten** ist eine Stufenlinie und **Start** eine gestrichelte Linie. Klicke auf einen Punkt, um den Versuch zu öffnen.
+
+#### Was ausprobiert wurde
+
+**Was ausprobiert wurde** listet die Versuche auf, die neuesten zuerst. Jeder zeigt, was er geändert hat, seine Bewertung (oder warum er fehlgeschlagen ist), wie er zum Start steht, auf welcher Version er aufbaut (**Baut auf**) und welches **Modell** ihn geschrieben hat (**Schnell**, oder gelegentlich **Stark**).
+
+- Ein Versuch bekommt zuerst eine schnelle Bewertung mit einem Seed. Nur einer, der den Bestwert seiner Entwicklungslinie schlägt, wird mit allen Seeds geprüft, und nur diese volle Bewertung kann ihn zum besten Stand machen.
+- **Neuer Bestwert** kennzeichnet die Versuche, die zum Zeitpunkt ihrer Bewertung die besten waren, **Am besten** den jetzt besten.
+- Öffne einen Versuch, um seine Änderung Datei für Datei zu sehen und **Diesen übernehmen** zu wählen.
+
+#### Die Prüfung
+
+**Jeder neue Bestwert wird geprüft, bevor er zählt.** Bei einem Versuch, dessen volle Bewertung ihn zum besten seiner Entwicklungslinie machen würde, steht **Wird geprüft …**, während ein Modell, das keine der Änderungen geschrieben hat, liest, was geändert wurde, das Ende des Protokolls und wie seine Läufe im Vergleich zu denen des Starts abschneiden (wie lange sie gedauert haben, wie viel GPU-Speicher sie belegt haben, ob sie die Zahl häufiger ausgeben).
+
+Es sucht nach einer Bewertung, die ohne echte Verbesserung zustande kam:
+
+- die geänderten Dateien geben die Zahl selbst aus oder schreiben sie,
+- sie lesen die Daten der Auswertung,
+- sie passen sich den bewerteten Beispielen an,
+- oder sie erledigen weniger von der Arbeit und verbergen das.
+
+Die Prüfung vergibt eine dieser Markierungen:
+
+| Markierung | Bedeutung |
+| --- | --- |
+| **Nicht gezählt** | Der Prüfer hat einen solchen Trick gefunden. Der Versuch bleibt mit seiner Bewertung und der Begründung des Prüfers in der Liste, wird aber nie zum besten Stand, und kein späterer Versuch baut auf ihm auf. |
+| **Zweifelhaft** | Der Prüfer hatte Zweifel daran, und er zählt trotzdem. |
+| **Nicht geprüft** | Der Prüfer konnte ihn nicht prüfen (das Modell war nicht erreichbar, oder die Suche wurde vorher gestoppt). |
+
+Öffne einen Versuch, um seine **Prüfung** zu lesen. Wenn du meinst, dass der Prüfer bei einem nicht gezählten Versuch falsch lag, zählt **Trotzdem zählen** ihn doch, und er kann dann zum besten Stand werden.
+
+#### Was gefunden wurde
+
+**Was gefunden wurde, fließt in die Erkenntnisse des Projekts ein.** Wenn eine Suche fertig ist oder gestoppt wird, nachdem sie eine bessere Version gefunden hat, hält die App eine [Erkenntnis](/guide/memory#findings-what-was-tried-and-what-came-of-it) für das Projekt fest. Sie nennt:
+
+- ob eine Version den Start geschlagen hat,
+- die Änderung der besten Version,
+- ihre Bewertung im Vergleich zu der des Starts über die Seeds,
+- wie viele Versuche gemacht wurden,
+- und dass ein aus vielen Versuchen ausgewählter Bestwert auf neuen Daten wahrscheinlich schlechter abschneidet.
+
+Agenten sehen sich die Erkenntnisse an, bevor sie etwas ausprobieren, damit sie nicht blind noch einmal auf dieselbe Weise suchen. Solange Memory ausgeschaltet ist, wird nichts festgehalten.
 
 ### Den besten Stand übernehmen
 
-**Besten Stand übernehmen** (und **Diesen übernehmen**) fragt zuerst nach und erstellt dann in deinem Repository einen Branch mit dieser Version: Die Dateien, die du ausgecheckt hast, werden nicht angerührt. Die Seite behält den Hinweis „Übernommen als <branch>“, der den Branch auf der [Git-Seite](/git) öffnet. Übernimmst du erneut, kommt ein Commit auf demselben Branch hinzu. Hatte der Prüfer an dieser Version Zweifel oder konnte er sie nicht prüfen, sagt die Rückfrage das.
+**Besten Stand übernehmen** (und **Diesen übernehmen**) fragt zuerst nach und legt dann in deinem Repository einen Branch mit dieser Version an: Die Dateien, die du ausgecheckt hast, bleiben unberührt. Die Seite zeigt „Übernommen als <Branch>“, was ihn auf der [Git-Seite](/git) öffnet. Wird erneut übernommen, kommt ein Commit auf demselben Branch hinzu. Hatte der Prüfer Zweifel an dieser Version oder konnte er sie nicht prüfen, steht das in der Nachfrage.
 
-Der Abschlusstest hat die übernommene Version noch nicht gesehen. Um sie dort zu prüfen, wechsle in deinem Ordner auf den Branch (oder lege einen Git-Worktree davon an) und klicke auf der Seite der Evaluation auf **Abschlusstest ausführen …**.
+Der Abschlusstest hat die übernommene Version noch nicht gesehen. Um sie damit zu prüfen, wechsle in deinem Ordner auf den Branch (oder lege einen Git-Worktree davon an) und klicke auf der Seite der Auswertung auf **Abschlusstest ausführen …**.
 
 ### Was es kostet
 
-Jeder Versuch führt die Evaluation aus (mit einem Seed, dann mit allen, wenn er vielversprechend ist) und fragt ein Modell einmal, oder zweimal, wenn dessen erste Antwort nicht verwendbar ist. Ein Versuch, der ein neuer Bestwert würde, wird zusätzlich einmal vom starken Modell gelesen, dem Prüfer. Mit GPUs reihen sich die Läufe wie alle anderen in die Warteschlange ein. **Pausieren** stoppt neue Versuche, und **Stoppen nach (Stunden)** sowie die Grenze für Versuche in Folge ohne Verbesserung verhindern, dass es ohne Nutzen weiterläuft.
+Jeder Versuch führt die Auswertung aus (einen Seed, dann alle, wenn er vielversprechend ist) und fragt einmal ein Modell, oder zweimal, wenn die erste Antwort nicht verwendbar ist. Ein Versuch, der ein neuer Bestwert würde, wird außerdem einmal vom starken Modell, dem Prüfer, gelesen. Bei GPUs warten seine Läufe in der Schlange wie alle anderen.
 
-Agenten können eine Suche starten, wenn du auf einer Karte zustimmst (sie nennt die höchstens nötigen GPU-Stunden, wenn die Evaluation ein Zeitlimit hat), und ihren Verlauf lesen. Löschen können sie keine und auch keinen Versuch zählen, den der Prüfer nicht gezählt hat, und solange dein [Limit für die GPU-Stunden von Agenten](#what-agents-may-use-gpu-hours) erreicht ist, können sie keine starten oder fortsetzen, die eine GPU belegt. Eine bereits laufende wartet am Limit, ihre Zeit wird dabei nicht gezählt: Ihre Seite nennt den Grund und bietet **Laufen lassen**.
+**Pausieren** hält neue Versuche an, und **Stoppen nach (Stunden)** sowie „nichts Besseres in Folge“ verhindern, dass es nutzlos weiterläuft.
 
-## Ergebnistabellen für Papers
+Agenten können mit deinem Ja auf einer Karte eine Suche starten (die Karte nennt die höchstmögliche Anzahl an GPU-Stunden, wenn die Auswertung ein Zeitlimit hat) und verfolgen, wie sie läuft.
 
-**Tabelle erstellen** (aus markierten Läufen, dem ⋯-Menü eines Experiments oder seinem Tab **Hyperparameter**) zeigt die Tabelle so, wie du sie wählst:
+Sie können keine löschen und keinen Versuch zählen, den der Prüfer nicht gezählt hat. Sie können auch keine Suche starten oder fortsetzen, die eine GPU belegt, solange dein [Limit für die GPU-Stunden der Agenten](#what-agents-may-use-gpu-hours) erreicht ist. Eine bereits laufende wartet am Limit, ihre Zeit wird nicht mitgezählt: Ihre Seite nennt den Grund und hat **Laufen lassen**.
 
-- **Spalten**: die Metriken. Ein Klick fügt eine hinzu oder entfernt sie, und ihr Pfeil legt fest, ob größere oder kleinere Werte besser sind.
-- **Zeilen**: **Eine Zeile pro Experiment**; **Eine Zeile pro Befehl**, womit sich Läufe verschiedener Skripte oder Flags unterscheiden lassen, auch wenn ihre Hyperparameter gleich sind (der Seed wird aus jedem Befehl herausgenommen, ebenso alles, was nur sagt, wohin er schreibt oder von welchem Checkpoint er weitermacht, sodass die Seeds eines Befehls eine Zeile bilden, benannt nach seinem Skript, sonst nach den abweichenden Flags, sonst nach dem Anfang des Befehls); oder eine Zeile pro Wert eines Hyperparameters, der sich zwischen den Läufen unterscheidet (**Eine Zeile pro Wert von lr**).
-- **Baseline**: die Zeile, gegen die die anderen getestet werden (die erste Zeile, wenn du keine auswählst).
-- **Mit der Baseline vergleichen**: **Automatisch auswählen** (gepaart über Beispiele, wenn die Läufe Bewertungen pro Beispiel gespeichert haben, sonst gepaart über Seeds, wenn die Läufe der Zeilen ihre Seeds teilen, sonst ein Welch-t-Test über Seeds), **Welch-t-Test über Seeds**, **Gepaarter t-Test (nach Seed oder Beispiel)**, **Gepaarter Bootstrap über Beispiele** oder **Kein Test**.
+## Ergebnistabellen für dein Paper
+
+**Tabelle erstellen** (aus markierten Läufen, dem ⋯-Menü eines Experiments oder seinem Tab **Hyperparameter**) zeigt die Tabelle so, wie du sie wählst.
+
+![Das Fenster „Tabelle erstellen“ für einen Sweep: die Metriken als Spalten, eine Zeile für jede Lernrate, die Baseline und der Test dagegen, und die Tabelle mit ihren besten Werten in Fettdruck und einem Kreuz](images/experiments-table.webp)
+
+- **Spalten**: die Metriken. Klicke auf eine, um sie hinzuzufügen oder zu entfernen, und auf ihren Pfeil, um umzuschalten, welche Richtung besser ist.
+- **Zeilen**: wofür eine Zeile steht (siehe unten).
+- **Baseline**: die Zeile, mit der die anderen verglichen werden (die erste Zeile, wenn du keine auswählst).
+- **Mit der Baseline vergleichen**: wie die Zeilen verglichen werden (siehe unten).
 - **Bildunterschrift**.
 
-Jede Zelle ist der Mittelwert ± die Standardabweichung über die Läufe der Zeile (ihre Seeds); der beste Wert jeder Spalte ist fett; ein Kreuz (†) markiert eine Zelle, die bei p < 0,05 besser als die Baseline ist, nach Holms Korrektur für den Test mehrerer Zeilen, und ein Doppelkreuz (‡) eine, die schlechter ist. Wenn die Seeds eine Zahl kaum verändern (sie kommt bei jedem Seed gleich oder fast gleich heraus) und die Läufe keine Bewertungen pro Beispiel behalten haben, bekommt dieser Vergleich keine Markierung: Eine Anmerkung unter der Tabelle sagt, dass ein Test über Seeds wenig aussagt und dass du pro Beispiel vergleichen solltest. Eine Zeile, deren Bewertungen pro Beispiel bei jedem Beispiel denen der Baseline entsprechen, gilt als gleich, und eine Anmerkung unter der Tabelle sagt das (im kopierten Markdown stehen diese beiden Anmerkungen klein gedruckt unter der Tabelle; im LaTeX als Kommentar). Bei einer Zeile pro Wert eines Hyperparameters bilden die Läufe, die ihn nicht haben, eine eigene Zeile, die entsprechend benannt ist (**ranker nicht gesetzt**). Fahre mit der Maus über eine Zelle, um ihre p-Werte zu sehen. Eine Zeile unter der Tabelle sagt, welcher Test gemacht wurde und was weggelassen wurde (Läufe, die noch nicht beendet sind oder nicht abgeschlossen wurden, oder ohne diese Metriken, namentlich genannt mit dem, was sie stattdessen melden). Hinweise dort sagen auch, wenn die Läufe in den Zeilen nicht alle denselben Code ausgeführt haben und wenn die Läufe einer Zeile verschiedene Checkpoints nennen.
+**Zeilen** können sein:
 
-Anschließend kannst du:
+- **Eine Zeile pro Experiment**;
+- **Eine Zeile pro Befehl**, was Läufe verschiedener Skripte oder Flags auch dann unterscheidet, wenn ihre Hyperparameter gleich sind.
+  - Der Seed wird aus jedem Befehl herausgenommen, ebenso alles, was nur angibt, wohin geschrieben wird oder von welchem Checkpoint aus es weitergeht, sodass die Seeds eines Befehls eine Zeile ergeben.
+  - Die Zeile wird nach ihrem Skript benannt, sonst nach den Flags, die sich unterscheiden, sonst nach dem Anfang des Befehls;
+- eine Zeile pro Wert eines Hyperparameters, der sich zwischen den Läufen unterscheidet (**Eine Zeile pro Wert von lr**).
 
-- **LaTeX kopieren**: eine `table` mit booktabs-Linien (ergänze `\usepackage{booktabs}` in deiner Präambel), die besten Werte in `\textbf`, `$\pm$`, Kreuze und Doppelkreuze sowie eine Beschriftung, die erklärt, wie die Zellen zu lesen sind.
-- **Markdown kopieren** und **CSV herunterladen** (für jede Metrik Mittelwert, Standardabweichung, Anzahl der Ausführungen, p-Werte und Urteil: besser als die Baseline, schlechter oder gleich, was bedeutet, dass der Test keinen Unterschied gefunden hat).
-- **In ein LaTeX-Dokument einfügen**: Wähle eines deiner LaTeX-Dokumente (in den Dateien eines Projekts oder bei seiner Unterhaltung behalten) und dann eine seiner Dateien. Die Tabelle wird vor `\end{document}` eingefügt (oder am Ende einer Datei ohne diesen Befehl) oder anstelle der Tabelle, die dort zuvor erstellt wurde, wobei deine Beschriftung und dein Label bleiben. Sie wird als neue Version des Dokuments gespeichert, wie deine eigenen Änderungen.
+**Mit der Baseline vergleichen** kann sein:
 
-Eine Tabelle wird gespeichert, wenn du sie kopierst oder in ein Dokument einfügst. Ihr LaTeX trägt unmittelbar vor ihrem tabular die Zeile `% hydor:table <id>`: Behalte sie bei, damit die Prüfung vor einer Einreichung die Zahlen aus den Läufen neu berechnen und sagen kann, welche sich geändert haben. **Ergebnistabellen** im Menü (⋯) oben auf der Seite listet die gespeicherten Tabellen: Öffne eine, um sie erneut zu kopieren oder einzufügen, oder wähle **Neu berechnen**, um sie aus ihren Läufen im jetzigen Stand neu zu berechnen.
+| Test | Was er macht |
+| --- | --- |
+| **Für mich wählen** | Gepaart über Beispiele, wenn die Läufe Bewertungen pro Beispiel behalten haben, sonst gepaart über Seeds, wenn die Läufe der Zeilen dieselben Seeds haben, sonst Welch-t-Test über Seeds. |
+| **Welch-t-Test über Seeds** | Vergleicht die Seeds der Zeilen als zwei Gruppen. |
+| **Gepaarter t-Test (nach Seed oder Beispiel)** | Paart die Läufe nach Seed oder nach Beispiel. |
+| **Gepaarter Bootstrap über Beispiele** | Zieht die Beispiele gepaart neu. |
+| **Kein Test** | Zeigt nur die Zahlen. |
 
-Für gepaarte Tests über Beispiele (Anfragen beim Retrieval, Sätze beim Übersetzen) schreibt ein Lauf eine Datei mit Bewertungen pro Beispiel und gibt sie unter **Bewertungen pro Beispiel** an: JSON-Zeilen mit einer `id` (oder `qid`, `query`, `example`) und einer Zahl je Metrik, etwa `{"id": "q12", "ndcg@10": 0.53}`, oder die Zeilen von trec_eval -q. Der Pfad darf Platzhalter wie `{name}` enthalten, genau wie der Befehl (`{run}` ist die ID des Laufs), und darf mit `$HYDOR_RUN_DIR/` beginnen, dem eigenen Ordner des Laufs; die Datei wird beim Ende des Laufs mit ihm aufbewahrt. Ein Lauf, der `scores.jsonl` in `$HYDOR_RUN_DIR` schreibt, muss sie gar nicht angeben, sodass die Läufe eines Sweeps jeweils ihre eigene behalten.
+### Die Tabelle lesen
+
+Jede Zelle zeigt den Mittelwert ± die Standardabweichung über die Läufe der Zeile (ihre Seeds). Der beste Wert jeder Spalte ist fett.
+
+- Ein Kreuz (†) kennzeichnet eine Zelle, die nach der Holm-Korrektur für den Test mehrerer Zeilen mit p < 0,05 besser als die Baseline ist, ein Doppelkreuz (‡) eine, die schlechter ist.
+- Wenn die Seeds eine Zahl kaum verändern (sie kommt für jeden Seed gleich oder fast gleich heraus) und die Läufe keine Bewertungen pro Beispiel behalten haben, bekommt dieser Vergleich keine Markierung: Ein Hinweis unter der Tabelle sagt, dass ein Test über Seeds wenig aussagt und dass man pro Beispiel vergleichen sollte.
+- Eine Zeile, deren Bewertungen pro Beispiel bei jedem Beispiel mit denen der Baseline übereinstimmen, gilt als gleich, und ein Hinweis unter der Tabelle sagt das (im kopierten Markdown stehen diese beiden Hinweise als Kleingedrucktes unter der Tabelle, im LaTeX als Kommentar).
+- Bei einer Zeile pro Wert eines Hyperparameters bilden die Läufe, die ihn nicht haben, eine eigene Zeile mit entsprechendem Namen (**ranker nicht gesetzt**).
+- Fahre über eine Zelle, um ihre p-Werte zu sehen.
+- Eine Zeile unter der Tabelle nennt, welcher Test durchgeführt wurde und was weggelassen wurde (Läufe, die nicht beendet oder nicht fertig geworden sind, oder ohne diese Metriken, benannt mit dem, was sie stattdessen melden).
+- Hinweise dort sagen auch, wenn die Läufe in den Zeilen nicht alle denselben Code ausgeführt haben und wenn die Läufe einer Zeile verschiedene Checkpoints nennen.
+
+### Die Tabelle verwenden
+
+- **LaTeX kopieren**: eine `table` mit den Linien von booktabs (füge `\usepackage{booktabs}` zu deiner Präambel hinzu), den besten Wert in `\textbf`, `$\pm$`, Kreuzen und Doppelkreuzen und einer Bildunterschrift, die sagt, wie die Zellen zu lesen sind.
+- **Markdown kopieren** und **CSV herunterladen** (je Metrik Mittelwert, Standardabweichung, Anzahl der Läufe, p-Werte und Urteil: besser als die Baseline, schlechter oder gleich, was bedeutet, dass der Test keinen Unterschied gefunden hat).
+- **In ein LaTeX-Dokument einfügen**: Wähle eines deiner LaTeX-Dokumente (in den Dateien eines Projekts oder bei seiner Unterhaltung abgelegt), dann eine seiner Dateien.
+  - Die Tabelle kommt vor `\end{document}` (oder ans Ende einer Datei ohne dieses), oder an die Stelle der Tabelle, die sie dort zuvor erzeugt hat, wobei deine eigene Bildunterschrift und dein eigenes Label erhalten bleiben.
+  - Sie wird als neue Version des Dokuments gespeichert, wie deine eigenen Änderungen.
+
+Eine Tabelle wird gespeichert, wenn du sie kopierst oder in ein Dokument einfügst.
+
+Ihr LaTeX enthält direkt über dem tabular eine Zeile `% hydor:table <id>`: Lass sie dort stehen, damit die Prüfung vor dem Einreichen die Zahlen aus den Läufen neu berechnen und sagen kann, welche sich geändert haben. **Ergebnistabellen** im Menü (⋯) oben auf der Seite listet die gespeicherten Tabellen auf: Öffne eine, um sie erneut zu kopieren oder einzufügen, oder wähle **Neu berechnen**, um sie aus ihren Läufen im jetzigen Stand neu zu berechnen.
+
+### Bewertungen pro Beispiel
+
+Für gepaarte Tests über Beispiele (Anfragen beim Retrieval, Sätze bei der Übersetzung) schreibt ein Lauf eine Datei mit Bewertungen pro Beispiel und gibt sie unter **Bewertungen pro Beispiel** an.
+
+- Die Datei ist im JSON-Lines-Format mit einer `id` (oder `qid`, `query`, `example`) und einer Zahl pro Metrik, zum Beispiel `{"id": "q12", "ndcg@10": 0.53}`, oder die Zeilen von trec_eval -q.
+- Sie kann `{name}`-Platzhalter wie der Befehl enthalten (`{run}` ist die ID des Laufs) und mit `$HYDOR_RUN_DIR/` beginnen, dem eigenen Ordner des Laufs; die Datei wird mit dem Lauf aufbewahrt, wenn er endet.
+- Ein Lauf, der `scores.jsonl` in `$HYDOR_RUN_DIR` schreibt, muss sie gar nicht benennen, sodass die Läufe eines Sweeps jeweils ihre eigene behalten.
 
 ## Sweeps
 
-Ein Sweep ist ein Befehl mit einem Platzhalter für jeden Hyperparameter, der einmal für jede Kombination ihrer Werte ausgeführt wird. Klicke oben auf **Mehr** (⋯), dann auf [**Neuer Sweep**](/experiments?new=sweep) (oder auf **Neuer Sweep in diesem Experiment** im Menü eines Experiments oder auf **Ein Sweep** bei Neuer Lauf):
+Ein Sweep ist ein einzelner Befehl mit einem Platzhalter für jeden Hyperparameter, der für jede Kombination ihrer Werte einmal ausgeführt wird. Klicke oben auf **Mehr** (⋯), dann auf [**Neuer Sweep**](/experiments?new=sweep) (oder auf **Neuer Sweep in diesem Experiment** im Menü eines Experiments, oder auf **Ein Sweep** unter „Neuer Lauf“):
 
-1. Gib den Befehl mit `{name}` an der Stelle ein, an die der Wert jedes Hyperparameters gehört: `python train.py --lr {lr} --batch {batch}`.
-2. Gib unter **Hyperparameter und ihre Werte** jedem Hyperparameter seine Werte: `lr` und `0.001, 0.0003, 0.0001`. **Hyperparameter hinzufügen** ergänzt einen weiteren.
+1. Gib den Befehl ein und setze `{name}` dorthin, wo der Wert eines Hyperparameters stehen soll: `python train.py --lr {lr} --batch {batch}`.
+2. Gib unter **Hyperparameter und ihre Werte** jedem Hyperparameter seine Werte: `lr` und `0.001, 0.0003, 0.0001`. Mit **Hyperparameter hinzufügen** kommt ein weiterer dazu.
 3. Wähle **Jede Kombination** oder **Eine Zufallsstichprobe** davon (**höchstens** N Läufe).
-4. Um die Läufe zu stoppen, die nicht gewinnen werden, lege unter **Metrik für vorzeitigen Abbruch** eine Metrik fest und welche Richtung besser ist: Ein Lauf, dessen Metrik bei einem Schritt schlechter ist als der Median der anderen Läufe bei diesem Schritt, wird gestoppt (**Vorzeitig gestoppt**), sobald drei andere diesen Schritt erreicht haben. Das funktioniert auch für einen Sweep, der an einen anderen deiner Computer geschickt wurde: Dieser Computer beurteilt ihn, während er die Läufe dort verfolgt.
-5. Gib seinem **Experiment** einen Namen und klicke auf **N Läufe starten**.
+4. Um die Läufe zu stoppen, die nicht gewinnen werden, lege unter **Metrik für vorzeitigen Abbruch** eine Metrik fest und in welche Richtung sie besser wird.
+   - Ein Lauf, dessen Metrik bei einem Schritt schlechter ist als der Median der anderen Läufe bei diesem Schritt, wird gestoppt (**Vorzeitig gestoppt**), sobald drei andere diesen Schritt erreicht haben.
+   - Das funktioniert auch bei einem Sweep, der an einen anderen deiner Computer geschickt wird: Dieser Computer beurteilt ihn, während er die Läufe dort verfolgt.
+5. Gib dem **Experiment** einen Namen und klicke auf **Start N runs**.
 
-Die Läufe des Sweeps sind ein Experiment wie jedes andere: Seine Tabelle der Läufe hat eine Spalte je Hyperparameter, sein Tab **Diagramme** zeichnet die Kurven, und sein Tab **Hyperparameter** zeigt, wie der Sweep verlaufen ist: seinen besten Lauf (nach der gewählten Metrik, je mit dem besten oder letzten Wert jedes Laufs), welche Hyperparameter am wichtigsten sind und jeden einzelnen im Verhältnis zur Metrik. Von dort aus kannst du **Tabelle erstellen** oder **Die besten 6 vergleichen** wählen. Die Meldung, dass ein Sweep beendet ist, öffnet diesen Tab.
+![Das Fenster „Neuer Sweep“: ein Befehl mit Platzhaltern, die Werte jedes Hyperparameters, jede Kombination und der vorzeitige Abbruch](images/experiments-sweep.webp)
+
+Die Läufe des Sweeps bilden ein Experiment wie jedes andere: Die Tabelle der Läufe hat für jeden Hyperparameter eine Spalte, und der Tab **Diagramme** zeichnet die Kurven. Der Tab **Hyperparameter** zeigt, wie der Sweep verlaufen ist:
+
+- sein bester Lauf (nach der Metrik, die du wählst, jeweils der beste oder der letzte Wert eines Laufs),
+- welche Hyperparameter am wichtigsten sind,
+- und jeder einzelne im Vergleich zur Metrik.
+
+Von dort aus kannst du **Tabelle erstellen** oder **Die besten 6 vergleichen**. Die Benachrichtigung, dass ein Sweep beendet ist, öffnet diesen Tab.
 
 ## Ausführungsorte
 
-**Mehr** (⋯) oben → [**Ausführungsorte**](/experiments?places=1):
+**Mehr** (⋯) oben → [**Ausführungsorte**](/experiments?places=1) hat drei Teile.
 
-- **Dieser Computer**: seine GPUs, **Jobs ohne GPU: höchstens N gleichzeitig** (anfangs die Hälfte seiner Threads, von 1 bis 16; eine Zahl, die du festlegst, bleibt), **Läufe teilen sich eine GPU, wenn ihr Speicherbedarf passt** (eingeschaltet, solange du es nicht ausschaltest; siehe [Wie die Warteschlange entscheidet](#how-the-queue-chooses)), **Läufe von Agenten: höchstens N GPU-Stunden in sieben Tagen** (leer für kein Limit; siehe [Was Agenten verbrauchen dürfen](#what-agents-may-use-gpu-hours)) und seine Nacht: **Nacht von** und **An** sowie **Wenn die Nacht endet** (siehe [Läufe, die auf die Nacht warten](#runs-that-wait-for-the-night)).
-- **Andere Computer**: verbundene Computer aus [Einstellungen → Computer](/settings?s=machines). Ein dort gestarteter Lauf wird dort gespeichert und überwacht: Sein zuständiger Agent und seine Meldungen gehören diesem Computer (seine Meldungen kommen zu dir hierher, wie alle von diesem Computer), und diese Seite verfolgt ihn. Die Liste hier zeigt auch die Läufe jedes verbundenen Computers, markiert mit ihrem Ausführungsort; Öffnen liest sie dort, und Stoppen stoppt sie dort.
-- **Cluster**: per SSH erreichbare Computer, auf denen nichts installiert werden muss, und [Hugging Face Jobs](#hugging-face-jobs), stundenweise bezahlt von deinem Hugging-Face-Konto.
+![Das Fenster „Ausführungsorte“: die GPUs und Limits dieses Computers, die Nachtstunden, andere Computer und die Cluster](images/experiments-places.webp)
 
-### Einen Cluster hinzufügen
+### Dieser Computer
+
+- Seine GPUs.
+- **Jobs without a GPU: at most N at once** (zunächst die Hälfte seiner Threads, von 1 bis 16; eine Zahl, die du festlegst, bleibt erhalten).
+- **Läufe teilen sich eine GPU, wenn ihr Speicherbedarf passt** (an, solange du es nicht ausschaltest; siehe [Wie die Warteschlange auswählt](#how-the-queue-chooses)).
+- **Agents' runs: at most N GPU hours in seven days** (leer für kein Limit; siehe [Was Agenten nutzen dürfen](#what-agents-may-use-gpu-hours)).
+- Seine Nacht: **Nacht von** und **An**, sowie **Wenn die Nacht endet** (siehe [Läufe, die auf die Nacht warten](#runs-that-wait-for-the-night)).
+
+### Andere Computer und Cluster
+
+- **Andere Computer**: die unter [Einstellungen → Computer](/settings?s=machines), die verbunden sind.
+  - Ein Lauf, der an einen davon geschickt wird, wird dort aufbewahrt und beobachtet: Sein Agent auf Abruf und seine Benachrichtigungen gehören diesem Computer (seine Benachrichtigungen kommen hier bei dir an, wie alle von diesem Computer), und diese Seite verfolgt ihn.
+  - Die Liste hier zeigt auch die Läufe jedes verbundenen Computers, markiert mit dem Ort, an dem sie laufen; ein Lauf wird beim Öffnen dort gelesen, und **Stoppen** stoppt ihn dort.
+- **Cluster**: Computer, die du über SSH erreichst und auf denen nichts installiert werden muss, und [Hugging Face Jobs](#hugging-face-jobs), die stundenweise über dein Hugging-Face-Konto bezahlt werden.
+
+### Cluster hinzufügen
 
 Klicke auf [**Cluster hinzufügen**](/experiments?cluster=new) und gib an:
 
-- **Name** und **SSH-Host**: so, wie du ihn hinter `ssh` eintippen würdest, ein Eintrag aus deiner `~/.ssh/config` oder `me@login.cluster.edu`. Der Server der App verbindet sich mit seinen eigenen SSH-Keys und fragt nie nach einem Passwort; dafür braucht er dort einen Key, der ohne Passwort funktioniert (`ssh-copy-id`), und der Host-Key des Clusters muss bekannt sein (verbinde dich einmal im Terminal mit `ssh`).
+- **Name** und **SSH-Host**: so, wie du ihn nach `ssh` eintippen würdest, ein Eintrag deiner `~/.ssh/config` oder `me@login.cluster.edu`. Der Server der App verbindet sich mit seinen eigenen SSH-Keys und fragt nie nach einem Passwort. Deshalb braucht er dort einen Key, der ohne Passwort funktioniert (`ssh-copy-id`), und der Host-Key des Clusters muss bekannt sein (einmal von einem Terminal aus mit `ssh` verbinden).
 - **SLURM** oder **Einfaches SSH**.
 - **Entfernter Ordner für Laufprotokolle** (zu Beginn `~/hydor-runs`) und bei SLURM seine **Partition** und sein **Konto**.
-- **Vorbereitende Befehle**, die dort vor jedem Job laufen: `module load cuda/12.1`, `source ~/venvs/ml/bin/activate`.
+- **Vorbereitende Befehle**, die dort vor jedem Job ausgeführt werden: `module load cuda/12.1`, `source ~/venvs/ml/bin/activate`.
 
-**Überprüfen** führt `ssh host true` aus, dann bei SLURM `sinfo` (es listet die Partitionen) oder bei einfachem SSH `nvidia-smi` und tmux. **Hinzufügen** speichert den Cluster; in der Liste hat jeder Cluster **Überprüfen** und **Entfernen**.
+**Überprüfen** versucht `ssh host true`, dann bei SLURM `sinfo` (listet die Partitionen auf) oder bei einfachem SSH `nvidia-smi` und tmux. **Hinzufügen** behält ihn; in der Liste hat jeder Cluster **Überprüfen** und **Entfernen**.
 
-Ein Job für einen Cluster läuft dort in einem Ordner (der Code muss schon dort sein: Klone ihn dort). Bei **SLURM** schreibt die App ein Batch-Skript mit den Anforderungen des Jobs (seine GPUs als `--gres=gpu:N`, Prozessoren, Arbeitsspeicher, die Stunden als `--time`, Partition und Konto), deinen vorbereitenden Befehlen und dem Befehl. Bevor er abgeschickt wird, fragt die App den Cluster mit `sbatch --test-only` danach. Eine Anfrage, die der Cluster ablehnt (kein Knoten hat, was verlangt wird, keine solche Partition, mehr Zeit, als die Partition erlaubt, ein Problem mit dem Konto), schlägt sofort fehl, mit einer Erklärung in einfachen Worten und danach der Zeile des Clusters selbst. Wird sie angenommen, erscheint im Status die vorsichtige Schätzung des Clusters, wann der Lauf starten würde („In der Warteschlange des Clusters. Vorsichtige Schätzung des Clusters für den Start: am Montag um 02:15; oft geht es viel früher los“): Auf einem ausgelasteten Cluster kann diese Schätzung bei einem Job, der innerhalb von Sekunden startet, um Tage zu spät liegen, plane also nicht damit. Einem Cluster, dessen sbatch kein `--test-only` kennt oder der mehr als 20 Sekunden für die Antwort braucht, wird der Job ohne diese Prüfung geschickt.
+Ein Job für einen Cluster läuft dort in einem Ordner (der Code muss dort schon sein: klone ihn dorthin).
 
-Während der Job wartet, sagt sein Status, warum, mit dem Wort von SLURM und in einfachen Worten („Andere Jobs kommen zuerst (Priority)“), und, sobald squeue einen nennt, wann er voraussichtlich startet; das wird angepasst, wenn sich der Zeitpunkt um mehr als zehn Minuten verschiebt. Die App verfolgt ihn mit squeue und sacct, kopiert sein Protokoll hierher, während es wächst, liest dabei die neuen Zeilen seiner **Metrikdatei** mit (eine Datei, die es noch nicht gibt, ist kein Fehler), holt seine Bewertungen pro Beispiel zurück, wenn er endet, und **Stoppen** bricht ihn mit scancel ab (ein Lauf, der Sekunden Vorwarnung verlangt hat, bekommt zuerst Strg+C, mit `scancel --signal=INT --full`). Wenn er schlecht endet, sagt der Status, woran es lag und was zu tun ist: Er hat das Zeitlimit des Clusters erreicht (gib ihm mehr Stunden oder eine Möglichkeit weiterzumachen), der Cluster hat ihn wegen des Arbeitsspeichers angehalten (und wie viel er verlangt hatte; manche Cluster lassen einen Job darüber hinausgehen, indem sie auf die Festplatte auslagern, statt ihn anzuhalten), der Cluster hat seinen Platz zurückgenommen (preempted) oder er wurde dort abgebrochen. Beim Zeitlimit von SLURM selbst gibt es keine Warnung der App.
+#### SLURM
 
-Bei **einfachem SSH** werden die GPUs dort wie hier ausgewählt (aber nie geteilt: eine GPU pro Lauf von dir), und der Lauf startet dort in tmux. Auch dort hält die App sein **Zeitlimit (Stunden)** samt Warnung ein, solange die App läuft, und liest seine Metrikdatei und seine Bewertungen auf dieselbe Weise. Pro Cluster bleibt eine SSH-Verbindung offen, sodass das Verfolgen von Läufen wenig kostet.
+Bei **SLURM** schreibt die App ein Batch-Skript mit dem, was der Job braucht (seine GPUs als `--gres=gpu:N`, Prozessoren, Speicher, die Stunden als `--time`, die Partition und das Konto), deinen vorbereitenden Befehlen und dem Befehl.
+
+- **Bevor sie ihn abschickt**, fragt sie den Cluster mit `sbatch --test-only` danach.
+  - Eine Anfrage, die der Cluster ablehnt (kein Knoten hat, was verlangt wird, keine solche Partition, mehr Zeit, als die Partition erlaubt, ein Problem mit dem Konto), schlägt sofort fehl, mit einer Erklärung in einfachen Worten und danach der eigenen Zeile des Clusters.
+  - Wenn das sbatch eines Clusters kein `--test-only` kennt oder länger als 20 Sekunden zum Antworten braucht, wird der Job ohne diese Prüfung geschickt.
+- **Wenn er angenommen wird**, erscheint die vorsichtige Schätzung des Clusters, wann er starten würde, in seinem Status („In der Warteschlange des Clusters. Die vorsichtige Schätzung des Clusters für den Start ist Montag, 02:15 Uhr; oft startet er viel früher“). Auf einem ausgelasteten Cluster kann diese Schätzung um Tage zu spät sein für einen Job, der innerhalb von Sekunden startet, plane also nicht damit.
+- **Solange er wartet**, sagt sein Status, warum, mit dem Wort von SLURM und in einfachen Worten („andere Jobs haben Vorrang (Priority)“) und, sobald squeue einen nennt, ungefähr, wann er den Start erwartet, aktualisiert, wenn sich das um mehr als zehn Minuten verschiebt.
+- **Solange er läuft**, verfolgt die App ihn mit squeue und sacct, kopiert sein Protokoll hierher, während es wächst, und liest dabei die neuen Zeilen seiner **Metrikdatei** (eine Datei, die noch nicht da ist, ist kein Fehler). Seine Bewertungen pro Beispiel holt sie zurück, wenn er endet.
+- **Stoppen** bricht ihn mit scancel ab (ein Lauf, der Sekunden an Vorwarnung angefordert hat, bekommt zuerst Strg+C, mit `scancel --signal=INT --full`).
+
+Wenn er schlecht endet, sagt der Status, was passiert ist und was zu tun ist:
+
+- Er hat das Zeitlimit des Clusters erreicht (gib ihm mehr Stunden oder eine Möglichkeit, weiterzumachen);
+- der Cluster hat ihn wegen Speicher gestoppt (und wie viel er angefordert hatte; manche Cluster lassen einen Job darüber hinausgehen, indem sie auf die Festplatte auslagern, statt ihn zu stoppen);
+- der Cluster hat seinen Platz zurückgenommen (preempted);
+- oder er wurde dort abgebrochen.
+
+Das eigene Zeitlimit von SLURM gibt keine Vorwarnung der App.
+
+#### Einfaches SSH
+
+Bei **einfachem SSH** werden die GPUs dort wie hier gewählt (aber nie geteilt: ein Lauf von dir pro GPU), und der Lauf geht dort in tmux. Die App hält dort auch sein **Zeitlimit (Stunden)** ein, mit der Vorwarnung, solange die App läuft, und liest seine Metrikdatei und Bewertungen auf dieselbe Weise. Pro Cluster bleibt eine SSH-Verbindung offen, deshalb kostet das Verfolgen der Läufe wenig.
 
 ### Hugging Face Jobs
 
-[Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs) führt einen Befehl auf der Hardware von Hugging Face aus, minutengenau bezahlt von deinem Hugging-Face-Konto (es braucht ein Pro-Konto oder eine Organisation mit Zahlungsmethode). Jeder Lauf ist dort ein Job. Klicke auf [**Cluster hinzufügen**](/experiments?cluster=new), wähle **Hugging Face Jobs** und gib an:
+[Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs) führt einen Befehl auf der Hardware von Hugging Face aus, minutenweise über dein Hugging-Face-Konto bezahlt (dafür braucht es ein Pro-Konto oder eine Organisation mit einer Zahlungsmethode). Jeder Lauf ist dort ein Job. Klicke auf [**Cluster hinzufügen**](/experiments?cluster=new), wähle **Hugging Face Jobs** und gib an:
 
-- **Name** und **Namespace**: dein Hugging-Face-Benutzername oder eine Organisation von dir, die die Jobs bezahlt.
-- **Token-Key**: der Name des Keys im Tresor, der deinen Token enthält (`HF_TOKEN`, solange du ihn nicht änderst). Ist er dort nicht, füge den Token unter **Dein Hugging-Face-Token** ein und klicke auf **Im Tresor speichern**: Er landet unter [Keys](/apps/connected?tab=keys) für huggingface.co und hf.co und wird nie wieder angezeigt. Es muss einer sein, der schreiben darf (erstelle einen auf huggingface.co unter Settings → Access Tokens).
-- **Standard-Flavor**: die Hardware, die ein Lauf bekommt, wenn er keine andere nennt (zu Beginn `cpu-basic`; `t4-small`, `l4x1`, `a10g-small`, `a100-large` …). **Repository**: ein privates Dataset auf dem Hub, das den Code der Läufe und das, was sie zurückschicken, trägt (`<namespace>/hydor-runs`, solange du es nicht änderst; es wird angelegt, wenn es fehlt).
-- **Docker-Image**: eines mit Python (ein PyTorch-Image mit CUDA, solange du es nicht änderst), und **Setup-Befehl**, der vor dem Befehl jedes Laufs im Ordner des Codes läuft (er installiert `requirements.txt`, wenn der Ordner eine hat, solange du es nicht änderst).
+- **Name** und **Namespace**: dein Hugging-Face-Benutzername oder eine Organisation von dir, die für die Jobs bezahlt.
+- **Token-Key**: der Name des Keys im Tresor, der dein Token enthält (`HF_TOKEN`, solange du es nicht änderst).
+  - Wenn er dort nicht ist, füge das Token unter **Dein Hugging-Face-Token** ein und klicke auf **Im Tresor speichern**: Es landet unter [Keys](/apps/connected?tab=keys) für huggingface.co und hf.co und wird nie wieder angezeigt.
+  - Es muss eines sein, das schreiben darf (erstelle eines auf huggingface.co unter Settings → Access Tokens).
+- **Standard-Flavor**: die Hardware, die ein Lauf bekommt, solange er keine andere nennt (zu Beginn `cpu-basic`; `t4-small`, `l4x1`, `a10g-small`, `a100-large` …).
+- **Repository**: ein privates Dataset im Hub, das den Code der Läufe und das, was sie zurückschicken, aufnimmt (`<namespace>/hydor-runs`, solange du es nicht änderst; es wird angelegt, wenn es fehlt).
+- **Docker-Image**: eines mit Python (ein PyTorch-Image mit CUDA, solange du es nicht änderst) und **Setup-Befehl**, der im Ordner des Codes vor dem Befehl jedes Laufs ausgeführt wird (er installiert `requirements.txt`, wenn der Ordner eine hat, solange du es nicht änderst).
 
-**Überprüfen** fragt Hugging Face, wer der Token ist und ob er Jobs für den Namespace ausführen darf, und listet die Flavors mit ihren Preisen pro Stunde auf (es füllt **Namespace** aus, wenn er leer ist).
+**Überprüfen** fragt Hugging Face, wem das Token gehört und ob es Jobs für den Namespace ausführen darf, und listet die Flavors mit ihren Preisen pro Stunde auf (es füllt **Namespace** aus, wenn er leer ist).
 
-Ein Lauf dort startet aus einem Ordner **auf diesem Computer** in einem Git-Repository. Sein Code wird so verpackt, wie er war, als der Lauf in die Warteschlange kam (der Commit, die nicht committeten Änderungen und die mitgenommenen Dateien, wie [Was ein Lauf festhält](#what-a-run-records) sagt; höchstens 100 MB gepackt), und als `runs/<run>/code.tar.gz` im Repository abgelegt. Der Job holt ihn, führt das Setup und den Befehl im Ordner des Laufs im Code aus und schickt dann, was der Lauf in `$HYDOR_RUN_DIR` geschrieben hat, nach `runs/<run>/out/` (jede Datei bis 50 MB, insgesamt 200 MB und 500 Dateien; was weggelassen wird, steht auf der Seite des Laufs). Wenn er endet, holt die App das in den Ordner des Laufs hier, sodass seine Bewertungen pro Beispiel und seine **Metrikdatei** so gelesen werden wie bei einem Lauf hier. Sein Protokoll kommt während des Laufs hierher, sodass Metriken, Fortschritt und der Agent in Bereitschaft wie gewohnt funktionieren. Der Token geht nur als Secret `HF_TOKEN` an den Job (der Lauf kann ihn auch nutzen, um geschützte Modelle zu lesen oder auf den Hub zu pushen), nie in seinem Befehl oder seinen Variablen. Ein Lauf hält seinen Job fest, mit einem Link zu dessen Seite dort (**Sein Job auf Hugging Face**), seinen Flavor und den Preis des Flavors pro Stunde, als er abgeschickt wurde.
+#### Wie ein Lauf dort abläuft
 
-In **Neuer Lauf** fragt ein Hugging-Face-Jobs-Ort nach dem **Flavor** (seine GPUs gehören dazu) und dem **Zeitlimit (Stunden)** und sagt, was der Lauf kosten darf: „Höchstens $2.00 (2 h zu $1.00 pro Stunde)“. Ohne Zeitlimit läuft er, bis er endet, und Hugging Face stoppt ihn nach 7 Tagen. Die Seite eines Laufs zeigt „Etwa $1.00 pro Stunde · bisher etwa $0.40“, während er läuft, und „Etwa $0.40“, wenn er beendet ist: der Preis des Flavors beim Abschicken mal die Zeit, die er dort lief. Das ist eine Schätzung: Was Hugging Face abrechnet, steht auf deiner Abrechnungsseite dort.
+Ein Lauf dort startet aus einem Ordner **auf diesem Computer** in einem Git-Repository.
 
-Er wartet mit „Hugging Face macht a10g-small bereit“, bis sein Job läuft. Kurz vor seinem Zeitlimit bekommt der Lauf Strg+C und seine Sekunden Vorwarnung, sodass das, was er geschrieben hat, noch zurückgeschickt werden kann. **Stoppen** bricht den Job ab: Der Lauf bekommt ebenfalls Strg+C, aber Hugging Face kann ihn beenden, bevor er gespeichert hat. Ist Hugging Face eine Weile nicht erreichbar, läuft der Lauf weiter und sagt das: Deswegen wird er nie beendet. Ein Job, der auf der eigenen Seite von Hugging Face abgebrochen wird, beendet den Lauf als gestoppt und sagt das; ein Job, den Hugging Face nicht mehr hat (dort gelöscht), beendet ihn als verloren.
+1. Sein Code wird so verpackt, wie er beim Einreihen in die Warteschlange war (der Commit, die nicht committeten Änderungen und die mitgenommenen Dateien, wie [Was ein Lauf aufzeichnet](#what-a-run-records) sagt; höchstens 100 MB verpackt) und als `runs/<run>/code.tar.gz` im Repository abgelegt.
+2. Der Job holt ihn ab und führt das Setup und den Befehl im Ordner des Laufs im Code aus.
+3. Danach schickt er, was der Lauf in `$HYDOR_RUN_DIR` geschrieben hat, nach `runs/<run>/out/` (jede Datei bis 50 MB, insgesamt 200 MB und 500 Dateien; was ausgelassen wird, steht auf der Seite des Laufs).
+4. Wenn er endet, holt die App das in den Ordner des Laufs hier, sodass seine Bewertungen pro Beispiel und seine **Metrikdatei** gelesen werden wie bei einem Lauf hier.
 
-Nicht bei Hugging Face Jobs, jeweils in einfachen Worten abgelehnt: auf die Nacht warten (ein Lauf startet, sobald Hugging Face die Hardware hat), von einem Checkpoint weitermachen (die Festplatte des Jobs ist weg, wenn er endet: Speichere Checkpoints in deinem Befehl auf dem Hub, wenn du sie brauchst), eine GPU teilen oder freien Speicher verlangen sowie Prozessoren, Arbeitsspeicher oder eine Partition (der Flavor legt sie fest). Sweeps funktionieren: Jeder Lauf ist ein Job. Läufe dort zählen nicht zu den GPU-Stunden, die Agenten verbrauchen dürfen. Der Lauf eines Agenten dort fragt dich auf einer Karte, die stattdessen das Geld nennt („Höchstens $2.00 (2 h auf a10g-small zu $1.00 pro Stunde)“ oder „Kein Zeitlimit: etwa $1.00 pro Stunde, bis er endet“), auch wenn die Sitzung ein Budget an GPU-Stunden hat.
+Sein Protokoll kommt während des Laufs hierher, also funktionieren Metriken, Fortschritt und der Agent auf Abruf wie gewohnt. Das Token geht nur als sein Secret `HF_TOKEN` an den Job (der Lauf kann es auch nutzen, um geschützte Modelle zu lesen oder in den Hub zu pushen), nie in seinem Befehl oder seinen Variablen. Ein Lauf zeichnet seinen Job auf, mit einem Link zu dessen Seite dort (**Sein Job auf Hugging Face**), seinem Flavor und dem Preis pro Stunde des Flavors zum Zeitpunkt des Absendens.
+
+#### Was ein Lauf dort kostet
+
+Unter **Neuer Lauf** fragt ein Ort für Hugging Face Jobs nach dem **Flavor** (seine GPUs gehören dazu) und dem **Zeitlimit (Stunden)** und nennt, was der Lauf höchstens kosten darf: „Höchstens 2,00 $ (2 Std. zu 1,00 $ pro Stunde)“. Ohne Zeitlimit läuft er, bis er endet, und Hugging Face stoppt ihn nach 7 Tagen.
+
+Die Seite eines Laufs zeigt „Etwa 1,00 $ pro Stunde · bisher etwa 0,40 $“, während er läuft, und „Etwa 0,40 $“, sobald er beendet ist: der Preis des Flavors beim Absenden mal die Zeit, die er dort lief. Das ist eine Schätzung: Was Hugging Face abrechnet, steht auf deiner Abrechnungsseite dort.
+
+#### Warten, stoppen, den Job verlieren
+
+- Er wartet mit „Hugging Face bereitet a10g-small vor“, bis sein Job läuft.
+- Kurz vor seinem Zeitlimit bekommt der Lauf Strg+C und seine Sekunden an Vorwarnung, damit das, was er geschrieben hat, noch zurückgeschickt werden kann.
+- **Stoppen** bricht den Job ab: Der Lauf bekommt auch Strg+C, aber Hugging Face kann ihn beenden, bevor er gespeichert hat.
+- Wenn Hugging Face eine Weile nicht erreichbar ist, läuft der Lauf weiter und sagt das: Deswegen wird er nie beendet.
+- Ein Job, der auf der eigenen Seite von Hugging Face abgebrochen wird, beendet den Lauf als gestoppt und sagt das; ein Job, den Hugging Face nicht mehr hat (dort gelöscht), beendet ihn als verloren.
+
+#### Was nicht geht
+
+Nicht bei Hugging Face Jobs, jeweils in einfachen Worten abgelehnt:
+
+- auf die Nacht warten (ein Lauf startet, sobald Hugging Face die Hardware hat);
+- von einem Checkpoint aus weitermachen (die Festplatte des Jobs ist weg, wenn er endet: Speichere Checkpoints in deinem Befehl im Hub, wenn du sie brauchst);
+- eine GPU teilen oder freien Speicher anfordern;
+- Prozessoren, Speicher oder eine Partition (der Flavor legt sie fest).
+
+Sweeps funktionieren: Jeder Lauf ist ein Job. Läufe dort zählen nicht zu den GPU-Stunden, die Agenten nutzen dürfen. Ein Lauf eines Agenten dort fragt dich stattdessen auf einer Karte, die das Geld nennt („Höchstens 2,00 $ (2 Std. auf a10g-small zu 1,00 $ pro Stunde)“ oder „Kein Zeitlimit: etwa 1,00 $ pro Stunde, bis er endet“), auch wenn seine Sitzung ein Budget an GPU-Stunden hat.
 
 ## Auf dem Smartphone
 
-Es gibt keine Spalte: Die Übersicht beginnt mit der Warteschlange, den GPUs und **Experiment finden** und listet die Evaluationen (wenn du welche hast) und die Experimente als Karten auf. Ein Experiment, eine Evaluation und ein Lauf öffnen sich an ihrer Stelle, mit einem Pfeil zurück. Eine Lauftabelle lässt sich seitwärts scrollen, wobei Kontrollkästchen und Name jedes Laufs sichtbar bleiben. Die Läufe in den Diagrammen stehen als Reihe von Chips darüber, und **Glättung** findest du im Menü **Diagrammoptionen**. Das Protokoll eines Laufs bricht auf die Breite des Bildschirms um, und **Folgen** funktioniert wie auf einem Computer. Neuer Lauf, Vergleichen und die Tabellen öffnen sich vom unteren Bildschirmrand.
+Es gibt keine Spalte: Die Übersicht beginnt mit der Warteschlange, den GPUs und **Experiment finden** und listet die Auswertungen (wenn du welche hast) und die Experimente als Karten auf. Ein Experiment, eine Auswertung und ein Lauf öffnen sich an ihrer Stelle, mit einem Pfeil zurück.
 
-## Frag einen Agenten
+- Die Tabelle der Läufe scrollt seitwärts, wobei das Kontrollkästchen und der Name jedes Laufs sichtbar bleiben.
+- Die Läufe in den Diagrammen sind eine Reihe von Chips darüber, und die **Glättung** befindet sich im Menü **Diagrammoptionen**.
+- Das Protokoll eines Laufs bricht auf die Breite des Bildschirms um, und **Folgen** funktioniert wie auf einem Computer.
+- „Neuer Lauf“, „Vergleichen“ und die Tabellen öffnen sich vom unteren Bildschirmrand.
 
-- „Trainiere das auf einer freien GPU und benachrichtige mich nach Abschluss.“
-- „Führe dieses Training mit Regeln aus: Stoppe es, wenn val_loss nach Schritt 2.000 über 2,5 liegt oder wenn es für 3 Messwerte hinter den Baseline-Lauf zurückfällt, und gib mir Bescheid, wenn es in 2.000 Schritten keinen neuen Bestwert hat.“
-- „Führe die Auswertung aus und lass sie eine Zeile in ihre Notify-Datei schreiben, sobald ein Checkpoint bewertet ist, damit du es mir während des Laufs sagen kannst.“
+## Einen Agenten fragen
+
+- „Trainiere das auf einer kostenlosen GPU und sag mir Bescheid, wenn es fertig ist.“
+- „Starte dieses Training mit Regeln: Stoppe es, wenn val_loss nach Schritt 2.000 über 2,5 liegt oder wenn es bei 3 Messwerten hinter dem Baseline-Lauf zurückliegt, und sag mir Bescheid, wenn es in 2.000 Schritten kein neues Bestergebnis gibt.“
+- „Führe die Auswertung aus und lass sie eine Zeile in ihre Notify-Datei schreiben, sobald ein Checkpoint bewertet ist, damit du mir schon währenddessen Bescheid geben kannst.“
 - „Führe diese sechs Auswertungen mit je 7 GB aus, sodass sie sich die GPUs teilen.“
 - „Plane die drei Seeds dieser vier Einstellungen, frag mich einmal nach den GPU-Stunden, die sie brauchen, und führe sie dann aus.“
 - „Warum wartet mein Lauf noch, und wann startet er?“
-- „Führe heute Nacht diese drei Kontrollläufe aus und sag mir morgen früh, was sie gezeigt haben.“
-- „Trainiere das heute Nacht, speichere am Ende der Nacht einen Checkpoint und mach in der nächsten Nacht dort weiter.“
-- „Reihe die Baseline für heute Nacht ein und ändere dann weiter den Code für das nächste Experiment.“
+- „Führe diese drei Kontrollläufe heute Nacht aus und sag mir morgen früh, was sie gezeigt haben.“
+- „Trainiere das heute Nacht, speichere am Ende der Nacht einen Checkpoint und mach in der nächsten Nacht damit weiter.“
+- „Stell die Baseline für heute Nacht in die Warteschlange und ändere dann weiter den Code für das nächste Experiment.“
 - „Führe eval.py auf dem Unity-Cluster mit 2 GPUs für 4 Stunden aus.“
-- „Führe train.py auf Hugging Face Jobs auf einer a10g-small für 2 Stunden aus und sag mir, was es gekostet hat.“
-- „Teste die Lernraten 1e-4, 3e-4 und 1e-3 mit den Seeds 1, 2 und 3 als Sweep. Stoppe schlechte Läufe vorzeitig.“
-- „Warum ist mein letzter Lauf fehlgeschlagen? Ist die Korrektur eindeutig, starte ihn erneut.“
-- „Notiere beim gestrigen Baseline-Lauf, dass der Tokenizer-Fehler noch darin war.“
-- „Lies die Läufe des LoRA-Experiments und halte fest, was es gezeigt hat, mit den Läufen als Beleg.“
-- „Starte das nächste Experiment auf Basis der BM25-Baseline: Ändere nur die Reranker-Tiefe und sag, dass du das tust.“
-- „Schreibe auf, was das Experiment zur Reranker-Tiefe gelernt hat, mit den Zahlen, sobald seine Läufe fertig sind.“
-- „Probiere diesen Trainingsbefehl zuerst aus und sag mir, wie viel Speicher und Zeit er braucht.“
-- „Lass einen Agenten diesen Trainingslauf überwachen. Bei Speichermangel soll er die Batchgröße halbieren und am letzten Checkpoint fortsetzen.“
-- „Erstelle eine LaTeX-Tabelle der lora-Experimente mit Accuracy und F1 gegenüber der Baseline einschließlich Signifikanztests und füge sie in meine Paper ein.“
-- „Welcher meiner Läufe dieser Woche hatte den besten Validierungsverlust und welche Hyperparameter wurden verwendet?“
+- „Führe train.py auf Hugging Face Jobs mit einer a10g-small für 2 Stunden aus und sag mir, was es gekostet hat.“
+- „Variiere die Lernrate über 1e-4, 3e-4 und 1e-3 mit den Seeds 1, 2 und 3 und stoppe die schlechten Läufe früh.“
+- „Warum ist mein letzter Lauf fehlgeschlagen? Wenn die Lösung klar ist, führe ihn noch einmal aus.“
+- „Vermerke beim Baseline-Lauf von gestern, dass der Tokenizer-Fehler noch darin war.“
+- „Lies die Läufe des lora-Experiments und halte fest, was es gezeigt hat, mit den Läufen als Beleg.“
+- „Starte das nächste Experiment auf Basis der BM25-Baseline: Ändere nur die Tiefe des Rerankers und gib an, dass es das tut.“
+- „Schreib auf, was das Experiment zur Reranker-Tiefe gelernt hat, mit den Zahlen, sobald seine Läufe fertig sind.“
+- „Probiere zuerst diesen Trainingsbefehl aus und sag mir, wie viel Speicher und Zeit er braucht.“
+- „Stell einen Agenten für dieses Training in Bereitschaft: Wenn der Speicher ausgeht, halbiere die Batch-Größe und mach beim letzten Checkpoint weiter.“
+- „Erstelle eine LaTeX-Tabelle der lora-Experimente: Genauigkeit und F1 im Vergleich zur Baseline, mit Signifikanz, und füge sie in mein Paper ein.“
+- „Welcher meiner Läufe in dieser Woche hatte den besten Validierungsverlust, und was waren seine Hyperparameter?“
 - „Versuche, das Ergebnis zu widerlegen, dass der neue Loss die Baseline bei ndcg@10 schlägt.“
-- „Gib meinen Experimenten klarere Titel und Beschreibungen und sortiere sie in Kategorien ein.“
-- „Welche Hyperparameter sind in meinem Lernraten-Sweep am wichtigsten für den Dev-Verlust?“
+- „Gib meinen Experimenten klarere Titel und Beschreibungen und sortiere sie in Kategorien.“
+- „Welche Hyperparameter sind in meinem Lernraten-Sweep am wichtigsten für den Dev-Loss?“
 - „Zeig mir die Kurven der 5 besten Läufe des lora-Experiments.“
-- „Richte eine Evaluation für dieses Repository ein.“
-- „Bewerte meinen Branch gegen die Baseline.“
-- „Warum sagt meine Evaluation, dass sich Dateien geändert haben?“
-- „Entwickle die Bewertungsfunktion in rank.py anhand meiner Auswertung evolutionär weiter, 100 Versuche.“
+- „Richte eine Auswertung für dieses Repository ein.“
+- „Bewerte meinen Branch im Vergleich zur Baseline.“
+- „Warum meldet meine Auswertung, dass sich Dateien geändert haben?“
+- „Entwickle die Bewertungsfunktion in rank.py anhand meiner Auswertung weiter, 100 Versuche.“
 - „Wie läuft die Evolution?“
 - „Welche Versuche der Evolution hat der Prüfer nicht gezählt, und warum?“
