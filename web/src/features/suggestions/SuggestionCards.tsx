@@ -146,7 +146,7 @@ export function SuggestionCards() {
   if (s.offer) return <Offer />;
   if (!s.settings.on && !s.items.length) return null;
   return (
-    <section className="space-y-3">
+    <section data-tip="suggestions" className="space-y-3">
       <h3 className="flex items-center gap-1.5 px-1 text-[13px] font-medium">
         <ListChecks size={14} className="text-fg-3" />
         Suggestions

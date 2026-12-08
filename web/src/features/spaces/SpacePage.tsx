@@ -155,7 +155,7 @@ function Top({ s, view, tab, onTab, memory, page }: { s: Space; view?: SpaceView
             { value: 'files', label: 'Files', icon: <FolderOpen size={15} /> },
             { value: 'memory', label: 'Memory', count: wide ? memoryTotal(memory, view) : undefined, icon: <Brain size={15} /> },
             // Only a project with research in it (runs in its folder, a finding, an evaluation) has this tab.
-            ...(view?.research || tab === 'research' ? [{ value: 'research' as const, label: trIn('research', 'Research'), icon: <FlaskConical size={15} /> }] : []),
+            ...(view?.research || tab === 'research' ? [{ value: 'research' as const, label: trIn('research', 'Research'), icon: <FlaskConical size={15} />, tip: 'project-research' as const }] : []),
             { value: 'skills', label: 'Skills', count: wide ? view?.skills : undefined, icon: <Sparkles size={15} /> },
             { value: 'agents', label: 'Agents', icon: <Bot size={15} /> },
             { value: 'rules', label: 'Rules', icon: <Shield size={15} /> },

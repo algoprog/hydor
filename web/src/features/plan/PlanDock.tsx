@@ -230,7 +230,7 @@ export function PlanDock({ s }: { s: SessionSummary }) {
     addRef.current?.focus();
   };
   return (
-    <div className="mx-3 mt-2 shrink-0 sm:mx-auto sm:w-[calc(100%-48px)] sm:max-w-[800px]">
+    <div data-tip="plan" className="mx-3 mt-2 shrink-0 sm:mx-auto sm:w-[calc(100%-48px)] sm:max-w-[800px]">
       <div className="rounded-xl border border-line bg-bg-1 text-[13px]">
         <button
           type="button"

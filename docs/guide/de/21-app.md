@@ -498,7 +498,7 @@ Solange ein anderer Browser der Standard deines Computers ist, fragt die folgend
 Dann zeigt dir die Tour die App Teil für Teil, jeweils mit etwas zum Ausprobieren: eine erste Aufgabe, die du mit einem Klick in das Nachrichtenfeld setzen kannst.
 
 - **Das Nachrichtenfeld**: Sein Schritt erklärt auch, dass die grauen Wörter, die beim Tippen erscheinen, eine Vermutung sind, wie du weiterschreibst, und dass die Tab-Taste sie übernimmt.
-- **Die Werkzeuge**: Sein Schritt sagt, wofür jedes gedacht ist, darunter **Dateien**, **Git** und **Experimente**.
+- **Die Werkzeuge**: Sein Schritt sagt, wofür jedes gedacht ist, darunter **Dateien**, **Agenten**, **Git**, **Experimente** und **Jobs**, in der Desktop-App auch **Browser**.
 - **Apps**: Der Schritt danach hebt **Apps** in der Seitenleiste hervor und hat drei Anfragen zum Ausprobieren, etwa „Plane 4 Tage in Lissabon im Mai“.
   - Er erklärt, was eine App ist: eine Arbeit, die du immer wieder machst, die ein paar Fragen stellt und in einer eigenen Ansicht antwortet, die Agenten in jedem Chat für dich ausführen und die du erstellen kannst, indem du sie beschreibst.
 - **Benachrichtigung bei Abschluss**: schaltet Benachrichtigungen für dieses Gerät ein. In einer Desktop-App zeigt **Benachrichtigungen aktivieren** eine Testbenachrichtigung oder, wenn dein System die Benachrichtigungen von Hydor noch nicht anzeigt, öffnet die Einstellungen, in denen du sie erlaubst (auf einem Mac die Systemeinstellungen bei den Mitteilungen von Hydor), und prüft erneut, wenn du zurückkommst.

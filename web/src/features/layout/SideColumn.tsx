@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { PanelLeftClose, WifiOff } from 'lucide-react';
+import type { TipId } from '@shared/tips';
 import { MOD } from '../../lib/format';
 import { motionFull } from '../../lib/motion';
 import { useApp, useUI } from '../../lib/store';
@@ -30,7 +31,7 @@ export function useNavWidth() {
  * itself). Its width is dragged, or moved with the arrow keys, and shared. Shown while the sidebar is open; the pages
  * that use it show nothing here on a phone. `label`: its name for screen readers; `tip`: the tip the logo points at.
  */
-export function SideColumn({ label, actions, tour, tip, children }: { label: string; actions?: ReactNode; tour?: string; tip?: string; children: ReactNode }) {
+export function SideColumn({ label, actions, tour, tip, children }: { label: string; actions?: ReactNode; tour?: string; tip?: TipId; children: ReactNode }) {
   const sideOpen = useUI((s) => s.sideOpen);
   const connected = useApp((s) => s.connected);
   const { width } = useNavWidth();

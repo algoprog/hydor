@@ -770,7 +770,7 @@ export function RuleOfferBox({ offer, sessionKey, onAllow, busy }: { offer: Rule
     } catch {}
   };
   return (
-    <div data-i18n="rules" className="space-y-2 rounded-lg border border-accent/30 bg-accent/[0.06] px-3 py-2.5">
+    <div data-tip="rules" data-i18n="rules" className="space-y-2 rounded-lg border border-accent/30 bg-accent/[0.06] px-3 py-2.5">
       <div className="flex items-start gap-1.5 text-[12.5px] leading-snug text-fg-2">
         <ShieldCheck size={14} className="mt-px shrink-0 text-accent" />
         <span>

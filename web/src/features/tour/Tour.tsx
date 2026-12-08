@@ -31,7 +31,7 @@ import { TourLocal, TourMedia, TourOpenRouter } from './TourModels';
 import { Sea, SourcesMap, TideMark, TourProgress, WelcomeFilm, type Use } from './scenes';
 import { machineBase, machineId } from '../../lib/machine';
 import { tourDone } from '../tips/state';
-import { savePrefs } from '../browser/browsing';
+import { ownBrowserHere, savePrefs } from '../browser/browsing';
 import { ImportBrowsers, loadBrowsers } from '../browser/ImportBrowsers';
 import { loadDefaultBrowser, makeDefaultBrowser, useDefaultBrowser } from '../browser/defaultBrowser';
 import { build, DESKTOP_APP, PHONE_STEP, setupDone, takeAfterSetup, TOUR_SETUP_STEPS } from './setup';
@@ -878,7 +878,9 @@ function steps(uses: Use[], fresh: boolean, found: string[], browsers: boolean, 
       sidebar: true,
       icon: <LayoutGrid size={16} />,
       title: 'Everything else',
-      body: 'Projects keep each piece of work together, Files shows this computer’s files, Apps are the tasks you run again and again, Git keeps every version of your work, Experiments runs training jobs that wait for a free GPU, Inbox is everything waiting on you, Search finds anything in the app, Usage shows what your plans have left, System is this computer’s terminals and how busy it is, and Help is the guide to every part of the app.',
+      body: ownBrowserHere()
+        ? 'Browser is a web browser of your own, with agents a click away. Projects keep each piece of work together, Files shows this computer’s files, Agents are the helpers a session can work as, Apps are the tasks you run again and again, Git keeps every version of your work, Experiments runs training jobs that wait for a free GPU, Jobs follows long work agents left running, Inbox is everything waiting on you, Search finds anything in the app, Usage shows what your plans have left, System is this computer’s terminals and how busy it is, and Help is the guide to every part of the app.'
+        : 'Projects keep each piece of work together, Files shows this computer’s files, Agents are the helpers a session can work as, Apps are the tasks you run again and again, Git keeps every version of your work, Experiments runs training jobs that wait for a free GPU, Jobs follows long work agents left running, Inbox is everything waiting on you, Search finds anything in the app, Usage shows what your plans have left, System is this computer’s terminals and how busy it is, and Help is the guide to every part of the app.',
     },
     {
       id: 'apps',

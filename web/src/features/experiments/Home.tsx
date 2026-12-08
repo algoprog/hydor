@@ -141,7 +141,7 @@ function ExperimentCard({ e, onOpen }: { e: Entry & { viaRuns?: number }; onOpen
 function Evaluations({ evaluations, scoring, evolving, onOpen }: { evaluations: EvaluationListed[]; scoring: Set<string>; evolving: Map<string, Evolution>; onOpen: (id: string) => void }) {
   if (!evaluations.length) return null;
   return (
-    <section>
+    <section data-intro="exp-evals">
       <h2 className="mb-2 text-[13px] font-semibold text-fg">Evaluations</h2>
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))]">
         {evaluations.map((ev) => (

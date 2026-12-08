@@ -11,11 +11,15 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
   },
   inbox: {
     title: 'Everything waiting on you',
-    body: 'The inbox gathers approvals, questions and forms from every session and machine. Answer them right there, without opening each session.',
+    body: 'The inbox gathers approvals, questions, forms and spending checkpoints from every session and machine. Answer them right there, without opening each session.',
+  },
+  suggestions: {
+    title: 'Suggestions',
+    body: 'A few cards a day on what you may want to do next, worked out from your own work. Do it hands one to an agent, and Not useful shows fewer like it.',
   },
   'session-menu': {
     title: 'More for this session',
-    body: 'Fork it, continue in another agent, set a goal, share a read-only link, snooze, pin or archive it, and more.',
+    body: 'Fork it, continue in another agent, add a goal or a plan, move it to another project, share a read-only link, mute, snooze, pin or archive it, and more.',
   },
   details: {
     title: 'What the session did',
@@ -24,6 +28,14 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
   queue: {
     title: 'Messages waiting their turn',
     body: 'They go out one at a time as each turn ends. Drag one to change the order, edit it, or send it now, into the turn that is running.',
+  },
+  plan: {
+    title: 'The session’s plan',
+    body: 'The steps of the work, ticked off as the agent goes. Click it to see them: add, reword, reorder or remove a step, and the agent works from your version with your next message.',
+  },
+  tray: {
+    title: 'Work going on for this session',
+    body: 'Subagents, background tasks and jobs the agent started, with what needs you first. Open it to follow each one, see its output or stop it.',
   },
   limit: {
     title: 'When a usage limit stops a session',
@@ -73,17 +85,29 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
     title: 'A subagent',
     body: 'Hydor started this session to do part of another session’s work. It runs alongside, and its replies go back to the session that started it.',
   },
+  peer: {
+    title: 'A message from another session',
+    body: 'One of your other sessions wrote this, not you: to tell this one about a change, or to ask it something. Click it to read it; Open it goes to that session.',
+  },
+  rules: {
+    title: 'Rules for every agent',
+    body: 'Say in your own words what agents may do, whatever their mode: allow it, ask you first, or never, such as “ask before sending any email”. Hydor checks each step against your rules before it runs.',
+  },
   research: {
     title: 'Deep research',
     body: 'Researchers search and read in rounds, side by side, and hand back one report with its sources.',
   },
   budget: {
     title: 'A spending cap',
-    body: 'What this session and its subagents spent, at API prices. At the cap the agent stops until you raise it.',
+    body: 'What this session and its subagents spent, at API prices. It asks you at checkpoints on the way (50% and 80% at first), and at the cap the agent stops until you raise it. Settings → Usage has daily and monthly budgets for every session.',
   },
   context: {
     title: 'How full the context is',
     body: 'How much of the model’s context the conversation fills. Click it to compact the conversation into a summary and free room.',
+  },
+  zoom: {
+    title: 'This conversation is zoomed',
+    body: 'Only the conversation grows or shrinks; the rest of the app stays as it is. − and + change it, and the percentage goes back to 100%.',
   },
   pane: {
     title: 'The result, and the work behind it',
@@ -91,7 +115,7 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
   },
   groups: {
     title: 'Sessions by project',
-    body: 'Sessions in the same project or folder gather under its name. A project’s name opens its details and the arrow before it folds the group; a folder’s name folds it. The pen starts a new session there, and the + makes folders of your own to sort sessions into.',
+    body: 'Sessions in the same project or folder gather under its name. A project’s name opens its details and the arrow before it folds the group; a folder’s name folds it. The pen starts a new session there, and the + makes folders of your own to sort sessions into. Ctrl+click (⌘+click on a Mac) or Shift+click sessions to act on several at once, or drag one onto a heading to move it.',
   },
   dictate: {
     title: 'Dictate',
@@ -113,6 +137,10 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
     title: 'The files on this computer',
     body: `Browse, upload and edit them, Word, Excel and LaTeX files too. ${MOD}P finds a file by name from any page.`,
   },
+  data: {
+    title: 'Data files as tables',
+    body: 'Even a big file opens at once, a page of rows at a time. Click a column’s name to sort it, filter with the search box or Filter, and Columns describes each column. Ask about this data starts a session with the file.',
+  },
   git: {
     title: 'Git',
     body: 'The repositories your sessions work in: commit, pull and push, branches, stashes and history.',
@@ -128,6 +156,14 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
   experiments: {
     title: 'Experiments',
     body: 'Training and evaluation runs that wait for a free GPU, with live charts, sweeps and results tables. Agents can start and watch them for you.',
+  },
+  jobs: {
+    title: 'Long work, in one place',
+    body: 'Everything your agents left running: background commands, experiment runs, cluster jobs and subagents, with their progress, time left and output.',
+  },
+  'own-browser': {
+    title: 'Your own browser',
+    body: 'Browse as in any browser, with agents a click away: the box at the top searches, opens a site, or asks an agent about the page or to do something in it. Answers open in a column at the right.',
   },
   review: {
     title: 'Review a branch',
@@ -153,9 +189,13 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
     title: 'Shared knowledge',
     body: 'Add documents and folders once, and every session can search them and cite the file and page it read.',
   },
+  'project-research': {
+    title: 'Research in this project',
+    body: 'A morning brief of what agents ran and found here: what waits for you first, then runs, findings and evaluations.',
+  },
   usage: {
     title: 'Usage',
-    body: 'How much of each plan is used and when it resets. Activity shows what agents did over time, and Arena compares models.',
+    body: 'How much of each plan is used, when it resets and what each project costs. Activity shows what agents did over time, and Arena compares models.',
   },
   ask: {
     title: 'Ask about the app',
@@ -175,7 +215,7 @@ export const TIP_TEXT: Record<TipId, { title: string; body: string }> = {
   },
   assistants: {
     title: 'Your agents',
-    body: 'Agents a session works as, such as Researcher, Writer or Coder, and your own: where and when each works, what it thinks with, and whom it asks. They are on the Agents page.',
+    body: 'Agents a session works as, such as Researcher, Writer or Coder, and your own: where and when each works, what it thinks with, and whom it asks. New makes one, or brings in agent files.',
   },
   connections: {
     title: 'Connect your services',

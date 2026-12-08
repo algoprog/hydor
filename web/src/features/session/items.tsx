@@ -772,7 +772,7 @@ function PeerMessage({ item }: { item: Extract<TimelineItem, { kind: 'user' }> }
     return l.replace(/^\s*(#+|[-*+>]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').trim();
   }, [item.text]);
   return (
-    <div className="tl-item">
+    <div data-tip="peer" className="tl-item">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}

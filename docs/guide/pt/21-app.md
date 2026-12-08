@@ -498,7 +498,7 @@ Enquanto outro navegador for o padrão do seu computador, a página seguinte per
 Depois, o tour mostra o app parte por parte, com algo para experimentar pelo caminho: uma primeira tarefa que você pode colocar na caixa de mensagem com um clique.
 
 - **A caixa de mensagem**: o passo dela também diz que as palavras em cinza que aparecem enquanto você digita são um palpite de como você vai continuar, e que Tab as aceita.
-- **As ferramentas**: o passo dela diz para que serve cada uma, entre elas **Arquivos**, **Git** e **Experimentos**.
+- **As ferramentas**: o passo dela diz para que serve cada uma, entre elas **Arquivos**, **Agentes**, **Git**, **Experimentos** e **Jobs**, e **Navegador** no app para computador.
 - **Apps**: o passo seguinte destaca **Apps** na barra lateral e traz três pedidos para experimentar, como “Planejar 4 dias em Lisboa em maio”.
   - Ele explica o que é um app: um trabalho que você faz várias vezes, que faz algumas perguntas e responde em uma tela própria, que os agentes executam para você em qualquer conversa e que você pode criar descrevendo-o.
 - **Ouça quando terminar**: ativa as notificações para este dispositivo. Em um app para computador, **Ativar notificações** mostra uma notificação de teste ou, quando o seu sistema ainda não exibe as notificações do Hydor, abre as configurações onde você as permite (no Mac, Ajustes do Sistema, nas notificações do Hydor) e verifica de novo quando você volta.

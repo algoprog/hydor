@@ -19,7 +19,7 @@ Click **Experiments** on the rail, or go to [Experiments](/experiments).
 The first time you open the page, a short tour written for people new to experiments shows you around. It comes while tips are on, after the welcome tour.
 
 - A card in plain words says what an experiment and a run are.
-- Then each part of the page lights up in turn with a card of its own: **New run**, the queue and GPUs, your experiments by category, following a run live, comparing runs and results tables, and letting an agent do the work.
+- Then each part of the page lights up in turn with a card of its own: **New run**, the queue and GPUs, your experiments by category, following a run live, comparing runs and results tables, keeping score with evaluations, and letting an agent do the work.
 - Move with **Next** and **Back**. **Done** ends it, and **Skip** or Esc closes it sooner.
 - **Show me around** (the compass button at the top right of the page) starts it again any time.
 

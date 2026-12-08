@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { AgentAccount, SearchHit, SessionSummary } from '@shared/types';
 import { DEFAULT_ASSISTANT, type Assistant } from '@shared/assistants';
 import { isConfidential } from '@shared/confidential';
+import type { TipId } from '@shared/tips';
 import type { Space } from '@shared/spaces';
 import { api, enc, patch, post } from '../../lib/api';
 import { basename, markRuns, tildify, timeAgo } from '../../lib/format';
@@ -1204,7 +1205,7 @@ function ProjectItems({ s, onDone }: { s: SessionSummary; onDone: () => void }) 
 }
 
 /** The Folders and Projects headings: a click folds the section, and the + beside it makes one (always in sight: it is how they are made). */
-function ListHead({ label, folded, onFold, tip, action, first }: { label: string; folded: boolean; onFold: () => void; tip?: string; action: ReactNode; first: boolean }) {
+function ListHead({ label, folded, onFold, tip, action, first }: { label: string; folded: boolean; onFold: () => void; tip?: TipId; action: ReactNode; first: boolean }) {
   return (
     <div className={cx('flex items-center pr-2', !first && 'mt-2')}>
       <button type="button" data-tip={tip} aria-expanded={!folded} onClick={onFold} className="flex min-w-0 flex-1 items-center gap-1.5 px-3 pt-1.5 pb-1 text-left text-[12px] font-medium text-fg-3 hover:text-fg-2">

@@ -19,7 +19,7 @@ Clique em **Experimentos** na barra de ícones ou acesse [Experimentos](/experim
 Na primeira vez que você abre a página, um tour curto, escrito para quem está começando com experimentos, mostra como tudo funciona. Ele aparece quando as dicas estão ativadas, depois do tour de boas-vindas.
 
 - Um cartão em linguagem simples explica o que são um experimento e uma execução.
-- Depois, cada parte da página é destacada por vez, com um cartão próprio: **Nova execução**, a fila e as GPUs, seus experimentos por categoria, como acompanhar uma execução ao vivo, como comparar execuções e tabelas de resultados, e como deixar um agente fazer o trabalho.
+- Depois, cada parte da página é destacada por vez, com um cartão próprio: **Nova execução**, a fila e as GPUs, seus experimentos por categoria, como acompanhar uma execução ao vivo, como comparar execuções e tabelas de resultados, como pontuar sempre do mesmo jeito com as avaliações, e como deixar um agente fazer o trabalho.
 - Avance e volte com **Próxima** e **Voltar**. **Concluído** encerra o tour, e **Pular** ou Esc o fecha antes.
 - **Me mostre como funciona** (o botão de bússola no canto superior direito da página) inicia o tour de novo quando você quiser.
 

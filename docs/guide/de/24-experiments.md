@@ -19,7 +19,7 @@ Klicke in der Leiste auf **Experimente** oder gehe zu [Experimente](/experiments
 Wenn du die Seite zum ersten Mal öffnest, zeigt dir ein kurzer Rundgang für Neulinge bei Experimenten, wie alles funktioniert. Er erscheint, solange Tipps eingeschaltet sind, nach dem Willkommensrundgang.
 
 - Eine Karte in einfachen Worten erklärt, was ein Experiment und ein Lauf sind.
-- Danach leuchtet jeder Teil der Seite nacheinander mit einer eigenen Karte auf: **Neuer Lauf**, die Warteschlange und die GPUs, deine Experimente nach Kategorie, einen Lauf live verfolgen, Läufe vergleichen und Ergebnistabellen sowie einen Agenten die Arbeit erledigen lassen.
+- Danach leuchtet jeder Teil der Seite nacheinander mit einer eigenen Karte auf: **Neuer Lauf**, die Warteschlange und die GPUs, deine Experimente nach Kategorie, einen Lauf live verfolgen, Läufe vergleichen und Ergebnistabellen, mit Evaluationen gleich bewerten sowie einen Agenten die Arbeit erledigen lassen.
 - Mit **Weiter** und **Zurück** navigierst du. **Fertig** beendet ihn, und mit **Überspringen** oder Esc schließt du ihn früher.
 - **Rundgang zeigen** (die Kompass-Schaltfläche oben rechts auf der Seite) startet ihn jederzeit neu.
 

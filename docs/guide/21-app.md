@@ -498,7 +498,7 @@ While another browser is your computer's default, the page after it asks **Make 
 Then the tour shows you around the app part by part, with something to try on the way: a first task you can put in the message box with one click.
 
 - **The message box**: its step also says the grey words that show as you type are a guess at how you will go on, and Tab takes them.
-- **The tools**: its step says what each is for, **Files**, **Git** and **Experiments** among them.
+- **The tools**: its step says what each is for, **Files**, **Agents**, **Git**, **Experiments** and **Jobs** among them, and **Browser** in the desktop app.
 - **Apps**: the step after it lights **Apps** in the sidebar and has three requests to try, such as "Plan 4 days in Lisbon in May".
   - It says what an app is: a job you do again and again, which asks a few questions and answers in a view of its own, which agents run for you in any chat and which you can make by describing it.
 - **Hear when it’s done**: turns on notifications for this device. In a desktop app, **Turn on notifications** shows a test notification, or, when your system isn't showing Hydor's notifications yet, opens its settings where you allow them (on a Mac, System Settings at Hydor's notifications) and checks again when you come back.

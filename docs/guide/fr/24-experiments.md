@@ -19,7 +19,7 @@ Cliquez sur **Expériences** dans la barre d’icônes, ou rendez-vous sur [Exp�
 La première fois que vous ouvrez la page, une courte visite écrite pour les personnes qui découvrent les expériences vous guide. Elle se déclenche tant que les astuces sont activées, après la visite de bienvenue.
 
 - Une carte en termes simples explique ce que sont une expérience et une exécution.
-- Ensuite, chaque partie de la page s’illumine tour à tour avec sa propre carte : **Nouvelle exécution**, la file d’attente et les GPU, vos expériences par catégorie, le suivi d’une exécution en direct, la comparaison des exécutions et les tableaux de résultats, et le travail confié à un agent.
+- Ensuite, chaque partie de la page s’illumine tour à tour avec sa propre carte : **Nouvelle exécution**, la file d’attente et les GPU, vos expériences par catégorie, le suivi d’une exécution en direct, la comparaison des exécutions et les tableaux de résultats, une notation toujours identique avec les évaluations, et le travail confié à un agent.
 - Avancez avec **Suivant** et **Retour**. **Terminé** y met fin, et **Passer** ou Échap la ferme plus tôt.
 - **Faire la visite** (le bouton en forme de boussole en haut à droite de la page) la relance à tout moment.
 

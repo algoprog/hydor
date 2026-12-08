@@ -205,7 +205,7 @@ export function TableView({
   const tail = (
     <>
       {canAgents && info && (
-        <Button size="sm" variant="subtle" icon={<MessageSquarePlus size={14} />} onClick={ask} title="Start a session with this file attached">
+        <Button data-tip="data" size="sm" variant="subtle" icon={<MessageSquarePlus size={14} />} onClick={ask} title="Start a session with this file attached">
           <span className={mobile ? 'max-sm:hidden' : undefined}>Ask about this data</span>
         </Button>
       )}

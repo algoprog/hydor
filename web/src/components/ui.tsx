@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import type { TipId } from '@shared/tips';
 import { CurrentOmega, MARK_BOX } from './Logo';
 import {
   createContext,
@@ -811,7 +812,7 @@ export function Tabs<T extends string>({
   fold,
 }: {
   value: T;
-  options: { value: T; label: ReactNode; count?: ReactNode; icon?: ReactNode }[];
+  options: { value: T; label: ReactNode; count?: ReactNode; icon?: ReactNode; tip?: TipId }[];
   onChange: (v: T) => void;
   className?: string;
   dense?: boolean;
@@ -883,7 +884,7 @@ export function Tabs<T extends string>({
         className={cx('relative flex items-end overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', dense ? 'gap-0' : 'gap-1', className)}
       >
         {options.slice(0, shown).map((o) => (
-          <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={tabCls(value === o.value)}>
+          <button key={o.value} role="tab" data-tip={o.tip} aria-selected={value === o.value} onClick={() => onChange(o.value)} className={tabCls(value === o.value)}>
             {o.label}
             {count(o)}
             {value === o.value && line}

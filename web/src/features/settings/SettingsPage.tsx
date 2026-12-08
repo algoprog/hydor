@@ -107,7 +107,7 @@ export const settingsSections = () =>
     : [];
 
 /** Settings sections with a tip that says what they are for, the first time they open (features/tips). */
-const SECTION_TIPS: Partial<Record<string, TipId>> = { tasks: 'tasks', memory: 'memory', guidelines: 'guidelines', assistants: 'assistants', connections: 'connections', skills: 'skills' };
+const SECTION_TIPS: Partial<Record<string, TipId>> = { tasks: 'tasks', memory: 'memory', guidelines: 'guidelines', skills: 'skills', rules: 'rules' };
 
 function SectionBody({ id, cwd, agent, onAgent, onCwd }: { id: SettingsSection; cwd: string; agent: Agent; onAgent: (a: Agent) => void; onCwd: (c: string) => void }) {
   switch (id) {

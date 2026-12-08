@@ -219,6 +219,7 @@ export function JobsPage() {
     <div data-i18n="jobs" className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Jobs"
+        tip="jobs"
         actions={
           <Segmented<View>
             size="sm"

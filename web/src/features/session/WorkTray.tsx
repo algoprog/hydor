@@ -93,7 +93,7 @@ export function WorkTray({ s }: { s: SessionSummary }) {
     }
   };
   return (
-    <div className="mb-2 overflow-hidden rounded-2xl border border-line bg-panel">
+    <div data-tip="tray" className="mb-2 overflow-hidden rounded-2xl border border-line bg-panel">
       <div className="flex items-center">
         <button
           type="button"

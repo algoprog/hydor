@@ -401,7 +401,7 @@ export function Sidebar({ runs, entries, queue, q, onQ, current, onOverview, onO
           Overview
         </button>
         {evaluations.length > 0 && (
-          <div className="mb-2">
+          <div data-intro="exp-evals" className="mb-2">
             <div className={HEADING}>Evaluations</div>
             {evaluations.map((ev) => (
               <button

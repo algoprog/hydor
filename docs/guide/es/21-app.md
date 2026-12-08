@@ -498,7 +498,7 @@ Mientras otro navegador sea el predeterminado de tu computadora, la página sigu
 Después, el recorrido te muestra la app parte por parte, con algo que probar por el camino: una primera tarea que puedes poner en el cuadro de mensaje con un clic.
 
 - **El cuadro de mensaje**: su paso también explica que las palabras grises que aparecen mientras escribes son una suposición de cómo continuarás, y que Tab las acepta.
-- **Las herramientas**: su paso explica para qué sirve cada una, entre ellas **Archivos**, **Git** y **Experimentos**.
+- **Las herramientas**: su paso explica para qué sirve cada una, entre ellas **Archivos**, **Agentes**, **Git**, **Experimentos** y **Jobs**, y **Navegador** en la app de escritorio.
 - **Apps**: el paso siguiente ilumina **Apps** en la barra lateral y propone tres peticiones para probar, como “Planifica 4 días en Lisboa en mayo”.
   - Explica qué es una app: un trabajo que haces una y otra vez, que te hace unas pocas preguntas y responde en una vista propia, que los agentes ejecutan por ti en cualquier chat y que puedes crear describiéndola.
 - **Escucha cuando termine**: activa las notificaciones en este dispositivo. En una app de escritorio, **Activar notificaciones** muestra una notificación de prueba o, si tu sistema aún no muestra las notificaciones de Hydor, abre su configuración donde puedes permitirlas (en una Mac, Configuración del Sistema en las notificaciones de Hydor) y vuelve a comprobar cuando regresas.

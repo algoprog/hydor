@@ -3560,7 +3560,7 @@ The desktop apps, how the app looks and finds things, how it teaches itself, upd
     - On a Mac while macOS keeps Hydor from reading Safari, **Open System Settings** is offered instead (the tour comes back to this page if Hydor has to reopen). Next goes on without.
   - Help shows it again.
 - **Tips** introduce the rest of the app as you come to it: the first time a part is on screen, a small card beside it says what it is for, with Learn more for the guide.
-  - The parts are the inbox, a session's menu and details, the queue, a goal, the browser's panel, a spending cap, the Apps page, Make an app, an answer card, an app's card in a conversation, the panel beside the conversation, the grey word suggestions, Settings → Memory….
+  - The parts are the inbox, a session's menu and details, the queue, a goal, the browser's panel, a spending cap, the Apps page, Make an app, an answer card, an app's card in a conversation, the panel beside the conversation, the grey word suggestions, a session's plan and work tray, a message from another session, Jobs, your own Browser, Suggestions in the inbox, rules, data files as tables, a project's Research tab, Settings → Memory….
   - One at a time and a while apart, never while you type or a menu is open; each shows once, on every device.
   - Skip tips, or skipping the tour, stops them; Settings → General → Tips turns them on again.
   - The Git and Experiments pages have a short tour of their own instead, which comes the first time you open each (while tips are on, after the welcome tour). It lights each part of the page with a card in plain words (Skip, Back, Next, Done; Esc closes it); **Show me around** (a compass at the top right) starts it again.

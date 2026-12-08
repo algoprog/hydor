@@ -11,6 +11,7 @@ import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities';
 import { Inbox, MessagesSquare, RotateCcw, WifiOff } from 'lucide-react';
 import { SECTION_TOOLS, usualOrder, type SidebarTool } from '@shared/sidebar';
+import type { TipId } from '@shared/tips';
 import { AreaTouchSensor, MOUSE_DRAG, TOUCH_DRAG, touchDragArea } from '../../lib/dragTouch';
 import { MOD } from '../../lib/format';
 import { go, sessionPath } from '../../lib/nav';
@@ -102,7 +103,7 @@ function Tile({
   onClick: () => void;
   extra?: ReactNode;
   tour?: string;
-  dataTip?: string;
+  dataTip?: TipId;
   drag?: DragBits;
   floating?: boolean;
   onMenu?: (e: ReactMouseEvent<HTMLElement>) => void;

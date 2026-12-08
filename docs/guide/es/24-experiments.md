@@ -19,7 +19,7 @@ Haz clic en **Experimentos** en la barra de iconos, o ve a [Experimentos](/exper
 La primera vez que abres la página, un recorrido breve pensado para quienes empiezan con los experimentos te muestra cómo funciona. Aparece mientras los consejos están activados, después del recorrido de bienvenida.
 
 - Una tarjeta en palabras sencillas explica qué es un experimento y qué es una ejecución.
-- Después se ilumina cada parte de la página por turnos, con su propia tarjeta: **Nueva ejecución**, la cola y las GPU, tus experimentos por categoría, cómo seguir una ejecución en vivo, cómo comparar ejecuciones y las tablas de resultados, y cómo dejar que un agente haga el trabajo.
+- Después se ilumina cada parte de la página por turnos, con su propia tarjeta: **Nueva ejecución**, la cola y las GPU, tus experimentos por categoría, cómo seguir una ejecución en vivo, cómo comparar ejecuciones y las tablas de resultados, cómo puntuar siempre igual con las evaluaciones, y cómo dejar que un agente haga el trabajo.
 - Avanza con **Siguiente** y retrocede con **Atrás**. **Hecho** lo termina, y **Omitir** o Esc lo cierra antes.
 - **Muéstrame cómo funciona** (el botón de brújula en la parte superior derecha de la página) lo inicia de nuevo cuando quieras.
 

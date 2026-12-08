@@ -450,7 +450,7 @@ export function AgentsPage() {
   const icon = (I: typeof User) => <I size={15} className="text-fg-3" />;
   // The column (a computer): the places, then the ready-made agents, each with its own page; the page's actions in the row of the logo.
   const column = wide && (
-    <SideColumn label="Agents" tip="agents" actions={<NewAgentMenu onImport={() => setImporting(true)} onInstall={() => setInstalling(true)} />}>
+    <SideColumn label="Agents" tip="assistants" actions={<NewAgentMenu onImport={() => setImporting(true)} onInstall={() => setInstalling(true)} />}>
       <h1 className="sr-only">Agents</h1>
       <ColumnScroll className="px-3 pt-1 pb-4">
         <nav aria-label="Places in Agents" className="space-y-0.5">

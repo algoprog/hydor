@@ -1254,7 +1254,7 @@ function OwnBrowser() {
               )}
             </>
           )}
-          <div className={cx('flex min-w-0 flex-1 items-center', !mobile && 'mx-1')}>
+          <div data-tip={watching ? undefined : 'own-browser'} className={cx('flex min-w-0 flex-1 items-center', !mobile && 'mx-1')}>
             {watching ? (
               <AgentBox k={watching} onBack={leave} />
             ) : (

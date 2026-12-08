@@ -498,7 +498,7 @@ Tant qu’un autre navigateur est celui par défaut de votre ordinateur, la page
 Ensuite, la visite vous fait découvrir l’app partie par partie, avec quelque chose à essayer en chemin : une première tâche que vous pouvez placer d’un clic dans la zone de message.
 
 - **La zone de message** : son étape explique aussi que les mots grisés qui s’affichent pendant que vous écrivez sont une supposition de la suite, et que Tab les accepte.
-- **Les outils** : son étape dit à quoi sert chacun, dont **Fichiers**, **Git** et **Expériences**.
+- **Les outils** : son étape dit à quoi sert chacun, dont **Fichiers**, **Agents**, **Git**, **Expériences** et **Jobs**, et **Navigateur** dans l’app de bureau.
 - **Apps** : l’étape suivante met **Apps** en lumière dans la barre latérale et propose trois demandes à essayer, comme « Planifie 4 jours à Lisbonne en mai ».
   - Elle explique ce qu’est une app : une tâche que vous refaites sans cesse, qui pose quelques questions et répond dans une vue à elle, que les agents exécutent pour vous dans n’importe quelle conversation et que vous pouvez créer en la décrivant.
 - **Être prévenu à la fin** : active les notifications pour cet appareil. Dans une app de bureau, **Activer les notifications** affiche une notification de test ou, si votre système n’affiche pas encore les notifications de Hydor, ouvre ses réglages où vous les autorisez (sur un Mac, Réglages Système, section des notifications de Hydor) et vérifie à nouveau à votre retour.
