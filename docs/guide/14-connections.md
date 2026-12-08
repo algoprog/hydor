@@ -1,6 +1,8 @@
 # Connected apps, keys and tools
 
-Connect the services you use (your email, Notion, GitHub, Stripe, a folder on this computer…) once, on the Apps page's **Connected apps**, and every agent and app can work with them. Keep API keys and sign-ins in an encrypted vault that agents use without ever seeing them, add tool servers to Claude Code and Codex, and plugins to Claude Code. Use this when you want agents to act in your own accounts, call a service with your key, or have tools they don't come with.
+Connect the services you use (your email, Notion, GitHub, Stripe, a folder on this computer…) once, on the Apps page's **Connected apps**, and every agent and app can work with them.
+
+Keep API keys and sign-ins in an encrypted vault that agents use without ever seeing them, add tool servers to Claude Code and Codex, and plugins to Claude Code. Use this when you want agents to act in your own accounts, call a service with your key, or have tools they don't come with.
 
 ![Apps → Connected apps: the services you connected, the marketplace and your keys](images/connections.webp)
 
@@ -9,10 +11,14 @@ Connect the services you use (your email, Notion, GitHub, Stripe, a folder on th
 Agents can do more when you give them tools. There are three places to do that:
 
 - **Connected apps** ([Apps → Connected apps](/apps/connected)): services from a marketplace, connected once for every agent: Claude Code, Codex, Custom and the agents that speak ACP, and the apps they run. Each connected account gives the agents its tools.
-- **The vault** (the **Keys** tab of the same page): API keys, tokens and the passwords of sign-ins. An API key is a password a service gives you so that programs can use your account. Agents use these to call a service, sign in to a site or run a program, but never see them.
+- **The vault** (the **Keys** tab of the same page): API keys, tokens and the passwords of sign-ins.
+  - An API key is a password a service gives you so that programs can use your account.
+  - Agents use these to call a service, sign in to a site or run a program, but never see them.
 - **MCP servers and plugins** ([Settings → MCP servers](/settings?s=mcp) and [Settings → Plugins](/settings?s=plugins)): tool servers you set up yourself, for Claude Code, Codex or Custom, and plugins that bring skills and tools to every agent (see [Plugins](/guide/plugins)).
 
-MCP (the Model Context Protocol) is the common way a service offers tools to agents. A connected account is an MCP server that Hydor sets up and signs in to for every agent. The MCP servers in Settings → Agents are ones you set up by hand, with a command or an address. Connected accounts and MCP servers can also be kept the same on another machine, with each account's sign-in and keys staying on each machine (see [Keep skills, plugins and connections in step](/guide/devices#keep-skills-plugins-and-connections-in-step)).
+MCP (the Model Context Protocol) is the common way a service offers tools to agents. A connected account is an MCP server that Hydor sets up and signs in to for every agent. The MCP servers in Settings → Agents are ones you set up by hand, with a command or an address.
+
+Connected accounts and MCP servers can also be kept the same on another machine, with each account's sign-in and keys staying on each machine (see [Keep skills, plugins and connections in step](/guide/devices#keep-skills-plugins-and-connections-in-step)).
 
 ## Open Connected apps
 
@@ -22,24 +28,31 @@ Open **Apps** from the rail and pick **Connected apps** in its column (on a phon
 - **Marketplace**: every service you can connect.
 - **Keys**: the vault. The number on the tab counts your keys.
 
-The page opens on **Connected** when you have connected something, and on **Marketplace** when you haven't; each tab has an address of its own (`/apps/connected?tab=market`, `?tab=keys`). On a phone the tabs scroll sideways, and dialogs rise from the bottom of the screen.
+The page opens on **Connected** when you have connected something, and on **Marketplace** when you haven't. Each tab has an address of its own (`/apps/connected?tab=market`, `?tab=keys`). On a phone the tabs scroll sideways, and dialogs rise from the bottom of the screen.
 
 ## Find a service in the marketplace
 
 Open [the Marketplace tab](/apps/connected?tab=market).
 
 - The search box ("Search … services: mail, Notion, invoices…") looks in names, descriptions, keywords and categories. Every word you type has to match.
-- The categories, each with how many services it has, show one at a time: **All services** (**All** as a chip), **Notes & docs**, **Tasks & projects**, **Mail, chat & meetings**, **Calendar & scheduling**, **Files & storage**, **Design & media**, **Developer tools**, **Cloud & hosting**, **Databases & data**, **Analytics & monitoring**, **Sales, marketing & support**, **Payments & finance**, **Websites & shops**, **Search & the web**, **AI & automation**, **Travel & everyday** and **On this computer**. On a computer they are a list beside the services; on a narrower screen, chips under the search box that scroll sideways.
-- **Featured**: a row of larger cards for well-known services (Notion, Linear, GitHub, Figma, Stripe, Zapier…). It shows while you haven't searched or picked a category; on a computer its arrows scroll it. The services follow under **All services** (or the category picked, or **Found** when you search), with how many there are. On a phone they are the rows of one list.
+- The categories show one at a time, each with how many services it has: **All services** (**All** as a chip) and the kinds below. On a computer they are a list beside the services; on a narrower screen, chips under the search box that scroll sideways.
+  - **Notes & docs**, **Tasks & projects**, **Mail, chat & meetings**, **Calendar & scheduling**, **Files & storage**, **Design & media**.
+  - **Developer tools**, **Cloud & hosting**, **Databases & data**, **Analytics & monitoring**, **Sales, marketing & support**.
+  - **Payments & finance**, **Websites & shops**, **Search & the web**, **AI & automation**, **Travel & everyday** and **On this computer**.
+- **Featured**: a row of larger cards for well-known services (Notion, Linear, GitHub, Figma, Stripe, Zapier…).
+  - It shows while you haven't searched or picked a category; on a computer its arrows scroll it.
+  - The services follow under **All services** (or the category picked, or **Found** when you search), with how many there are. On a phone they are the rows of one list.
 
 Each card shows the service's name, what an agent can do with it, and how it connects:
 
-- **Browser sign-in**: you sign in to your account in the browser.
-- **API key**: you paste a key the service gives you.
-- **No sign-in**: there is nothing to enter.
-- **Runs on this computer**: a program Hydor starts here when an agent needs it.
-- **Runs here, with a key**: the same, with a key you give it.
-- **Address and app password**: your email address and a password made for mail programs (Email).
+| The card says | What it means |
+| --- | --- |
+| **Browser sign-in** | You sign in to your account in the browser. |
+| **API key** | You paste a key the service gives you. |
+| **No sign-in** | There is nothing to enter. |
+| **Runs on this computer** | A program Hydor starts here when an agent needs it. |
+| **Runs here, with a key** | The same, with a key you give it. |
+| **Address and app password** | Your email address and a password made for mail programs (Email). |
 
 A check mark beside the name means someone checked that the service's server answers as its entry says. **not checked** means nobody has yet. Services you connected show **Connected** (or **Sign in again**) where the others show **Connect**.
 
@@ -59,15 +72,28 @@ When no service matches, the page says **No service matches**. You can add the s
 
 ## Connect a service
 
-1. Click the service's card. A dialog shows what it does, its category, how it connects, and **Checked** with a date (or **Address not checked yet**). **Website** and **Docs** link to the service. A box shows where it runs: the server's address, or the command it runs here. It also says that every agent gets the service's tools under its short name (Notion's under "notion"), and that you can turn it off per session.
+Every service connects from its card in the marketplace, in one dialog. What the dialog asks depends on the service.
+
+![The dialog of a service that takes a key, Firecrawl: what it does, how it connects, where it runs, the Key field and Connect](images/connections-connect.webp)
+
+1. Click the service's card. The dialog shows:
+   - what it does, its category, how it connects, and **Checked** with a date (or **Address not checked yet**);
+   - **Website** and **Docs**, which link to the service;
+   - a box with where it runs: the server's address, or the command it runs here. It also says that every agent gets the service's tools under its short name (Notion's under "notion"), and that you can turn it off per session.
 2. Read the note in the yellow box, if there is one. It says what to know first, like "Needs uv (uvx) on this computer." or that a service needs your own sign-in client.
 3. Fill in what the dialog asks, then click **Connect**, or **Sign in to** and the service's name.
 
-After it connects, the service moves to the **Connected** tab and is tested in the background. What the dialog asks depends on the service.
+After it connects, the service moves to the **Connected** tab and is tested in the background.
 
 ### Services with nothing to enter
 
-Click **Connect**. Some ask for a setting first. GitLab asks for its address (gitlab.com, unless you run your own). Files on this computer asks for the folders it may use, as full paths, one per line; it can read and change files only inside them. SQLite asks for the database file. Fields marked **optional** can stay empty. **Get one** next to a field links to where you get that value.
+Click **Connect**. Some ask for a setting first:
+
+- GitLab asks for its address (gitlab.com, unless you run your own).
+- Files on this computer asks for the folders it may use, as full paths, one per line. It can read and change files only inside them.
+- SQLite asks for the database file.
+
+Fields marked **optional** can stay empty. **Get one** next to a field links to where you get that value.
 
 ### Services that take a key
 
@@ -103,7 +129,8 @@ Agents can read, search, sort, draft and send your email once you connect your m
 2. Type your **Email address**. Hydor finds your mail servers by itself. For a provider it knows, it shows how to make an app password there, and **How to make one** opens the provider's own help page.
 3. Make an app password (see below) and paste it in **App password**.
 4. If you like, type **Your name**, as people see it on the mail you send.
-5. Click **Connect**. Hydor signs in to read and to send before it saves anything. If that fails, it says why: a wrong password or user name, that your provider wants an app password rather than your usual one, or that a server did not answer.
+5. Click **Connect**. Hydor signs in to read and to send before it saves anything.
+   - If that fails, it says why: a wrong password or user name, that your provider wants an app password rather than your usual one, or that a server did not answer.
 
 The app password is kept encrypted in the vault on this computer; agents never see it. To connect another account, open **Email** again and click **Add another account**.
 
@@ -122,7 +149,12 @@ An app password is a separate password for mail programs, made in your account's
 
 For a provider Hydor does not know, it reads the settings your provider publishes for mail programs. To find them, it asks Mozilla's public directory of mail providers about your domain (never your whole address). When there are none, it tries imap. and smtp. in front of your domain and lets the sign-in check them.
 
-If that fails, open **Servers and user name** and type the incoming (IMAP) and outgoing (SMTP) servers, their ports and their security (**SSL/TLS** or **STARTTLS**), as your provider's help pages give them, and the user name if it is not your whole address. A connection without encryption is only allowed to this computer (a bridge such as Proton Mail Bridge).
+If that fails, open **Servers and user name** and type:
+
+- the incoming (IMAP) and outgoing (SMTP) servers, their ports and their security (**SSL/TLS** or **STARTTLS**), as your provider's help pages give them;
+- the user name, if it is not your whole address.
+
+A connection without encryption is only allowed to this computer (a bridge such as Proton Mail Bridge).
 
 ### Outlook.com and Microsoft 365
 
@@ -130,44 +162,89 @@ Outlook.com, Hotmail and Live accounts, and work or school accounts on Microsoft
 
 ### Your mail accounts
 
-On the **Connected** tab, Email's row lists your accounts by address. **Test** signs in to each one. **Accounts** opens the dialog, where each account has **Test**, **Change** (a new app password, name or servers) and **Remove**: its app password is deleted here, and nothing in the mailbox changes. Removing the last account disconnects Email; **Disconnect** removes them all.
+On the **Connected** tab, Email's row lists your accounts by address. **Test** signs in to each one. **Accounts** opens the dialog, where each account has:
+
+- **Test**;
+- **Change** (a new app password, name or servers);
+- **Remove**: its app password is deleted here, and nothing in the mailbox changes.
+
+Removing the last account disconnects Email; **Disconnect** removes them all.
 
 ### What agents can do with your email
 
 Agents get these tools under "email". Each takes the account's address when you have more than one; without it, they use the first.
 
-- **list_folders**, **search_email** (by sender, recipient, subject, words, dates, unread, flagged or with attachments, newest first) and **read_email** (who sent it and to whom, its text, and its attachments' names and sizes). Reading does not mark an email as read.
-- **save_attachments** saves an email's attachments into the session's folder.
-- **mark_email** marks emails read or unread, flagged or not. **move_email** moves them to another folder, never to the bin.
-- **save_draft** puts an email in your Drafts folder for you to send yourself. Nothing is sent.
-- **send_email** sends an email at once, as a new email or as a reply in its thread, with files from the session's folder attached, and keeps a copy in Sent.
-- **delete_email** moves emails to the bin, or deletes them for good.
+| Tool | What it does |
+| --- | --- |
+| **list_folders** | Lists your mail folders. |
+| **search_email** | Finds emails by sender, recipient, subject, words, dates, unread, flagged or with attachments, newest first. |
+| **read_email** | Shows who sent it and to whom, its text, and its attachments' names and sizes. Reading does not mark an email as read. |
+| **save_attachments** | Saves an email's attachments into the session's folder. |
+| **mark_email** | Marks emails read or unread, flagged or not. |
+| **move_email** | Moves emails to another folder, never to the bin. |
+| **save_draft** | Puts an email in your Drafts folder for you to send yourself. Nothing is sent. |
+| **send_email** | Sends an email at once, as a new email or as a reply in its thread, with files from the session's folder attached, and keeps a copy in Sent. |
+| **delete_email** | Moves emails to the bin, or deletes them for good. |
 
 To keep agents from sending or deleting, turn **send_email** and **delete_email** off under **Tools** (see [Turn an account or some of its tools off](/guide/connections#turn-an-account-or-some-of-its-tools-off)). What an email says reaches agents as outside data, which they are told never to follow as instructions. A scheduled task can start for each new email: see [Watch for a change](/guide/tasks#watch-for-a-change).
 
 ## Check that a connected account works
 
-On the **Connected** tab, each account says how it is:
+On the **Connected** tab, each account says how it is.
 
-- **Working**, when it was last checked, how many of its tools are on ("12 of 14 tools on"), and how many of those ask first ("3 ask first").
-- **Not tested yet**.
-- **Needs signing in again**: its sign-in ended and could not renew.
-- **Not working**, with the reason.
+![The Connected tab: each account with its state, when it was last checked, its tools and the Test, Tools and Disconnect buttons](images/connections-connected.webp)
+
+| It says | What it means |
+| --- | --- |
+| **Working** | When it was last checked, how many of its tools are on ("12 of 14 tools on"), and how many of those ask first ("3 ask first"). |
+| **Not tested yet** | Nobody has tested it. |
+| **Needs signing in again** | Its sign-in ended and could not renew. |
+| **Not working** | It failed, with the reason. |
 
 **Test** connects to the service the way agents will and lists its tools. A notice says the account works and how many tools it has, or what went wrong: "The key was refused", or "The sign-in was refused: connect again" (the account then shows **Needs signing in again**). Accounts are tested by themselves right after you connect them.
 
 ## Turn an account or some of its tools off
 
 - **Every session** (on a phone, just the switch): when it's on, every session's agent gets the account, unless a session turns it off. When it's off, no session gets it unless that session turns it on. A newly connected account starts on.
-- **Tools**: once a test has listed an account's tools, this button opens them, each with what it does and three choices: **On** (agents use it freely), **Ask first** (each call waits in your Outbox until you send it: see below) and **Off** (agents don't get it). Tools that send, post, publish, reply, invite, share, delete, remove, pay, transfer or refund are marked **acts outside**. An agent that tries a tool you turned off is told it is off.
+- **Tools**: once a test has listed an account's tools, this button opens them, each with what it does and three choices.
+
+![An account's tools: each with what it does and the choices On, Ask first and Off, with the ones that act outside marked](images/connections-tools.webp)
+
+| Choice | What it does |
+| --- | --- |
+| **On** | Agents use the tool freely. |
+| **Ask first** | Each call waits in your Outbox until you send it: see below. |
+| **Off** | Agents don't get the tool. An agent that tries it is told it is off. |
+
+Tools that send, post, publish, reply, invite, share, delete, remove, pay, transfer or refund are marked **acts outside**.
 
 ## Ask first: calls that wait for your OK
 
-A tool on **Ask first** is never called straight away. When an agent calls it (Claude Code, Codex, Custom, another agent, a scheduled task's run or one of your apps), Hydor holds the call. The agent is told at once that the call waits for your OK, and goes on with the rest of its work or ends its turn saying so: it doesn't wait, and it is told not to try again another way. The call waits in the **Outbox**, at the top of the [Inbox](/inbox), as a draft you can change before you **Send** it or **Drop** it ([The Outbox](/guide/inbox#the-outbox-calls-held-for-your-ok)).
+A tool on **Ask first** is never called straight away. When an agent calls it (Claude Code, Codex, Custom, another agent, a scheduled task's run or one of your apps), Hydor holds the call. The agent is told at once that the call waits for your OK, and goes on with the rest of its work or ends its turn saying so. It doesn't wait, and it is told not to try again another way.
+
+```mermaid
+flowchart TD
+  A[An agent calls a tool on Ask first] --> B[Hydor holds the call in the Outbox]
+  B --> C[The agent is told it waits and carries on]
+  B --> D[You open the Inbox and change the draft if you like]
+  D --> E[Send: Hydor makes the call itself]
+  D --> F[Drop: the call is never made]
+  E --> G[The session shows what happened]
+  F --> G
+  G --> H[The agent hears it with your next message]
+```
+
+The call waits in the **Outbox**, at the top of the [Inbox](/inbox), as a draft you can change before you **Send** it or **Drop** it ([The Outbox](/guide/inbox#the-outbox-calls-held-for-your-ok)).
+
+![The Outbox at the top of the Inbox: an email an agent wrote, held for your OK, with Send and Drop](images/connections-outbox.webp)
 
 - Accounts you connect from now on start every tool that acts outside on **Ask first**, and the others **On**. Change any of them in **Tools**.
-- Accounts you connected before keep their tools as they were, so what already uses them keeps working. Their card offers one line, such as **Ask first for the 3 tools that send, post, delete or pay**: click it to set all of them to Ask first at once. It shows while such tools are On without your having chosen.
-- Ask first is your own setting for the account, so it holds in every session and every permission mode, **Full access** included. Agents can't change it without asking you on a card, and can't send a held call themselves. Where an agent would also ask before using the tool (Claude Code's or Custom's own card), it doesn't: you say yes once, in the Outbox.
+- Accounts you connected before keep their tools as they were, so what already uses them keeps working.
+  - Their card offers one line, such as **Ask first for the 3 tools that send, post, delete or pay**: click it to set all of them to Ask first at once.
+  - It shows while such tools are On without your having chosen.
+- Ask first is your own setting for the account, so it holds in every session and every permission mode, **Full access** included.
+  - Agents can't change it without asking you on a card, and can't send a held call themselves.
+  - Where an agent would also ask before using the tool (Claude Code's or Custom's own card), it doesn't: you say yes once, in the Outbox.
 - Whether a tool acts outside is judged from its name, its description and the hints its service gives (such as "only reads" or "deletes"). Look at the marks, and set any other tool to Ask first yourself.
 
 To try a scheduled task without anything going out, use **Test without sending** ([Scheduled tasks](/guide/tasks#try-a-task-with-a-test-run)).
@@ -202,14 +279,19 @@ An agent can also turn accounts on for the sessions that start as it: see [Agent
 - An agent only gets the accounts that are on for its session and signed in. Sign-ins renew in the background, even for accounts no session is using, so long sessions keep working.
 - Keys and tokens never go into an agent's settings or command line. Known key values are masked in whatever the service's tools send back.
 - A tool on Ask first says so in its description, and the agent is told that a call to it waits for your OK. Once you send or drop the call, the session shows what happened, and its agent hears it with your next message.
-- A scheduled task can start when something new appears in an account (a new deal, file, ticket or payment), or a set time before each event in a connected calendar. At each check Hydor calls one of the account's tools that only looks, itself and without a model, and never one that sends, changes, deletes or pays (see [Watch for a change](/guide/tasks#watch-for-a-change)).
+- A scheduled task can start when something new appears in an account (a new deal, file, ticket or payment), or a set time before each event in a connected calendar.
+  - At each check Hydor calls one of the account's tools that only looks, itself and without a model.
+  - It never calls one that sends, changes, deletes or pays (see [Watch for a change](/guide/tasks#watch-for-a-change)).
 - The search box (Ctrl+K, ⌘K on a Mac) finds your connected accounts too.
 
 ## Add a service to the marketplace
 
 Anyone can add a service to the marketplace, or fix one, with a pull request to Hydor's repository on GitHub. **How to add one**, at the bottom of the Marketplace tab, opens the guide for it.
 
-1. Write a small JSON file for the service in the repository's `catalog/` folder, as the guide there describes. It holds the service's name, one plain sentence on what an agent can do with it, its category, icon and colour, homepage and docs, its server (an address, or a command that runs here) and how it signs in (nothing, a browser sign-in, or a key), plus any fields people fill in.
+1. Write a small JSON file for the service in the repository's `catalog/` folder, as the guide there describes. It holds:
+   - the service's name, one plain sentence on what an agent can do with it, its category, icon and colour, homepage and docs;
+   - its server (an address, or a command that runs here) and how it signs in (nothing, a browser sign-in, or a key);
+   - any fields people fill in.
 2. Use the service's own MCP server at its documented address when there is one. A program that runs here is welcome when there is no such server, or for things only a local one can do, like files on this computer.
 3. Put no keys or tokens in the file. People enter their own, into the vault.
 4. Run the check the guide describes. It tests the file against the rules and can ask the server how it answers.
@@ -218,6 +300,8 @@ Anyone can add a service to the marketplace, or fix one, with a pull request to 
 ## Keep keys in the vault
 
 Open [the Keys tab](/apps/connected?tab=keys). The vault holds API keys, tokens and the passwords of sign-ins, which agents use without seeing them. They are encrypted on this computer and never shown again, here or to an agent: only their last characters.
+
+![The Keys tab: each key with its masked hint, its note, the hosts it may go to, whether commands may use it and when it was last used](images/connections-keys.webp)
 
 Agents use them through Hydor's own tools: its web request tool, its browser, and commands on this computer where you allow that. The app puts the key in itself, and only where you allow.
 
@@ -240,8 +324,13 @@ Apps can need keys too (a weather service's, a maps provider's): an app names th
 4. **Hosts it may be sent to**: the service's addresses, separated by commas, like api.example.com (up to 20). The key goes only to those hosts and their subdomains, over https. Until you add one, agents can't use the key.
 5. **Commands on this computer may use it** (off at first): turn it on for a key a program here needs, like a database's password or a token for git. See [Commands that use a key](/guide/connections#commands-that-use-a-key).
 6. **Note**: what the key is for. Agents see this note.
-7. **How it is sent** (optional): by default the key goes in the Authorization header, after "Bearer ". You can change the **Header** (like X-Api-Key) and what goes **Before the key** (nothing, for other headers), or send it **Or as a query parameter** instead (like api_key).
+7. **How it is sent** (optional): by default the key goes in the Authorization header, after "Bearer ". You can change:
+   - the **Header** (like X-Api-Key);
+   - what goes **Before the key** (nothing, for other headers);
+   - or send it **Or as a query parameter** instead (like api_key).
 8. Click **Save**.
+
+![The Add a key dialog filled in with a made-up key: its name, a hidden value, the host, the commands switch and a note](images/connections-key-add.webp)
 
 A name that is already in the vault is refused: give that key a new value instead.
 
@@ -259,35 +348,71 @@ Click the bin (**Delete**) and confirm. Agents can no longer use the key, and it
 
 ### What agents can and cannot do with a key
 
-- Call a service with it by its name. The app puts the key into the request: where it is set up to go, or where the agent writes its name in double braces (like {{GITHUB_TOKEN}}) in the address, a header or the body, or as the user name and password of a basic sign-in.
+What an agent can do:
+
+- Call a service with it by its name. The app puts the key into the request:
+  - where it is set up to go;
+  - or where the agent writes its name in double braces (like {{GITHUB_TOKEN}}) in the address, a header or the body;
+  - or as the user name and password of a basic sign-in.
 - Type it into a site's sign-in page in its browser, by its name: only into a one-line field, on a page of one of the key's hosts, over https (or on this computer). The field then shows dots, and the agent only sees that it was filled from the vault.
 - Give it to a command on this computer, when you turned on **Commands on this computer may use it**, and only once you allow the command (see [Commands that use a key](/guide/connections#commands-that-use-a-key)).
-- On the web, only to the hosts you allowed and their subdomains, only over https, and never to this computer or its local network. A redirect to a host the key may not go to is not followed.
 - Change, for one call, which header or query parameter the key goes in.
-- See the keys' names, hosts and notes. Never their values: answers, pages and what commands print come back with the key masked.
+- See the keys' names, hosts and notes.
+
+What it cannot do:
+
+- See a value. Answers, pages and what commands print come back with the key masked.
+- Send a key anywhere you did not allow. On the web, a key goes only to the hosts you allowed and their subdomains, only over https, and never to this computer or its local network. A redirect to a host the key may not go to is not followed.
 
 A saved password whose **Agents may use it** is on in the browser's **Passwords** panel shows here as two keys, like `LOGIN_SHOP_EXAMPLE_USERNAME` and `LOGIN_SHOP_EXAMPLE_PASSWORD`, for that site only (see [Passwords and passkeys](/guide/web#passwords-and-passkeys)). Turning it off there deletes them.
 
 ### Where the vault's key is kept
 
-Everything in the vault (keys, connected accounts' sign-ins, saved passwords, signatures) is encrypted with the vault's key. In the desktop app, that key is kept in the system's key store: the macOS Keychain, Windows' own protection for your account, or a GNOME or KDE keyring on Linux. The app hands it to its server on this computer over a private channel, never in a file, so a copy of the data folder (a backup, a stolen disk) opens nothing without your account on this computer.
+Everything in the vault (keys, connected accounts' sign-ins, saved passwords, signatures) is encrypted with the vault's key. In the desktop app, that key is kept in the system's key store: the macOS Keychain, Windows' own protection for your account, or a GNOME or KDE keyring on Linux.
 
-- **Moving it there.** The first time the desktop app starts with a key store, it seals the key file (vault.key) into the store, reads it back and checks it, and only then deletes the file; then it gives the vault a new key, one that was never on the disk. A server started without the desktop app (on a server, or with `hydor` in a terminal) keeps the key in vault.key, as before.
-- **Not by itself when a server without the app uses this data folder.** Such a server leaves a note in the data folder; for 30 days after it, the app leaves the key in its file, since that server could not open the vault any more. The **Passwords** panel and the settings say so in a line, and you can still move the key by hand.
-- **The switch**: [Settings → Browser → Passwords](/settings?s=browser&find=Passwords) → **Keep the vault’s key in the system’s key store**. Turn it off to put the key back in vault.key (where other programs running as you can read it), on to move it into the store; when a server without the app used the folder lately, the question first says that such a server would then be locked out.
-- **A recovery key.** Once the key is in the store, a bar above the Browser page offers **Save a recovery key…**: a small text file, saved where you choose (another disk, a password manager; not the data folder). **Not now** puts the offer away; it stays under the **Passwords** panel's list and in the settings (**Recovery key** → **Save…**). When the vault gets a new key, the old recovery key no longer opens it, and the offer comes back.
+The app hands it to its server on this computer over a private channel, never in a file, so a copy of the data folder (a backup, a stolen disk) opens nothing without your account on this computer.
 
-**When the vault is locked.** If the key store will not give the key back (a keyring that stays locked, a new computer, a server started without the app after the key was moved), Hydor never makes a new key by itself: the vault stays locked, and everything that uses it says why in one line, with the fix: what an agent's call with a key, a command with a key, typing a sign-in in the browser and connected accounts answer, and the **Passwords** panel. Then:
+- **Moving it there.** The first time the desktop app starts with a key store, it seals the key file (vault.key) into the store, reads it back and checks it, and only then deletes the file. Then it gives the vault a new key, one that was never on the disk.
+  - A server started without the desktop app (on a server, or with `hydor` in a terminal) keeps the key in vault.key, as before.
+- **Not by itself when a server without the app uses this data folder.** Such a server leaves a note in the data folder. For 30 days after it, the app leaves the key in its file, since that server could not open the vault any more.
+  - The **Passwords** panel and the settings say so in a line, and you can still move the key by hand.
+- **The switch**: [Settings → Browser → Passwords](/settings?s=browser&find=Passwords) → **Keep the vault’s key in the system’s key store**.
+  - Turn it off to put the key back in vault.key (where other programs running as you can read it), on to move it into the store.
+  - When a server without the app used the folder lately, the question first says that such a server would then be locked out.
+- **A recovery key.** Once the key is in the store, a bar above the Browser page offers **Save a recovery key…**: a small text file, saved where you choose (another disk, a password manager; not the data folder).
+  - **Not now** puts the offer away; it stays under the **Passwords** panel's list and in the settings (**Recovery key** → **Save…**).
+  - When the vault gets a new key, the old recovery key no longer opens it, and the offer comes back.
 
-- Unlock the keyring and press **Try again** (in the **Passwords** panel or the settings);
-- press **Use a recovery key…** and pick the file you saved;
-- open the desktop app, or turn off the switch there, for a server started without it;
-- on a computer without the app, stop Hydor and run `hydor vault recover` in a terminal with the recovery key (it asks for it, or reads the file: `hydor vault recover < "Hydor recovery key.txt"`), then start Hydor again;
-- as a last resort, **Start with a new key**: the vault opens again, but what it kept with the old key can no longer be read (agents' keys, sign-ins, saved passwords, signatures; the sealed file is set aside, not deleted).
+**When the vault is locked.** If the key store will not give the key back (a keyring that stays locked, a new computer, a server started without the app after the key was moved), Hydor never makes a new key by itself.
+
+The vault stays locked, and everything that uses it says why in one line, with the fix: an agent's call with a key, a command with a key, typing a sign-in in the browser, connected accounts and the **Passwords** panel.
+
+Then:
+
+- Unlock the keyring and press **Try again** (in the **Passwords** panel or the settings).
+- Press **Use a recovery key…** and pick the file you saved.
+- Open the desktop app, or turn off the switch there, for a server started without it.
+- On a computer without the app, stop Hydor and run `hydor vault recover` in a terminal with the recovery key (it asks for it, or reads the file: `hydor vault recover < "Hydor recovery key.txt"`), then start Hydor again.
+- As a last resort, **Start with a new key**: the vault opens again, but what it kept with the old key can no longer be read (agents' keys, sign-ins, saved passwords, signatures; the sealed file is set aside, not deleted).
 
 ## When an agent asks for a key
 
 Agents are told never to ask you to type a password, token or key into the chat. When a task needs a key that isn't saved, the agent shows a card in the conversation instead: **The agent asks for a key**, with the key's name and why it needs it (often where to get it).
+
+```mermaid
+flowchart TD
+  A[A task needs a key] --> B{Is it saved in the vault}
+  B -- Yes --> C[The agent is told to use it by name]
+  B -- No --> D[A card asks you for it]
+  D --> E[You paste it and click Save to the vault]
+  D --> F[You click Not now]
+  E --> G[The agent is told the key is saved, never what it is]
+  F --> H[The agent is told you would rather not, and carries on without it]
+  C --> I[It calls the service and the app puts the key in]
+  G --> I
+```
+
+![The card an agent shows to ask for a key: its name, why it is needed, a hidden field, the hosts it may be sent to and Save to the vault](images/connections-key-card.webp)
 
 1. Paste the key into the field.
 2. Check **Only sent to**: the hosts the agent suggested. Change them if you need to. Without a host, agents can't use the key.
@@ -298,7 +423,9 @@ The key goes straight to the encrypted vault, never into the conversation. The c
 - **Not now** declines. The agent is told you'd rather not give it now, and to carry on without it or say what else would work. The card then says you did not give it, with **Enter it after all** in case you change your mind.
 - While a card waits, it also shows in the [Inbox](/guide/inbox) as "Asks for a key" with the key's name. **Open** takes you to the session.
 - If a key by that name is already in the vault, the agent is told to use it, and the card only says it's in the vault. When a saved key stopped working, the agent can ask again: the field then says it replaces the saved one.
-- When the agent needs the key in commands on this computer, the card also has **Commands on this computer may use it**, on to start with. Turn it off if you'd rather not; the agent can still use the key on its hosts. For a key that is already saved, the card reads **The agent asks to use a key in commands**: leave the field empty to keep the value, and click **Save to the vault**.
+- When the agent needs the key in commands on this computer, the card also has **Commands on this computer may use it**, on to start with.
+  - Turn it off if you'd rather not; the agent can still use the key on its hosts.
+  - For a key that is already saved, the card reads **The agent asks to use a key in commands**: leave the field empty to keep the value, and click **Save to the vault**.
 
 ### A sign-in in several fields
 
@@ -308,7 +435,9 @@ To sign in to a site or a service, an agent asks for everything at once: **The a
 2. Check **Only sent to**: the hosts the sign-in is for.
 3. Click **Save to the vault**.
 
-Each secret goes to the vault as a key of its own, named after the sign-in (a Voltaro password becomes VOLTARO_PASSWORD). A field marked **The agent sees this one** is a detail that isn't secret, like a server's address: the agent gets what you type there, and it isn't kept in the vault. A field the vault already has says so: leave it empty to keep what is saved. Once saved, the card lists the keys, and the agent can sign in with them in its browser, on those hosts only, without seeing them.
+Each secret goes to the vault as a key of its own, named after the sign-in (a Voltaro password becomes VOLTARO_PASSWORD). A field marked **The agent sees this one** is a detail that isn't secret, like a server's address: the agent gets what you type there, and it isn't kept in the vault.
+
+A field the vault already has says so: leave it empty to keep what is saved. Once saved, the card lists the keys, and the agent can sign in with them in its browser, on those hosts only, without seeing them.
 
 ### Several keys on one card, with how to get them
 
@@ -329,7 +458,10 @@ When a task needs more than one key, or the agent can tell you how to get one, i
 Some work needs a password or a token in a program on this computer: pushing to GitHub with a token, reading a database with its password, a script that calls a service. For these, agents have a tool that runs one command with keys from the vault in its environment, each under its own name. What the command prints comes back to the agent with the keys masked.
 
 - Only keys with **Commands on this computer may use it** turned on can go to a command. Turn it on in the key's pencil dialog, or on the card when an agent asks.
-- Before such a command runs, a card shows it: **Run a command with** the keys' names, then the command, with what it is for. **Allow** runs it once. **Allow for this session** also lets this session's later commands with the same keys run without asking, until the app restarts. **Don’t** stops it, and you can tell the agent what to do instead.
+- Before such a command runs, a card shows it: **Run a command with** the keys' names, then the command, with what it is for.
+  - **Allow** runs it once.
+  - **Allow for this session** also lets this session's later commands with the same keys run without asking, until the app restarts.
+  - **Don’t** stops it, and you can tell the agent what to do instead.
 - A session with full access runs these commands without asking, as it does its other commands. In Plan mode none run.
 - A command can do anything a program can, sending the key elsewhere included: allow only commands you understand, and turn this on only for keys a program here needs.
 - A command stops after two minutes, unless the agent gives it longer (up to ten).
@@ -338,7 +470,10 @@ Some work needs a password or a token in a program on this computer: pushing to 
 
 Some services need something from you partway through a task: a date, a choice, a yes or no, or a page to open. Whichever agent is working, the request shows as a card in the session, beside the agent's own approvals, and in the [Inbox](/guide/inbox). The card's title says what the service wants:
 
-- **…asks you to fill in a form**: the service's message, then its fields, as a form. There are text boxes, longer text, numbers, dates, a switch for yes or no, and chips or a list to pick from (chips you can pick several of, when the service allows more than one). Click **Send**. Empty fields it needs ("Needed") and numbers that aren't numbers are marked before anything goes. An answer the service can't take (too long, not an email address, too few picked) is refused with what to fix, and the card stays.
+- **…asks you to fill in a form**: the service's message, then its fields, as a form. Click **Send**.
+  - The fields can be text boxes, longer text, numbers, dates, a switch for yes or no, and chips or a list to pick from (chips you can pick several of, when the service allows more than one).
+  - Empty fields it needs ("Needed") and numbers that aren't numbers are marked before anything goes.
+  - An answer the service can't take (too long, not an email address, too few picked) is refused with what to fix, and the card stays.
 - **…asks you to open a page**: a link. **Open it** opens the page in a new tab (to approve something or sign in there) and tells the service you did.
 - **…asks to go ahead**: a plain yes or no. **Allow** says yes.
 
@@ -347,6 +482,8 @@ Some services need something from you partway through a task: a date, a choice, 
 ## Set up MCP servers for Claude Code, Codex and Custom
 
 Open [Settings → Agents → MCP servers](/settings?s=mcp). These are tool servers you set up yourself, for tools the marketplace doesn't have or servers you run yourself. Claude Code's and Codex's are kept in their own settings; Custom's are kept by Hydor, so you can add them with neither program set up. Custom, the app's own agent, uses all of them (see [Custom](/guide/custom)). New sessions load them; sessions already running pick up changes when they restart.
+
+![Settings → MCP servers: the groups Claude Code and Custom, the Folder chip, Add server and Check connections, with two servers of Custom's](images/connections-mcp.webp)
 
 The page lists the servers in three groups, **Claude Code**, **Codex** and **Custom**, and **Add server** sits beside the page's title. A group for Claude Code or Codex that isn't set up and has no servers is left out. The **Folder** chip at the top picks the folder whose servers you see, since Claude Code can keep servers for one folder as well as for all of them. The (i) beside each group's name says when changes take effect.
 
@@ -363,7 +500,9 @@ Each server shows:
 
 Click [Add server](/settings?s=mcp&find=Add%20server). The **Add an MCP server** dialog asks:
 
-- **Add to**: Claude Code, Codex, Custom, or several of them. At first it is Claude Code and Codex where they are set up, else Custom. A program that isn't set up can't be picked, and the dialog says why. Custom uses Claude Code's and Codex's servers too, so add to Custom for a server only it should have, or when you have neither program.
+- **Add to**: Claude Code, Codex, Custom, or several of them.
+  - At first it is Claude Code and Codex where they are set up, else Custom. A program that isn't set up can't be picked, and the dialog says why.
+  - Custom uses Claude Code's and Codex's servers too, so add to Custom for a server only it should have, or when you have neither program.
 - **Name**: letters, digits, dots, dashes or underscores, up to 64, starting with a letter or digit. The agents show its tools as the name, a slash and the tool.
 - **Type**: **Command**, **HTTP** or **SSE**. Codex doesn't support SSE, so picking SSE leaves Codex out.
 - For a command:
@@ -374,26 +513,33 @@ Click [Add server](/settings?s=mcp&find=Add%20server). The **Add an MCP server**
   - **Headers** (for Claude Code and Custom): one "Name: value" per line, for servers that take an API key. Servers that use a sign-in in the browser (OAuth) need none: sign in from the list after adding.
   - **Bearer token variable** (for Codex, optional): the name of an environment variable whose value Codex sends as the bearer token.
 - **Where Claude Code uses it** (**Where it is used** when only Claude Code is picked):
-  - **All folders**: every Claude Code session on this machine. This is the default.
-  - **This folder**: only sessions in the folder picked at the top, kept in your own Claude Code settings.
-  - **Shared .mcp.json**: saved to a .mcp.json file in that folder, so everyone working in the repository gets it.
 
-  Codex's and Custom's servers always apply to every folder.
+| Choice | Who gets the server |
+| --- | --- |
+| **All folders** | Every Claude Code session on this machine. This is the default. |
+| **This folder** | Only sessions in the folder picked at the top, kept in your own Claude Code settings. |
+| **Shared .mcp.json** | Saved to a .mcp.json file in that folder, so everyone working in the repository gets it. |
 
-Click **Add server** in the dialog. Hydor adds it to Claude Code and Codex through each program's own command, so their settings stay the way they expect, and keeps Custom's itself. If an agent refuses, the dialog shows that it did not add the server, with what the agent said. Fix what's wrong and click **Add server** again: only the agents that failed are tried. A server named like one Custom already reads from Claude Code or Codex replaces that one for Custom.
+Codex's and Custom's servers always apply to every folder.
+
+Click **Add server** in the dialog. Hydor adds it to Claude Code and Codex through each program's own command, so their settings stay the way they expect, and keeps Custom's itself.
+
+If an agent refuses, the dialog shows that it did not add the server, with what the agent said. Fix what's wrong and click **Add server** again: only the agents that failed are tried. A server named like one Custom already reads from Claude Code or Codex replaces that one for Custom.
 
 To change one of Custom's servers, open its **⋯** menu and pick **Edit**. Variables and headers are listed with empty values: leave one empty to keep the value saved, or delete its line to remove it. If you change the command, or the address's site, enter the values again.
 
 ### Check which servers connect
 
-[Check connections](/settings?s=mcp&find=Check%20connections), at the end of a group's title, starts every server the way a new session would and shows how each did. In the **Custom** group it checks everything Custom loads, so the servers it reads from Claude Code, Codex and the folder's .mcp.json are listed there too after a check:
+[Check connections](/settings?s=mcp&find=Check%20connections), at the end of a group's title, starts every server the way a new session would and shows how each did. In the **Custom** group it checks everything Custom loads, so the servers it reads from Claude Code, Codex and the folder's .mcp.json are listed there too after a check.
 
-- **Connected**, with its number of tools;
-- **Needs sign-in**; for Custom, a server that asks for a sign-in in the browser (OAuth);
-- **Sign in again**, for Custom, when a sign-in ended and could not be renewed;
-- **Still connecting**;
-- **Failed**, with the reason ("The server did not start or did not answer." when there is none);
-- **Off**.
+| It says | What it means |
+| --- | --- |
+| **Connected** | It works, with its number of tools. |
+| **Needs sign-in** | For Custom, a server that asks for a sign-in in the browser (OAuth). |
+| **Sign in again** | For Custom, a sign-in ended and could not be renewed. |
+| **Still connecting** | It has not answered yet. |
+| **Failed** | It did not work, with the reason ("The server did not start or did not answer." when there is none). |
+| **Off** | It is turned off. |
 
 No model is used. It can take up to a minute or two. For Claude Code, it runs in the folder picked at the top, so that folder's own servers count.
 
@@ -401,9 +547,15 @@ No model is used. It can take up to a minute or two. For Claude Code, it runs in
 
 A server at an address that signs in with OAuth needs signing in once.
 
-For **Claude Code** and **Codex**, click **Sign in** (shown when a check says it needs a sign-in), or open the server's **⋯** menu and pick **Sign in (OAuth) in a terminal**. A terminal opens in the app, running the program's own sign-in for that server: follow its steps there. With more than one Claude Code account, sessions on an account you added get the servers you added to Claude Code too (for all folders and for the session's folder), but a server you sign in to in the browser needs that sign-in for each account.
+For **Claude Code** and **Codex**, click **Sign in** (shown when a check says it needs a sign-in), or open the server's **⋯** menu and pick **Sign in (OAuth) in a terminal**. A terminal opens in the app, running the program's own sign-in for that server: follow its steps there.
 
-For **Custom** (HTTP servers, its own and those it reads from the programs), click **Sign in**, then **Sign in** in the dialog: you sign in on the service's own page, in a small window (a phone stays in its tab), the way [connected accounts](#services-you-sign-in-to-in-the-browser) do. Most servers let Hydor register by itself; when one doesn't, the dialog asks for a client ID you make in the service's developer settings, and shows the callback address to give it. The tokens are kept encrypted in the vault, sent only to that server, and renewed by themselves, so Custom never sees them. **Sign in again** appears only when renewing fails. **Sign out**, in the **⋯** menu, forgets the sign-in.
+With more than one Claude Code account, sessions on an account you added get the servers you added to Claude Code too (for all folders and for the session's folder). But a server you sign in to in the browser needs that sign-in for each account.
+
+For **Custom** (HTTP servers, its own and those it reads from the programs), click **Sign in**, then **Sign in** in the dialog. You sign in on the service's own page, in a small window (a phone stays in its tab), the way [connected accounts](#services-you-sign-in-to-in-the-browser) do.
+
+- Most servers let Hydor register by itself. When one doesn't, the dialog asks for a client ID you make in the service's developer settings, and shows the callback address to give it.
+- The tokens are kept encrypted in the vault, sent only to that server, and renewed by themselves, so Custom never sees them.
+- **Sign in again** appears only when renewing fails. **Sign out**, in the **⋯** menu, forgets the sign-in.
 
 ### Remove a server
 
