@@ -428,6 +428,78 @@ test('Decide, Repeat and a step that fails: a rule picks the path, rounds go thr
   assert.ok(!model.calls.some((c) => c.user.includes('never')), 'a rule that does not hold skips its step');
 });
 
+test('A grounded model step: a number the data does not hold is asked about once more, and a corrected answer leaves the run clean', async () => {
+  const log = 'Run 7: MRR@10 0.4312 (baseline 0.387), recall 83%.';
+  model.answer = (_system, user) => (user.includes('These numbers are not in what you were given') ? JSON.stringify({ summary: 'MRR@10 rose to 0.431.', results: ['Recall 83%'] }) : JSON.stringify({ summary: 'MRR@10 rose to 0.431.', results: ['Recall 91%', 'MRR 0.431'] }));
+  const a = app({
+    name: 'Grounded',
+    answer: [
+      { id: 'summary', label: 'Summary', type: 'text', required: true },
+      { id: 'results', label: 'Results', type: 'list' },
+    ],
+    flow: {
+      steps: [
+        {
+          id: 'write',
+          title: 'Write it',
+          do: 'model',
+          model: 'fake',
+          grounded: true,
+          instructions: `Write up the log, at most eight lines:\n${log}\nFor {{topic}}.`,
+          outputs: [
+            { id: 'summary', label: 'Summary', type: 'text', required: true },
+            { id: 'results', label: 'Results', type: 'list' },
+          ],
+        },
+      ],
+    },
+  });
+  assert.equal((flowOf(a).steps[0] as any).grounded, true, 'the format keeps it');
+  model.calls = [];
+  const r = startRun({ app: a.id, slug: a.slug, recipe: a, source: 'web', inputs: { topic: 'retrieval' } });
+  const done = await ended(r.id);
+  assert.equal(done.status, 'done', done.error);
+  assert.deepEqual(done.result, { summary: 'MRR@10 rose to 0.431.', results: ['Recall 83%'] }, 'the corrected answer is kept');
+  assert.equal(model.calls.length, 2, 'asked once more');
+  assert.match(model.calls[1].user, /Your last answer:\n\{.*Recall 91%/);
+  assert.match(model.calls[1].user, /These numbers are not in what you were given: 91%\. Use only numbers from it, or leave them out\./);
+  assert.equal(done.misses, undefined, 'nothing to note');
+  assert.ok(done.costUsd! >= 0.002, 'both answers are paid for');
+});
+
+test('A grounded model step that never corrects itself: the better answer is kept and the run notes the numbers it did not find', async () => {
+  const log = 'Run 7: MRR@10 0.4312 (baseline 0.387), recall 83%.';
+  let n = 0;
+  // The first answer has two invented numbers, the second one: the second is the better.
+  model.answer = () => {
+    n++;
+    return JSON.stringify(n === 1 ? { text: 'Recall 91%, MRR 0.55.' } : { text: 'Recall 83%, MRR 0.55.' });
+  };
+  const a = app({
+    name: 'Grounded stubborn',
+    answer: [{ id: 'text', label: 'Text', type: 'text' }],
+    flow: { steps: [{ id: 'write', title: 'Write it', do: 'model', model: 'fake', grounded: true, instructions: `Write up the log:\n${log}`, outputs: { text: 'text' } }] },
+  });
+  const r = startRun({ app: a.id, slug: a.slug, recipe: a, source: 'web', inputs: { topic: 'x' } });
+  const done = await ended(r.id);
+  assert.equal(done.status, 'done', done.error);
+  assert.equal(n, 2, 'one more try, no more');
+  assert.deepEqual(done.result, { text: 'Recall 83%, MRR 0.55.' });
+  assert.deepEqual(done.misses?.map((m) => [m.step, m.why]), [['Write it', '1 number not found in what it read: 0.55']]);
+  // Each run has its own note.
+  const again = startRun({ app: a.id, slug: a.slug, recipe: a, source: 'web', inputs: { topic: 'x' } });
+  assert.deepEqual((await ended(again.id)).misses?.map((m) => m.why), ['1 number not found in what it read: 0.55']);
+
+  // Worse the second time: the first is kept. A step that is not grounded is not looked at, and a text step is checked too.
+  n = 0;
+  model.answer = () => (++n === 1 ? 'Recall 83% on 0.55.' : 'Recall 12.5%, MRR 0.77, 0.55.');
+  const t = app({ name: 'Grounded text', answer: [{ id: 'text', label: 'Text', type: 'text' }], flow: { steps: [{ id: 'write', do: 'model', model: 'fake', grounded: true, instructions: `Say it:\n${log}` }, { id: 'plain', do: 'model', model: 'fake', instructions: 'Say it again' }], outputs: { text: '{{write.text}}' } } });
+  const td = await ended(startRun({ app: t.id, slug: t.slug, recipe: t, source: 'web', inputs: { topic: 'x' } }).id);
+  assert.equal(td.result?.text, 'Recall 83% on 0.55.', 'the first answer had fewer numbers not found');
+  assert.deepEqual(td.misses?.map((m) => [m.step, m.why]), [['Write', '1 number not found in what it read: 0.55']]);
+  assert.equal(n, 3, 'the step that is not grounded asked once');
+});
+
 test('If it fails, an agent tries: it gets what the step was given and why it failed, hands in what the flow uses of it, and the run goes on', async () => {
   model.answer = (_system, user) => (user.startsWith('Sum ') ? JSON.stringify({ line: `Summed: ${user.slice(4)}` }) : '{}');
   const a = app({
