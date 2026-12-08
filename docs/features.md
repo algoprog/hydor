@@ -1878,8 +1878,13 @@ agents that speak ACP and take MCP servers.
   it needs said first); LaTeX from a pasted or dropped picture of an equation or a table (or the picture as a figure
   under figures/); Explain and Fix beside each error; Find a citation for this (papers from OpenAlex and arXiv judged
   against their abstracts, Cite adding the BibTeX and the \cite); and Proofread, as a list or as tracked changes by AI.
-  Agents tidy a document's source and bibliography with page_action. TeX runs in a folder of its own, with no shell escape and, where bubblewrap is installed,
-  in its sandbox. They export as the PDF, the main .tex file or the whole project as a .zip. Jupyter notebooks
+  Agents tidy a document's source and bibliography with page_action. A compile that finds a missing TeX class or package
+  tries to install it and retries in the same sandbox. Debian and Ubuntu use known TeX bundles and the TeX file index
+  when available. Fedora uses DNF. These system installs require existing noninteractive install permission. On macOS
+  and Linux, native TeX Live including BasicTeX uses `tlmgr` in user mode. MiKTeX uses its configured automatic installer.
+  A missing project file or an
+  install that cannot finish still gets a diagnostic. TeX runs in a folder of its own, with no shell escape and, where
+  bubblewrap is installed, in its sandbox. They export as the PDF, the main .tex file or the whole project as a .zip. Jupyter notebooks
   (save_notebook, from an .ipynb an agent wrote and ran, or opened from one) show in the notebook page's own view,
   with their outputs: cells edited and run in a kernel of the Python environment picked, in a folder of their own in
   the app's data folder, Ask on the whole notebook or a cell, and versions with their outputs; right-click menus on cells

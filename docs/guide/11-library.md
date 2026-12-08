@@ -882,7 +882,7 @@ A LaTeX document is its source (the main file, main.tex, and any others it reads
 
 On a phone, or where the window is too narrow for both side by side, **LaTeX source** and **Preview** are two tabs at the start of the toolbar, beside **Recompile**, and the engine is in **Recompile**'s arrow and in **Tools**. It saves itself as you edit, and a line at the bottom says **Saved** or **Saving…** (see [Edit together, live](#edit-together-live)); **Save** (Ctrl+S) keeps a version now.
 
-LaTeX has to be installed on the computer the app runs on (TeX Live). Without it a LaTeX document is still kept and edited, not typeset, and the editor says what to install. The IEEE, ACM and Springer LNCS papers need the publishers' classes too (on Debian or Ubuntu, texlive-publishers; the ACM paper also texlive-fonts-extra); MacTeX has them, and MiKTeX installs them the first time a paper is typeset. TeX works in a folder of its own: a document cannot read or change other files or run programs, and where bubblewrap is installed, TeX runs in its sandbox too (LuaLaTeX only runs there).
+LaTeX has to be installed on the computer the app runs on (TeX Live or MiKTeX). Without a TeX engine, a LaTeX document is still kept and edited, not typeset, and the editor says what to install. When typesetting reports a missing TeX class or package, Hydor tries to install it and then retries in the same sandbox. On Debian or Ubuntu it uses known TeX bundles and, when available, the TeX file index; on Fedora it uses DNF. These system installs need existing noninteractive install permission. With native TeX Live on macOS and Linux, including BasicTeX, it uses `tlmgr` in user mode. MiKTeX uses its configured automatic installer. IEEE, ACM and Springer LNCS papers need the publishers' classes (on Debian or Ubuntu, `texlive-publishers`; the ACM paper also needs `texlive-fonts-extra`); MacTeX has them. A missing project file or an install that cannot finish still gets a diagnostic. TeX works in a folder of its own: a document cannot read or change other files or run programs, and where bubblewrap is installed, TeX runs in its sandbox too (LuaLaTeX only runs there).
 
 ### The files tree
 
@@ -1537,6 +1537,7 @@ Agents can read and change what you keep for you, with your OK on a card. A few 
 - "Start me a thesis in LaTeX from the book template, with chapters for my three studies."
 - "Turn my LaTeX notes into an IEEE conference paper, with the related work as its own section."
 - "How many words does my LaTeX paper have, without the captions?"
+- "My LaTeX paper did not compile. Check whether a project file is missing or a TeX package could not be installed, and tell me what to fix."
 - "Answer the PDF preview comments on my LaTeX paper, make the changes they ask for, and resolve them."
 - "Turn on Track changes in my LaTeX paper and tighten the introduction, so I can accept or reject each edit."
 - "Write the method section of my LaTeX paper again, and add a conclusion before the bibliography."

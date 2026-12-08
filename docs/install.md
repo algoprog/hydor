@@ -36,9 +36,14 @@ date. [Back to the README](../README.md).
     `tlmgr install ieeetran acmart llncs`.
   - **CV or résumé** (moderncv) needs `texlive-fonts-extra` on Debian or Ubuntu for its icons; **Beamer slides**,
     **Homework** and **Poster** come with `texlive-latex-extra`.
-  - On a Mac, [MacTeX](https://tug.org/mactex/) has them all (BasicTeX does not: New → LaTeX names the
-    `sudo tlmgr install …` that adds what it lacks). On Windows, [MiKTeX](https://miktex.org/) installs what a
-    document needs the first time it is typeset, so every template is offered; TeX Live for Windows has them all.
+  - On a Mac, [MacTeX](https://tug.org/mactex/) has them all (BasicTeX does not: New → LaTeX names what it lacks).
+    On Windows, [MiKTeX](https://miktex.org/) can use its configured automatic installer when a document is first
+    typeset, so every template is offered; TeX Live for Windows has them all.
+  - **Missing packages during compilation**: Hydor tries to install a missing TeX class or package and recompiles in
+    the same sandbox. On Debian or Ubuntu it uses known TeX bundles and, when available, the TeX file index; on Fedora
+    it uses DNF. These system installs require existing noninteractive install permission. With native TeX Live on
+    macOS and Linux, including BasicTeX, Hydor uses `tlmgr` in user mode. MiKTeX uses its configured automatic installer. If a project
+    file is missing or an install cannot finish, the editor still shows a diagnostic.
 - Optional: [ffmpeg](https://ffmpeg.org/) (`sudo apt install ffmpeg`), for taking a video's frames (a project's Files show one as a video's picture; its title and description are
   written from them), stills of videos, and a sound's length and shape; and for
   voice samples in any format (without it, WAV and MP3 only). Without it, a video's description comes from the

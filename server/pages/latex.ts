@@ -64,6 +64,7 @@ import { which } from '../documents/tools.ts';
 import { Zip } from '../documents/zip.ts';
 import { getAsset, putAsset, takeIn } from './assets.ts';
 import { bibtexForDois, findReferences } from './latex-refs.ts';
+import { debianTexPackage, installTexDependencies, missingTexDependencies } from './latex-packages.ts';
 import { readBboxLayout, type PdfPageWords } from '../../shared/latex-pdfwords.ts';
 import { zipParts } from './ooxml.ts';
 import { TEX_EDITS_HELP } from '../../shared/tex-edits.ts';
@@ -79,11 +80,14 @@ export const TEX_OPENS = /\.(tex|ltx|zip)$/i;
 const ROOT = path.join(config.dataDir, 'pages', 'tex');
 const PICS = path.join(ROOT, 'pics');
 /** Bump when the way documents are typeset changes: older results are not used again. */
-const RECIPE = 'tex-1';
+const RECIPE = 'tex-2';
 const KEEP = 30;
 const KEEP_PICS = 40;
 /** The longest one typesetting may take: the editor says so (TexSetup.timeLimit). */
 const TIME_MS = 45_000;
+/** Package recovery has its own budget. Each TeX attempt still has the usual time limit. */
+const PACKAGE_TIME_MS = 150_000;
+const PACKAGE_RETRIES = 6;
 /** Draft mode's line: graphicx draws each picture as a box with its name. */
 const DRAFT = '\\PassOptionsToPackage{draft}{graphicx}\\PassOptionsToPackage{draft}{graphics}';
 /** What a typesetting may write into its folder, all files together. */
@@ -452,6 +456,8 @@ function texEnv(t: Tools, work: string): NodeJS.ProcessEnv {
     HOME: os.homedir(),
     LANG: lang,
     TMPDIR: work,
+    // TeX's font generators need a writable cache even inside the read-only sandbox.
+    VARTEXFONTS: path.join(work, '.tex-fonts'),
     // Read and write only in its folder, never a hidden file; run nothing.
     openin_any: 'p',
     openout_any: 'p',
@@ -692,7 +698,7 @@ export interface TexResult {
 }
 
 /** What is kept of a typesetting beside its PDF. */
-type Kept = Omit<TexResult, 'pdf'> & { pdf: boolean; pdfSha?: string; names: string[] };
+type Kept = Omit<TexResult, 'pdf'> & { pdf: boolean; pdfSha?: string; names: string[]; missingPackages?: true };
 
 const keyOf = (d: TexDoc) => {
   const h = crypto.createHash('sha256');
@@ -736,7 +742,7 @@ function touch(dir: string) {
 }
 
 function withPdf(k: Kept): TexResult {
-  const { pdf, pdfSha: _sha, names: _names, ...rest } = k;
+  const { pdf, pdfSha: _sha, names: _names, missingPackages: _missingPackages, ...rest } = k;
   touch(path.join(ROOT, k.key));
   if (!pdf) return rest;
   try {
@@ -766,7 +772,7 @@ export async function compileTex(db: DB, doc: TexDoc, o: { base?: string; direct
   let key = plan ? crypto.createHash('sha256').update(`${keyOf(doc)}\0${o.folder}\0${plan.sig}`).digest('hex').slice(0, 40) : keyOf(doc);
   if (o.draft || o.halt) key = crypto.createHash('sha256').update(`${key}\0${o.draft ? 'draft' : ''}\0${o.halt ? 'halt' : ''}`).digest('hex').slice(0, 40);
   const k = keptResult(key);
-  if (k) return withPdf(k);
+  if (k && !k.missingPackages) return withPdf(k);
   const t = tools();
   const missing = missingFor(t, doc.engine);
   if (missing) return { key, ok: false, pages: 0, log: '', errors: [], warnings: [], engine: doc.engine, missing };
@@ -800,7 +806,17 @@ function inside(dir: string, name: string): string {
   return p;
 }
 
-async function typeset(db: DB, doc: TexDoc, key: string, t: Tools, o: { base?: string; direct?: boolean; folder?: string; plan?: FolderPlan | null; draft?: boolean; halt?: boolean }): Promise<TexResult> {
+type TypesetOptions = { base?: string; direct?: boolean; folder?: string; plan?: FolderPlan | null; draft?: boolean; halt?: boolean };
+type PackageRecovery = { deadline: number; retries: number; tried: Set<string> };
+
+async function typeset(
+  db: DB,
+  doc: TexDoc,
+  key: string,
+  t: Tools,
+  o: TypesetOptions,
+  recovery: PackageRecovery = { deadline: Date.now() + PACKAGE_TIME_MS, retries: 0, tried: new Set() },
+): Promise<TexResult> {
   const t0 = Date.now();
   const box = await sandbox(t);
   if (doc.engine === 'lualatex' && !box) return { key, ok: false, pages: 0, log: '', errors: [], warnings: [], engine: doc.engine, missing: LUA_UNSAFE };
@@ -909,17 +925,28 @@ async function typeset(db: DB, doc: TexDoc, key: string, t: Tools, o: { base?: s
   // What came of it.
   const names = new Set([TEX_MAIN, ...doc.files.map((f) => f.name), ...doc.pictures.map((p) => p.name)]);
   const logText = readTail(path.join(dir, 'main.log'), 3_000_000);
+  const blg = readTail(path.join(dir, 'main.blg'), 200_000);
   const texts = new Map<string, string>([[TEX_MAIN, doc.main], ...doc.files.filter((f) => /\.(tex|ltx|sty|cls)$/i.test(f.name)).map((f) => [f.name, f.text] as [string, string])]);
   const parsed = parseLog(logText, names, texts);
-  const blg = readTail(path.join(dir, 'main.blg'), 200_000);
   const bib = blg ? parseBlg(blg, names) : { errors: [], warnings: [] };
   const errors = [...parsed.errors, ...bib.errors];
+  const pdfFile = path.join(dir, 'main.pdf');
+  const missingPackages = !killed && (errors.length || !fs.existsSync(pdfFile)) ? missingTexDependencies(logText || out, blg).filter((file) => !names.has(file)) : [];
+  const needed = missingPackages.filter((file) => !recovery.tried.has(file));
+  if (needed.length && recovery.retries < PACKAGE_RETRIES && Date.now() < recovery.deadline) {
+    for (const file of needed) recovery.tried.add(file);
+    if (await installTexDependencies(t[doc.engine]!, needed, recovery.deadline)) {
+      // A user-mode installation may have just created a TeX tree that wasn't mounted before.
+      boxState = null;
+      installedCache = null;
+      return typeset(db, doc, key, t, o, { ...recovery, retries: recovery.retries + 1 });
+    }
+  }
   warnings.push(...parsed.warnings, ...bib.warnings);
   if (killed === 'time') errors.unshift({ message: `Typesetting took longer than ${TIME_MS / 1000} seconds, so it was stopped.`, hint: 'A loop that never ends, or a very large document: look at what changed last.' });
   if (killed === 'size') errors.unshift({ message: `Typesetting wrote more than ${MAX_OUT / 1024 / 1024} MB, so it was stopped.`, hint: 'Something writes far more than a document needs: look at what changed last.' });
   if (!logText && !killed) errors.push({ message: `TeX did not start: ${lastLines(out, 3) || 'no output'}` });
 
-  const pdfFile = path.join(dir, 'main.pdf');
   const st = fs.statSync(pdfFile, { throwIfNoEntry: false });
   const pdf = st?.isFile() && st.size > 0 && st.mtimeMs >= t0 - 1000 ? fs.readFileSync(pdfFile) : undefined;
   if (!pdf) fs.rmSync(pdfFile, { force: true });
@@ -951,6 +978,7 @@ async function typeset(db: DB, doc: TexDoc, key: string, t: Tools, o: { base?: s
     ms: Date.now() - t0,
     sandboxed: !!box,
     names: [...names],
+    missingPackages: missingPackages.length ? true : undefined,
   };
   fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(result));
   remember(key, result);
@@ -1161,7 +1189,7 @@ const PACKAGES: Record<string, string> = {
   biblatex: 'texlive-bibtex-extra (and biber)',
   ctex: 'texlive-lang-chinese',
   xeCJK: 'texlive-lang-chinese',
-  CJKutf8: 'texlive-lang-cjk',
+  CJKutf8: 'latex-cjk-common',
   luaotfload: 'texlive-luatex',
   lmodern: 'lmodern',
   fontawesome5: 'texlive-fonts-extra',
@@ -1975,7 +2003,7 @@ const LATEX_HELP = [
   'source: the whole of main.tex, from \\documentclass to \\end{document}. files: the other files it reads, by the names it gives them ({"refs.bib": "…", "chapters/intro.tex": "…"}, or [{name, text}], or {name, path} for a file of this session); names are letters, digits, - _ . and / between folders. Or folder: a LaTeX project folder of this session, taken in whole.',
   'Track changes (track: true or false): while it is on, what the user types and deletes is marked, and what you change when you save is marked as yours, word by word, for the user to accept or reject; get_page lists the changes waiting (the files read as if all were accepted), and changes: [{"id", "accept": true}] or [{"id", "reject": true}], or "accept all" / "reject all", decides them.',
   'comments: the user’s comments on words of the document (get_page lists them, with their ids): answer with [{"id": "…", "reply": "…"}], resolve with {"id", "resolve": true} once you did what it asks, or add your own with {"file": "main.tex", "quote": the exact words it is on, "text": "…"}; what you leave out stays as it is. A PDF comment includes its page, normalized top-left location, rendered quote, and its source file, line and quote when SyncTeX mapped it. Change the source it points to, then save_latex with the same id to recompile the PDF, and reply or resolve the thread in that save. A LaTeX file of this computer (opened from Files) has comments too, which the app keeps beside it: get_page with its path lists them, and save_latex with path (instead of id and title) and comments answers them; change the file itself with your own tools.',
-  'Or, for a new document, template: article, report, book (a book or thesis: chapters, theorems, a bibliography), letter, beamer (slides), cv (moderncv), homework (problems and solutions), paper (two columns, as for a conference), ieee (IEEEtran, as IEEE conferences ask), acm (acmart, sigconf), lncs (Springer’s llncs) or poster (tikzposter): a whole project that typesets, with the title in it, to change with source and files in the same call or in later saves (get_page shows it). ieee, acm and lncs need TeX Live’s publishers’ classes (texlive-publishers): if this computer lacks one, the save says what to install.',
+  'Or, for a new document, template: article, report, book (a book or thesis: chapters, theorems, a bibliography), letter, beamer (slides), cv (moderncv), homework (problems and solutions), paper (two columns, as for a conference), ieee (IEEEtran, as IEEE conferences ask), acm (acmart, sigconf), lncs (Springer’s llncs) or poster (tikzposter): a whole project that typesets, with the title in it, to change with source and files in the same call or in later saves (get_page shows it). ieee, acm and lncs use TeX Live’s publishers’ classes (texlive-publishers). Hydor tries to install missing TeX packages and recompile automatically where the package manager permits it.',
   'pictures: what \\includegraphics shows, each by the name it uses: [{"name": "figures/plot.png", "src": "plots/plot.png"}] with src a PNG or JPEG file of this session, a public https address, or a picture of the document already (naget-asset:…); a path alone is its own name. A PDF picture becomes a PNG of it.',
   'engine: pdflatex (the default), xelatex (Unicode text and this computer’s fonts with fontspec: Greek, Chinese and other scripts), or lualatex. Packages: those of a standard TeX Live (amsmath, graphicx, hyperref, geometry, tikz, pgfplots, booktabs, beamer, natbib…); for a bibliography, a .bib file with \\bibliography and BibTeX (biblatex and biber may be missing). Nothing that runs programs (minted, svg, shell escape): it is turned off.',
   'The answer says whether it typeset, with each error’s file, line and what it most likely means: fix them and save again with the same id.',
@@ -2052,26 +2080,6 @@ function installedFiles(t: Tools): Promise<string[] | undefined> {
   );
 }
 
-/** Debian's and Ubuntu's packages of the files the templates need (TEMPLATE_NEEDS). */
-const DEBIAN: Record<string, string> = {
-  'booktabs.sty': 'texlive-latex-recommended',
-  'beamer.cls': 'texlive-latex-recommended',
-  'cite.sty': 'texlive-latex-recommended',
-  'fancyhdr.sty': 'texlive-latex-base',
-  'times.sty': 'texlive-latex-base',
-  'tikzposter.cls': 'texlive-pictures',
-  'IEEEtran.cls': 'texlive-publishers',
-  'IEEEtran.bst': 'texlive-publishers',
-  'acmart.cls': 'texlive-publishers',
-  'ACM-Reference-Format.bst': 'texlive-publishers',
-  'llncs.cls': 'texlive-publishers',
-  'splncs04.bst': 'texlive-publishers',
-  'fontawesome5.sty': 'texlive-fonts-extra',
-  'libertine.sty': 'texlive-fonts-extra',
-  'zi4.sty': 'texlive-fonts-extra',
-  'newtxmath.sty': 'texlive-fonts-extra',
-};
-
 /**
  * What adds the templates' `missing` classes and packages on this computer: Debian's or Fedora's packages where the
  * system's TeX Live runs, TeX Live's own tlmgr where it was installed from TeX Live or MacTeX; MiKTeX installs them
@@ -2083,7 +2091,7 @@ function addFor(t: Tools, missing: string[]): TexSetup['add'] {
   if (!missing.length) return undefined;
   const uniq = (xs: string[]) => [...new Set(xs)].join(' ');
   const system = bin.startsWith('/usr/bin/');
-  if (system && fs.existsSync('/etc/debian_version')) return { cmd: `sudo apt install ${uniq(missing.map((f) => DEBIAN[f] ?? 'texlive-latex-extra'))}` };
+  if (system && fs.existsSync('/etc/debian_version')) return { cmd: `sudo apt install ${uniq(missing.map((f) => debianTexPackage(f) ?? 'texlive-latex-extra'))}` };
   if (system && (fs.existsSync('/etc/fedora-release') || fs.existsSync('/etc/redhat-release'))) return { cmd: `sudo dnf install ${missing.map((f) => `'tex(${f})'`).join(' ')}` };
   const stem = (f: string) => f.replace(/\.[^.]+$/, '');
   const own = bin.startsWith(os.homedir() + path.sep) || process.platform === 'win32';

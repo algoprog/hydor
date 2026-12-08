@@ -26,7 +26,7 @@ import { editText, mergeTexComments, newTex, normalizeTex, parseTexText, texChan
 import { fileComments, moveFileComments } from './filecomments.ts';
 import { refQuery } from './latex-refs.ts';
 import { pages } from './index.ts';
-import { texCommentsForAgent, texKey } from './latex.ts';
+import { parseLog, texCommentsForAgent, texKey } from './latex.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -157,12 +157,11 @@ const tex = !setup.missing && setup.engines?.pdflatex;
     const lacking = TEMPLATE_NEEDS.filter((n) => !setup.installed.includes(n));
     ok(lacking.length ? !!(setup.add?.cmd || setup.add?.auto) : !setup.add || !!setup.add.auto, `the setup says what adds what the templates lack${setup.add?.cmd ? ` (${setup.add.cmd})` : ''}`);
     if (lacking.includes('IEEEtran.cls') && setup.add?.cmd?.startsWith('sudo apt')) ok(setup.add.cmd.includes('texlive-publishers'), 'on Debian or Ubuntu, the publishers’ classes come with texlive-publishers');
-    if (lacking.includes('IEEEtran.cls')) {
-      const c = (await req('POST', '/api/pages/tex/compile', { model: texFromTemplate('ieee', 'A test') })).json();
-      const e = c.errors.find((x: { message: string }) => /IEEEtran/.test(x.message));
-      ok(e && /texlive-publishers/.test(e.hint ?? '') && /tlmgr install ieeetran/.test(e.hint ?? ''), 'a paper whose class is missing says what to install');
-    }
   }
+  const ieeeSource = texFromTemplate('ieee', 'A test').main;
+  const ieeeLog = "! LaTeX Error: File `IEEEtran.cls' not found.\nl.1 \\documentclass[conference]{IEEEtran}";
+  const ieeeError = parseLog(ieeeLog, new Set(['main.tex']), new Map([['main.tex', ieeeSource]])).errors.find((e) => /IEEEtran/.test(e.message));
+  ok(ieeeError?.file === 'main.tex' && ieeeError.line === 1 && /document class IEEEtran/.test(ieeeError.message) && /texlive-publishers/.test(ieeeError.hint ?? '') && /tlmgr install ieeetran/.test(ieeeError.hint ?? ''), 'a missing IEEE class gets its source location and install hint');
 
   if (tex) {
     for (const t of TEX_TEMPLATES) {

@@ -882,7 +882,7 @@ LaTeX 文档由它的源文件（主文件 main.tex，以及它读入的其他�
 
 在手机上，或者窗口窄得无法并排显示两者时，**LaTeX 源码** 和 **预览** 是工具栏开头、**重新编译** 旁边的两个标签页，排版引擎在 **重新编译** 的箭头里和 **工具** 里。它会在你编辑时自动保存，底部有一行文字显示 **已保存** 或 **正在保存…**（见[实时协同编辑](#edit-together-live)）；**保存**（Ctrl+S）会立即保留一个版本。
 
-应用所在的电脑上必须装有 LaTeX（TeX Live）。没有它的话，LaTeX 文档仍然可以保存和编辑，只是不会排版，编辑器会告诉你要安装什么。IEEE、ACM 和 Springer LNCS 论文还需要出版商的文档类（在 Debian 或 Ubuntu 上是 texlive-publishers，ACM 论文还需要 texlive-fonts-extra）；MacTeX 自带它们，MiKTeX 会在第一次排版论文时自动安装它们。TeX 在它自己的文件夹中工作：文档不能读取或修改其他文件，也不能运行程序；在装有 bubblewrap 的地方，TeX 还会在它的沙盒中运行（LuaLaTeX 只在那里运行）。
+应用所在的电脑上必须装有 LaTeX（TeX Live 或 MiKTeX）。如果没有 TeX 引擎，LaTeX 文档仍然可以保存和编辑，只是不会排版，编辑器会告诉你要安装什么。排版时如果缺少 TeX 文档类或宏包，Hydor 会尝试安装，并在同一个沙盒中重新排版。在 Debian 或 Ubuntu 上，它使用已知的 TeX 软件包组，并在可用时查询 TeX 文件索引；在 Fedora 上使用 DNF。安装这些系统软件包需要事先具备无需交互的安装权限。在 macOS 或 Linux 上，对于独立安装的 TeX Live（包括 BasicTeX），它以用户模式运行 `tlmgr`；MiKTeX 则使用已配置的自动安装功能。IEEE、ACM 和 Springer LNCS 论文还需要出版商的文档类（在 Debian 或 Ubuntu 上是 `texlive-publishers`，ACM 论文还需要 `texlive-fonts-extra`）；MacTeX 自带它们。如果缺少项目文件，或安装无法完成，编辑器仍会显示诊断信息。TeX 在它自己的文件夹中工作：文档不能读取或修改其他文件，也不能运行程序；在装有 bubblewrap 的地方，TeX 还会在它的沙盒中运行（LuaLaTeX 只在那里运行）。
 
 ### 文件树
 
@@ -1537,6 +1537,7 @@ LaTeX 文档由它的源文件（主文件 main.tex，以及它读入的其他�
 - “用书籍模板给我新建一篇 LaTeX 学位论文，为我的三项研究各写一章。”
 - “把我的 LaTeX 笔记改成一篇 IEEE 会议论文，把相关工作单独写成一节。”
 - “我的 LaTeX 论文不算图表标题的话有多少字？”
+- “我的 LaTeX 论文无法排版。请检查是缺少项目文件，还是 TeX 宏包未能安装，并告诉我该修复什么。”
 - “回复我 LaTeX 论文 PDF 预览里的评论，按要求修改，然后把它们标为已解决。”
 - “在我的 LaTeX 论文里打开修订，再把引言改得更紧凑，这样我可以逐处接受或拒绝。”
 - “重写我 LaTeX 论文的方法一节，并在参考文献前面加一节结论。”
