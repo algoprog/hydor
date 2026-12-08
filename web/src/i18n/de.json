@@ -34946,5 +34946,22 @@
   "Reviewed": "Geprüft",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Der Prüfer hat festgestellt, dass er seine Punktzahl möglicherweise ohne echte Verbesserung erreicht. Wenn du ihn zählst, kann er der Beste werden und spätere Versuche können darauf aufbauen.",
   "The reviewer had a doubt:": "Der Prüfer hatte einen Zweifel:",
-  "Failed or not counted": "Fehlgeschlagen oder nicht gezählt"
+  "Failed or not counted": "Fehlgeschlagen oder nicht gezählt",
+  "A run says": "Ein Lauf meldet",
+  "It keeps its stop rules:": "Die Stoppregeln bleiben erhalten:",
+  "Run said": "Lauf meldete",
+  "a whole number": "eine ganze Zahl",
+  "stopWhen: at most {0} rules": "stopWhen: höchstens {0} Regeln",
+  "{0} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen": "{0} verwendet eine ältere Hydor-Version, die Stoppregeln nicht kennt, und wurde dort deshalb gestoppt: Aktualisiere sie oder sende den Lauf ohne stopWhen",
+  "{0}: a run sent to another machine can only be compared with a run on that machine ({1} is not)": "{0}: Ein Lauf, der an einen anderen Computer gesendet wurde, kann nur mit einem Lauf auf diesem Computer verglichen werden ({1} ist keiner)",
+  "{0}: behind needs than, the id of the run to compare with": "{0}: behind braucht than, die ID des Laufs, mit dem verglichen wird",
+  "{0}: does is \"stop\" (the default) or \"tell\"": "{0}: does ist \"stop\" (Standard) oder \"tell\"",
+  "{0}: kind is one of {1}": "{0}: kind ist eines von {1}",
+  "{0}: late compares its pace with the run’s time limit, so give hours (the run’s own) too": "{0}: late vergleicht das Tempo mit dem Zeitlimit des Laufs, gib deshalb auch hours (das des Laufs) an",
+  "{0}: op is one of {1}": "{0}: op ist eines von {1}",
+  "{0}: than is {1}, and there is no such run": "{0}: than ist {1}, und einen solchen Lauf gibt es nicht",
+  "{0}: {1} is needed": "{0}: {1} wird benötigt",
+  "{0}: {1} is {2} from {3} to {4}": "{0}: {1} ist {2} von {3} bis {4}",
+  "{0}: {1} needs the metric, named as the log prints it": "{0}: {1} braucht die Metrik, so benannt, wie das Log sie ausgibt",
+  "· met": "· erfüllt"
 }

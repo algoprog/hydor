@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, Copy, FolderOpen, Gauge, Lock, MoreHorizontal, Play, RotateCcw, Search, Sparkles, Square, Star, Trash2 } from 'lucide-react';
 import { whyRequest } from '@shared/ask-why';
 import type { EvalScore, EvaluationListed } from '@shared/evaluations';
-import { isTrialRun, trySecondsOf, type ExperimentGroup, type FirstError, type MetricSeries, type RunChain, type RunFiles, type RunRecord } from '@shared/experiments';
+import { isTrialRun, stopRuleWords, trySecondsOf, type ExperimentGroup, type FirstError, type MetricSeries, type RunChain, type RunFiles, type RunRecord } from '@shared/experiments';
 import { evalUrl, scoredBy } from './evalApi';
 import { pathWords } from './evalWords';
 import { api, ApiError } from '../../lib/api';
@@ -58,6 +58,8 @@ const EVENT_WORDS: Record<string, string> = {
   stall: 'Stalled',
   crash: 'Crashed',
   diverge: 'Diverging',
+  rule: 'Rule',
+  said: 'Run said',
   agent: 'Agent on call',
   stopped: 'Stopped',
   done: 'Done',
@@ -933,6 +935,18 @@ export function RunView({ id, machine, tab, onTab, onBack, backLabel, onAgain, o
                 {!!r.priority && (
                   <Row label="Priority">
                     <span className="tnum">{r.priority}</span>
+                  </Row>
+                )}
+                {!!r.stopWhen?.length && (
+                  <Row label="Rules">
+                    <span className="block space-y-0.5">
+                      {r.stopWhen.map((rule, i) => (
+                        <span key={i} className="block">
+                          <span translate="no">{stopRuleWords(rule)}</span>
+                          {r.ruled?.at === r.startedAt && r.ruled?.rules.includes(i) && <span className="text-fg-3"> · met</span>}
+                        </span>
+                      ))}
+                    </span>
                   </Row>
                 )}
                 {r.startedBy?.session && (

@@ -36151,5 +36151,22 @@
   "Reviewed": "Αξιολογήθηκε",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Ο αξιολογητής διαπίστωσε ότι μπορεί να παίρνει τη βαθμολογία του χωρίς πραγματική βελτίωση. Αν μετρηθεί, μπορεί να γίνει η καλύτερη και οι επόμενες δοκιμές μπορούν να βασιστούν σε αυτήν.",
   "The reviewer had a doubt:": "Ο αξιολογητής είχε αμφιβολία:",
-  "Failed or not counted": "Απέτυχε ή δεν μετρήθηκε"
+  "Failed or not counted": "Απέτυχε ή δεν μετρήθηκε",
+  "A run says": "Μια εκτέλεση αναφέρει",
+  "It keeps its stop rules:": "Διατηρεί τους κανόνες διακοπής του:",
+  "Run said": "Η εκτέλεση ανέφερε",
+  "a whole number": "ακέραιος αριθμός",
+  "stopWhen: at most {0} rules": "stopWhen: έως {0} κανόνες",
+  "{0} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen": "Το {0} εκτελεί παλαιότερη έκδοση του Hydor που δεν γνωρίζει κανόνες διακοπής, γι' αυτό η εκτέλεση διακόπηκε εκεί: ενημερώστε το ή στείλτε την εκτέλεση χωρίς stopWhen",
+  "{0}: a run sent to another machine can only be compared with a run on that machine ({1} is not)": "{0}: μια εκτέλεση που στάλθηκε σε άλλο μηχάνημα μπορεί να συγκριθεί μόνο με εκτέλεση στο ίδιο μηχάνημα (το {1} δεν είναι)",
+  "{0}: behind needs than, the id of the run to compare with": "{0}: το behind χρειάζεται το than, το αναγνωριστικό της εκτέλεσης για σύγκριση",
+  "{0}: does is \"stop\" (the default) or \"tell\"": "{0}: το does είναι \"stop\" (η προεπιλογή) ή \"tell\"",
+  "{0}: kind is one of {1}": "{0}: το kind είναι ένα από τα {1}",
+  "{0}: late compares its pace with the run’s time limit, so give hours (the run’s own) too": "{0}: το late συγκρίνει τον ρυθμό του με το χρονικό όριο της εκτέλεσης, γι' αυτό δώστε και hours (αυτό της ίδιας της εκτέλεσης)",
+  "{0}: op is one of {1}": "{0}: το op είναι ένα από τα {1}",
+  "{0}: than is {1}, and there is no such run": "{0}: το than είναι {1}, και δεν υπάρχει τέτοια εκτέλεση",
+  "{0}: {1} is needed": "{0}: απαιτείται το {1}",
+  "{0}: {1} is {2} from {3} to {4}": "{0}: το {1} είναι {2} από {3} έως {4}",
+  "{0}: {1} needs the metric, named as the log prints it": "{0}: το {1} χρειάζεται τη μέτρηση, με το όνομα που εμφανίζεται στο αρχείο καταγραφής",
+  "· met": "· ισχύει"
 }

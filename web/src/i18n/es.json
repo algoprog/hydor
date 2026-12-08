@@ -34320,5 +34320,22 @@
   "Reviewed": "Revisado",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "El revisor encontró que podría obtener su puntuación sin una mejora real. Si se cuenta, puede convertirse en el mejor y los intentos posteriores pueden basarse en él.",
   "The reviewer had a doubt:": "El revisor tuvo una duda:",
-  "Failed or not counted": "Fallido o no contado"
+  "Failed or not counted": "Fallido o no contado",
+  "A run says": "Una ejecución dice",
+  "It keeps its stop rules:": "Conserva sus reglas de detención:",
+  "Run said": "La ejecución dijo",
+  "a whole number": "un número entero",
+  "stopWhen: at most {0} rules": "stopWhen: máximo {0} reglas",
+  "{0} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen": "{0} usa una versión anterior de Hydor que no reconoce las reglas de detención, así que la ejecución se detuvo allí: actualízala o envía la ejecución sin stopWhen",
+  "{0}: a run sent to another machine can only be compared with a run on that machine ({1} is not)": "{0}: una ejecución enviada a otra máquina solo se puede comparar con una ejecución de esa máquina ({1} no lo es)",
+  "{0}: behind needs than, the id of the run to compare with": "{0}: behind necesita than, el id de la ejecución con la que comparar",
+  "{0}: does is \"stop\" (the default) or \"tell\"": "{0}: does es \"stop\" (el valor predeterminado) o \"tell\"",
+  "{0}: kind is one of {1}": "{0}: kind es uno de {1}",
+  "{0}: late compares its pace with the run’s time limit, so give hours (the run’s own) too": "{0}: late compara su ritmo con el límite de tiempo de la ejecución, así que indica también hours (el de la propia ejecución)",
+  "{0}: op is one of {1}": "{0}: op es uno de {1}",
+  "{0}: than is {1}, and there is no such run": "{0}: than es {1}, y no existe esa ejecución",
+  "{0}: {1} is needed": "{0}: se necesita {1}",
+  "{0}: {1} is {2} from {3} to {4}": "{0}: {1} es {2} de {3} a {4}",
+  "{0}: {1} needs the metric, named as the log prints it": "{0}: {1} necesita la métrica, con el nombre que aparece en el registro",
+  "· met": "· se cumple"
 }

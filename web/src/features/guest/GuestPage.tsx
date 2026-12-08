@@ -129,7 +129,7 @@ export function GuestItem({ it }: { it: TimelineItem }) {
       const goal = goalMessageOf(it.text);
       if (goal) return <div data-i18n="goal" className="px-1 text-[12.5px] text-fg-3">Goal{goal.head && <span className="text-fg-2"> · {goal.head}</span>}</div>;
       const notice = experimentNoticeOf(it.text);
-      if (notice) return <div className="px-1 text-[12.5px] text-fg-3"><ExperimentNoticeLabel wrong={notice.wrong} /></div>;
+      if (notice) return <div className="px-1 text-[12.5px] text-fg-3"><ExperimentNoticeLabel wrong={notice.wrong} says={notice.says} /></div>;
       if (memoryEndNoticeOf(it.text)) return <div className="px-1 text-[12.5px] text-fg-3"><MemoryEndNoticeLabel /></div>;
       const run = splitRunMessage(it.text);
       if (run) return <div className="px-1 text-[12.5px] text-fg-3">Scheduled task <span className="text-fg-2">{run.task}</span> · {run.when}</div>;

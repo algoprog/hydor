@@ -888,7 +888,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   if (item.peer) return <PeerMessage item={item} />;
   if (parsed.run) return <RunMessageRow item={item} run={parsed.run} />;
   if (parsed.goal) return <GoalMessage ts={item.ts} message={parsed.goal} />;
-  if (parsed.notice) return <ExperimentNotice ts={item.ts} body={parsed.notice.body} wrong={parsed.notice.wrong} />;
+  if (parsed.notice) return <ExperimentNotice ts={item.ts} body={parsed.notice.body} wrong={parsed.notice.wrong} says={parsed.notice.says} />;
   if (parsed.endNotice) return <MemoryEndNotice ts={item.ts} body={parsed.endNotice.body} />;
   if (parsed.child) return <>{parsed.child.map((r, i) => <ChildReplyRow key={`${i}:${r.key}:${r.ended}`} ts={item.ts} reply={r} />)}</>;
   if (item.meta === 'slash') {

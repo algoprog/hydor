@@ -34320,5 +34320,22 @@
   "Reviewed": "Relu",
   "The reviewer found that it may get its score without a real improvement. Counted, it can become the best and later tries can be built on it.": "Le relecteur a constaté qu’il pourrait obtenir son score sans amélioration réelle. S’il est compté, il peut devenir le meilleur et les essais suivants peuvent s’appuyer sur lui.",
   "The reviewer had a doubt:": "Le relecteur a eu un doute :",
-  "Failed or not counted": "Échec ou non compté"
+  "Failed or not counted": "Échec ou non compté",
+  "A run says": "Une exécution indique",
+  "It keeps its stop rules:": "Elle garde ses règles d’arrêt :",
+  "Run said": "L’exécution a indiqué",
+  "a whole number": "un nombre entier",
+  "stopWhen: at most {0} rules": "stopWhen : {0} règles au maximum",
+  "{0} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen": "{0} utilise une ancienne version de Hydor qui ne connaît pas les règles d’arrêt, donc l’exécution y a été arrêtée : mettez-la à jour, ou envoyez l’exécution sans stopWhen",
+  "{0}: a run sent to another machine can only be compared with a run on that machine ({1} is not)": "{0} : une exécution envoyée vers une autre machine ne peut être comparée qu’à une exécution sur cette machine ({1} ne l’est pas)",
+  "{0}: behind needs than, the id of the run to compare with": "{0} : behind a besoin de than, l’identifiant de l’exécution avec laquelle comparer",
+  "{0}: does is \"stop\" (the default) or \"tell\"": "{0} : does vaut \"stop\" (par défaut) ou \"tell\"",
+  "{0}: kind is one of {1}": "{0} : kind est l’une des valeurs suivantes : {1}",
+  "{0}: late compares its pace with the run’s time limit, so give hours (the run’s own) too": "{0} : late compare son rythme à la durée limite de l’exécution, indiquez donc aussi hours (celles de l’exécution)",
+  "{0}: op is one of {1}": "{0} : op est l’une des valeurs suivantes : {1}",
+  "{0}: than is {1}, and there is no such run": "{0} : than vaut {1}, et cette exécution n’existe pas",
+  "{0}: {1} is needed": "{0} : {1} est requis",
+  "{0}: {1} is {2} from {3} to {4}": "{0} : {1} est {2} de {3} à {4}",
+  "{0}: {1} needs the metric, named as the log prints it": "{0} : {1} a besoin de la métrique, nommée comme l’affiche le journal",
+  "· met": "· respectée"
 }

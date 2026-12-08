@@ -399,6 +399,11 @@ export async function submit(
       await m.call('POST', `/api/experiments/runs/${there.run.id}/stop`, 20_000, { why: 'Stopped: this Hydor cannot keep it for the night' }).catch(() => {});
       throw new HttpError(502, `${m.name} runs an older Hydor that does not know night runs, so it was stopped there: update it, or send the run without “Tonight”`);
     }
+    // A Hydor from before stop rules would run it without them: it is stopped there, and said.
+    if (spec.stopWhen?.length && !there.run.stopWhen?.length) {
+      await m.call('POST', `/api/experiments/runs/${there.run.id}/stop`, 20_000, { why: 'Stopped: this Hydor cannot keep its stop rules' }).catch(() => {});
+      throw new HttpError(502, `${m.name} runs an older Hydor that does not know stop rules, so it was stopped there: update it, or send the run without stopWhen`);
+    }
     insertRun(d.db, {
       id,
       spec: { ...spec, name: spec.name ?? there.run.name },
