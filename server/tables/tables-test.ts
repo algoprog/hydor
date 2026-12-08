@@ -153,7 +153,7 @@ console.log('stats ok');
 {
   const frame = (blocks: Buffer[], size?: number) => {
     const head = Buffer.from([0x04, 0x22, 0x4d, 0x18, size === undefined ? 0x60 : 0x68, 0x40]);
-    const parts = [head];
+    const parts: Buffer[] = [head];
     if (size !== undefined) {
       const b = Buffer.alloc(8);
       b.writeBigUInt64LE(BigInt(size));

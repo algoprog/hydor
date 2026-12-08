@@ -10,7 +10,7 @@
 // the Files page, Resolve with AI asks an agent about them through its Ask panel (askFileNow).
 // Its text, or its preview, is in the ⋯ menu, as the file showed before.
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { ArrowLeft, Copy, Download, Ellipsis, Eye, FileCode2, FolderOpen, MessageSquarePlus, RotateCcw, SquareTerminal, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Copy, Download, Ellipsis, Eye, FileCode2, FolderOpen, MessageSquarePlus, RotateCcw, SquareTerminal, Table2, TriangleAlert } from 'lucide-react';
 import { editorKindOf, type FileOpened, type FileSaved } from '@shared/documents';
 import type { PagesEvent } from '@shared/pages';
 import { TEX_MAIN, type TexDoc } from '@shared/latex';
@@ -104,6 +104,7 @@ export function FileInEditor({
   narrow,
   onDirty,
   onText,
+  onTable,
   fileMenu,
   actions,
   saveFirst,
@@ -114,6 +115,8 @@ export function FileInEditor({
   narrow?: boolean;
   onDirty?: (dirty: boolean) => void;
   onText: () => void;
+  /** A CSV or TSV: show it as a table instead (the menu says so). */
+  onTable?: () => void;
   fileMenu?: boolean;
   /** More buttons, before Download (the Files page's Ask). */
   actions?: ReactNode;
@@ -345,6 +348,12 @@ export function FileInEditor({
     onDirty?.(false);
     onText();
   };
+  const asTable = async () => {
+    setMenu(false);
+    if (dirty && !(await confirm({ title: 'Discard your changes?', body: 'The file shows as it was saved.', confirm: 'Discard', danger: true }))) return;
+    onDirty?.(false);
+    onTable?.();
+  };
   const pick = (f: () => void) => () => {
     setMenu(false);
     f();
@@ -392,6 +401,11 @@ export function FileInEditor({
       <Popover anchor={moreRef} open={menu} onClose={() => setMenu(false)} align="end" width={260}>
         {space.sub || (
           <>
+            {onTable && (
+              <MenuItem icon={<Table2 size={14} />} onClick={() => void asTable()}>
+                Show as a table
+              </MenuItem>
+            )}
             <MenuItem icon={textIcon} onClick={() => void asText()}>
               {textLabel}
             </MenuItem>
