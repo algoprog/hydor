@@ -36,6 +36,7 @@ import { opinionFeature } from './opinion/feature';
 import { outboxFeature } from './outbox/feature';
 import { pagesFeature } from './pages/feature';
 import { researchFeature } from './research/feature';
+import { rulesFeature } from './rules/feature';
 import { searchFeature } from './search/feature';
 import { shotsFeature } from './shots/feature';
 import { signaturesFeature } from './signatures/feature';
@@ -163,6 +164,7 @@ export const features = (): WebFeature[] =>
     opinionFeature,
     outboxFeature,
     budgetFeature,
+    rulesFeature,
     swarmFeature,
     goalFeature,
     researchFeature,

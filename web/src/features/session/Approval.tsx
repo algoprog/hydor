@@ -21,6 +21,7 @@ import { MemoryBuildCard } from './MemoryBuildCard';
 import { ChooseCard } from '../webapps/ChooseCard';
 import { KindsCard } from '../webapps/KindsCard';
 import { ApprovalFacts } from './ApprovalFacts';
+import { RuleMark, RuleOfferBox } from '../rules/parts';
 import { useQuietWork } from '../webapps/simple/quiet';
 import { plainAsk, showsRawWork } from '../webapps/simple/plainAsk';
 import { PlainAskView } from '../webapps/simple/PlainAskView';
@@ -209,6 +210,7 @@ function Card({ a, sessionKey, agent, id, base, onDone }: { a: ApprovalRequest; 
         </span>
       </div>
       <div className="space-y-3 px-3 py-3">
+        {a.rule && <RuleMark rule={a.rule} />}
         {app?.approve && <p className="text-[13px] leading-snug font-medium">An agent wants to run this app for you.</p>}
         {app?.approve && app.about && (
           <p className="text-[13px] leading-snug text-fg-2" translate={app.id.startsWith('tpl:') ? undefined : 'no'}>
@@ -322,6 +324,8 @@ function Card({ a, sessionKey, agent, id, base, onDone }: { a: ApprovalRequest; 
             );
           })}
         </div>
+        {/* The same kind of step allowed again and again: an offer to let it go ahead from now on. */}
+        {a.offer && !a.rule && <RuleOfferBox offer={a.offer} sessionKey={sessionKey} busy={busy} onAllow={() => respond(a.options.find((o) => o.style === 'primary')?.id ?? 'accept')} />}
       </div>
     </div>
   );

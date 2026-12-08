@@ -25,6 +25,7 @@ import {
   type RuleAction,
   type RuleCall,
   type RuleLayer,
+  type RuleNote,
   type RuleOffer,
   type RuleRef,
   type RuleTarget,
@@ -292,14 +293,7 @@ export function ruledTools(db: DB, key: string, cwd: string, app: string, tools:
 
 // ---- the session's line ---------------------------------------------------------------------------------------
 
-export interface RuleNote {
-  action: 'block' | 'ask';
-  rule: RuleRef;
-  call: string;
-  unsure?: boolean;
-  /** Which program it stopped or asked for ("Claude Code"), and how (hook, approval, own tools). */
-  via?: string;
-}
+export type { RuleNote } from '../../shared/rules.ts';
 
 const recent = new Map<string, number>();
 

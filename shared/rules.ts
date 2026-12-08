@@ -142,6 +142,17 @@ export interface RuleOffer {
   targets: RuleTarget[];
 }
 
+/** The quiet line a Block or an Ask leaves in the session (a note of kind "rule"). */
+export interface RuleNote {
+  action: 'block' | 'ask';
+  rule: RuleRef;
+  /** The step, in a few words. */
+  call: string;
+  unsure?: boolean;
+  /** Which program it stopped or asked for ("Claude Code", "Custom", "Hydor’s tools", a connected app's name). */
+  via?: string;
+}
+
 export const RULE_ACTIONS: RuleAction[] = ['allow', 'ask', 'block'];
 export const RULE_LAYERS: RuleLayer[] = ['everyone', 'agent', 'project', 'session'];
 /** Block over Ask over Allow. */

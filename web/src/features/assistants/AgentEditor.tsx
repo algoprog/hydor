@@ -3,7 +3,7 @@
 // showing its current value under its name, so that everything is in view at once; on a phone the sections are a list
 // and one opens at a time. A pane that still scrolls shows a shade and a "More below" button.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Brain, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Compass, FilePen, FileSearch, FileText, FolderOpen, Globe, Monitor, Puzzle, Send, Sparkles, SquareTerminal, Trash2, Users, Wallet, Wrench, X, type LucideIcon } from 'lucide-react';
+import { Brain, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Compass, FilePen, FileSearch, FileText, FolderOpen, Globe, Monitor, Puzzle, Send, Shield, Sparkles, SquareTerminal, Trash2, Users, Wallet, Wrench, X, type LucideIcon } from 'lucide-react';
 import { ASSISTANT_ICONS, ASSISTANT_MODES, TOOL_KINDS, type AgentDraft, type Assistant, type AssistantsState, type ToolKind } from '@shared/assistants';
 import type { TaskSchedule } from '@shared/automations';
 import type { ConnectionView } from '@shared/connections';
@@ -26,6 +26,7 @@ import { assistantTranslate } from './language';
 import { OutputEditor, outputText } from './OutputEditor';
 import { ScheduleChoice } from './Sentences';
 import { useAssistants, useAssistantsState } from './state';
+import { RulesCount, RulesPanel } from '../rules/parts';
 
 type Draft = Partial<Assistant>;
 
@@ -275,7 +276,7 @@ function ChoiceCard({ on, icon, label, hint, disabled, onClick }: { on: boolean;
 
 // ---- the sections ----------------------------------------------------------------------------------------
 
-type SectionId = 'about' | 'when' | 'model' | 'tools' | 'team' | 'results' | 'budget';
+type SectionId = 'about' | 'when' | 'model' | 'tools' | 'team' | 'results' | 'rules' | 'budget';
 
 const SECTIONS: { id: SectionId; label: string; icon: LucideIcon; lead: string }[] = [
   { id: 'about', label: 'About', icon: FileText, lead: 'What it does and how it works.' },
@@ -284,6 +285,7 @@ const SECTIONS: { id: SectionId; label: string; icon: LucideIcon; lead: string }
   { id: 'tools', label: 'Tools', icon: Wrench, lead: 'What it may use while it works.' },
   { id: 'team', label: 'Team', icon: Users, lead: 'Agents it may hand parts of its work to.' },
   { id: 'results', label: 'Results', icon: Send, lead: 'What it hands back at the end of each task, and where it goes.' },
+  { id: 'rules', label: 'Rules', icon: Shield, lead: 'What it may do: Allow, Ask or Block, checked before every step.' },
   { id: 'budget', label: 'Budget', icon: Wallet, lead: 'What its sessions may spend in a month.' },
 ];
 
@@ -586,6 +588,8 @@ export function AgentDialog({
       }
       case 'results':
         return <span>{outputText(d.output)}</span>;
+      case 'rules':
+        return d.id ? <RulesCount layer="agent" scope={d.id} /> : <span>None yet</span>;
       case 'budget':
         return budgetUsd ? (
           <>
@@ -873,6 +877,12 @@ export function AgentDialog({
         );
       case 'results':
         return <OutputEditor value={d.output} onChange={(output) => set({ output })} agent={{ id: d.id, name: d.name ?? '' }} />;
+      case 'rules':
+        return d.id ? (
+          <RulesPanel layer="agent" scope={d.id} intro="Its sessions keep to these, with the rules for every session. The strictest wins." />
+        ) : (
+          <p className="text-[13px] text-fg-3">Create the agent first, then give it rules of its own.</p>
+        );
       case 'budget': {
         const spent = d.id ? activity?.[d.id]?.monthUsd : undefined;
         return (

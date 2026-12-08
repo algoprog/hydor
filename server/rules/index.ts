@@ -192,6 +192,9 @@ async function aroundOwnTool(name: string, ctx: RunCtx, args: Record<string, unk
 
 // ---- the routes ----------------------------------------------------------------------------------------------------
 
+/** Tells the pages that rules changed, so the lists open anywhere read them again. */
+const changed = (d: Deps) => d.broadcast({ t: 'feature', id: 'rules', data: { changed: true } });
+
 function routes(d: Deps) {
   const { app, db } = d;
   rulesTables(db);
@@ -207,17 +210,22 @@ function routes(d: Deps) {
     const b = (req.body ?? {}) as Record<string, unknown>;
     if (b.layer === 'agent' && !findAssistant(db, b.scope)) throw new HttpError(400, 'scope: no agent has that id (GET /api/assistants lists them)');
     const { id: _, ...rest } = b;
-    return { rule: view(d, saveRule(db, rest)) };
+    const rule = view(d, saveRule(db, rest));
+    changed(d);
+    return { rule };
   });
 
   app.put('/api/rules/:id', async (req) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
     if (b.layer === 'agent' && !findAssistant(db, b.scope)) throw new HttpError(400, 'scope: no agent has that id (GET /api/assistants lists them)');
-    return { rule: view(d, saveRule(db, { ...b, id: (req.params as { id: string }).id })) };
+    const rule = view(d, saveRule(db, { ...b, id: (req.params as { id: string }).id }));
+    changed(d);
+    return { rule };
   });
 
   app.delete('/api/rules/:id', async (req) => {
     if (!deleteRule(db, (req.params as { id: string }).id)) throw new HttpError(404, 'No such rule');
+    changed(d);
     return { ok: true };
   });
 
