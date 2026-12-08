@@ -1,6 +1,6 @@
 # Look, language and updates
 
-How the app looks and behaves for you, and how it keeps itself up to date: dark or light mode, the built-in themes and your own, the language, how much of the app moves, what Enter does while an agent works, starting with the computer, keeping it awake while agents work, updates and release notes. It also covers the password for browsers and phones, signing out, and where the app keeps its data.
+How the app looks and behaves for you, and how it keeps itself up to date: dark or light mode, the built-in themes and your own, the language, how much of the app moves, what Enter does while an agent works, starting with the computer, keeping it awake while agents work, asking an agent from any app with Quick ask, updates and release notes. It also covers the password for browsers and phones, signing out, and where the app keeps its data.
 
 ![Settings → General: the themes](images/app.webp)
 
@@ -168,6 +168,28 @@ A session waiting for your answer doesn't count as working. Watchers that look e
 Only the computer is kept running: the screen can still turn off as usual. Closing a laptop's lid still puts it to sleep, and so does choosing Sleep yourself: the operating system decides that, not the app. A computer that is already asleep doesn't wake up for a task; the run starts as soon as it is awake again. For work that must run at any hour, use a computer that stays on, such as a desktop or a server, and reach it from your laptop or phone (see [Use other machines from one app](/guide/devices#use-other-machines-from-one-app) and [Reach the app from another device](/guide/devices#reach-the-app-from-another-device)).
 
 The option shows only in the desktop apps. The app installed as a service (or in Docker) leaves the computer's sleep alone.
+
+## Ask from anywhere with Quick ask
+
+In the desktop apps (Mac, Windows and Linux), a shortcut that works in any app opens a small window over whatever is in front, so you can ask an agent without opening Hydor. It works with the main window closed, as long as the app runs in the menu bar (on Windows the notification area, on Linux the system tray). The shortcut is **⇧⌘Space** on a Mac and **Ctrl+Shift+Space** elsewhere; [Settings → App → General → Quick ask](/settings?s=general&find=Quick%20ask%20shortcut) changes it. The Hydor icon's menu has **Quick Ask** too.
+
+The window has a message box, the agent and the project to use (the ones you used last; change them in the window), and chips for what can come along. Nothing comes along unless you turn its chip on:
+
+- **Clipboard**: the text or the picture you copied, shown only when the clipboard holds something. A long text goes along as a file.
+- **Screenshot**: a list of small pictures of your screens and windows to pick from. Hydor's window steps aside for the picture. On a Mac, macOS asks once to let Hydor record the screen.
+- **Selected file**: the files selected in the Finder or File Explorer (on a Mac, macOS asks once to let Hydor control the Finder). Linux file managers can't say what is selected, so there it takes the files you copied with Ctrl+C. With nothing selected, the chip opens a dialog to choose a file.
+
+What the keys do:
+
+- **Enter** starts a session in the background and the window closes. A notification tells you when it is done, even when the run was short, and clicking it opens the session. If the session can't start (the agent is signed out, say), the window comes back with what you wrote and says why.
+- **Alt+Enter** (⌥Enter on a Mac), or **Ask**, gives a quick answer in the window from the [helper model](/settings?s=models&find=Helper%20model): one call of a small model, with no session, no tools and no files of its own, so it can't read your files or run anything. The clipboard's text, text files and pictures can come along (a picture only if the helper model sees pictures). **Open as a session** then starts a session with your question and the answer so far, and opens it.
+- **Shift+Enter** is a new line. **Esc** closes the window, and so does pressing the shortcut again or clicking another app.
+
+### Choose the shortcut
+
+In the **Quick ask** group of [Settings → App → General](/settings?s=general&find=Quick%20ask%20shortcut), **Change shortcut** waits for the keys you press (Esc cancels), **Turn off** takes the shortcut away, **Use ⇧⌘Space** (or **Ctrl+Shift+Space**) goes back to the first one, and **Try it now** opens the window. A shortcut needs a key besides Shift, such as Ctrl or Alt, so it never takes a plain key from your other apps. Each computer keeps its own shortcut.
+
+If another app already uses the shortcut, the row says "… is used by another app" and offers one that is free ("Use Ctrl+Alt+Space"). When the app can't have its shortcut as it starts, a notification tells you once. On Linux with X11 the shortcut works in every app. On Wayland the desktop may refuse system-wide shortcuts (or only let them work while a Hydor window has the keys): the row then says so, and Quick ask is still one click away in the Hydor icon's menu in the system tray.
 
 ## Keep the app up to date
 
@@ -343,6 +365,7 @@ Some choices belong to the browser you make them in, so each device can differ:
 - how much moves (**Motion**);
 - how big the text is (**Text size**);
 - what Enter does while an agent works;
+- the desktop app's Quick ask shortcut;
 - terminal suggestions, [word suggestions](/guide/documents-voice#word-suggestions-as-you-type), the notification sound, and whether this device gets notifications;
 - the Files page's folder, open files, recent files, and how folders show (a list or tiles, and their order); pinned folders are kept on the server, the same on every device;
 - files marked **Viewed** when reviewing a branch;
@@ -359,6 +382,8 @@ The rest is kept by the app and is the same on every device: themes you made, **
 - "Turn off automatic updates."
 - "Make sure the app starts when this computer starts."
 - "Keep my computer awake only while agents work, not before scheduled tasks."
+- "Change the Quick ask shortcut to Alt+Space." or "Turn off the Quick ask shortcut."
+- "Why does Quick ask not open when I press its shortcut?"
 - "Turn on resuming sessions after usage limits."
 - "Turn the tips back on, and show them all again from the start."
 - "I forgot the password I use on my phone. How do I set a new one?"

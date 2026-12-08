@@ -71,6 +71,11 @@ when this computer starts**). While agents work, and from a few minutes before a
 starts, it keeps the Mac from going to sleep by itself (Settings → General → **Keep the computer awake**); the screen
 may still turn off, and closing the lid still puts it to sleep.
 
+**Quick ask** (⇧⌘Space, or **Quick Ask** in the icon's menu; Settings → General → **Quick ask** changes the keys) opens a
+small window over any app to ask an agent, even with the main window closed. Its **Screenshot** chip needs the Screen
+Recording permission (the app says so and macOS asks), and **Selected file** asks macOS once to let Hydor control the
+Finder (System Settings → Privacy & Security → Automation).
+
 - Sessions run as you, with your `~/.claude` and `~/.codex`, and with the `PATH` your login shell sets up, so
   the programs you installed with Homebrew or npm are found.
 - The `hydor` command is on your PATH once the app has started from Applications (see [The hydor
@@ -100,6 +105,10 @@ protected your PC: choose **More info**, then **Run anyway**.
 
 Install [Git for Windows](https://git-scm.com/download/win) as well: agents run their commands in its bash, as Claude
 Code does on Windows, and the app's terminals open it too (PowerShell without it).
+
+**Quick ask** (Ctrl+Shift+Space, or **Quick Ask** in the icon's menu in the notification area; Settings → General →
+**Quick ask** changes the keys) opens a small window over any app to ask an agent. If another app has the shortcut,
+Settings says so and offers a free one. **Selected file** reads what File Explorer has selected through PowerShell.
 
 The app runs the server with the Node.js that comes with it, and shows Hydor in its own window. Closing the window keeps
 it running, with its icon in the notification area of the taskbar: click it to open Hydor, or right-click it for **Open
@@ -153,6 +162,11 @@ and KDE's power settings allow). The app installed as a service (below) leaves s
   the app opens again as the new version.
 - The tray icon needs a desktop with a system tray (GNOME needs the AppIndicator extension, which Ubuntu has); without
   one, open Hydor again from your applications to get its window back.
+- Quick ask (Ctrl+Shift+Space, changeable in Settings → General → **Quick ask**) opens a small window over any app. On
+  an X11 session the shortcut works in every app. On Wayland the desktop may refuse system-wide shortcuts, or let them work
+  only while one of Hydor's windows has the keys: Settings says so, and **Quick Ask** in the tray icon's menu opens it.
+  Linux file managers cannot say what is selected, so **Selected file** takes the files you copied with Ctrl+C, or one you
+  choose; on Wayland, **Screenshot** may ask for the desktop's screen-sharing permission first, or be refused.
 - Computer use (Settings → Computer use): agents can see the screen and use the mouse and keyboard on an X11 (Xorg)
   desktop, with Python 3 and the XTest library (`libxtst6`, which the `.deb` brings). On a Wayland desktop, as GNOME
   and KDE are on most systems now, apps cannot see or use the others, so computer use needs an X11 session (on

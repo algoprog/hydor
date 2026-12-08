@@ -1,6 +1,6 @@
 # Aspecto, idioma y actualizaciones
 
-Cómo se ve y cómo se comporta la app para ti, y cómo se mantiene al día: modo oscuro o claro, los temas incluidos y los tuyos, el idioma, cuánto se mueve la app, qué hace Enter mientras un agente trabaja, el inicio con la computadora, cómo mantenerla activa mientras los agentes trabajan, las actualizaciones y las notas de versión. También cubre la contraseña para navegadores y teléfonos, cómo cerrar sesión y dónde guarda la app sus datos.
+Cómo se ve y cómo se comporta la app para ti, y cómo se mantiene al día: modo oscuro o claro, los temas incluidos y los tuyos, el idioma, cuánto se mueve la app, qué hace Enter mientras un agente trabaja, el inicio con la computadora, cómo mantenerla activa mientras los agentes trabajan, cómo preguntar a un agente desde cualquier app con Pregunta rápida, las actualizaciones y las notas de versión. También cubre la contraseña para navegadores y teléfonos, cómo cerrar sesión y dónde guarda la app sus datos.
 
 ![Configuración → General: los temas](images/app.webp)
 
@@ -168,6 +168,28 @@ Una sesión que espera tu respuesta no cuenta como trabajo. Los vigilantes que r
 Solo se mantiene en marcha la computadora: la pantalla todavía puede apagarse como de costumbre. Cerrar la tapa de una laptop sigue suspendiéndola, y también elegir Suspender tú mismo: eso lo decide el sistema operativo, no la app. Una computadora que ya está suspendida no se activa para una tarea; la ejecución empieza en cuanto vuelve a estar activa. Para el trabajo que debe ejecutarse a cualquier hora, usa una computadora que se quede encendida, como una de escritorio o un servidor, y accede a ella desde tu laptop o tu teléfono (consulta [Usar otras máquinas desde una sola app](/guide/devices#use-other-machines-from-one-app) y [Acceder a la app desde otro dispositivo](/guide/devices#reach-the-app-from-another-device)).
 
 La opción solo aparece en las apps de escritorio. La app instalada como servicio (o en Docker) no interfiere con la suspensión de la computadora.
+
+## Preguntar desde cualquier app con Pregunta rápida
+
+En las apps de escritorio (Mac, Windows y Linux), un atajo que funciona en cualquier app abre una ventana pequeña sobre lo que tengas delante, para que puedas preguntar a un agente sin abrir Hydor. Funciona con la ventana principal cerrada, siempre que la app siga en marcha en la barra de menús (en Windows, el área de notificación de la barra de tareas; en Linux, la bandeja del sistema). El atajo es **⇧⌘Espacio** en un Mac y **Ctrl+Mayús+Espacio** en el resto; [Configuración → App → General → Pregunta rápida](/settings?s=general&find=Quick%20ask%20shortcut) lo cambia. El menú del icono de Hydor también tiene **Quick Ask**.
+
+La ventana tiene un cuadro de mensaje, el agente y el proyecto que se usarán (los últimos que usaste; cámbialos en la ventana) y chips para lo que puede acompañar a la pregunta. Nada acompaña a la pregunta si no activas su chip:
+
+- **Portapapeles**: el texto o la imagen que copiaste; solo aparece cuando el portapapeles contiene algo. Un texto largo se envía como archivo.
+- **Captura de pantalla**: una lista de imágenes pequeñas de tus pantallas y ventanas para elegir. La ventana de Hydor se aparta para la captura. En un Mac, macOS pregunta una vez si Hydor puede grabar la pantalla.
+- **Archivo seleccionado**: los archivos seleccionados en el Finder o en el Explorador de archivos (en un Mac, macOS pregunta una vez si Hydor puede controlar el Finder). Los gestores de archivos de Linux no pueden decir qué hay seleccionado, así que allí se toman los archivos que copiaste con Ctrl+C. Si no hay nada seleccionado, el chip abre un cuadro de diálogo para elegir un archivo.
+
+Qué hacen las teclas:
+
+- **Enter** inicia una sesión en segundo plano y la ventana se cierra. Una notificación te avisa cuando termina, incluso si la ejecución fue corta, y al hacer clic en ella se abre la sesión. Si la sesión no puede iniciarse (por ejemplo, porque el agente tiene la sesión cerrada), la ventana vuelve con lo que escribiste y explica el motivo.
+- **Alt+Enter** (⌥Enter en un Mac), o **Preguntar**, da una respuesta rápida en la ventana con el [modelo auxiliar](/settings?s=models&find=Helper%20model): una sola llamada a un modelo pequeño, sin sesión, sin herramientas y sin archivos propios, así que no puede leer tus archivos ni ejecutar nada. El texto del portapapeles, los archivos de texto y las imágenes pueden acompañar a la pregunta (una imagen solo si el modelo auxiliar ve imágenes). **Abrir como sesión** inicia entonces una sesión con tu pregunta y la respuesta hasta ese momento, y la abre.
+- **Mayús+Enter** es un salto de línea. **Esc** cierra la ventana, y también lo hace volver a pulsar el atajo o hacer clic en otra app.
+
+### Elegir el atajo
+
+En el grupo **Pregunta rápida** de [Configuración → App → General](/settings?s=general&find=Quick%20ask%20shortcut), **Cambiar atajo** espera las teclas que pulses (Esc cancela), **Desactivar** quita el atajo, **Usar ⇧⌘Espacio** (o **Usar Ctrl+Mayús+Espacio**) vuelve al primero y **Pruébalo ahora** abre la ventana. Un atajo necesita una tecla además de Mayús, como Ctrl o Alt, para que nunca quite una tecla suelta a tus otras apps. Cada computadora conserva su propio atajo.
+
+Si otra app ya usa el atajo, la fila dice que lo usa otra app y ofrece uno libre («Usar Ctrl+Alt+Espacio»). Si la app no puede tener su atajo al arrancar, una notificación te avisa una sola vez. En Linux con X11, el atajo funciona en cualquier app. En Wayland, el escritorio puede rechazar los atajos de todo el sistema (o solo dejarlos funcionar mientras una ventana de Hydor tiene el teclado): la fila lo dice entonces, y Pregunta rápida sigue a un clic en el menú del icono de Hydor en la bandeja del sistema.
 
 ## Mantener la app actualizada
 
@@ -343,6 +365,7 @@ Algunas opciones pertenecen al navegador en el que las eliges, así que cada dis
 - cuánto se mueve la interfaz (**Movimiento**);
 - el tamaño del texto (**Tamaño del texto**);
 - qué hace Enter mientras un agente trabaja;
+- el atajo de Pregunta rápida de la app de escritorio;
 - las sugerencias de la terminal, las [sugerencias de palabras](/guide/documents-voice#word-suggestions-as-you-type), el sonido de las notificaciones y si este dispositivo recibe notificaciones;
 - la carpeta de la página Archivos, los archivos abiertos, los archivos recientes y cómo se muestran las carpetas (lista o mosaicos, y su orden); las carpetas fijadas se guardan en el servidor y son las mismas en todos los dispositivos;
 - los archivos marcados como **Visto** al revisar una rama;
@@ -359,6 +382,8 @@ El resto lo guarda la app y es igual en todos los dispositivos: los temas que cr
 - "Desactiva las actualizaciones automáticas."
 - "Asegúrate de que la app se inicie cuando arranque esta computadora."
 - "Mantén mi computadora activa solo mientras los agentes trabajan, no antes de las tareas programadas."
+- "Cambia el atajo de Pregunta rápida a Alt+Espacio." o "Desactiva el atajo de Pregunta rápida."
+- "¿Por qué no se abre Pregunta rápida cuando pulso su atajo?"
 - "Activa la reanudación de sesiones tras los límites de uso."
 - "Vuelve a activar los consejos y muéstramelos todos otra vez desde el principio."
 - "Olvidé la contraseña que uso en el teléfono. ¿Cómo establezco una nueva?"
