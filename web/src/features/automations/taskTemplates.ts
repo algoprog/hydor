@@ -1,9 +1,9 @@
 // Ready-made automations: each a short form (a time, a topic, an address) that becomes a task. They come in
 // groups: everyday ones, watchers, and engineering (whose tasks are made in shared/engineering.ts, with the
 // webhook filters and the skills their agents follow).
-import { BellRing, CalendarCheck, FileStack, FolderInput, GitPullRequest, Globe, HardDrive, HeartPulse, Inbox, Newspaper, Rocket, Siren, Sprout, Stethoscope, Sunrise, Tag, Tags, type LucideIcon } from 'lucide-react';
+import { BellRing, CalendarCheck, FileStack, FolderInput, GitPullRequest, Wrench, Globe, HardDrive, HeartPulse, Inbox, Newspaper, Rocket, Siren, Sprout, Stethoscope, Sunrise, Tag, Tags, type LucideIcon } from 'lucide-react';
 import type { TaskDraft, TaskSchedule } from '@shared/automations';
-import { ALERT_SOURCES, ALERTS, CI, CI_SERVICES, ciDoctorTask, dependencyTask, incidentTask, issueTriageTask } from '@shared/engineering';
+import { ALERT_SOURCES, ALERTS, CI, CI_SERVICES, ciDoctorTask, dependencyTask, FIXER_CAP_USD, FIXER_PER_DAY, incidentTask, ISSUE_HOSTS, ISSUE_SERVICES, issueFixerTask, issueTriageTask } from '@shared/engineering';
 
 export interface TemplateField {
   id: string;
@@ -35,7 +35,7 @@ export interface Template {
   fields: TemplateField[];
   /** A connection it needs (Apps → Connected apps). */
   needs?: string;
-  build(v: Record<string, string>): Pick<TaskDraft, 'name' | 'prompt' | 'schedule'> & Partial<Pick<TaskDraft, 'cwd' | 'origin'>>;
+  build(v: Record<string, string>): Pick<TaskDraft, 'name' | 'prompt' | 'schedule'> & Partial<Pick<TaskDraft, 'cwd' | 'origin' | 'extra'>>;
 }
 
 /** "Every day", "Weekdays", "Weekends" as days. */
@@ -247,6 +247,46 @@ export const TEMPLATES: Template[] = [
     blurb: 'Each new issue labelled, duplicates found by meaning, what is missing asked for, easy ones tried as draft pull requests.',
     fields: [repoFolder, may('label', 'Label it'), may('comment', 'Comment on it'), may('fix', 'Try easy ones as draft pull requests')],
     build: (v) => issueTriageTask(v),
+  },
+  {
+    id: 'issue-fixer',
+    group: 'engineering',
+    icon: Wrench,
+    title: 'Fix new issues',
+    blurb: 'A new or labelled issue wakes an agent: it reproduces the problem first, fixes it in a worktree, runs the checks and opens a draft pull request. Never merges; asks you when an issue is unclear.',
+    fields: [
+      repoFolder,
+      { id: 'service', label: 'Issues are on', kind: 'choice', default: 'github', options: ISSUE_SERVICES.map((c) => ({ value: c, label: ISSUE_HOSTS[c].label })) },
+      {
+        id: 'on',
+        label: 'Start when an issue is',
+        kind: 'choice',
+        default: 'opened',
+        options: [
+          { value: 'opened', label: 'Newly opened' },
+          { value: 'labelled', label: 'Given a label' },
+        ],
+        hint: 'On a public repository, pick a label: then only people who can label issues start a run.',
+      },
+      { id: 'label', label: 'The label', kind: 'text', optional: true, placeholder: 'fix-me', hint: 'Only for “Given a label”. Empty: any label.' },
+      {
+        id: 'how',
+        label: 'It learns of issues',
+        kind: 'choice',
+        default: 'webhook',
+        options: [
+          { value: 'webhook', label: 'From a webhook' },
+          { value: 'watch', label: 'By looking (GitHub, GitLab)' },
+        ],
+        hint: 'Looking runs gh or glab in the folder every few minutes: nothing has to reach this computer.',
+      },
+      { id: 'minutes', label: 'Look every (minutes)', kind: 'number', default: '15', optional: true },
+      { id: 'perDay', label: 'Issues a day, at most', kind: 'number', default: String(FIXER_PER_DAY), hint: 'More start nothing until midnight.' },
+      { id: 'cap', label: 'Spend at most per issue ($)', kind: 'number', default: String(FIXER_CAP_USD), optional: true },
+      may('pr', 'Open a draft pull request with the fix'),
+      may('comment', 'Comment on the issue'),
+    ],
+    build: (v) => issueFixerTask(v),
   },
   {
     id: 'dependencies',

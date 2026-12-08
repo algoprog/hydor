@@ -35,6 +35,7 @@ const RULES = [
   { name: 'plugins', from: 'docs/development.md "Testing"', tests: ['server/plugins/plugins-test.ts'], paths: [/^plugins\//] },
   { name: 'check', from: 'scripts/check.mjs and scripts/test.mjs', tests: ['server/check-test.ts'], paths: [/^scripts\/(check|test)\.mjs$/] },
   { name: 'agent-tools', from: 'scripts/agent-tools/README.md', tests: ['server/agent-tools-test.ts'], paths: [/^scripts\/agent-tools\//] },
+  { name: 'verify-env', from: 'scripts/verify/README.md', tests: ['server/verify-env-test.ts'], paths: [/^scripts\/verify(-env|\/)/] },
   { name: 'shelltools', from: 'server/shelltools/shelltools-test.ts', tests: ['server/shelltools/shelltools-test.ts'], paths: [/^desktop\/scripts\/(stage\.sh|smoke\.mjs)$/, /^desktop\/(electron-builder|main)\.cjs$/, /^Dockerfile$/, /^\.dockerignore$/] },
 ];
 
@@ -274,7 +275,7 @@ async function selftest() {
     ...many('server/pages', ['pages', 'sheet-editor', 'sheet-functions', 'slides-editor', 'slides-web', 'doc-editing', 'doc-files', 'boards', 'live', 'reader']),
     'server/accounts-test.ts', 'server/auth-test.ts', 'server/files-test.ts', 'server/git-test.ts', 'server/starts-test.ts', 'server/stats-test.ts', 'server/titles-test.ts', 'server/view-test.ts', 'server/platform-test.ts', 'server/env-test.ts',
     'server/guide/guide-test.ts', 'server/find/find-test.ts', 'server/releases/releases-test.ts', 'server/tui/settings-test.ts', 'server/language/language-test.ts', 'server/goals/i18n-test.ts',
-    'web/src/features/wiki/wiki-i18n-test.ts', 'server/skillpack/tests.ts', 'server/plugins/plugins-test.ts', 'server/check-test.ts', 'server/agent-tools-test.ts',
+    'web/src/features/wiki/wiki-i18n-test.ts', 'server/skillpack/tests.ts', 'server/plugins/plugins-test.ts', 'server/check-test.ts', 'server/agent-tools-test.ts', 'server/verify-env-test.ts',
     'server/wiki/session/codex-live-test.ts', 'server/browser/selftest.ts', 'server/browser/bookmarks-test.ts',
     'server/wiki/digest/a-test.ts', 'server/mail/mail-test.ts',
     ...many('shared', ['sheet-diff', 'snap', 'zoom', 'translate-names', 'translate-values', 'file-edits', 'latex-nav', 'app-pages', 'app-estimate', 'update-progress', 'mediaedit-video-captions']),
@@ -349,6 +350,7 @@ async function selftest() {
     assert.deepEqual(names(['web/src/i18n/de.json']), ['server/goals/i18n-test.ts', 'server/language/language-test.ts', 'web/src/features/wiki/wiki-i18n-test.ts']);
     assert.deepEqual(names(['scripts/check.mjs']), ['server/check-test.ts']);
     assert.deepEqual(names(['scripts/agent-tools/bin/sym']), ['server/agent-tools-test.ts']);
+    assert.deepEqual(names(['scripts/verify-env', 'scripts/verify/README.md']), ['server/verify-env-test.ts']);
     assert.deepEqual(names(['scripts/agent-tools/lib/sym/vendor/web-tree-sitter/tree-sitter.js', 'scripts/agent-tools/README.md']), ['server/agent-tools-test.ts']);
     assert.deepEqual(names(['README.md', 'docs/features.md']), []);
   });

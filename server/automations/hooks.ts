@@ -63,8 +63,26 @@ export function filterValue(path: string, call: Pick<HookCall, 'body' | 'headers
   return v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
 }
 
+/** The condition of a filter (its own, then those it adds with `and`) that a call fails, or null when it passes: the run starts. */
+export function failedFilter(f: PayloadFilter, call: Pick<HookCall, 'body' | 'headers' | 'query'>): PayloadFilter | null {
+  const v = filterValue(f.path, call);
+  const hit = f.contains ? v.includes(f.value) : v === f.value;
+  if (hit === !!f.skip) return f;
+  for (const more of f.and ?? []) {
+    const bad = failedFilter(more, call);
+    if (bad) return bad;
+  }
+  return null;
+}
+
 /** Whether a call passes the task's filter (runs). */
-export const passesFilter = (f: PayloadFilter, call: Pick<HookCall, 'body' | 'headers' | 'query'>) => (filterValue(f.path, call) === f.value) !== !!f.skip;
+export const passesFilter = (f: PayloadFilter, call: Pick<HookCall, 'body' | 'headers' | 'query'>) => !failedFilter(f, call);
+
+/** Why a filter left a call out, in a few words ("body.action is not "opened""). */
+export function filterReason(f: PayloadFilter): string {
+  const what = f.contains ? 'does not contain' : 'is not';
+  return `${f.path} ${f.skip ? (f.contains ? 'contains' : 'is') : what} ${JSON.stringify(f.value)}`;
+}
 
 /** A body as JSON, a form, or text. */
 export function parseBody(raw: Buffer, type: string): unknown {

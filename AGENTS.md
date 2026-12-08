@@ -25,6 +25,11 @@ An answer UI you add or change (`shared/answer-ui/`, `web/src/components/answer/
 `node scripts/answer-ui-phone/check.mjs --only <name> --shots` at `--w 364` and `--w 334` and look at the pictures (the
 README there has the rules a card follows).
 
+To see a change work in a running copy of the app, not only in its tests, `scripts/verify-env start` starts an isolated scratch
+Hydor from a built tree (its own home, data folder, agent folders and ports) and `scripts/verify-env stop` ends it;
+`scripts/verify/README.md` says how to drive it and what spoils a check. Build the tree in your worktree, never in the checkout
+the app you use runs from.
+
 Each test is a script beside the code it checks (`*-test.ts`, `tests.ts`), run with a scratch `DATA_DIR`
 (docs/development.md). Nothing here may use a GPU: keep `CUDA_VISIBLE_DEVICES` empty. A scratch copy of the app gets
 its own `HOME`, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` under `/tmp` as well, and never a copy of the app's sessions: one

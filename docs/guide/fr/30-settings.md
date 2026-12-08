@@ -217,6 +217,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Examiner les nouvelles pull requests**](/settings?s=tasks&find=Review%20new%20pull%20requests) : Une tâche planifiée toute prête.
 - [**Docteur CI**](/settings?s=tasks&find=CI%20doctor) : Une tâche planifiée toute prête.
 - [**Tri des tickets**](/settings?s=tasks&find=Issue%20triage) : Une tâche planifiée toute prête.
+- [**Corriger les nouveaux tickets**](/settings?s=tasks&find=Fix%20new%20issues) : Une tâche planifiée toute prête.
 - [**Jardinier de dépendances**](/settings?s=tasks&find=Dependency%20gardener) : Une tâche planifiée toute prête.
 - [**Premier intervenant en cas d’incident**](/settings?s=tasks&find=Incident%20first%20responder) : Une tâche planifiée toute prête.
 - [**Nouveaux fichiers dans un dossier**](/settings?s=tasks&find=New%20files%20in%20a%20folder) : Une tâche planifiée toute prête.

@@ -491,6 +491,7 @@ for (const [label, what] of [
   ['Review new pull requests', 'A ready-made scheduled task'],
   ['CI doctor', 'A ready-made scheduled task'],
   ['Issue triage', 'A ready-made scheduled task'],
+  ['Fix new issues', 'A ready-made scheduled task'],
   ['Dependency gardener', 'A ready-made scheduled task'],
   ['Incident first responder', 'A ready-made scheduled task'],
   ['New files in a folder', 'A ready-made scheduled task'],

@@ -217,6 +217,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Revisar pull requests nuevos**](/settings?s=tasks&find=Review%20new%20pull%20requests): Una tarea programada lista para usar.
 - [**Doctor de CI**](/settings?s=tasks&find=CI%20doctor): Una tarea programada lista para usar.
 - [**Clasificación de incidencias**](/settings?s=tasks&find=Issue%20triage): Una tarea programada lista para usar.
+- [**Corregir incidencias nuevas**](/settings?s=tasks&find=Fix%20new%20issues): Una tarea programada lista para usar.
 - [**Jardinero de dependencias**](/settings?s=tasks&find=Dependency%20gardener): Una tarea programada lista para usar.
 - [**Primer respondedor de incidentes**](/settings?s=tasks&find=Incident%20first%20responder): Una tarea programada lista para usar.
 - [**Archivos nuevos en una carpeta**](/settings?s=tasks&find=New%20files%20in%20a%20folder): Una tarea programada lista para usar.

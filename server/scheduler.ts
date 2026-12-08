@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DRY_RUN_NOTE } from '../shared/outbox.ts';
-import { OUTCOME_LABEL, runHead, scheduleText, watchText, type RunOutcome, type RunStatus, type RunTrigger, type ScheduledTask, type TaskApp, type TaskExtra, type TaskRun, type TaskSchedule, type WatchSpec } from '../shared/automations.ts';
+import { OUTCOME_LABEL, runHead, scheduleText, watchText, type PayloadFilter, type RunOutcome, type RunStatus, type RunTrigger, type ScheduledTask, type TaskApp, type TaskExtra, type TaskRun, type TaskSchedule, type WatchSpec } from '../shared/automations.ts';
 import type { NotifyEvent } from '../shared/types.ts';
 import { noticeShown } from '../shared/notify-level.ts';
 import { acpAgents } from './agents/acp.ts';
@@ -24,9 +24,9 @@ import { localNow, userTimezone } from './userPrefs.ts';
 import { AUTO_MODEL, nextTier, tierRank, type Tier } from '../shared/tiers.ts';
 import { findAssistant } from './assistants/store.ts';
 import { tierPick } from './assistants/tiers.ts';
-import { deliveryId, passesFilter, verifySignature, type HookCall } from './automations/hooks.ts';
+import { deliveryId, failedFilter, filterReason, verifySignature, type HookCall } from './automations/hooks.ts';
 import { deliveryRun, finishRun, firstDelivery, getRun, hasOpenRun, importRuns, type KeptRun, lastRealRun, listRuns, migrateRuns, openRunIn, openRunOf, openRuns, recentByTask, recentRunIn, runOfApp, setRun, startRun, toRun, dropRuns, type RunRow } from './automations/runs.ts';
-import { checkCron, HHMM, nextRun } from './automations/schedule.ts';
+import { checkCron, HHMM, nextRun, wallAt, zonedTime } from './automations/schedule.ts';
 import { checkWatch, sameWatch, validWatch } from './automations/watch.ts';
 import { handoverText } from './plan/notes.ts';
 import { lastPlanOfTask } from './plan/store.ts';
@@ -200,6 +200,26 @@ export const oneLine = (s: string, n = 220) =>
 /** A reply that says there is nothing to tell: [SILENT] first, or only "nothing to report". */
 export const silentText = (s: string) => /^\s*\[silent\]/i.test(s) || /^\s*(nothing (new )?to report|nothing new|no news)[.!]?\s*$/i.test(s);
 
+/** A webhook filter as sent, tidied (the conditions it adds too, up to a few). */
+function validFilter(f: unknown, depth = 0): PayloadFilter | undefined {
+  const x = f && typeof f === 'object' ? (f as Record<string, any>) : null;
+  if (!x || !String(x.path ?? '').trim()) return undefined;
+  const more = depth < 2 && Array.isArray(x.and) ? x.and.slice(0, 6).map((a: unknown) => validFilter(a, depth + 1)).filter((a): a is PayloadFilter => !!a) : [];
+  return {
+    path: String(x.path).trim().slice(0, 200),
+    value: String(x.value ?? '').slice(0, 500),
+    ...(x.skip ? { skip: true } : {}),
+    ...(x.contains ? { contains: true } : {}),
+    ...(more.length ? { and: more } : {}),
+  };
+}
+
+/** A limit of runs a day, when one is set: a whole number from 1 to 1000. */
+const perDay = (v: unknown): { perDay?: number } => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 1 ? { perDay: Math.min(1000, n) } : {};
+};
+
 export function validSchedule(s: unknown): TaskSchedule {
   const x = (s ?? {}) as Record<string, any>;
   if (x.kind === 'every' && Number(x.minutes) >= 5) return { kind: 'every', minutes: Math.round(Number(x.minutes)) };
@@ -217,11 +237,10 @@ export function validSchedule(s: unknown): TaskSchedule {
   if (x.kind === 'webhook') {
     const secret = String(x.secret ?? '').trim().slice(0, 300);
     const header = String(x.header ?? '').trim().toLowerCase().slice(0, 80);
-    const f = x.filter && typeof x.filter === 'object' ? x.filter : null;
-    const filter = f && String(f.path ?? '').trim() ? { path: String(f.path).trim().slice(0, 200), value: String(f.value ?? '').slice(0, 500), ...(f.skip ? { skip: true } : {}) } : undefined;
-    return { kind: 'webhook', ...(secret ? { secret } : {}), ...(secret && header ? { header } : {}), ...(filter ? { filter } : {}) };
+    const filter = validFilter(x.filter);
+    return { kind: 'webhook', ...(secret ? { secret } : {}), ...(secret && header ? { header } : {}), ...(filter ? { filter } : {}), ...perDay(x.perDay) };
   }
-  if (x.kind === 'watch') return { kind: 'watch', minutes: Math.min(7 * 24 * 60, Math.max(1, Math.round(Number(x.minutes) || 15))), watch: validWatch(x.watch) };
+  if (x.kind === 'watch') return { kind: 'watch', minutes: Math.min(7 * 24 * 60, Math.max(1, Math.round(Number(x.minutes) || 15))), watch: validWatch(x.watch), ...perDay(x.perDay) };
   throw new HttpError(400, 'Pick when the task runs (at least every 5 minutes)');
 }
 
@@ -793,7 +812,11 @@ export class Scheduler extends EventEmitter {
     const hook = s.kind === 'webhook' ? s : null;
     if (hook?.secret && !verifySignature(hook.secret, call.raw, call.headers, hook.header)) throw new HttpError(401, 'The signature does not match');
     if (!r.enabled) throw new HttpError(409, 'This task is paused');
-    if (hook?.filter && !passesFilter(hook.filter, call)) return { status: 'skipped', reason: `${hook.filter.path} ${hook.filter.skip ? 'is' : 'is not'} ${JSON.stringify(hook.filter.value)}` };
+    const out = hook?.filter ? failedFilter(hook.filter, call) : null;
+    if (out) return { status: 'skipped', reason: filterReason(out) };
+    // A day's limit of runs (the issue fixer's): a call past it is answered and starts nothing.
+    const full = hook?.perDay ? this.overDayLimit(r, hook.perDay) : null;
+    if (full) return { status: 'skipped', reason: full };
     // A delivery sent again (a retry) runs once.
     const delivery = deliveryId(call.headers);
     if (delivery) {
@@ -1010,7 +1033,34 @@ export class Scheduler extends EventEmitter {
     ].join('\n');
   }
 
+  /**
+   * Why a task's day of runs is used up, or null while it may start another: the runs its calls or its watcher started since
+   * local midnight (not tests, nor ones started by hand) against its limit. The first time in a day it holds one back it says so.
+   */
+  private overDayLimit(r: Row, limit: number): string | null {
+    const tz = this.tz();
+    const w = wallAt(tz, Date.now());
+    const since = zonedTime(tz, w.y, w.mo, w.d, 0, 0);
+    const n = (this.db.prepare(`select count(*) as n from task_runs where task_id = ? and trigger in ('webhook', 'watch') and started_at >= ?`).get(r.id, since) as { n: number }).n;
+    if (n < limit) return null;
+    const why = `Today’s limit of ${limit} ${limit === 1 ? 'run' : 'runs'} is used up (it starts over at midnight)`;
+    if (this.limitToldOn.get(r.id) !== since) {
+      this.limitToldOn.set(r.id, since);
+      this.noticeTask(r, r.last_key ?? undefined, `${why}: what comes in until then starts nothing.`);
+    }
+    return why;
+  }
+
+  /** The day (its first instant) each task's day limit was last announced on. */
+  private limitToldOn = new Map<string, number>();
+
   private async run(r: Row, o: { trigger: RunTrigger; input?: string; rerunOf?: string; saved?: boolean; answers?: Record<string, string>; tier?: Tier; dry?: boolean }): Promise<{ runId?: string; key?: string }> {
+    // A watcher's day limit: what it found waits for the next look (it keeps what it saw until a run starts).
+    if (o.trigger === 'watch') {
+      const sch = JSON.parse(r.schedule) as TaskSchedule;
+      const why = sch.kind === 'watch' && sch.perDay ? this.overDayLimit(r, sch.perDay) : null;
+      if (why) throw new HttpError(409, why);
+    }
     if (this.starting.has(r.id)) throw new HttpError(409, `${r.name} is starting already`);
     this.starting.add(r.id);
     const schedule = JSON.parse(r.schedule) as TaskSchedule;

@@ -776,6 +776,20 @@ export function TaskEditor({
               />
               failures in a row
             </label>
+            {(sch.kind === 'webhook' || sch.kind === 'watch') && (
+              <label className="flex items-center gap-2">
+                At most
+                <input
+                  type="number"
+                  min={0}
+                  value={sch.perDay ?? ''}
+                  onChange={(e) => set({ schedule: { ...sch, perDay: Number(e.target.value) >= 1 ? Math.round(Number(e.target.value)) : undefined } })}
+                  placeholder="no limit"
+                  className={cx(boxCls, 'h-8 w-24 text-[13px]')}
+                />
+                runs a day
+              </label>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-fg-2">
             Notifications of its sessions

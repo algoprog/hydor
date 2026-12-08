@@ -217,6 +217,7 @@
 - [**审查新的拉取请求**](/settings?s=tasks&find=Review%20new%20pull%20requests)：现成的定时任务。
 - [**CI 医生**](/settings?s=tasks&find=CI%20doctor)：现成的定时任务。
 - [**议题分诊**](/settings?s=tasks&find=Issue%20triage)：现成的定时任务。
+- [**修复新议题**](/settings?s=tasks&find=Fix%20new%20issues)：现成的定时任务。
 - [**依赖园丁**](/settings?s=tasks&find=Dependency%20gardener)：现成的定时任务。
 - [**故障第一响应人**](/settings?s=tasks&find=Incident%20first%20responder)：现成的定时任务。
 - [**文件夹中的新文件**](/settings?s=tasks&find=New%20files%20in%20a%20folder)：现成的定时任务。

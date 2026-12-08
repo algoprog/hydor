@@ -217,6 +217,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Review new pull requests**](/settings?s=tasks&find=Review%20new%20pull%20requests): A ready-made scheduled task.
 - [**CI doctor**](/settings?s=tasks&find=CI%20doctor): A ready-made scheduled task.
 - [**Issue triage**](/settings?s=tasks&find=Issue%20triage): A ready-made scheduled task.
+- [**Fix new issues**](/settings?s=tasks&find=Fix%20new%20issues): A ready-made scheduled task.
 - [**Dependency gardener**](/settings?s=tasks&find=Dependency%20gardener): A ready-made scheduled task.
 - [**Incident first responder**](/settings?s=tasks&find=Incident%20first%20responder): A ready-made scheduled task.
 - [**New files in a folder**](/settings?s=tasks&find=New%20files%20in%20a%20folder): A ready-made scheduled task.

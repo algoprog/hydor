@@ -49,6 +49,7 @@ export function HookOptions({ value, onChange }: { value: Hook; onChange: (s: Ho
           <input value={f?.value ?? ''} onChange={(e) => setFilter({ value: e.target.value })} placeholder="opened" className={cx(small, 'w-32 min-w-0 flex-1')} />
         </div>
       </Field>
+      {f?.and?.length ? <p className="text-[12px] leading-relaxed text-fg-3">The example this task came from added more conditions to the filter (a label, for instance). They stay as they are.</p> : null}
       <p className="text-[12px] leading-relaxed text-fg-3">
         A delivery sent again with the same <code className="font-mono">Idempotency-Key</code> or delivery id runs once. Add <code className="font-mono">?wait=60</code> to the address to get the agent’s reply in the response (up to 300 seconds); a run still going then answers 202 with a link to it.
       </p>

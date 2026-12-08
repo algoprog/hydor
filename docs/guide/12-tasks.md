@@ -112,6 +112,7 @@ In the desktop apps, the computer doesn't go to sleep by itself from a few minut
 
 - **Starts a new session** (the default), or **Posts into:** one of your recent sessions with the same agent (the 40 most recent that are not archived). Posting into a session keeps every run in one conversation, which uses its own model and settings. When the agent there is busy, the run's message waits in its queue until the turn ends, and the run's cost counts only its own part.
 - **Stops past $**: a spending cap for each run, at API prices. The run's session stops once it has spent that much (checked after each model call). Empty means no cap. It is the same cap as the **Spending cap** chip above, and like it, applies to new sessions.
+- **At most [ ] runs a day** (webhook and watcher tasks): the task starts no more runs than this between midnights (your time zone). A webhook call past it is answered with why and starts nothing; a watcher keeps what it saw and starts the run on the next day. You are told once a day when it holds one back. Runs started by hand and test runs do not count. Empty means no limit.
 - **Pause after [3] failures in a row**: the task pauses itself after this many failed runs in a row, and tells you why. 0 means failures never pause it; the most is 50.
 - **Notifications of its sessions**: **All** or **Only when it needs me** (see [Notifications from a task](#notifications-from-a-task)).
 
@@ -166,7 +167,7 @@ The options under the address:
 
 - **Signing secret (optional)**: type one or select **Generate**, and give the same secret to the service. Calls must then carry an HMAC-SHA256 signature of their body made with it (a code only someone who knows the secret can make), as GitHub, Gitea and others send; GitLab's token header works too. Calls without it are refused.
 - **Signature header**: shows once there is a secret. Leave it empty for the usual ones (X-Hub-Signature-256, X-Gitea-Signature, X-Signature-256…), or name the one your service uses.
-- **Filter (optional)**: **Run only when** or **Skip when** a path into the call **is** a value: `body.action` is `opened`, `headers.x-github-event` is `push`, `query.kind` is `daily`. A path without `body.`, `headers.` or `query.` reads the body. A call the filter leaves out is answered and starts nothing.
+- **Filter (optional)**: **Run only when** or **Skip when** a path into the call **is** a value: `body.action` is `opened`, `headers.x-github-event` is `push`, `query.kind` is `daily`. A path without `body.`, `headers.` or `query.` reads the body. A call the filter leaves out is answered and starts nothing. Some examples add more conditions to the filter (a label, for instance); they stay as they are, and the form says so.
 
 What the address does with calls:
 
@@ -206,6 +207,7 @@ Below the list, [**Start from an example**](/settings?s=tasks&find=Start%20from%
 - [**Review new pull requests**](/settings?s=tasks&find=Review%20new%20pull%20requests): a webhook task in a repository folder that GitHub or Gitea calls for each new pull request (it runs only when the call says `opened`). The agent reviews the change and suggests fixes, without pushing or merging. Once it is saved, copy its address into the repository's webhook settings, as its row says (only **Pull requests** under the individual events).
 - [**CI doctor**](/settings?s=tasks&find=CI%20doctor): a failed run on GitHub Actions, GitLab CI, Buildkite or CircleCI wakes an agent that reads the logs, tells flaky from real, re-runs it or opens a draft pull request with a fix, as you allow, and sums it up. See [CI doctor](/guide/engineering#ci-doctor).
 - [**Issue triage**](/settings?s=tasks&find=Issue%20triage): each new issue is labelled, checked for duplicates, answered with a kind request for what it lacks, and, when the fix is small, tried as a draft pull request. See [Issue triage](/guide/engineering#issue-triage).
+- [**Fix new issues**](/settings?s=tasks&find=Fix%20new%20issues): a new or newly labelled issue on GitHub, Gitea or GitLab (by webhook, or a watcher on GitHub and GitLab) wakes an agent that reproduces it first, fixes it in a worktree, runs the project's checks and opens a draft pull request that links the issue, with a comment on it. It never merges, asks in your inbox when an issue is unclear, and has a limit of issues a day and a spending cap for each. See [Fix new issues](/guide/engineering#fix-new-issues).
 - [**Dependency gardener**](/settings?s=tasks&find=Dependency%20gardener): once a week (Mondays at 09:00 to start with), upgrades in worktrees with the tests run, security fixes first, one pull request per level of risk, or a report. See [Dependency gardener](/guide/engineering#dependency-gardener).
 - [**Incident first responder**](/settings?s=tasks&find=Incident%20first%20responder): an alert from Sentry, Grafana, Datadog, Better Stack or another service wakes an agent that tells you at once, finds the likely cause, and asks before any rollback. See [Incident first responder](/guide/engineering#incident-first-responder).
 
@@ -373,3 +375,4 @@ A reminder is a task whose run tells you something at a set time, as a notificat
 - "Make this conversation a task that runs every Monday at 9."
 - "Run my Reading list app whenever this feed has a new post, with the post's link."
 - "Set up a CI doctor for ~/code/shop on GitHub Actions that may re-run flaky jobs."
+- "Fix new issues in ~/code/shop labelled fix-me, three a day at most, as draft pull requests."

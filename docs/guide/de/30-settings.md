@@ -217,6 +217,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Neue Pull-Requests prüfen**](/settings?s=tasks&find=Review%20new%20pull%20requests): Eine vorgefertigte geplante Aufgabe.
 - [**CI-Diagnose**](/settings?s=tasks&find=CI%20doctor): Eine vorgefertigte geplante Aufgabe.
 - [**Issues einordnen**](/settings?s=tasks&find=Issue%20triage): Eine vorgefertigte geplante Aufgabe.
+- [**Neue Issues beheben**](/settings?s=tasks&find=Fix%20new%20issues): Eine vorgefertigte geplante Aufgabe.
 - [**Abhängigkeiten pflegen**](/settings?s=tasks&find=Dependency%20gardener): Eine vorgefertigte geplante Aufgabe.
 - [**Erste Hilfe bei Störungen**](/settings?s=tasks&find=Incident%20first%20responder): Eine vorgefertigte geplante Aufgabe.
 - [**Neue Dateien in einem Ordner**](/settings?s=tasks&find=New%20files%20in%20a%20folder): Eine vorgefertigte geplante Aufgabe.

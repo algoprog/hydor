@@ -10,6 +10,10 @@ export interface PayloadFilter {
   value: string;
   /** Skip the run when it matches, instead of running only then. */
   skip?: boolean;
+  /** The value only has to appear in what the path holds (a list of labels as text), not be all of it. */
+  contains?: boolean;
+  /** More conditions that must all pass for the run to start (the issue fixer's examples: an action and a label). */
+  and?: PayloadFilter[];
 }
 
 /** A cheap check that wakes the agent only when something changed (no model call). */
@@ -111,8 +115,16 @@ export type TaskSchedule =
       /** The header with the signature; the usual ones are tried when unset. */
       header?: string;
       filter?: PayloadFilter;
+      /** Start at most this many runs a day (until local midnight); a call past it is answered and starts nothing. */
+      perDay?: number;
     }
-  | { kind: 'watch'; minutes: number; watch: WatchSpec };
+  | {
+      kind: 'watch';
+      minutes: number;
+      watch: WatchSpec;
+      /** Start at most this many runs a day; what a look finds past it waits for the next day. */
+      perDay?: number;
+    };
 
 /** Settings each run's session starts with (server/sessionExtra.ts): an assistant, memory off, a spending cap, connections… */
 export type TaskExtra = SessionExtra;

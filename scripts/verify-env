@@ -1,0 +1,370 @@
+#!/usr/bin/env node
+// verify-env: an isolated scratch Hydor, started from a built tree, to reproduce a problem or check a fix in.
+//
+//   scripts/verify-env start  [--root DIR] [--name N] [--base DIR] [--port N] [--password PW] [--stubs] [--env K=V]... [--json]
+//   scripts/verify-env status [--name N] [--json]
+//   scripts/verify-env env    [--name N]      shell lines (eval "$(scripts/verify-env env)") for curl and scripts
+//   scripts/verify-env stop   [--name N] [--keep]
+//   scripts/verify-env list
+//
+// It never touches the app you use: its own HOME, TMPDIR, DATA_DIR, CLAUDE_CONFIG_DIR and CODEX_HOME, a free port for the
+// app, its preview and its web apps, NODE_ENV=development (so it never installs a service or an autostart entry), search
+// by meaning and word suggestions off, no graphics card, and an environment built from a short list rather than copied
+// from yours (a Hydor agent's own HYDOR_SERVER_PORT and HYDOR_DATA_DIR would point it at the app you use). Its password is
+// set the way a first run does: the one-time token from `dist/server/cli.js setup-token`, then POST /api/auth/setup.
+// `stop` ends exactly the processes it started, found by the PID it saved (checked against the process's start time),
+// never by name. scripts/verify/README.md says how to drive the features and what spoils a check.
+import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fs.realpathSync(fileURLToPath(import.meta.url)));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const die = (msg, code = 1) => {
+  console.error(`verify-env: ${msg}`);
+  process.exit(code);
+};
+
+// ---- arguments -------------------------------------------------------------------------------------------
+
+const [cmd = 'help', ...rest] = process.argv.slice(2);
+const flags = { env: [] };
+for (let i = 0; i < rest.length; i++) {
+  const a = rest[i];
+  if (!a.startsWith('--')) die(`unexpected "${a}" (try: verify-env help)`);
+  const [k, inline] = a.slice(2).split(/=(.*)/s, 2);
+  if (['stubs', 'keep', 'json'].includes(k)) flags[k] = true;
+  else if (['root', 'name', 'base', 'port', 'password', 'env'].includes(k)) {
+    const v = inline ?? rest[++i];
+    if (v === undefined) die(`--${k} needs a value`);
+    if (k === 'env') flags.env.push(v);
+    else flags[k] = v;
+  } else die(`unknown option --${k} (try: verify-env help)`);
+}
+
+const name = String(flags.name ?? process.env.VERIFY_ENV_NAME ?? 'default');
+if (!/^[A-Za-z0-9._-]{1,40}$/.test(name)) die('--name is letters, digits, dots, dashes and underscores, up to 40');
+const base = path.resolve(String(flags.base ?? process.env.VERIFY_ENV_BASE ?? '/tmp'));
+const dir = path.join(base, `hydor-verify-env-${name}`);
+const stateFile = path.join(dir, 'state.json');
+const MARK = '.verify-env';
+
+if (process.platform === 'win32') die('this script needs Linux or macOS (use WSL on Windows)');
+
+// ---- processes: found by the PID we saved, never by name -------------------------------------------------------
+
+/** When a process started, as `ps` says it (the same string for the same process; changes if the PID is reused), or null. */
+function startedAt(pid) {
+  const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8' });
+  return r.status === 0 && r.stdout.trim() ? r.stdout.trim().replace(/\s+/g, ' ') : null;
+}
+
+/** The pid is the server this script started: alive, started when it was, and (on Linux) running with our data folder. */
+function ours(st) {
+  if (!st?.pid || startedAt(st.pid) !== st.startedAt) return false;
+  try {
+    const env = fs.readFileSync(`/proc/${st.pid}/environ`, 'utf8').split('\0');
+    return env.includes(`DATA_DIR=${st.dataDir}`);
+  } catch (e) {
+    return e.code === 'ENOENT' && process.platform === 'linux' ? false : true;
+  }
+}
+
+/** Every process below a pid, children first. */
+function descendants(pid) {
+  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' });
+  const kids = new Map();
+  for (const line of r.stdout.split('\n')) {
+    const [p, pp] = line.trim().split(/\s+/).map(Number);
+    if (p && pp) kids.set(pp, [...(kids.get(pp) ?? []), p]);
+  }
+  const out = [];
+  const walk = (p) => {
+    for (const c of kids.get(p) ?? []) {
+      walk(c);
+      out.push(c);
+    }
+  };
+  walk(pid);
+  return out;
+}
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+};
+
+async function ended(pids, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    if (!pids.some(alive)) return true;
+    await sleep(100);
+  }
+  return !pids.some(alive);
+}
+
+const readState = () => {
+  try {
+    return JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+// ---- start -----------------------------------------------------------------------------------------------------
+
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.once('error', reject);
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+
+const STUB = {
+  claude: `#!/bin/sh\ncase "$1" in\n  --version|-v) echo "2.1.30 (Claude Code)" ;;\n  *) exit 1 ;;\nesac\n`,
+  codex: `#!/bin/sh\ncase "$1" in\n  --version) echo "codex-cli 0.161.0" ;;\n  *) exit 1 ;;\nesac\n`,
+};
+
+function print(st, json) {
+  if (json) return console.log(JSON.stringify(st, null, 2));
+  console.log(
+    [
+      `Scratch Hydor "${st.name}" is running (pid ${st.pid}).`,
+      `  address   ${st.url}`,
+      `  password  ${st.password}   (sign in with the password alone)`,
+      `  cookie    wa_session=${st.cookie}   (curl -H 'cookie: wa_session=…' -H 'origin: ${st.url}')`,
+      `  home      ${st.home}`,
+      `  data      ${st.dataDir}`,
+      `  log       ${st.log}`,
+      `  tree      ${st.root}`,
+      `Stop it with: ${path.relative(process.cwd(), path.join(HERE, 'verify-env')) || 'verify-env'} stop${name === 'default' ? '' : ` --name ${name}`}`,
+    ].join('\n'),
+  );
+}
+
+async function start() {
+  const prior = readState();
+  if (prior && ours(prior)) {
+    console.error(`verify-env: "${name}" is running already (pid ${prior.pid}); its details follow. \`stop\` it first for a fresh one.`);
+    return print(prior, flags.json);
+  }
+  const root = path.resolve(String(flags.root ?? path.dirname(HERE)));
+  const entry = path.join(root, 'dist/server/index.js');
+  const cli = path.join(root, 'dist/server/cli.js');
+  if (!fs.existsSync(entry) || !fs.existsSync(cli) || !fs.existsSync(path.join(root, 'dist/web/index.html'))) {
+    die(
+      `${root} has no built app (dist/server and dist/web). Build it in this tree first, never in the checkout the app you use runs from:\n` +
+        `  (cd ${root} && npm ci && npm run build)\n` +
+        '  or, for a tree that has its node_modules: OUTDIR=dist/server node scripts/build-server.mjs && npx vite build',
+      2,
+    );
+  }
+  const password = String(flags.password ?? crypto.randomBytes(12).toString('base64url'));
+  if (password.length < 10) die('a password is at least 10 characters');
+  if (flags.port !== undefined && !(Number.isInteger(Number(flags.port)) && Number(flags.port) >= 1 && Number(flags.port) <= 65535)) die('--port is a port number');
+  // A folder left by an earlier run of ours is replaced; one that is not ours is never touched.
+  if (fs.existsSync(dir)) {
+    if (!fs.existsSync(path.join(dir, MARK))) die(`${dir} exists and is not a verify-env folder; pick another --name or --base`);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const home = path.join(dir, 'home');
+  const tmp = path.join(dir, 'tmp');
+  const dataDir = path.join(dir, 'data');
+  const claude = path.join(dir, 'claude');
+  const codex = path.join(dir, 'codex');
+  const bin = path.join(dir, 'bin');
+  for (const d of [home, tmp, dataDir, claude, codex, bin]) fs.mkdirSync(d, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(dir, MARK), 'Made by scripts/verify-env; `verify-env stop` removes it.\n');
+
+  const port = flags.port ? Number(flags.port) : await freePort();
+  const previewPort = await freePort();
+  const appsPort = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+
+  let path_ = process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin';
+  const stubs = {};
+  if (flags.stubs) {
+    for (const [n, text] of Object.entries(STUB)) {
+      fs.writeFileSync(path.join(bin, n), text, { mode: 0o755 });
+      stubs[`${n.toUpperCase()}_BIN`] = path.join(bin, n);
+    }
+    path_ = `${bin}:${path_}`;
+  }
+  // Built from a short list, never copied from this shell: a Hydor agent's HYDOR_SERVER_PORT and HYDOR_DATA_DIR, its
+  // GH_TOKEN or ANTHROPIC_API_KEY would otherwise reach a copy that has no business with them.
+  const keep = ['LANG', 'LC_ALL', 'TZ', 'TERM'].filter((k) => process.env[k]);
+  const env = {
+    ...Object.fromEntries(keep.map((k) => [k, process.env[k]])),
+    PATH: path_,
+    HOME: home,
+    TMPDIR: tmp,
+    TMUX_TMPDIR: tmp,
+    XDG_CONFIG_HOME: path.join(home, '.config'),
+    XDG_CACHE_HOME: path.join(home, '.cache'),
+    XDG_DATA_HOME: path.join(home, '.local/share'),
+    DATA_DIR: dataDir,
+    CLAUDE_CONFIG_DIR: claude,
+    CODEX_HOME: codex,
+    HYDOR_ROOT: root,
+    NODE_ENV: 'development',
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    PREVIEW_PORT: String(previewPort),
+    APPS_PORT: String(appsPort),
+    HYDOR_EMBED: 'off',
+    HYDOR_SUGGEST: 'off',
+    CUDA_VISIBLE_DEVICES: '',
+    ...stubs,
+  };
+  for (const kv of flags.env) {
+    const at = kv.indexOf('=');
+    if (at < 1) die(`--env wants NAME=value, not "${kv}"`);
+    env[kv.slice(0, at)] = kv.slice(at + 1);
+  }
+
+  const logFile = path.join(dir, 'server.log');
+  const fd = fs.openSync(logFile, 'a');
+  const child = spawn(process.execPath, [entry], { cwd: home, env, stdio: ['ignore', fd, fd], detached: true });
+  child.unref();
+  if (!child.pid) die('the server did not start');
+  const st = { name, pid: child.pid, startedAt: null, url, port, previewPort, appsPort, password, cookie: '', root, dir, home, tmp, dataDir, claude, codex, log: logFile };
+  await sleep(150);
+  st.startedAt = startedAt(child.pid);
+  fs.writeFileSync(stateFile, JSON.stringify(st, null, 1), { mode: 0o600 });
+
+  const tail = () => {
+    try {
+      return fs.readFileSync(logFile, 'utf8').split('\n').slice(-15).join('\n');
+    } catch {
+      return '';
+    }
+  };
+  const fail = async (msg) => {
+    console.error(`verify-env: ${msg}\n${tail()}`);
+    await stop(true);
+    process.exit(1);
+  };
+  let up = false;
+  for (let i = 0; i < 200 && !up; i++) {
+    await sleep(300);
+    if (!alive(child.pid)) await fail('the server stopped while starting; its log ends:');
+    try {
+      up = (await fetch(`${url}/api/health`)).ok;
+    } catch {}
+  }
+  if (!up) await fail('the server did not answer within a minute; its log ends:');
+
+  // First-run setup, the way the app does it: the one-time token, then the password.
+  const t = spawnSync(process.execPath, [cli, 'setup-token'], { env, cwd: home, encoding: 'utf8' });
+  const token = t.stdout.trim().split('\n').pop()?.trim() ?? '';
+  if (t.status !== 0 || !/^\S{8,}$/.test(token)) await fail(`setup-token gave no token: ${(t.stdout + t.stderr).trim()}`);
+  const r = await fetch(`${url}/api/auth/setup`, { method: 'POST', headers: { 'content-type': 'application/json', origin: url }, body: JSON.stringify({ token, password }) });
+  st.cookie = /wa_session=([^;]+)/.exec(r.headers.get('set-cookie') ?? '')?.[1] ?? '';
+  if (!r.ok || !st.cookie) await fail(`sign-in setup failed: ${r.status} ${(await r.text()).slice(0, 200)}`);
+  fs.writeFileSync(stateFile, JSON.stringify(st, null, 1), { mode: 0o600 });
+  print(st, flags.json);
+}
+
+// ---- stop ------------------------------------------------------------------------------------------------------
+
+async function stop(quiet = false) {
+  const st = readState();
+  if (!st) {
+    if (!quiet) console.error(`verify-env: no scratch Hydor named "${name}" under ${base}`);
+    return;
+  }
+  if (ours(st)) {
+    // The processes it started: its tmux server (a socket of its own), what the server started, then the server.
+    const sock = path.join(st.dataDir, 'tmux.sock');
+    if (fs.existsSync(sock)) spawnSync('tmux', ['-S', sock, 'kill-server'], { stdio: 'ignore', timeout: 5000 });
+    const mine = [...descendants(st.pid), st.pid];
+    for (const p of mine) {
+      try {
+        process.kill(p, 'SIGTERM');
+      } catch {}
+    }
+    if (!(await ended(mine, 8000))) {
+      for (const p of mine.filter(alive)) {
+        try {
+          process.kill(p, 'SIGKILL');
+        } catch {}
+      }
+      await ended(mine, 3000);
+    }
+    if (!quiet) console.log(`Stopped "${st.name}" (pid ${st.pid}${mine.length > 1 ? ` and ${mine.length - 1} more` : ''}).`);
+  } else if (!quiet) {
+    console.log(`"${st.name}" was not running (its pid ${st.pid} is gone or is another program’s: left alone).`);
+  }
+  if (flags.keep) {
+    if (!quiet) console.log(`Kept ${st.dir}`);
+  } else if (fs.existsSync(path.join(st.dir, MARK))) {
+    fs.rmSync(st.dir, { recursive: true, force: true });
+    if (!quiet) console.log(`Removed ${st.dir}`);
+  }
+}
+
+// ---- the rest --------------------------------------------------------------------------------------------------
+
+function status() {
+  const st = readState();
+  if (!st || !ours(st)) {
+    console.log(flags.json ? JSON.stringify({ name, running: false }) : `"${name}" is not running.`);
+    process.exit(st ? 3 : 4);
+  }
+  print(st, flags.json);
+}
+
+function envLines() {
+  const st = readState();
+  if (!st || !ours(st)) die(`"${name}" is not running`, 3);
+  const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  console.log(
+    [
+      `export VERIFY_URL=${q(st.url)}`,
+      `export VERIFY_PASSWORD=${q(st.password)}`,
+      `export VERIFY_COOKIE=${q(`wa_session=${st.cookie}`)}`,
+      `export VERIFY_HOME=${q(st.home)}`,
+      `export VERIFY_DATA_DIR=${q(st.dataDir)}`,
+      `export VERIFY_ROOT=${q(st.root)}`,
+    ].join('\n'),
+  );
+}
+
+function list() {
+  let any = false;
+  for (const d of fs.existsSync(base) ? fs.readdirSync(base) : []) {
+    if (!d.startsWith('hydor-verify-env-')) continue;
+    try {
+      const st = JSON.parse(fs.readFileSync(path.join(base, d, 'state.json'), 'utf8'));
+      any = true;
+      console.log(`${st.name}\t${ours(st) ? 'running' : 'stopped'}\t${st.url}\tpid ${st.pid}\t${st.root}`);
+    } catch {}
+  }
+  if (!any) console.log(`No scratch Hydor under ${base}.`);
+}
+
+const HELP = fs
+  .readFileSync(fileURLToPath(import.meta.url), 'utf8')
+  .split('\n')
+  .slice(1, 22)
+  .map((l) => l.replace(/^\/\/ ?/, ''))
+  .join('\n');
+
+if (cmd === 'start') await start();
+else if (cmd === 'stop') await stop();
+else if (cmd === 'status') status();
+else if (cmd === 'env') envLines();
+else if (cmd === 'list') list();
+else if (cmd === 'help' || cmd === '--help' || cmd === '-h') console.log(HELP);
+else die(`unknown command "${cmd}" (try: verify-env help)`);

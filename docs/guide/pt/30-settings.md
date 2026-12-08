@@ -217,6 +217,7 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Revisar novos pull requests**](/settings?s=tasks&find=Review%20new%20pull%20requests): Uma tarefa agendada pronta.
 - [**Doutor de CI**](/settings?s=tasks&find=CI%20doctor): Uma tarefa agendada pronta.
 - [**Triagem de issues**](/settings?s=tasks&find=Issue%20triage): Uma tarefa agendada pronta.
+- [**Corrigir novas issues**](/settings?s=tasks&find=Fix%20new%20issues): Uma tarefa agendada pronta.
 - [**Jardineiro de dependências**](/settings?s=tasks&find=Dependency%20gardener): Uma tarefa agendada pronta.
 - [**Primeiro socorro a incidentes**](/settings?s=tasks&find=Incident%20first%20responder): Uma tarefa agendada pronta.
 - [**Novos arquivos em uma pasta**](/settings?s=tasks&find=New%20files%20in%20a%20folder): Uma tarefa agendada pronta.

@@ -217,6 +217,7 @@
 - [**Έλεγχος νέων pull request**](/settings?s=tasks&find=Review%20new%20pull%20requests): Μια έτοιμη προγραμματισμένη εργασία.
 - [**Γιατρός CI**](/settings?s=tasks&find=CI%20doctor): Μια έτοιμη προγραμματισμένη εργασία.
 - [**Διαλογή ζητημάτων**](/settings?s=tasks&find=Issue%20triage): Μια έτοιμη προγραμματισμένη εργασία.
+- [**Διόρθωση νέων ζητημάτων**](/settings?s=tasks&find=Fix%20new%20issues): Μια έτοιμη προγραμματισμένη εργασία.
 - [**Κηπουρός εξαρτήσεων**](/settings?s=tasks&find=Dependency%20gardener): Μια έτοιμη προγραμματισμένη εργασία.
 - [**Πρώτη αντιμετώπιση περιστατικών**](/settings?s=tasks&find=Incident%20first%20responder): Μια έτοιμη προγραμματισμένη εργασία.
 - [**Νέα αρχεία σε φάκελο**](/settings?s=tasks&find=New%20files%20in%20a%20folder): Μια έτοιμη προγραμματισμένη εργασία.
