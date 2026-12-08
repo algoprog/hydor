@@ -54,11 +54,18 @@
 .memory-flow canvas { position: absolute; left: 0; width: 100%; pointer-events: none; }
 #hw-cs { top: 0; height: 100%; }
 #hw-cw { bottom: 0; height: clamp(47px, 6.4vw, 96px); z-index: 1; }
-.flow-agents { position: absolute; inset: 0 max(0px, calc((100% - var(--stage-width)) / 2)); pointer-events: none; }
+.flow-agents { position: absolute; z-index: 2; inset: 0 max(0px, calc((100% - var(--stage-width)) / 2)); pointer-events: none; }
 .flow-agents .hw-ag {
+  display: flex;
   position: absolute;
   top: 13%;
   left: 4%;
+  z-index: 1;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.hw-ag .flow-source {
+  position: relative; z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -68,52 +75,43 @@
   background: #0b1721;
   box-shadow: 0 0 18px color-mix(in srgb, var(--agent) 13%, transparent);
   color: #e3edf0;
-  font-size: 13px;
-  line-height: 1.25;
-  z-index: 1;
 }
 .hw-ag b { font-weight: 570; }
-.hw-ag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--agent); }
+/* The labels move independently of their anchors; they can fade over the window edge. */
+.flow-marks { position: absolute; }
+.flow-agent-mark { flex: none; width: 16px; height: 16px; color: var(--agent); }
+.flow-note {
+  position: absolute; left: 50%; top: 50%;
+  width: max-content; max-width: min(225px, calc(100vw - 12px)); padding: 4px 9px;
+  opacity: 0; pointer-events: none; will-change: transform, opacity;
+  border: 1px solid color-mix(in srgb, var(--agent) 68%, #18212c);
+  border-radius: 6px; background: #0b1922; box-shadow: 0 1px 8px #04101790;
+  color: #f2f5f4; text-align: center; font: 550 12px/1.25 var(--font);
+}
+.hc-header a.flow-github { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.hc-header a.flow-github svg { flex: none; width: 17px; height: 17px; }
+.hc-mobile-main a.flow-github { display: flex; }
 .hw-ag:nth-child(2) { top: 43%; left: 5.5%; }
 .hw-ag:nth-child(3) { top: 73%; left: 3.2%; }
 .hw-ag:nth-child(n+4) { left: auto; right: 3.5%; }
 .hw-ag:nth-child(5) { top: 43%; right: 5.5%; }
 .hw-ag:nth-child(6) { top: 73%; right: 4.8%; }
-.flow-play {
-  position: absolute;
-  right: max(4%, calc((100% - var(--stage-width)) / 2 + 16px));
-  bottom: 11px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 5px 12px;
-  color: #d9eeee;
-  background: #0b1b25;
-  border: 1px solid #526f7d;
-  border-radius: 30px;
-  cursor: pointer;
-  font: 530 12px/1.3 var(--font);
-}
-.flow-play-icon { width: 10px; height: 10px; border-left: 8px solid currentColor; border-block: 5px solid transparent; }
-.flow-play[aria-pressed="true"] .flow-play-icon { width: 8px; border: 0; border-inline: 2px solid currentColor; }
-@media (min-width: 760px) and (max-height: 800px) {
+@media (min-width: 900px) and (max-height: 800px) {
   .intro-copy { padding-block: 22px 0; }
   .intro-copy > p { margin-block: 11px 14px; }
   .intro-platforms { margin-top: 9px; }
   .memory-flow { padding-block: 18px 24px; }
   .flow-window { width: min(44%, max(340px, calc(100svh - 245px)), 530px); }
 }
-@media (max-width: 759px) {
+@media (max-width: 899px) {
   .intro-copy { padding-top: 28px; }
   .intro-copy h1 { display: block; font-size: clamp(35px, 7.8vw, 53px); }
   .intro-copy h1 em { font-size: 1.34em; }
   .intro-copy > p { max-width: 48ch; font-size: 15px; margin-block: 12px 17px; }
-  .memory-flow { padding: 77px 0 34px; }
+  .memory-flow { padding: 121px 0 30px; }
   .flow-window { width: min(84%, 450px); }
   .flow-agents { inset: 9px 4% auto; display: flex; justify-content: space-evenly; gap: 3px; }
-  .flow-agents .hw-ag { position: static; font-size: 12px; gap: 5px; padding: 5px 8px; }
+  .flow-agents .hw-ag { position: relative; inset: auto; font-size: 12px; }
+  .hw-ag .flow-source { gap: 5px; padding: 5px 8px; }
   .flow-agents .hw-ag:nth-child(3), .flow-agents .hw-ag:nth-child(n+5) { display: none; }
-  .flow-play { bottom: 3px; right: 4%; min-height: 31px; }
 }

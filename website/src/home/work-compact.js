@@ -1,303 +1,323 @@
+// The homepage shows selected working surfaces at reading size. The full Hydor
+// previews in work-renderer.js use the same files, findings, scores and frames.
 (() => {
-  const examples = window.hydorWorkExamples;
+  const data = window.hydorWorkExamples;
   const assets = window.hydorWorkAssets;
-  const { experimentRuns } = examples;
-  const baseline = '0.420';
-
-  function element(tag, className, ...children) {
+  const baseline = 0.420;
+  const mean = (data.experimentRuns.reduce((sum, run) => sum + Number(run.score), 0) / data.experimentRuns.length).toFixed(3);
+  const local = text => window.hydorHomeI18n?.t(text) ?? text;
+  function el(tag, cls, ...children) {
     const node = document.createElement(tag);
-    if (className) node.className = className;
+    if (cls) node.className = cls;
     node.append(...children);
     return node;
   }
-
-  function stage(scene, title, context) {
-    const heading = element('h3', 'scene-title', title);
-    const header = element('header', 'scene-header', element('span', 'scene-context', context), heading);
-    const sceneElement = element('article', 'compact-scene surface-main', header);
-    sceneElement.dataset.hydorPreview = scene;
-    const body = element('div', 'scene-body');
-    const result = element('div', 'scene-outcome');
-    result.dataset.workOutcome = '';
-    result.setAttribute('aria-live', 'polite');
-    sceneElement.append(body);
-    return { sceneElement, header, body, result };
+  function label(text) { return el('span', 'minor-label', text); }
+  function output(...children) {
+    const node = el('div', 'result', ...children);
+    node.dataset.workOutcome = '';
+    return node;
   }
-
-  function action(label) {
-    const button = element('button', 'scene-action', label);
+  function action(text, fn, cls = '') {
+    const button = el('button', 'act ' + cls, text);
     button.type = 'button';
+    button.addEventListener('click', () => fn(button));
     button.dataset.workAction = '';
     return button;
   }
-
-  function toggle(view, control, before, after) {
-    let active = false;
-    function render(next) {
-      active = next;
-      control.setAttribute('aria-pressed', String(active));
-      control.dataset.workPhase = active ? 'result' : 'initial';
-      view.result.replaceChildren(...(active ? after() : before()));
+  function image(src, alt, cls) {
+    const img = el('img', cls);
+    img.src = src;
+    img.alt = alt;
+    return img;
+  }
+  function stage(scene, ...children) {
+    const view = el('article', 'surface ' + scene, ...children);
+    view.dataset.hydorPreview = scene;
+    return view;
+  }
+  function fileHeading(name, ...extras) {
+    return el('div', 'file-heading', el('code', '', name), ...extras);
+  }
+  const passed = ['applies the discount before tax', 'rounds once after discount and tax'];
+  function testRunner(verbose) {
+    const result = output();
+    const command = el('code', 'command', '$ npm test');
+    function run() {
+      const checks = verbose ? passed.map(text => el('div', 'test-assertion', el('span', 'success', '✓'), text)) : [];
+      result.replaceChildren(...checks, el('strong', 'success', '✓ ', el('span', '', '2 passed')));
+      button.textContent = 'Run again';
+      button.dataset.done = 'true';
     }
-    control.addEventListener('click', () => render(!active));
-    view.header.append(control);
-    view.body.append(view.result);
-    render(false);
-    return { node: view.sceneElement, reset: () => render(false) };
+    const button = action('Run tests', run);
+    result.append(label('Ready to run'));
+    const box = el('div', 'terminal', el('div', 'term-head', command, button), result);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) run();
+    return box;
   }
-
-  function tag(text, tone = '') {
-    return element('span', 'scene-tag' + (tone ? ' ' + tone : ''), text);
-  }
-
-  function line(text, className = '') {
-    return element('p', className, text);
-  }
-
-  function diffLines(lines) {
-    return element('div', 'scene-diff', ...lines.map(([, , sign, code, type]) =>
-      element('div', 'diff-row ' + (type || ''), element('span', '', sign), element('code', '', code))));
-  }
-
   function editor() {
-    const [file] = examples.gitFiles;
-    const view = stage('editor', 'shop-api', 'Git');
-    view.result.classList.add('scene-code-outcome');
-    const title = element('div', 'scene-row', element('code', '', file.name), tag('+' + file.plus, 'good'), tag('−' + file.minus, 'bad'));
-    view.body.append(title);
-    const removed = file.lines.filter(([oldLine, , , , type]) => type === 'del' && ['8', '10'].includes(oldLine));
-    const added = file.lines.filter(([, newLine, , , type]) => type === 'add' && ['7', '8'].includes(newLine));
-    return toggle(view, action('Changes'),
-      () => [diffLines(removed)],
-      () => [diffLines(added)]);
-  }
-
-  function tests() {
-    const view = stage('tests', 'shop-api', 'Terminal');
-    view.body.append(element('div', 'scene-row', element('code', 'scene-command', '$ npm test')));
-    const passed = ['applies the discount before tax', 'rounds once after discount and tax'];
-    return toggle(view, action('Run tests'),
-      () => [element('code', '', 'src/checkout/total.test.ts')],
-      () => [tag('2 passed', 'good'), element('ul', 'scene-checks', ...passed.map(name => element('li', '', name)))]);
-  }
-
-  function goals(category) {
-    const example = examples.goals[category === 'research' ? 'research' : 'coding'];
-    const view = stage('goals', example.title, 'Goal');
-    return toggle(view, action('Rounds'),
-      () => [
-        element('div', 'scene-row', ...example.checks.slice(0, 3).map((check, i) => tag(check, i < 2 ? 'good' : ''))),
-      ],
-      () => [
-        element('div', 'scene-row', element('strong', '', 'Round 4'), tag('Kept', 'good')),
-        line(example.details[4]),
-      ]);
-  }
-
-  function swarms(category) {
-    const example = examples.goals[category === 'research' ? 'research' : 'coding'];
-    const [author, , finding] = example.posts[0];
-    const view = stage('swarms', example.swarmTitle, 'Swarms');
-    return toggle(view, action('Findings'),
-      () => [
-        element('strong', '', 'Members · 3 working, 5 at most'),
-        element('ul', 'scene-members', element('li', '', author)),
-      ],
-      () => [element('strong', '', author), line(finding)]);
-  }
-
-  function evidence(seed) {
-    return [
-      element('div', 'scene-row', tag('Done', 'good'), element('strong', '', 'Evaluation result')),
-      element('div', 'scene-metric', element('strong', '', seed.score), element('span', '', 'nDCG@10')),
-      line('metrics.json · example artifact', 'scene-muted'),
-    ];
-  }
-
-  function runs() {
-    const view = stage('runs', 'Dense retriever with BM25 hard negatives', 'Experiment runs');
-    const seed = experimentRuns[1];
-    const button = action('Seed 2 evaluation result');
-    return toggle(view, button,
-      () => [
-        element('dl', 'scene-seeds', ...experimentRuns.map(run =>
-          element('div', '', element('dt', '', 'seed ' + run.seed), element('dd', '', run.score)))),
-        line('Baseline 0.420 · mean 0.433 across 3 seeds', 'scene-muted'),
-      ],
-      () => evidence(seed));
-  }
-
-  function overnight() {
-    const view = stage('auto', 'BM25 hard negatives', 'Automated research');
-    const button = action('Show morning');
-    const seed = experimentRuns[1];
-    const results = [night, morning, () => evidence(seed)];
-    const buttonLabels = ['Show morning', 'Seed 2 evaluation result', 'Back to Research'];
-    let phase = 0;
-    function night() {
-      return [element('strong', '', '3 runs waiting for tonight'), line('BM25 hard negatives · 3 seeds queued for overnight')];
-    }
-    function morning() {
-      return [
-        element('strong', '', 'Development results · 3 seeds'),
-        element('div', 'scene-metric', element('strong', '', seed.score), element('span', '', 'nDCG@10'), element('sup', '', '[1]')),
-        line('baseline ' + baseline, 'scene-muted'),
-        element('div', 'scene-citation', element('span', '', '[1]'), line('metrics.json · example run artifact')),
-      ];
-    }
-    function render(next) {
-      phase = next;
-      button.textContent = buttonLabels[phase];
-      button.dataset.workPhase = phase ? 'result' : 'initial';
-      view.result.replaceChildren(...results[phase]());
-    }
-    button.addEventListener('click', () => render(phase === 2 ? 1 : phase + 1));
-    view.header.append(button);
-    view.body.append(view.result);
-    render(0);
-    return { node: view.sceneElement, reset: () => render(0) };
-  }
-
-  function draft() {
-    const view = stage('draft', 'Trip notes', 'Document');
-    const button = action('Apply suggestion');
-    const text = element('p', 'scene-paper', examples.draft);
-    text.contentEditable = 'plaintext-only';
-    text.setAttribute('role', 'textbox');
-    text.setAttribute('aria-multiline', 'true');
-    text.setAttribute('aria-label', 'Document text');
-    const status = element('span', '', 'Editing');
-    view.result.classList.add('scene-edit-status');
-    delete view.result.dataset.workOutcome;
-    text.dataset.workOutcome = '';
-    view.body.append(text, view.result);
-    view.result.append(status);
-    view.header.append(button);
-
-    let applied = false;
-    const corrected = examples.draft.replace(examples.draftBefore, examples.draftAfter);
-    const sample = sentence => sentence === examples.draftBefore ? examples.draft : corrected;
-    const localize = message => window.hydorHomeI18n?.t(message) ?? message;
-    const localizedSentence = sentence => {
-      const paragraph = localize(sample(sentence));
-      const segmenter = new Intl.Segmenter(document.documentElement.lang, { granularity: 'sentence' });
-      return Array.from(segmenter.segment(paragraph)).at(-1).segment.trim();
-    };
-    const editableSource = sentence => {
-      const shown = text.textContent;
-      const english = window.hydorHomeI18n?.source(text) ?? shown;
-      if (english.includes(sentence)) return { content: english, sentence, local: false };
-      if (shown === localize(sample(sentence))) return { content: sample(sentence), sentence, local: false };
-      return { content: shown, sentence: localizedSentence(sentence), local: true };
-    };
-    const update = () => {
-      const { content, sentence } = editableSource(applied ? examples.draftAfter : examples.draftBefore);
-      button.disabled = !content.includes(sentence);
-      button.dataset.workPhase = applied ? 'result' : 'initial';
-      button.textContent = applied ? 'Undo' : 'Apply suggestion';
-      status.textContent = applied ? 'Applied' : 'Editing';
-    };
-    const replace = (from, to) => {
-      const { content, sentence, local } = editableSource(from);
-      if (!content.includes(sentence)) return;
-      const replacement = local ? localizedSentence(to) : to;
-      text.textContent = content.replace(sentence, replacement);
-      applied = !applied;
-      update();
-    };
-    button.addEventListener('click', () => {
-      if (applied) replace(examples.draftAfter, examples.draftBefore);
-      else replace(examples.draftBefore, examples.draftAfter);
+    const file = data.gitFiles[0];
+    const changes = file.lines.filter(([old, next,, , kind]) =>
+      (kind === 'del' && ['7', '8', '10'].includes(old)) || (kind === 'add' && ['6', '7', '8'].includes(next)));
+    const diff = el('div', 'patch');
+    changes.forEach(([old, next, sign, code, kind]) => {
+      const row = el('div', 'patch-line ' + kind,
+        el('span', 'line-no', old || next), el('span', 'sign', sign), el('code', '', code.trim()));
+      if (old === '7' || next === '6') row.classList.add('context-line');
+      diff.append(row);
     });
-    text.addEventListener('input', update);
-    update();
-    return {
-      node: view.sceneElement,
-      reset: () => { if (applied) replace(examples.draftAfter, examples.draftBefore); },
-    };
+    return stage('editor',
+      fileHeading('src/checkout/total.ts', el('span', 'file-stats', el('b', 'success', '+' + file.plus), el('b', 'removed', '−' + file.minus))),
+      diff, testRunner(false));
   }
-
-  function latex() {
-    const view = stage('latex', 'Candidate Selection', 'LaTeX & PDF');
-    const button = action('Resolve with AI');
-    const paper = element('div', 'scene-paper scene-pdf');
-    const formula = element('div', 'scene-equation', 's(q,d) ≥ τ');
-    const excerpt = line(examples.latexUnresolved);
-    const status = tag('Resolved', 'good');
-    paper.append(element('div', 'scene-row scene-pdf-meta', formula, status), excerpt);
-    delete view.result.dataset.workOutcome;
-    paper.dataset.workOutcome = '';
-    paper.setAttribute('aria-live', 'polite');
-    view.result.append(line('Define τ and say how you chose it.'));
-    function render(resolved) {
-      button.dataset.workPhase = resolved ? 'result' : 'initial';
-      button.textContent = resolved ? 'Undo resolution' : 'Resolve with AI';
-      excerpt.textContent = resolved ? examples.latexResolved.replace('$\\tau$', 'τ') : examples.latexUnresolved;
-      view.result.hidden = resolved;
-      status.hidden = !resolved;
+  function tests() {
+    const file = data.gitFiles[1];
+    const assertion = file.lines.find(row => row[3].includes('expect('))[3].trim();
+    return stage('tests', fileHeading('src/checkout/total.test.ts'),
+      el('div', 'test-source', label('Regression test'), el('strong', '', passed[1]),
+        el('code', '', assertion)), testRunner(true));
+  }
+  function goals(category) {
+    const research = category === 'research';
+    const goal = data.goals[research ? 'research' : 'coding'];
+    const status = output();
+    const checks = el('ul', 'checks');
+    const steer = goal.rounds[4];
+    const instruction = label('Next instruction');
+    let steered = false;
+    function paint() {
+      checks.replaceChildren(...goal.checks.map((check, i) => {
+        const ok = i < 2 || (!research && i === 3 && steered);
+        // Coverage stays below the target even after the kept round.
+        const text = !research && !steered && i === 2 ? 'Coverage 83 / 90 %' : check;
+        const sign = el('span', ok ? 'check-on' : 'check-open', ok ? '✓' : '○');
+        sign.setAttribute('aria-label', ok ? 'Passed' : 'Open');
+        return el('li', '', sign, text);
+      }));
+      status.replaceChildren(label(steered ? 'Round 4 · Kept' : 'Round 3 · Undone'),
+        el('p', '', goal.details[steered ? 4 : 3]));
+      button.textContent = steered ? 'Review previous round' : 'Steer next round';
+      button.dataset.done = String(steered);
+      instruction.textContent = steered ? 'Instruction applied' : 'Next instruction';
     }
-    button.addEventListener('click', () => render(button.dataset.workPhase === 'initial'));
-    view.header.append(button);
-    view.body.append(view.result, paper);
-    render(false);
-    return { node: view.sceneElement, reset: () => render(false) };
+    const button = action('Steer next round', () => { steered = !steered; paint(); });
+    paint();
+    return stage('goals', el('div', 'mission', label('Goal'), el('h3', '', goal.title)),
+      el('div', 'goal-body', checks, status),
+      el('div', 'instruction', el('div', '', instruction, el('p', '', steer)), button));
   }
-
-  function video() {
-    const view = stage('video', 'First light', 'Video editor');
-    const clips = examples.videoClips;
-    const input = element('input', 'scene-timeline');
-    input.type = 'range';
-    input.min = '0';
-    input.max = String(clips.at(-1).start);
-    input.step = '0.1';
-    input.value = '0';
-    input.dataset.workAction = '';
-    input.setAttribute('aria-label', 'Scrub timeline');
-
-    const image = element('img', 'scene-frame');
-    image.alt = '';
-    const clipName = element('strong', '');
-    const time = element('span', 'scene-time');
-    view.result.setAttribute('aria-live', 'off');
-    view.result.append(clipName, time);
-    view.body.append(image, input, view.result);
-    let currentClip;
-    function render() {
-      const position = Number(input.value);
-      const index = clips.findLastIndex(clip => position >= clip.start);
-      const clip = clips[index];
-      if (currentClip !== clip) {
-        image.src = assets.frames[index];
-        clipName.textContent = clip.title;
-        currentClip = clip;
+  function swarms(category) {
+    const goal = data.goals[category === 'research' ? 'research' : 'coding'];
+    let findings = false;
+    const stream = output();
+    function paint() {
+      const posts = findings ? [goal.posts[0], goal.posts[2]] : [goal.posts[1], goal.posts[3]];
+      stream.replaceChildren(...posts.map(([author, kind, text], index) =>
+        el('div', 'post', el('span', 'post-dot tone-' + index, kind === 'Question' ? '?' : kind === 'Finding' ? '◆' : '◈'),
+          el('div', '', el('div', 'post-head', el('b', '', author), label(kind)), el('p', '', text)))));
+      button.textContent = findings ? 'Read discussion' : 'Read findings';
+      button.dataset.done = String(findings);
+    }
+    const button = action('Read findings', () => { findings = !findings; paint(); });
+    paint();
+    return stage('swarms', el('div', 'board-banner', el('div', 'mission', label('Swarm board'),
+      el('h3', '', goal.swarmTitle)), button), stream);
+  }
+  function runEvidence(run) {
+    const key = 'seed ' + run.seed;
+    return el('div', 'evidence', el('div', '', el('code', 'artifact', 'metrics.json'), label('Run artifact')),
+      el('div', 'record', el('span', '', key), el('b', '', run.score), el('span', '', 'nDCG@10')));
+  }
+  function runs() {
+    const evidence = output(runEvidence(data.experimentRuns[0]));
+    const plot = el('div', 'plot');
+    const rows = [];
+    function select(index) {
+      rows.forEach((row, i) => row.setAttribute('aria-pressed', String(i === index)));
+      evidence.replaceChildren(runEvidence(data.experimentRuns[index]));
+    }
+    const axis = el('div', 'axis', el('span', '', '0.416'), el('span', '', '0.440'));
+    const baselineKey = el('div', 'baseline-key', el('i', ''), el('span', '', 'Baseline'), el('b', '', baseline.toFixed(3)));
+    const domain = [0.416, 0.440];
+    const percent = score => 100 * (Number(score) - domain[0]) / (domain[1] - domain[0]) + '%';
+    plot.style.setProperty('--baseline', percent(baseline));
+    data.experimentRuns.forEach((run, i) => {
+      const track = el('span', 'track', el('i', 'gain'), el('i', 'dot'));
+      track.style.setProperty('--score', percent(run.score));
+      const row = el('button', 'plot-row', el('span', '', 'seed ' + run.seed), track, el('b', '', run.score));
+      row.type = 'button';
+      row.setAttribute('aria-label', 'Seed ' + run.seed + ' evaluation result');
+      row.addEventListener('click', () => select(i));
+      if (i === 1) row.dataset.workAction = '';
+      rows.push(row);
+      plot.append(row);
+    });
+    select(0);
+    plot.append(axis);
+    return stage('runs', el('div', 'metric-head', el('div', '', label('Development results'), el('h3', '', 'BM25 hard negatives')), el('div', 'metric', mean, label('Mean nDCG@10'))),
+      baselineKey, plot, evidence);
+  }
+  function overnight() {
+    let morning = false;
+    let cited = false;
+    const view = output();
+    const steps = el('div', 'night-line');
+    const button = action('Show morning', () => {
+      if (!morning) morning = true;
+      else if (!cited) cited = true;
+      else { morning = false; cited = false; }
+      paint();
+    });
+    function paint() {
+      steps.replaceChildren(el('span', '', morning ? 'Morning report' : 'Overnight queue'), el('i', ''),
+        el('span', '', morning ? '08:05 AM' : 'Tonight'));
+      view.replaceChildren(el('h3', '', morning ? 'Development results' : '3 runs waiting for tonight'));
+      if (morning) {
+        view.append(el('div', 'morning-score', el('b', '', mean), el('div', '', 'nDCG@10', el('sup', '', '[1]'), label('Across 3 seeds'))),
+          el('p', 'baseline-readout', el('span', '', 'Baseline'), ' ' + baseline.toFixed(3)));
+        if (cited) view.append(runEvidence(data.experimentRuns[1]));
+      } else {
+        view.append(el('div', 'queue', label('Queued'), ...data.experimentRuns.map(run =>
+          el('code', '', local('seed ' + run.seed)))));
       }
-      time.textContent = '0:' + String(Math.floor(position)).padStart(2, '0') + ' / 0:15';
-      const title = window.hydorHomeI18n?.t(clip.title) ?? clip.title;
-      input.setAttribute('aria-valuetext', title + ' · ' + time.textContent);
+      button.textContent = !morning ? 'Show morning' : cited ? 'Reset demo' : 'View source [1]';
+      button.dataset.done = String(cited);
     }
-    input.addEventListener('input', render);
-    render();
-    return { node: view.sceneElement, reset: () => { input.value = '0'; render(); } };
+    paint();
+    return stage('auto', fileHeading(local('BM25 hard negatives')), steps, view, el('div', 'board-foot', button));
   }
-
+  function draft() {
+    const oldText = data.draftBefore;
+    const newText = data.draftAfter;
+    const lead = data.draft.slice(0, -oldText.length).trim();
+    const content = el('p', 'page-copy', el('span', '', lead), ' ', el('mark', '', oldText));
+    content.contentEditable = 'plaintext-only';
+    content.setAttribute('role', 'textbox');
+    content.setAttribute('aria-multiline', 'true');
+    content.setAttribute('aria-label', 'Document text');
+    content.dataset.workOutcome = '';
+    const paper = el('div', 'notebook', el('div', 'paper-writing', el('h3', '', 'Trip notes'), content), image(assets.boat, 'A red paper boat on a pond', 'boat'));
+    let applied = false;
+    const suggestion = el('p', '', newText);
+    const state = label('Suggestion');
+    function activeRange() {
+      const needle = local(applied ? newText : oldText);
+      const text = content.textContent;
+      const start = text.indexOf(needle);
+      if (start < 0 || text.indexOf(needle, start + 1) >= 0) return null;
+      return { start, end: start + needle.length };
+    }
+    function update() { button.disabled = !activeRange(); }
+    const button = action('Apply suggestion', () => {
+      const range = activeRange();
+      if (!range) return;
+      const text = content.textContent;
+      content.replaceChildren(text.slice(0, range.start), el('mark', '', local(applied ? oldText : newText)), text.slice(range.end));
+      applied = !applied;
+      state.textContent = applied ? 'Applied' : 'Suggestion';
+      button.textContent = applied ? 'Undo' : 'Apply suggestion';
+      button.dataset.done = String(applied);
+      paper.classList.toggle('applied', applied);
+      update();
+    });
+    content.addEventListener('input', () => {
+      content.dataset.edited = 'true';
+      update();
+    });
+    return stage('draft', paper, el('div', 'annotation', el('div', '', state, suggestion), button));
+  }
+  function latex() {
+    let resolved = false;
+    const source = el('div', 'tex-source');
+    const pdf = output();
+    const note = label('PDF comment');
+    const comment = el('p', '', 'Define τ and say how you chose it.');
+    const button = action('Resolve with AI', () => { resolved = !resolved; paint(); });
+    function paint() {
+      const sentence = resolved ? data.latexResolved : data.latexUnresolved;
+      const typeset = sentence.replace('$\\tau$', 'τ');
+      const localizedSource = local(typeset).replace('τ', '$\\tau$');
+      source.replaceChildren(fileHeading('main.tex'), el('code', '', data.latexSource.split('\n\n')[1]), el('code', 'tex-change', localizedSource));
+      pdf.replaceChildren(label('PDF'), el('h3', '', 'Candidate Selection'), el('div', 'equation', 's(q,d) ≥ τ'), el('p', '', typeset));
+      note.textContent = resolved ? 'Comment resolved' : 'PDF comment';
+      button.textContent = resolved ? 'Undo' : 'Resolve with AI';
+      comment.hidden = resolved;
+      button.dataset.done = String(resolved);
+    }
+    paint();
+    return stage('latex', el('div', 'typeset', source, pdf), el('div', 'annotation', el('div', '', note, comment), button));
+  }
+  function video() {
+    const clips = data.videoClips;
+    const frame = image(assets.frames[0], '', 'frame');
+    const caption = el('strong', '', clips[0].title);
+    const time = el('output', '', '0:00');
+    const player = el('div', 'viewer', frame, el('div', 'frame-caption', el('span', '', 'First light'), caption));
+    player.dataset.workOutcome = '';
+    const scrub = el('input', 'scrub');
+    scrub.type = 'range';
+    scrub.min = 0;
+    scrub.max = clips.at(-1).start;
+    scrub.step = '0.1';
+    scrub.value = 0;
+    scrub.dataset.workAction = '';
+    scrub.setAttribute('aria-label', 'Scrub timeline');
+    const strip = el('div', 'filmstrip');
+    clips.forEach((clip, i) => {
+      const btn = el('button', '', image(assets.frames[i], '', ''), el('span', '', '0:' + String(clip.start).padStart(2, '0')));
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Show ' + clip.title);
+      btn.addEventListener('click', () => { scrub.value = clip.start; paint(); });
+      strip.append(btn);
+    });
+    function paint() {
+      const position = Number(scrub.value);
+      const i = clips.findLastIndex(clip => position >= clip.start);
+      frame.src = assets.frames[i];
+      caption.textContent = clips[i].title;
+      time.textContent = '0:' + String(Math.floor(position)).padStart(2, '0') + ' / 0:15';
+      scrub.setAttribute('aria-valuetext', time.textContent + ' · ' + local(clips[i].title));
+      [...strip.children].forEach((btn, n) => btn.setAttribute('aria-pressed', String(n === i)));
+    }
+    scrub.addEventListener('input', paint);
+    paint();
+    return stage('video', player, el('div', 'timeline', el('div', 'ruler', label('Timeline'), time), scrub, strip));
+  }
   const views = { editor, tests, goals, swarms, runs, auto: overnight, draft, latex, video };
   window.mountHydorCompactWorkflow = host => {
     const shadow = host.attachShadow({ mode: 'open' });
-    const css = element('link');
+    const css = el('link');
     css.rel = 'stylesheet';
     css.href = '/home/work-compact.css';
-    const content = element('div', 'compact-workflow');
-    shadow.append(css, content);
+    const area = el('div', 'work-area');
+    const status = el('span', 'sr-status');
+    status.setAttribute('role', 'status');
+    shadow.append(css, area, status);
+    // Announce changes requested by the reader. Automatic playback stays quiet.
+    shadow.addEventListener('click', event => {
+      if (!event.isTrusted || !event.target.closest('button')) return;
+      requestAnimationFrame(() => {
+        const result = area.querySelector('[data-work-outcome]');
+        if (result) status.textContent = result.innerText.replace(/\s+/g, ' ').trim();
+      });
+    });
     const scenes = new Map();
     return {
+      reset(activeKey, all) {
+        for (const [key, view] of scenes) {
+          if (!all && key !== activeKey) continue;
+          // A visitor's prose survives replay, including edits around the suggestion.
+          if (view.querySelector('[contenteditable][data-edited]')) {
+            view.querySelector('[data-work-action][data-done=true]:not(:disabled)')?.click();
+          } else {
+            scenes.delete(key);
+          }
+        }
+      },
       draw(category, scene) {
         const key = category + ':' + scene;
         if (!scenes.has(key)) scenes.set(key, views[scene](category));
-        content.replaceChildren(scenes.get(key).node);
-      },
-      reset(key) {
-        scenes.get(key)?.reset();
+        area.replaceChildren(scenes.get(key));
       },
     };
   };

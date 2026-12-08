@@ -1,56 +1,70 @@
-
-
+// Glossy water, spring surface and splash physics from the original liquidUI demo.
 (() => {
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  // Outside the workflow tour, show the water as a still, manually selected chart.
-  const still = () => true;
-  const T = text => text;
-  const watch = (el, cb, opts) => new IntersectionObserver(([e]) => cb(e.isIntersecting), opts).observe(el);
 
-
-  function liquidUI() {
-    const st = $('#hw-lqs');
-    const cv = $('#hw-lq-canvas');
-    const qEl = $('#hw-lqq');
-    const lqk = $('#hw-lqk');
-    if (!st || !cv || !qEl || !lqk) return;
+  function liquidUI(demo) {
+    const st = demo.querySelector('.lq-stage');
+    const cv = st.querySelector('canvas');
     const g = cv.getContext('2d');
     if (!g) return;
-    const los = $$('.hw-lo', st);
-    const btns = $$('button', lqk);
-    const Q = [
-      T('How did prices move this year?'),
-      T('Quiet cafés near the station'),
-      T('Which laptop should I buy?'),
-      T('Plan three days in Lisbon'),
-    ];
-
-    let W = 640;
-    let H = 390;
-    let on = false;
+    const panels = [...demo.querySelectorAll('[data-example]')];
+    const questions = [...demo.querySelectorAll('[data-question]')];
+    const details = [...demo.querySelectorAll('[data-detail]')];
+    const formats = [...demo.querySelectorAll('[data-format]')];
+    const playback = demo.querySelector('.lq-playback');
+    const answer = demo.querySelector('.lq-answer .lq-stack');
+    const selected = [5, 0, 1, 1];
+    let shapes = [];
+    let W = 0;
+    let H = 0;
+    let visible = false;
     let raf = 0;
-    let waveUntil = 0;
+    let lastFrame = null;
+    let time = 0;
+    let curK = 0;
+    let nextK = 0;
+    let playing = motion.matches;
+    let phase = playing ? 'drop' : 'hold';
+    let phaseStart = 0;
+    let crownAlpha = 0;
+    let crownX = 0;
+
     const NW = 130;
     const wy = new Float32Array(NW);
     const wv = new Float32Array(NW);
     const wy2 = new Float32Array(NW);
-    let splashDrops = [];
+    const splashDrops = [];
     const bubbles = [];
     const ripples = [];
 
-    for (let i = 0; i < 28; i++) bubbles.push({ x: Math.random(), y: Math.random(), r: 0.9 + Math.random() * 2.0, vy: 0.09 + Math.random() * 0.16, ph: Math.random() * 6.28 });
+    // Fixed initial positions keep the reduced-motion illustration reproducible.
+    for (let i = 0; i < 28; i++) {
+      bubbles.push({ x: (i * 0.618 + 0.05) % 1, y: (i * 0.414 + 0.3) % 1, r: 1 + (i % 5) * 0.4, vy: 0.1 + (i % 7) * 0.02, ph: i });
+    }
 
     function resize() {
-      const r = st.getBoundingClientRect();
-      if (!r.width || !r.height) return;
+      const bounds = st.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
       const dpr = Math.min(2, devicePixelRatio || 1);
-      W = Math.max(280, r.width);
-      H = Math.max(240, r.height);
+      W = bounds.width;
+      H = bounds.height;
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Measure the actual controls, including hidden panels, so the liquid shares
+      // their geometry across screen sizes, translated text, and browser zoom.
+      shapes = panels.map(panel => [...panel.querySelectorAll('[data-shape]')].map((el, idx) => {
+        const box = el.getBoundingClientRect();
+        const kind = el.dataset.shape;
+        const point = el.closest('[data-point]');
+        return {
+          kind, idx, point: point ? Number(point.dataset.point) : -1,
+          cx: (box.left - bounds.left + box.width / 2) / W,
+          cy: (box.top - bounds.top + box.height / 2) / H,
+          w: box.width / W, h: box.height / H,
+          r: kind === 'pin' ? 99 : kind === 'bar' ? 12 : 15,
+        };
+      }));
       kick();
     }
 
@@ -70,48 +84,6 @@
           wv[idx] += str * w * w;
         }
       }
-    }
-
-    function getShapes(k) {
-      const sm = W < 440;
-      if (k === 0) {
-        const hs = [0.28, 0.43, 0.35, 0.55, 0.47, 0.69];
-        const xs = [0.13, 0.278, 0.426, 0.574, 0.722, 0.87];
-        const bw = sm ? 0.095 : 0.105;
-        return hs.map((h, i) => ({ kind: 'bar', cx: xs[i], cy: 0.865 - h / 2, w: bw, h, r: 13, idx: i, glow: i === 5 }));
-      }
-      if (k === 1) {
-        const rw = sm ? 0.35 : 0.355;
-        const rx = 0.22;
-        return [
-          { kind: 'card', cx: rx, cy: 0.24, w: rw, h: 0.19, r: 15, idx: 0 },
-          { kind: 'card', cx: rx, cy: 0.49, w: rw, h: 0.19, r: 15, idx: 1 },
-          { kind: 'card', cx: rx, cy: 0.74, w: rw, h: 0.19, r: 15, idx: 2 },
-          { kind: 'pin', cx: 0.52, cy: 0.72, w: sm ? 0.1 : 0.078, h: sm ? 0.1 : 0.078, r: 99, idx: 3, glow: true },
-          { kind: 'pin', cx: 0.6, cy: 0.29, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 4 },
-          { kind: 'pin', cx: 0.73, cy: 0.56, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 5 },
-          { kind: 'pin', cx: 0.86, cy: 0.28, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 6 },
-          { kind: 'pin', cx: 0.91, cy: 0.74, w: sm ? 0.082 : 0.062, h: sm ? 0.082 : 0.062, r: 99, idx: 7 },
-        ];
-      }
-      if (k === 2) {
-        const cw = sm ? 0.275 : 0.27;
-        return [
-          { kind: 'card', cx: 0.19, cy: 0.52, w: cw, h: 0.58, r: 18, idx: 0 },
-          { kind: 'card', cx: 0.5, cy: 0.48, w: cw, h: 0.72, r: 20, idx: 1, glow: true },
-          { kind: 'card', cx: 0.81, cy: 0.52, w: cw, h: 0.58, r: 18, idx: 2 },
-        ];
-      }
-      const cw = sm ? 0.275 : 0.27;
-      return [
-        { kind: 'pipe', cx: 0.5, cy: 0.2, w: 0.62, h: 0.052, r: 14, idx: 0 },
-        { kind: 'pin', cx: 0.19, cy: 0.2, w: sm ? 0.09 : 0.068, h: sm ? 0.09 : 0.068, r: 99, idx: 1, glow: true },
-        { kind: 'pin', cx: 0.5, cy: 0.2, w: sm ? 0.09 : 0.068, h: sm ? 0.09 : 0.068, r: 99, idx: 2, glow: true },
-        { kind: 'pin', cx: 0.81, cy: 0.2, w: sm ? 0.09 : 0.068, h: sm ? 0.09 : 0.068, r: 99, idx: 3, glow: true },
-        { kind: 'card', cx: 0.19, cy: 0.62, w: cw, h: 0.46, r: 18, idx: 4 },
-        { kind: 'card', cx: 0.5, cy: 0.62, w: cw, h: 0.46, r: 18, idx: 5 },
-        { kind: 'card', cx: 0.81, cy: 0.62, w: cw, h: 0.46, r: 18, idx: 6 },
-      ];
     }
 
     function drawDroplet(x, y, rx, ry, a = 1) {
@@ -336,56 +308,83 @@
       }
       g.restore();
       if (k === 1 && sa > 0.02) {
+        const pins = shapes[1].filter(s => s.kind === 'pin');
+        const origin = pins[0];
+        const destination = pins.find(s => s.point === selected[1]);
         g.save();
-        g.globalAlpha = sa * 0.22;
-        g.strokeStyle = '#7dd3fc';
-        g.lineWidth = 1;
-        for (let x = 24; x < W; x += 32) {
-          g.beginPath();
-          g.moveTo(x, 0);
-          g.lineTo(x, H * 0.86);
-          g.stroke();
-        }
-        for (let y = 24; y < H * 0.86; y += 32) {
-          g.beginPath();
-          g.moveTo(0, y);
-          g.lineTo(W, y);
-          g.stroke();
-        }
-        const pts = [
-          [0.52, 0.72],
-          [0.6, 0.29],
-          [0.73, 0.56],
-          [0.86, 0.28],
-          [0.91, 0.74],
-        ];
-        g.globalAlpha = sa * 0.85;
-        g.strokeStyle = '#bfefff';
-        g.lineWidth = 2.2;
-        g.setLineDash([4, 7]);
-        g.lineDashOffset = -T * 24;
-        g.shadowColor = '#38bdf8';
-        g.shadowBlur = 10;
         g.beginPath();
-        pts.forEach(([nx, ny], i) => (i ? g.lineTo(nx * W, ny * H) : g.moveTo(nx * W, ny * H)));
+        g.roundRect(W * 0.47, H * 0.05, W * 0.48, H * 0.76, 14);
+        g.clip();
+        g.globalAlpha = sa;
+        g.fillStyle = '#749faf0e';
+        g.fillRect(W * 0.47, 0, W * 0.48, H);
+        // West of the lawn, the festival tents cluster around the food hall.
+        // A circular plaza marks the fountain at the fork in the walking paths.
+        g.save();
+        g.translate(W * 0.47, H * 0.05);
+        g.scale(W * 0.48, H * 0.76);
+        g.lineWidth = 0.006;
+        g.fillStyle = '#4eac8e38';
+        g.strokeStyle = '#91d9bb50';
+        g.beginPath();
+        g.moveTo(0.60, 0.03);
+        g.bezierCurveTo(0.76, 0.08, 0.86, -0.02, 1.02, 0.03);
+        g.lineTo(1.02, 0.65);
+        g.bezierCurveTo(0.81, 0.68, 0.72, 0.58, 0.61, 0.48);
+        g.bezierCurveTo(0.5, 0.36, 0.53, 0.16, 0.60, 0.03);
+        g.fill();
         g.stroke();
-        g.setLineDash([]);
-        g.shadowBlur = 0;
-        pts.forEach(([nx, ny], i) => {
-          const ph = (T * 0.65 + i * 0.22) % 1;
-          g.globalAlpha = sa * (1 - ph) * 0.45;
-          g.strokeStyle = '#7dd3fc';
-          g.lineWidth = 1.2;
+        g.fillStyle = '#95d2ab38';
+        for (const [x, y] of [[0.64,0.14],[0.68,0.19],[0.88,0.12],[0.92,0.16],[0.93,0.52]]) {
           g.beginPath();
-          g.arc(nx * W, ny * H, 16 + ph * 28, 0, 6.283);
+          g.ellipse(x, y, 0.018, 0.025, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.fillStyle = '#86c4dd26';
+        g.strokeStyle = '#a0d8e14d';
+        for (const [x, y] of [[0.08,0.2],[0.19,0.11],[0.3,0.07],[0.08,0.33],[0.25,0.35]]) {
+          g.beginPath();
+          g.moveTo(x - 0.047, y + 0.029);
+          g.lineTo(x, y - 0.039);
+          g.lineTo(x + 0.047, y + 0.029);
+          g.closePath();
+          g.fill();
           g.stroke();
-        });
+          g.beginPath();
+          g.moveTo(x, y - 0.039);
+          g.lineTo(x + 0.01, y + 0.029);
+          g.stroke();
+        }
+        g.beginPath();
+        g.ellipse(0.416, 0.645, 0.10, 0.14, 0, 0, Math.PI * 2);
+        g.fillStyle = '#80bcda14';
+        g.fill();
+        g.strokeStyle = '#a7cadc36';
+        g.stroke();
+        g.beginPath();
+        g.moveTo(0.61, 1.02);
+        g.bezierCurveTo(0.68, 0.75, 0.85, 0.88, 1.02, 0.69);
+        g.lineWidth = 0.072;
+        g.strokeStyle = '#73b9d627';
+        g.stroke();
+        g.restore();
+        for (const pin of pins.slice(1)) {
+          const active = pin === destination;
+          g.globalAlpha = sa * (active ? 0.95 : 0.32);
+          g.strokeStyle = active ? '#c3f3ff' : '#78afbd';
+          g.lineWidth = active ? 2.5 : 1.3;
+          g.setLineDash(active ? [4, 5] : [2, 5]);
+          g.lineDashOffset = -T * 7;
+          const mid = (pin.cy + origin.cy) / 2;
+          g.beginPath();
+          g.moveTo(origin.cx * W, origin.cy * H);
+          g.bezierCurveTo(origin.cx * W, mid * H, pin.cx * W, mid * H, pin.cx * W, pin.cy * H);
+          g.stroke();
+        }
         g.restore();
       }
       if (k === 0 && sa > 0.05) {
-        const hs = [0.28, 0.43, 0.35, 0.55, 0.47, 0.69];
-        const xs = [0.13, 0.278, 0.426, 0.574, 0.722, 0.87];
-        const pts = hs.map((h, i) => [xs[i] * W, (0.865 - h) * H - 8]);
+        const pts = shapes[k].map(s => [s.cx * W, (s.cy - s.h / 2) * H - 7]);
         g.save();
         g.globalAlpha = sa * 0.75;
         g.strokeStyle = '#baf0ff';
@@ -411,9 +410,9 @@
       }
     }
 
-    function drawPool(T) {
+    function drawPool(T, advance) {
       const base = poolBaseY();
-      if (waveUntil) {
+      if (advance) {
         for (let i = 0; i < NW; i++) {
           wv[i] += -0.036 * wy[i];
           wv[i] *= 0.962;
@@ -476,7 +475,7 @@
       }
       g.fillStyle = 'rgba(224,247,255,0.42)';
       for (const b of bubbles) {
-        if (!still()) b.y -= b.vy * 0.004;
+        if (advance) b.y -= b.vy * 0.004;
         if (b.y < 0) {
           b.y = 1;
           b.x = Math.random();
@@ -514,7 +513,7 @@
     }
 
     function spawnMeltRain(k) {
-      getShapes(k).forEach((s) => {
+      shapes[k].forEach((s) => {
         const n = s.kind === 'pin' ? 2 : 4;
         for (let i = 0; i < n; i++) {
           splashDrops.push({
@@ -529,54 +528,130 @@
       });
     }
 
-    let curK = 0;
-    let phase = still() ? 'hold' : 'drop';
-    let phaseStart = performance.now();
-    let crownAlpha = 0;
-    let crownX = 0.5;
-    const setUIActive = (idx) => btns.forEach((b, i) => b.classList.toggle('on', i === idx));
-    const setOverlay = (idx, show) => los.forEach((o, i) => o.classList.toggle('on', show && i === idx));
+    function display(el, shown) {
+      el.classList.toggle('lq-current', shown);
+      el.inert = !shown;
+    }
 
-    function startCycle(idx) {
-      curK = idx;
-      setUIActive(idx);
-      qEl.textContent = Q[idx];
-      phase = 'hold';
-      setOverlay(idx, true);
+    function sync() {
+      demo.dataset.phase = phase;
+      playback.querySelector('[data-pause]').hidden = !playing;
+      playback.querySelector('[data-play]').hidden = playing;
+      formats.forEach((button, i) => button.setAttribute('aria-pressed', String(i === nextK)));
+      questions.forEach((el, i) => display(el, i === curK));
+      const readable = phase === 'hold' || (phase === 'rise' && time - phaseStart >= 720);
+      panels.forEach((panel, i) => {
+        display(panel, i === curK && readable);
+        for (const button of panel.querySelectorAll('[data-point]')) {
+          button.setAttribute('aria-pressed', String(Number(button.dataset.point) === selected[i]));
+        }
+      });
+      details.forEach(el => display(el, readable && el.dataset.detail === curK + '-' + selected[curK]));
+    }
+
+    function changePhase(value) {
+      phase = value;
+      phaseStart = time;
+      sync();
+    }
+
+    function settle() {
+      lastFrame = null;
+      curK = nextK;
+      crownAlpha = 0;
+      splashDrops.length = ripples.length = 0;
+      wy.fill(0);
+      wv.fill(0);
+      changePhase('hold');
       kick();
     }
 
-    btns.forEach((b) =>
-      b.addEventListener('click', () => {
-        const k = Number(b.dataset.k);
-        if (k !== curK || phase === 'hold') startCycle(k, false);
-      }),
-    );
+    function pause() {
+      if (!playing) return;
+      playing = false;
+      settle();
+      answer.setAttribute('aria-live', 'polite');
+    }
 
-    st.addEventListener('pointerdown', (e) => {
-      if (!motion.matches || e.target.closest('button')) return;
-      const bounds = st.getBoundingClientRect();
-      disturb(e.clientX - bounds.left, 5, 5);
-      waveUntil = performance.now() + 1800;
+    function choose(index) {
+      nextK = index;
+      if (!motion.matches || curK === index) return settle();
+      // Start each requested morph from the shapes currently in the water.
+      // A second selection during a melt simply replaces its destination.
+      if (phase !== 'melt') {
+        spawnMeltRain(curK);
+        changePhase('melt');
+      } else sync();
       kick();
+    }
+
+    demo.addEventListener('pointerdown', e => {
+      // Touch scrolling is navigation. A completed tap arrives as a click below.
+      if (e.pointerType !== 'touch' && e.button === 0 && !playback.contains(e.target)) pause();
+    }, { passive: true });
+    demo.addEventListener('focusin', e => {
+      if (!playback.contains(e.target) || playback.matches(':focus-visible')) pause();
     });
+    demo.addEventListener('click', e => {
+      const format = e.target.closest('[data-format]');
+      const point = e.target.closest('[data-point]');
+      if (playback.contains(e.target)) {
+        if (playing) return pause();
+        if (!motion.matches) return;
+        playing = true;
+        answer.setAttribute('aria-live', 'off');
+        choose((curK + 1) % panels.length);
+      } else if (format) {
+        pause();
+        choose(Number(format.dataset.format));
+      } else if (point) {
+        pause();
+        selected[curK] = Number(point.dataset.point);
+        sync();
+        kick();
+      } else pause();
+    });
+
+    function advancePhase() {
+      const elapsed = time - phaseStart;
+      if (phase === 'melt' && elapsed >= 520) {
+        curK = nextK;
+        changePhase('gather');
+      } else if (phase === 'gather' && elapsed >= 420) {
+        changePhase('drop');
+      } else if (phase === 'drop' && elapsed >= 420) {
+        crownAlpha = 1;
+        crownX = W / 2;
+        spawnSplash(crownX, 24, 1.05);
+        changePhase('rise');
+      } else if (phase === 'rise' && elapsed >= 1260) {
+        if (playing) changePhase('hold');
+        else settle();
+      } else if (phase === 'rise' && elapsed >= 720 && panels[curK].inert) {
+        sync();
+      } else if (playing && phase === 'hold' && elapsed >= 5000) {
+        choose((curK + 1) % panels.length);
+      }
+    }
 
     function frame(now) {
       raf = 0;
-      if (!W || !H) return;
-      const T = still() ? 2.4 : now / 1000;
-      const elapsed = now - phaseStart;
+      if (!visible || document.hidden || !shapes.length) return;
+      const advance = motion.matches && (playing || phase !== 'hold');
+      // Only visible frames advance the clock. Offscreen time, hidden tabs and
+      // long frames cannot skip an example or run its effects in the background.
+      if (advance && lastFrame !== null && now - lastFrame < 1000 / 30 - 1) return kick();
+      if (advance && lastFrame !== null) time += Math.min(100, now - lastFrame) * (playing ? 1 : 1.6);
+      lastFrame = advance ? now : null;
+      if (advance) advancePhase();
+      const elapsed = time - phaseStart;
+      const T = motion.matches ? time / 1000 : 2.4;
       g.clearRect(0, 0, W, H);
-      const shapes = getShapes(curK);
-      let sa = 0;
-      if (still() || phase === 'hold') sa = 1;
-      else if (phase === 'rise') sa = Math.max(0, Math.min(1, (elapsed - 360) / 650));
-      else if (phase === 'melt') sa = Math.max(0, 1 - elapsed / 260);
-      drawBackdrop(curK, sa, T);
-
-      if (!still() && phase === 'type') {
-        const swell = Math.min(1, elapsed / 750);
-        const r = 3 + swell * 7.5;
+      const opacity = phase === 'hold' ? 1 : phase === 'rise' ? Math.max(0, Math.min(1, (elapsed - 360) / 650))
+        : phase === 'melt' ? Math.max(0, 1 - elapsed / 260) : 0;
+      drawBackdrop(curK, opacity, T);
+      if (phase === 'gather') {
+        const r = 3 + Math.min(1, elapsed / 420) * 7.5;
         g.save();
         g.fillStyle = 'rgba(125,211,252,0.45)';
         g.beginPath();
@@ -585,37 +660,21 @@
         g.fill();
         g.restore();
         drawDroplet(W / 2, r * 1.05, r * 0.78, r * 1.12, 0.92);
-      }
-
-      if (!still() && phase === 'drop') {
+      } else if (phase === 'drop') {
         const u = Math.min(1, elapsed / 420);
-        const y = 10 + (poolBaseY() - 12) * (u * u);
+        const y = 10 + (poolBaseY() - 12) * u * u;
         drawDroplet(W / 2, y, 8.5 / (0.85 + u * 0.25), 12 * (1 + u * 0.65), 1);
-        if (u >= 1) {
-          crownAlpha = 1;
-          crownX = W / 2;
-          spawnSplash(W / 2, 24, 1.05);
-          phase = 'rise';
-          phaseStart = now;
-        }
-      }
-
-      if (still() || phase === 'rise' || phase === 'hold' || phase === 'melt') {
-        const riseDur = 1050;
-        const meltVal = !still() && phase === 'melt' ? Math.min(1, elapsed / 520) : 0;
-        shapes.forEach((s, i) => {
-          const stag = i * 52;
-          const prog = !still() && phase === 'rise' ? Math.max(0, Math.min(1, (elapsed - stag) / (riseDur - stag * 0.45))) : 1;
-          drawWaterShape(s, prog, meltVal, T);
+      } else {
+        const melt = phase === 'melt' ? Math.min(1, elapsed / 520) : 0;
+        shapes[curK].forEach((s, i) => {
+          const stagger = i * 52;
+          const rise = phase === 'rise' ? Math.max(0, Math.min(1, (elapsed - stagger) / (1050 - stagger * 0.45))) : 1;
+          s.glow = s.point === selected[curK];
+          drawWaterShape(s, rise, melt, T);
         });
-        if (!still() && phase === 'rise' && elapsed > 520) setOverlay(curK, true);
-        if (!still() && phase === 'rise' && elapsed >= riseDur + 140) {
-          phase = 'hold';
-          phaseStart = now;
-        }
       }
 
-      if (!still() && crownAlpha > 0.01) {
+      if (advance && crownAlpha > 0.01) {
         crownAlpha *= 0.91;
         const inv = 1 - crownAlpha;
         const spread = 18 + inv * 56;
@@ -680,36 +739,35 @@
         g.restore();
       }
 
-      drawPool(T);
-      if (waveUntil && now < waveUntil && on && !document.hidden) {
-        raf = requestAnimationFrame(frame);
-      } else if (waveUntil) {
-        waveUntil = 0;
-        wy.fill(0);
-        wv.fill(0);
-        raf = requestAnimationFrame(frame);
-      }
+      drawPool(T, advance);
+      if (motion.matches && (playing || phase !== 'hold')) kick();
     }
 
     function kick() {
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
     }
 
-    watch(st, (v) => {
-      on = v;
-      if (v) {
-        phaseStart = performance.now();
-        kick();
-      }
-    });
+    function visibilityChanged() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      lastFrame = null;
+      kick();
+    }
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.18;
+      visibilityChanged();
+    }, { threshold: [0, 0.18] }).observe(st);
     new ResizeObserver(resize).observe(st);
-    document.addEventListener('visibilitychange', kick);
-    motion.addEventListener?.('change', kick);
-    qEl.textContent = Q[0];
-    setUIActive(0);
-    setOverlay(0, still());
+    document.addEventListener('visibilitychange', visibilityChanged);
+    motion.addEventListener('change', () => {
+      playing = false;
+      settle();
+    });
+    sync();
     resize();
   }
 
-    liquidUI();
+  const demo = document.querySelector('#answers .lq-demo');
+  if (demo) liquidUI(demo);
 })();

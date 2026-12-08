@@ -46,13 +46,6 @@
   const patterns = [
     [/^(?<agent>Claude Code|Codex|Gemini CLI) can use the saved note for (?<project>.+)\.$/, '{agent} can use the saved note for {project}.'],
     [/^Interactive (?<example>.+) example$/, 'Interactive {example} example'],
-    [/^How much it matters: (?<criterion>.+)$/, 'How much it matters: {criterion}'],
-    [/^(?<count>\d+) servings$/, '{count} servings'],
-    [/^(?<count>\d+) serving$/, '{count} serving'],
-    [/^Step (?<step>\d+) of (?<total>\d+)$/, 'Step {step} of {total}'],
-    [/^Problem (?<step>\d+) of (?<total>\d+)$/, 'Problem {step} of {total}'],
-    [/^Problem (?<number>\d+)$/, 'Problem {number}'],
-    [/^Line (?<line>\d+)$/, 'Line {line}'],
     [/^Round (?<number>\d+)$/, 'Round {number}'],
     [/^(?<count>\d+) files changed$/, '{count} files changed'],
     [/^(?<count>\d+) file changed$/, '{count} file changed'],
@@ -62,10 +55,6 @@
     [/^Video preview: (?<title>.+)$/, 'Video preview: {title}'],
     [/^Show (?<title>The Big Bang|The Milky Way|The Earth and the Moon)$/, 'Show {title}'],
     [/^Selected text · “(?<text>.+)”$/, 'Selected text · “{text}”'],
-    [/^Hint (?<step>\d+) of (?<total>\d+)$/, 'Hint {step} of {total}'],
-    [/^(?<step>\d+) of (?<total>\d+) right$/, '{step} of {total} right'],
-    [/^(?<count>\d+) hints$/, '{count} hints'],
-    [/^(?<count>\d+) hint$/, '{count} hint'],
     [/^(?<count>\d+) hours ago$/, '{count} hours ago'],
     [/^(?<count>\d+) hour ago$/, '{count} hour ago'],
     [/^· (?<count>\d+) to push$/, '· {count} to push'],
@@ -183,8 +172,8 @@
       }
     });
     const roots = [
-      ...document.querySelectorAll('#handoff, #workflows, #work-expanded, #feature-boards, #doc-search, #product-image, #hw-lqq, [data-tour-control]:not(:is(#handoff, #workflows, #feature-boards) *)'),
-      ...Array.from(document.querySelectorAll('#work-product, #work-native-product, #team-product, #native-cards'), host => host.shadowRoot).filter(Boolean),
+      ...document.querySelectorAll('#workflows, #doc-search, #product-image'),
+      ...Array.from(document.querySelectorAll('#work-product, #work-native-product, #team-product'), host => host.shadowRoot).filter(Boolean),
     ];
     for (const root of roots) {
       walk(root);

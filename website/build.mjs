@@ -26,7 +26,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildBlog, loadBlog } from './blog.mjs';
-import { bundleCards } from './cards.mjs';
 import { bundleSearch, buildDocs, loadDocs } from './docs.mjs';
 import { homeRuntimeKeys } from './home-i18n.mjs';
 import { SITE, TAGS, dataBlock, detectScript, find, formatDate, headLinks, loadDict, localHref, makeTranslator, parseHtml, pathIn, relocate, scanCalls, serializeHtml, switcher, translateTree, wordCount } from './i18n.mjs';
@@ -195,7 +194,7 @@ async function build({ extract = false } = {}) {
     console.log(`website/i18n/strings.json: ${keys.length} texts, about ${wordCount(keys)} words`);
     return;
   }
-  await Promise.all([bundleSearch(ROOT, OUT), bundleCards(ROOT, OUT)]);
+  await bundleSearch(ROOT, OUT);
 
   // The tour film is the app's own (docs/media), not a copy kept here.
   fs.mkdirSync(path.join(OUT, 'media'), { recursive: true });

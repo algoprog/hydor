@@ -1,8 +1,3 @@
-/* A single pointer follows the controls in the local examples. */
-[data-hydor-demo-cursor]{position:fixed;left:0;top:0;width:21px;height:25px;z-index:180;pointer-events:none!important;user-select:none;visibility:hidden;opacity:0;transition:opacity 135ms;filter:drop-shadow(0 2px 3px #000b);will-change:transform}
-[data-hydor-demo-cursor][data-visible=true]{visibility:visible;opacity:1}
-[data-hydor-demo-cursor] svg{display:block;width:21px;height:25px;overflow:visible}
-.tour-ripple{position:absolute;left:-13px;top:-13px;width:28px;height:28px;border:2px solid #99e8df;border-radius:100%;opacity:0}
 [data-tour-control]{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;min-width:74px;padding:3px 5px;background:none;border:0;color:#b7cace;font:550 12px/1.2 var(--font,Inter,system-ui,sans-serif);white-space:nowrap;cursor:pointer}
 [data-tour-control]:hover{color:#ddf7ef}
 [data-tour-control]:focus-visible{outline:2px solid #a6dcd6;outline-offset:2px;border-radius:4px}
@@ -11,25 +6,13 @@
 .memory-foot .tour-control-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #collaboration .ht-links [data-tour-control]{margin-inline-start:auto}
 .ht-feature .tour-guide-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#answers .liquid-motion>.tour-controls-row,#answers .liquid-example+.tour-controls-row{margin-top:2px}
-#answers .liquid-example .tour-controls-row{padding-inline:8px}
 #workflows,#handoff,#answers,#collaboration,#feature-boards{overflow-anchor:none}
-@media(prefers-reduced-motion:reduce){[data-hydor-demo-cursor]{display:none!important}}
 
 @media(max-width:680px) {
-  #workflows .work-actions [data-tour-control]{min-width:30px;width:30px;justify-content:center}
-  #workflows .work-actions [data-tour-control] span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
   #handoff .memory-foot{align-items:center}
-}
-#work-guide .guide-compact{display:none}
-@media(max-width:460px){
-  #work-guide .guide-full{display:none}
-  #work-guide .guide-compact{display:inline}
-  #workflows .work-fit-picker select{font-size:16px}
 }
 .ht-feature-demo .tour-board-slot{grid-column:1/-1;min-width:0;display:grid}
 .tour-board-slot>.ht-pinned{grid-area:1/1}
 .tour-board-slot>[data-ht-pinned][hidden]{display:grid!important;visibility:hidden;pointer-events:none}
 .tour-board-slot .tour-board-empty{border-style:dashed;background:transparent;border-color:#39464c}
 .tour-board-slot:has([data-ht-pinned]:not([hidden])) .tour-board-empty{visibility:hidden}
-#answers #native-cards{height:clamp(248px,calc(var(--tour-viewport-height,100svh) - 178px),430px);overflow:auto;scrollbar-gutter:stable;overflow-anchor:none}

@@ -2,8 +2,8 @@
 
 The public Hydor homepage, documentation and blog are published in eight languages. All demos run in the visitor’s browser.
 
-- The homepage lives in `src/index.html` and `src/home/`. The hero shows the desktop app, and **Play memory flow** animates the connections. The workflow section plays its compact examples when visible, with full-screen views for a closer look. The memory, Liquid UI and collaboration examples respond to visitor input.
-- `cards.mjs` bundles the six Liquid UI cards from the app’s answer components and sample data. `chrome.html` provides the navigation and footer for the documentation and blog. `src/_headers` defines the security and cache headers for Cloudflare Pages.
+- The homepage lives in `src/index.html` and `src/home/`. The opening animation follows notes from different agents into shared project memory. As visitors scroll, they can try a memory handoff, step through workflows, edit a shared document, ask about a browser tab and pin an answer to a board.
+- `src/home/liquid.js` draws the water that forms each Liquid UI. The chart bars, map pins, fares and plan steps are HTML controls, and selecting one reveals its answer in the same frame. `chrome.html` supplies the navigation and footer for the documentation and blog. `src/_headers` sets the security and cache headers for Cloudflare Pages.
 - `build.mjs` copies `src/` to `dist/website`, writes in the version people download (GitHub's latest release)
   with its date and the line that sums it up in `CHANGELOG.md`, makes every page in each language (below), hashes
   every inline script on every page for the Content-Security-Policy, writes `sitemap.xml` (with each page's
