@@ -2418,7 +2418,10 @@ agents that speak ACP and take MCP servers.
   scores each with the evaluation, and keeps the best; your own files are not touched. Quick models propose most
   changes and a stronger one some (never more than half of any ten), each built on one of the best versions so far
   along three separate lines of descent; every try is scored by the sealed command in a working copy of the app's own,
-  first cheaply and with all seeds only when it looks better, and a try that touches a protected file is refused. Its
+  first cheaply and with all seeds only when it looks better, and a try that touches a protected file is refused. Each try that would become a new best is first reviewed by a
+  model that wrote none of the changes: one that gets its score without a real improvement (it prints the number itself,
+  reads the scorer's data, fits the scored examples, does less of the work) is **Not counted**, never the best nor built on,
+  unless you **Count it anyway**; a doubtful one is marked. When it ends, what it found is recorded as a project finding. Its
   page shows the start, the best so far with what it changed, every try with its score, and a chart; started **Tonight**,
   it works only in your night hours, over as many nights as it needs, and the morning's notice says how far it got; **Take the best**
   puts it on a branch of its own. It stops at the number of tries, the hours, or when nothing better came for a while,

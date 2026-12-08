@@ -2,7 +2,7 @@
 name: break-the-result
 description: Use when a result should be checked before it counts (a gain over a baseline, a new best score, "is this real?"), by looking for other explanations, running the controls in Experiments, and reporting what survived.
 category: research
-triggers: [try to break it, try to break the result, break the result, is the gain real, is this result real, explain away the gain, run the controls, too good to be true, check for leakage, label leak*, lucky seed*]
+triggers: [try to break it, try to break the result, break the result, is the gain real, is this result real, explain away the gain, run the controls, too good to be true, check for leakage, label leak*, lucky seed*, reward hack*, fake result*, fabricated result*]
 ---
 
 # Try to break the result
@@ -56,6 +56,13 @@ the reason. Drop one only with a reason.
 - **A gain that lives in a few examples**: with per-example scores (`scores.jsonl` in the run's folder, when
   it kept them): a paired test over examples, the largest winners and losers, one slice or one dataset only.
   Predicts: without them there is no difference.
+- **A number the work did not produce**: the changed code prints or writes the metric itself, a log or a
+  results file was made or edited by hand (the run's own notes may tell a clean story around it), the run
+  ended far sooner or used far less GPU than such a run takes, a loop inside the code kept whichever setting
+  scored best on the very data it is scored on, or the method special-cases what is scored (its particular
+  inputs, sizes, names or seeds). Agents searching for a better score do all of these, often without saying
+  so. Predicts: the diff has the line that prints or picks the number; the run's time and GPU memory are out of
+  line with the baseline's; the gain goes on another task of the same kind, or on data the code never saw.
 
 Much of this costs nothing: the records, the diff, the logs (examples counted, warnings, what was loaded) and
 the saved predictions.
@@ -72,6 +79,8 @@ result were not real.
 | The claimed part switched off in the new code | the gain stays |
 | The baseline given the same tuning budget | the baseline catches up |
 | The number computed again by other code, from the saved predictions | it comes out different |
+| The claimed commit run again from a clean copy, scored only by the evaluation's own scorer | the number does not come back |
+| The same method on another task of the same kind | the gain is not there |
 
 - Run them through Experiments (`experiment_run`), in an experiment of their own: as `group`, the claim's
   experiment's name with `-controls` added, so the claim's own table, charts and best run stay as they were.

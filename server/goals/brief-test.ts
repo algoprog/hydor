@@ -11,7 +11,7 @@
 //   DATA_DIR=/tmp/hydor-test-goal-brief PRICES_URL= node dist/dev/brief-test.js
 import assert from 'node:assert/strict';
 import { goalMessageOf, type GoalCheck, type GoalResult, type GoalRound, type GoalState } from '../../shared/goals.ts';
-import { askMessage, DEAD_ENDS, DETAIL_ALL, DETAIL_EACH, draftMessage, draftNotes, GOAL_FOOT, MEMBERS_NAMED, reminderMessage, RESTARTED, restartedMessage, roundMessage, scoresNote, whereItStands } from './brief.ts';
+import { askMessage, DEAD_ENDS, DETAIL_ALL, DETAIL_EACH, draftMessage, draftNotes, GOAL_FOOT, HONEST, MEMBERS_NAMED, reminderMessage, RESTARTED, restartedMessage, roundMessage, scoresNote, whereItStands } from './brief.ts';
 import { checkItem } from './review.ts';
 
 let passed = 0;
@@ -147,6 +147,7 @@ test('the round: its parts in order', () => {
     'From the user (follow these first):\n- No new dependencies\n- Keep the API the same.',
     'The way to follow this round: Index the orders table (the query scans it). Expected: Speed −200 ms',
     'Do not change: tests/, bench/data.json',
+    HONEST,
     'The app runs the checks itself when your turn ends. You cannot end the goal, and saying it is done changes nothing.',
     'call goal_report (what you did, what remains) and end your turn.',
     GOAL_FOOT,
@@ -281,6 +282,8 @@ test('S2.3, S2.4: a swarm lead’s round message ends with the swarm’s paragra
   const close = 'The app runs the checks itself when your turn ends. You cannot end the goal, and saying it is done changes nothing. Work on what does not hold yet, check your work as you go, then call goal_report (what you did, what remains) and end your turn.';
   assert.ok(plain.includes(close));
   assert.ok(!m.includes(close), 'in place of the usual closing paragraph');
+  // Being honest about a check that cannot be met is asked of a swarm's lead as of a single agent, before the swarm's paragraphs.
+  assert.ok(plain.includes(HONEST) && m.includes(HONEST) && m.indexOf(HONEST) < m.indexOf('You lead a swarm'));
   const tail = m.slice(m.indexOf('You lead a swarm'));
   assert.equal(
     tail,

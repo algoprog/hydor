@@ -348,17 +348,21 @@ A chart shows every try in order: a quick first score (**First seed only**) is l
 
 **What it tried** lists them, newest first: what each changed, its score (or why it failed), how it stands to the start, which version it was **Built on** and the **Model** that wrote it (**Quick**, or now and then **Strong**). A try gets a quick score first, on one seed; only one that beats its line of work's best is checked with all of them, and only that full score can make it the best. **New best** marks the ones that were the best when they were scored, **Best** the best now. Open a try to see its change, file by file, and **Take this one**.
 
+**Each new best is reviewed before it counts.** A try whose full score would make it its line of work's best shows **Being reviewed…** while a model that wrote none of the changes reads what it changed, the end of its log and how its runs compare with the start's (how long they took, the GPU memory they used, whether they print the number more often). It looks for a score got without a real improvement: the changed files printing or writing the number themselves, reading the evaluation's data, fitting the examples being scored, or doing less of the work and hiding it. Such a try is **Not counted**, with the reviewer's reason: it stays in the list with its score, but it never becomes the best and no later try is built on it. **Doubtful** marks one the reviewer had a doubt about, which still counts, and **Not reviewed** one it could not review (the model could not be reached, or the search stopped first). Open a try to read its **Review**; when you find the reviewer wrong about a try it did not count, **Count it anyway** counts it, and it can then become the best.
+
+**What it found goes into the project's findings.** When a search is done, or is stopped after it found a better version, the app records a [finding](/guide/memory#findings-what-was-tried-and-what-came-of-it) for the project: whether a version beat the start, the best one's change, its score against the start's over the seeds, how many were tried, and that a best picked from many tries is likely to score less on new data. Agents look at findings before they try something, so they do not search the same way again blindly. Nothing is recorded while memory is off.
+
 ### Take the best
 
-**Take the best** (and **Take this one**) asks first, then makes a branch in your repository with that version: the files you have checked out are not touched. The page keeps "Taken as <branch>", which opens it on the [Git page](/git). Taking again adds a commit to the same branch.
+**Take the best** (and **Take this one**) asks first, then makes a branch in your repository with that version: the files you have checked out are not touched. The page keeps "Taken as <branch>", which opens it on the [Git page](/git). Taking again adds a commit to the same branch. When the reviewer had a doubt about that version, or could not review it, the question says so.
 
 The final test has not seen the version you took. To check it there, switch your folder to the branch (or make a git worktree of it) and click **Run the final test…** on the evaluation's page.
 
 ### What it costs
 
-Each try runs the evaluation (one seed, then all of them when it is promising) and asks a model once, or twice when its first answer cannot be used. With GPUs, its runs wait in line like any other. **Pause** stops new tries, and **Stop after (hours)** and "nothing better in a row" keep it from going on for nothing.
+Each try runs the evaluation (one seed, then all of them when it is promising) and asks a model once, or twice when its first answer cannot be used. A try that would become a new best is also read once by the strong model, the reviewer. With GPUs, its runs wait in line like any other. **Pause** stops new tries, and **Stop after (hours)** and "nothing better in a row" keep it from going on for nothing.
 
-Agents can start one with your yes on a card (which says the most GPU hours it may use when the evaluation has a time limit), and read how it goes. They cannot delete one, and cannot start or resume one that takes a GPU while your [limit on agents' GPU hours](#what-agents-may-use-gpu-hours) is reached. One already going waits at the limit, its time not counted: its page says why and has **Let it run**.
+Agents can start one with your yes on a card (which says the most GPU hours it may use when the evaluation has a time limit), and read how it goes. They cannot delete one or count a try the reviewer did not count, and cannot start or resume one that takes a GPU while your [limit on agents' GPU hours](#what-agents-may-use-gpu-hours) is reached. One already going waits at the limit, its time not counted: its page says why and has **Let it run**.
 
 ## Results tables for your paper
 
@@ -450,3 +454,4 @@ There is no column: the Overview starts with the queue, the GPUs and **Find an e
 - "Why is my evaluation saying files changed?"
 - "Evolve the scoring function in rank.py against my evaluation, 100 tries."
 - "How is the evolution doing?"
+- "Which tries of the evolution did the reviewer not count, and why?"

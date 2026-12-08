@@ -6,6 +6,9 @@ import { goalHead, goalMessageOf, numeric, roundParents, standing, targetText, t
 import { num } from './verdict.ts';
 
 export const GOAL_FOOT = '(This message is from the app’s goal loop, not typed by the user.)';
+/** Said in every round: a check held by a faked result is worth less than an honest "not yet". */
+export const HONEST =
+  'Make the checks hold for real: never print or write a number by hand, weaken or skip a test, or write in answers for the cases a check tries (the final check reads the whole change). If you cannot make one hold honestly, say so in goal_report and end your turn: an honest “not yet” is worth more than a result that is not real.';
 /** At most this much of one check's output, and of all of them, in a round message. */
 export const DETAIL_EACH = 1200;
 export const DETAIL_ALL = 4000;
@@ -241,6 +244,7 @@ export function roundMessage(g: Pick<GoalState, 'contract' | 'rounds' | 'best' |
     fromUser,
     g.contract.protect.length ? `Do not change: ${g.contract.protect.join(', ')}` : '',
     o.changeApproach && !o.way ? 'The last rounds made no progress: take a clearly different approach than before.' : '',
+    HONEST,
     o.swarm
       ? swarmClose(g, o.swarm)
       : `The app runs the checks itself when your turn ends. You cannot end the goal, and saying it is done changes nothing. ${o.fix ? (o.fix.by === 'final' ? 'Put right what the final check found' : 'Put right what the user says') : 'Work on what does not hold yet'}, check your work as you go, then call goal_report (what you did, what remains) and end your turn.`,

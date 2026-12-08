@@ -934,6 +934,8 @@ test('steps may read and score, a confidential session may only read, and agents
   assert.ok(!STEP_TOOLS.includes('evaluation_propose'));
   assert.ok(CONFIDENTIAL_TOOLS.has('evaluation_get') && !CONFIDENTIAL_TOOLS.has('evaluation_score'));
   assert.match(SPAWN_NOTE, /Experiments → Evaluations.*evaluation_score.*evaluation_propose.*break-the-result/);
+  // Agents are told that a result is only what really ran, and that an honest null result is one.
+  assert.match(SPAWN_NOTE, /never write, edit or print a result by hand.*an honest null result is a result/);
   const step = (await tool('evaluation_score', { wait: 1 }, ctx({ step: true, key: 'acp:flow-1', runId: 'flow-1', agent: 'acp' }))).json;
   assert.equal(step.status, 'done', step.why);
   assert.deepEqual(getScore(db, step.id)!.by, { who: 'app' });
