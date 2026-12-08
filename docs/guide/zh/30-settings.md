@@ -299,6 +299,13 @@
 - [**每个会话同时工作的数量**](/settings?s=children&find=Working%20at%20once%2C%20per%20session)：一个会话同时运行的 Hydor 子智能体数量。
 - [**集群规模**](/settings?s=children&find=Swarm%20size)：一个集群或战役中同时工作的智能体数量。
 
+### 规则
+
+[设置 → 规则](/settings?s=rules)：智能体可以做什么：按命令、文件、应用或网站，选择允许、先询问或阻止。详见[会话](/guide/sessions)。
+
+- [**新建规则**](/settings?s=rules&find=New%20rule)：用你自己的话写一条规则：在规则生效之前，Hydor 会把它连同会匹配和不会匹配的示例一起展示给你。
+- [**测试规则**](/settings?s=rules&find=Test%20a%20rule)：输入一条命令、一个文件、一次工具调用或一个网址：查看你的规则会如何处理它，以及依据的是哪条规则。
+
 ### 目标
 
 [设置 → 目标](/settings?s=goals)：新目标的起始设置：轮数、向你询问的频率，以及何时按它自己的选择继续。详见[目标](/guide/goals)。

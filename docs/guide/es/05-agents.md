@@ -178,7 +178,7 @@ De la misma manera, un agente puede modificar uno de tus agentes (solo cambia lo
 
 **Configuración** es el segundo paso de **Nuevo agente**, y lo que abre **Toda la configuración** en la página de un agente para ese agente, sin el paso **Describir**. En un teléfono la ventana ocupa toda la pantalla. En la parte superior están el icono (haz clic en él para elegir uno de 30: un telescopio, una pluma, un gorro de chef, un avión, una cartera, etc.) y el nombre, de hasta 60 caracteres, como “Contador” o “Agente de viajes”. Solo el nombre es obligatorio.
 
-En una computadora, una columna a la izquierda enumera siete secciones, cada una con su valor actual bajo el nombre, de modo que todo el agente se ve de un vistazo; haz clic en una para ver su configuración al lado. Cuando una sección es más larga que la ventana, un botón **Más abajo** indica que hay más. En un teléfono, **Configuración** enumera las secciones con el valor de cada una; toca una para abrirla, y **‹ Toda la configuración** vuelve atrás.
+En una computadora, una columna a la izquierda enumera ocho secciones, cada una con su valor actual bajo el nombre, de modo que todo el agente se ve de un vistazo; haz clic en una para ver su configuración al lado. Cuando una sección es más larga que la ventana, un botón **Más abajo** indica que hay más. En un teléfono, **Configuración** enumera las secciones con el valor de cada una; toca una para abrirla, y **‹ Toda la configuración** vuelve atrás.
 
 - **Unos**:
   - **Una línea sobre él**: hasta 160 caracteres, que se muestra en su tarjeta y en el menú de la página de inicio, como “Mantiene en orden las cuentas del hogar”.
@@ -209,6 +209,7 @@ En una computadora, una columna a la izquierda enumera siete secciones, cada una
 - **Herramientas**: **Qué puede usar** (siete interruptores, todos activados para un agente nuevo, con **Activar todo** cuando algunos están desactivados; consulta más abajo), **Habilidades preferidas** (consulta más abajo) y **Apps conectadas**, que aparece cuando tienes cuentas conectadas (consulta más abajo).
 - **Equipo**: **Otros agentes pueden delegarle trabajo**, y **Puede delegar trabajo en** con un interruptor para cada otro agente (consulta [Agentes que delegan trabajo en otros agentes](#agents-that-hand-work-to-other-agents)).
 - **Resultados**: lo que entrega: los campos de cada resultado y adónde va cada uno (consulta [Lo que entrega un agente](#what-an-agent-hands-back)).
+- **Reglas**: lo que pueden hacer sus sesiones, **Permitir**, **Preguntar** o **Bloquear**, junto con las reglas de todas las sesiones (gana la más estricta): sus reglas, **Nueva regla** y **Probar una regla**, para un agente que ya tienes (consulta [Reglas: lo que pueden hacer los agentes](/guide/sessions#rules-what-agents-may-do)).
 - **Presupuesto**: **Sin límite**, o **Un límite mensual** en dólares; para un agente que ya tienes, indica lo que gastó este mes (consulta [Un presupuesto mensual](#a-monthly-budget)).
 
 **Crear agente** crea un agente nuevo. En uno que ya tienes, **Guardar** conserva tus cambios (“*nombre* se ha guardado”) y **Cancelar** cierra la ventana sin guardar; si la cierras después de un cambio, pregunta **¿Descartar tus cambios?**.

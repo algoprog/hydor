@@ -67,6 +67,7 @@ Whether a session gets a new task folder by default depends on the agent: most s
 - **Confidential**, a switch with a lock ("Only models on this computer. Nothing leaves it."): for a paper you review, patient data or a client's code. **Runs on** becomes **Custom** and **Model** the best model installed here. See [Keep a session confidential](#keep-a-session-confidential).
 - **Memory**: only while memory is on in Settings. **On** uses and adds to what agents remember; **Off for this session** starts fresh and keeps nothing from it. See [Memory](/guide/memory).
 - **Spending cap**: the most this session may spend, at API prices. Type an amount and press **Set**, or pick $1, $5, $10 or $25; **No cap** removes it. The session stops at the cap until you raise it. See [Usage, limits and costs](/guide/usage).
+- **Rules**: how many rules reach the session ("2 rules", or **None**), and whether this agent cannot enforce some of them here. It opens the session's rules, where you add its own and test a step. See [Rules: what agents may do](#rules-what-agents-may-do).
 - **Swarm**: **Off**; **Swarm**: a lead agent splits the task into angles of attack and starts a member for each, with as many working at once as **Swarm size** allows ([Settings → Capabilities → Subagents](/settings?s=children&find=Swarm%20size)). Members share what they find on a board and message each other. For hard problems; it costs several times what one agent does. Or **Campaign** ("One big change in parts, each in a worktree"): the lead splits one big change into parts, members each make one on a branch of their own with its tests, and the lead merges them; the folder must be a git repository (see [Campaigns](/guide/engineering#campaigns-a-big-change-in-many-parts)).
 - **Research**: **Off**, or **Deep research**: the agent plans the searches, sends researchers after each part, checks key claims against two sources and delivers a cited report. Set **Researchers at a time** (1 to 8), **Rounds** (1 to 5), **Searches in all** (10 to 500) and **The report** (**Page** or **Word**).
 - **Goal**: **Off** ("The agent works until it thinks it is done"), or **Until it is done** (the Options chip then reads "Goal mode") ("It works round after round until checks you agree hold"): your first message is the goal, the agent first works out how to check it and shows you, and nothing starts before you agree. Under **How much it asks you** pick how often it asks which way to go. It works for every agent, costs many turns, and stops at the limits you agree (rounds, money, time). See [Goals](/guide/goals).
@@ -313,6 +314,54 @@ A connected account's tool you set to **Ask first** doesn't ask in the session: 
 
 In Claude Code's **Auto** mode, the safety check can refuse a command outright instead of asking. A card above the message box then says "Claude blocked a command" and why. **Approve & retry** switches the session to Ask and has the agent run it again, so it comes back to you as a normal approval; **Dismiss** leaves it.
 
+## Rules: what agents may do
+
+Rules say what agents may do, whatever their permissions mode: **Allow** (it goes ahead without asking), **Ask** (it waits for your OK on a card) or **Block** (it is never done). You write a rule in your own words, such as "never push to main in algoprog/hydor", "ask before sending any email" or "Drive: only change files the agent made", and Hydor checks each step against your rules before the step runs, for Claude Code, Codex, Custom and the agents that speak ACP alike.
+
+A rule covers one or more of these:
+
+- **Commands**: a program and what it does, read the way the shell reads the command, so quotes, pipes, `&&`, `sudo` or `env` in front don't hide it: `git push` to a branch or a repository, or with `--force`; `rm` on files outside the session's folder; `curl` to a site.
+- **Files**: reading, changing or deleting files, by path (`~/.ssh/**`, `*.env`), or inside or outside the session's folder. A link is followed to where the file really is.
+- **Connected apps' tools**: a tool of a [connected app](/guide/connections), with conditions on what it is given: Gmail's tools that send but not those that draft, GitHub only in the repositories you name, Drive only on the files this session made.
+- **The web**: the sites agents fetch pages from or send things to.
+
+### Write a rule
+
+Open [Settings → Capabilities → Rules](/settings?s=rules&find=New%20rule), write the rule under **New rule** and press **Make the rule**. The helper model reads your words, and Hydor shows the rule back: what happens (**Allow**, **Ask** or **Block**, which you can change there), each piece of what it covers, and a few steps it **Would match** and **Would not match**. Hydor checks those examples itself, so they show what the rule really does. When your words were not clear enough, a line says what could not be put in the rule. Press **Save rule** when it reads right, or **Change the words** to try again.
+
+A rule counts at once, in running sessions too. Its switch turns it off without deleting it.
+
+### Every session, an agent, a project or one session
+
+Rules are kept at four levels, and every level that reaches a session counts:
+
+- **Every session**: in [Settings → Capabilities → Rules](/settings?s=rules).
+- **An agent**: the **Rules** section of the agent's settings ([Agents](/guide/agents#change-an-agent)). Its sessions keep to them.
+- **A project**: the project's **Rules** tab ([Projects](/guide/projects#rules)). Every session in the project keeps to them.
+- **One session**: **Options** → **Rules** under the message box, or the session's menu → **Session settings** → **Rules**. The dialog also lists every rule that reaches the session.
+
+Where several rules apply to a step, the strictest wins: **Block** over **Ask** over **Allow**, whatever their level. An **Allow** lets a step go ahead only when all of it is covered: `npm test && rm -rf build` needs a rule for both parts. A step Hydor cannot read for sure (a command kept in a variable, code run inline, a branch it cannot work out) is never let through by a rule, and where a **Block** might apply, it asks you instead.
+
+### Test a rule
+
+Under **Test a rule**, type a step the way an agent might take it and press **Test**: a command (`git push origin main`), `read ~/.ssh/config` or `write ~/notes.txt`, a tool call (`gmail: send_email {"to": "someone@example.com"}`) or a web address. You see what your rules would do with it (**Blocked**, **Asks first**, **Allowed without asking**, or that no rule applies) and the rule behind it. In a session's **Rules**, it tests with every rule that reaches that session.
+
+### When a rule blocks or asks
+
+A step a rule blocks is not done: the agent is told which rule stopped it, and a quiet line under the turn says **Blocked by your rule** and names it. A step a rule asks about waits on a card like any other approval, with the rule named on it, and the line says **Asked first by your rule**. Cards a rule asks with wait for you in every permissions mode, **Bypass** and **Full access** too.
+
+After you allow the same kind of step three times, its card offers to make it a rule: pick where it counts (every session, the agent, the project or this session) and press **Allow and make it a rule**, or **Don’t offer again**.
+
+### Not enforced here
+
+Most agents let Hydor check every step first. Some can't in some setups, and then the rule says **Not enforced here**, with why:
+
+- **Claude Code** with hooks turned off in its own settings: Hydor checks only the steps Claude Code asks you about (in **Bypass**, none).
+- **Codex** whose version can't let Hydor check each step first, or with hooks turned off: only the steps it asks about, those that leave its sandbox (in **Full access**, none).
+- **Antigravity CLI**, **Grok Build** and other agents that speak ACP: only the steps they ask you about first.
+
+Rules on [connected apps' tools](/guide/connections) and on Hydor's own tools count everywhere, since those calls pass through Hydor. Custom checks every step.
+
 ## Answer questions and approve plans
 
 When the agent asks you something, a card with an amber edge shows the questions and their choices:
@@ -558,6 +607,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - **Session settings** (a submenu):
   - **Memory**, with **On** or **Off** beside it: turns memory on or off for this session ("Off for all" when memory is off in Settings). See [Memory](/guide/memory).
   - **Spending cap**, with the cap beside it: set, change or raise it. See [Usage, limits and costs](/guide/usage).
+  - **Rules**: every rule that reaches the session, its own rules to add, and **Test a rule**. See [Rules: what agents may do](#rules-what-agents-may-do).
   - **Connected accounts**: turn each connected account on or off for this session only. See [Connected apps, keys and tools](/guide/connections).
   - **Swarm**, with **Off**, **On** or **Campaign** beside it: opens a dialog to turn a swarm or a campaign on or off from your next message. See [Deep research, second opinions and several agents](/guide/research#set-a-swarm-on-a-hard-problem).
   - **Deep research**, with **Off** or the number of searches beside it: opens a dialog to turn a deep research on, off or change it from your next message. See [Deep research, second opinions and several agents](/guide/research#turn-it-on). (Swarm and Deep research are not shown for a confidential session, nor for a session another session started.)
@@ -609,3 +659,6 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Chart the Sales tab of my Shop numbers spreadsheet by month, one line per region, and keep it current."
 - "Why did my new session ask whether to build the project's memory first, and what happens if I choose Start now?"
 - "Can I read along in Hydor while a Codex session runs in VS Code?"
+- "Make a rule for every session: never push to main in algoprog/hydor."
+- "Which of my rules would stop `git push --force origin main` in this session?"
+- "Why does my rule about sending email say Not enforced here for Grok Build?"

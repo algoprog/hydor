@@ -32,7 +32,7 @@ Dónde se muestran los detalles de un proyecto depende de dónde estés. En la s
 La página y la ventana muestran lo mismo:
 
 - **El encabezado**, con el color del proyecto: en la página del proyecto, una flecha arriba a la izquierda (**Todos los proyectos**); luego su marca y su nombre, y debajo de ellos de qué trata (su carpeta cuando no tiene descripción; un grupo dice “Reúne” y los nombres de sus proyectos). A la derecha, **Nueva sesión** empieza una sesión en el proyecto (en un teléfono, el lápiz) y **Más** (⋯) tiene el menú del proyecto (consulta [El menú del proyecto](#the-projects-menu)). La ventana también tiene ✕, que la cierra.
-- **Sus pestañas**: **Resumen**, **Archivos**, **Memoria**, **Habilidades**, **Agentes** y **Configuración** (consulta [Los detalles de un proyecto](#a-projects-details)).
+- **Sus pestañas**: **Resumen**, **Archivos**, **Memoria**, **Habilidades**, **Agentes**, **Reglas** y **Configuración** (consulta [Los detalles de un proyecto](#a-projects-details)).
 
 **En la página del proyecto**, la flecha vuelve a la página Proyectos, y lo mismo hace el botón Atrás del navegador; no hay ✕. La pestaña en la que estás figura en la dirección de la página (`/projects/<id>/files`, `/projects/<id>/memory`…), así que al recargar o usar un enlace se conserva. También figura una carpeta que abras en la pestaña **Archivos**, y Atrás sale de ella. Allí, un enlace a otro proyecto (uno que un grupo reúne) abre la página de ese proyecto. Al eliminar el proyecto vuelves a la página Proyectos.
 
@@ -136,7 +136,7 @@ Un mensaje indica adónde fue, con **Deshacer**. Para mover varias sesiones a la
 
 ## Los detalles de un proyecto
 
-Ábrelos como se describe en [Abrir los detalles de un proyecto](#open-a-projects-details). Sus pestañas son **Resumen**, **Archivos**, **Memoria**, **Investigación** (solo en un proyecto que tiene investigación: ver más abajo), **Habilidades**, **Agentes** y **Configuración**. **Memoria** y **Habilidades** tienen un contador, excepto en el teléfono, donde las pestañas no muestran contadores. En el teléfono (o en una ventana estrecha), las pestañas que no caben están en **Más**, al final de la fila: tócalo para ver un menú con ellas. Mientras una de ellas está abierta, su nombre aparece ahí en lugar de **Más**. Cada pestaña se muestra al instante.
+Ábrelos como se describe en [Abrir los detalles de un proyecto](#open-a-projects-details). Sus pestañas son **Resumen**, **Archivos**, **Memoria**, **Investigación** (solo en un proyecto que tiene investigación: ver más abajo), **Habilidades**, **Agentes**, **Reglas** y **Configuración**. **Memoria** y **Habilidades** tienen un contador, excepto en el teléfono, donde las pestañas no muestran contadores. En el teléfono (o en una ventana estrecha), las pestañas que no caben están en **Más**, al final de la fila: tócalo para ver un menú con ellas. Mientras una de ellas está abierta, su nombre aparece ahí en lugar de **Más**. Cada pestaña se muestra al instante.
 
 ### El menú del proyecto
 
@@ -227,6 +227,10 @@ Un proyecto puede tener un agente hecho para él, con **Un agente para él** al 
 - Sin nada en qué basarse, es el agente de proyecto predeterminado.
 
 Lleva el nombre del proyecto (“Ingeniero de Tienda”), trabaja solo en el proyecto y en su carpeta y, a menos que el proyecto indique otro agente, las sesiones del proyecto empiezan con él. Cámbialo como cualquier agente tuyo. Cuando creas un proyecto desde la página de inicio, su chip **Agente** cambia a este agente en cuanto está listo, a menos que mientras tanto hayas elegido otro agente.
+
+### Reglas
+
+Lo que puede hacer cada sesión del proyecto: sus propias reglas, que cuentan junto con las reglas de todas las sesiones (gana la más estricta), en **Reglas**. Escribe una nueva en **Nueva regla** y pulsa **Crear la regla**: Hydor te la muestra con pasos con los que coincidiría y con los que no antes de que la guardes. **Probar una regla** muestra lo que harían las reglas con un paso en este proyecto. Consulta [Reglas: lo que pueden hacer los agentes](/guide/sessions#rules-what-agents-may-do).
 
 ### Configuración
 

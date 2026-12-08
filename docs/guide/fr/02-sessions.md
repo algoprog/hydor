@@ -67,6 +67,7 @@ Qu’une session reçoive ou non un nouveau dossier de tâche par défaut dépen
 - **Confidentielle**, un interrupteur avec un cadenas (« Uniquement des modèles sur cet ordinateur. Rien n’en sort. ») : pour un article que vous évaluez, des données de patients ou le code d’un client. **Fonctionne avec** devient **Custom** et **Modèle** le meilleur modèle installé ici. Voir [Garder une session confidentielle](#keep-a-session-confidential).
 - **Mémoire** : uniquement tant que la mémoire est activée dans les Paramètres. **Activé** utilise et enrichit ce dont les agents se souviennent ; **Désactivée pour cette session** repart de zéro et n’en conserve rien. Voir [Mémoire](/guide/memory).
 - **Plafond de dépenses** : le maximum que cette session peut dépenser, aux tarifs de l’API. Saisissez un montant et appuyez sur **Fixer**, ou choisissez 1 $, 5 $, 10 $ ou 25 $ ; **Aucun plafond** le supprime. La session s’arrête au plafond tant que vous ne le relevez pas. Voir [Utilisation, limites et coûts](/guide/usage).
+- **Règles** : combien de règles s’appliquent à la session (« 2 règles », ou **Aucun**), et si cet agent ne peut pas en appliquer certaines ici. Il ouvre les règles de la session, où vous ajoutez les siennes et testez une étape. Voir [Règles : ce que les agents peuvent faire](#rules-what-agents-may-do).
 - **Essaim** : **Désactivé** ; **Essaim** : un agent principal découpe la tâche en angles d’attaque et lance un membre pour chacun, avec autant de membres à la fois que le permet **Taille de l’essaim** ([Paramètres → Capacités → Sous-agents](/settings?s=children&find=Swarm%20size)). Les membres partagent leurs trouvailles sur un tableau de bord et s’écrivent entre eux. Pour les problèmes difficiles ; cela coûte plusieurs fois ce que coûte un seul agent. Ou **Campagne** (« Un gros changement en plusieurs parties, chacune dans un worktree ») : l’agent principal découpe un gros changement en parties, chaque membre en réalise une sur sa propre branche avec ses tests, et l’agent principal les fusionne ; le dossier doit être un dépôt git (voir [Campagnes](/guide/engineering#campaigns-a-big-change-in-many-parts)).
 - **Recherche** : **Désactivé**, ou **Recherche approfondie** : l’agent planifie les recherches, envoie des chercheurs sur chaque partie, vérifie les affirmations clés auprès de deux sources et remet un rapport avec citations. Réglez **Chercheurs à la fois** (de 1 à 8), **Tours** (de 1 à 5), **Total des recherches** (de 10 à 500) et **Le rapport** (**Page** ou **Word**).
 - **Objectif** : **Désactivé** (« L’agent travaille jusqu’à ce qu’il estime avoir terminé »), ou **Jusqu’à la fin** (la puce Options affiche alors « Mode objectif ») (« Il travaille tour après tour jusqu’à ce que des vérifications que vous approuvez soient satisfaites ») : votre premier message est l’objectif, l’agent détermine d’abord comment le vérifier et vous le montre, et rien ne commence avant votre accord. Sous **Fréquence des questions**, choisissez à quelle fréquence il vous demande dans quelle direction aller. Cela fonctionne avec tous les agents, coûte de nombreux tours, et s’arrête aux limites que vous acceptez (tours, argent, durée). Voir [Objectifs](/guide/goals).
@@ -313,6 +314,54 @@ Un outil d’une app connectée que vous avez réglé sur **Demander d’abord**
 
 En mode **Automatique** de Claude Code, la vérification de sécurité peut refuser purement et simplement une commande au lieu de demander. Une carte au-dessus de la zone de message indique alors « Claude a bloqué une commande » et pourquoi. **Approuver et réessayer** passe la session sur Demander et fait réexécuter la commande par l’agent, qui vous la soumet alors comme une approbation normale ; **Ignorer** laisse les choses en l’état.
 
+## Règles : ce que les agents peuvent faire
+
+Les règles disent ce que les agents peuvent faire, quel que soit leur mode d’autorisations : **Autoriser** (cela se fait sans demander), **Demander** (cela attend votre accord sur une carte) ou **Bloquer** (cela ne se fait jamais). Vous écrivez une règle avec vos propres mots, par exemple « ne jamais faire de push sur main dans algoprog/hydor », « demander avant d’envoyer un e-mail » ou « Drive : ne modifier que les fichiers créés par l’agent », et Hydor vérifie chaque étape avec vos règles avant qu’elle ne s’exécute, pour Claude Code, Codex, Custom et les agents qui parlent ACP.
+
+Une règle couvre une ou plusieurs de ces choses :
+
+- **Commandes** : un programme et ce qu’il fait, lus comme le shell lit la commande, si bien que les guillemets, les pipes, `&&`, `sudo` ou `env` devant ne la cachent pas : `git push` vers une branche ou un dépôt, ou avec `--force` ; `rm` sur des fichiers hors du dossier de la session ; `curl` vers un site.
+- **Fichiers** : lire, modifier ou supprimer des fichiers, par chemin (`~/.ssh/**`, `*.env`), ou dans le dossier de la session ou en dehors. Un lien est suivi jusqu’à l’endroit où le fichier se trouve vraiment.
+- **Outils des apps connectées** : un outil d’une [app connectée](/guide/connections), avec des conditions sur ce qu’il reçoit : les outils de Gmail qui envoient mais pas ceux qui créent des brouillons, GitHub seulement dans les dépôts que vous nommez, Drive seulement sur les fichiers créés par cette session.
+- **Le web** : les sites dont les agents récupèrent des pages ou auxquels ils envoient des choses.
+
+### Écrire une règle
+
+Ouvrez [Paramètres → Capacités → Règles](/settings?s=rules&find=New%20rule), écrivez la règle sous **Nouvelle règle** et appuyez sur **Créer la règle**. Le modèle d’assistance lit vos mots, et Hydor vous montre la règle en retour : ce qui se passe (**Autoriser**, **Demander** ou **Bloquer**, que vous pouvez changer là), chaque élément de ce qu’elle couvre, et quelques étapes qu’elle **Correspondrait** et **Ne correspondrait pas**. Hydor vérifie ces exemples lui-même : ils montrent donc ce que fait vraiment la règle. Si vos mots n’étaient pas assez clairs, une ligne dit ce qui n’a pas pu entrer dans la règle. Appuyez sur **Enregistrer la règle** quand elle vous convient, ou sur **Modifier les mots** pour réessayer.
+
+Une règle compte tout de suite, dans les sessions en cours aussi. Son interrupteur la désactive sans la supprimer.
+
+### Toutes les sessions, un agent, un projet ou une seule session
+
+Les règles se gardent à quatre niveaux, et chaque niveau qui atteint une session compte :
+
+- **Toutes les sessions** : dans [Paramètres → Capacités → Règles](/settings?s=rules).
+- **Un agent** : la section **Règles** des réglages de l’agent ([Agents](/guide/agents#change-an-agent)). Ses sessions les respectent.
+- **Un projet** : l’onglet **Règles** du projet ([Projets](/guide/projects#rules)). Chaque session du projet les respecte.
+- **Une seule session** : **Options** → **Règles** sous la zone de message, ou le menu de la session → **Paramètres de la session** → **Règles**. La boîte de dialogue liste aussi chaque règle qui atteint la session.
+
+Quand plusieurs règles s’appliquent à une étape, la plus stricte l’emporte : **Bloquer** avant **Demander** avant **Autoriser**, quel que soit leur niveau. **Autoriser** ne laisse passer une étape que si elle est couverte en entier : `npm test && rm -rf build` demande une règle pour les deux parties. Une étape que Hydor ne peut pas lire avec certitude (une commande gardée dans une variable, du code exécuté en ligne, une branche qu’il ne peut pas déterminer) n’est jamais laissée passer par une règle, et là où **Bloquer** pourrait s’appliquer, il vous demande plutôt.
+
+### Tester une règle
+
+Sous **Tester une règle**, tapez une étape comme un agent pourrait la faire et appuyez sur **Tester** : une commande (`git push origin main`), `read ~/.ssh/config` ou `write ~/notes.txt`, un appel d’outil (`gmail: send_email {"to": "someone@example.com"}`) ou une adresse web. Vous voyez ce que vos règles en feraient (**Bloqué**, **Demande d’abord**, **Autorisé sans demander**, ou qu’aucune règle ne s’applique) et la règle derrière. Dans les **Règles** d’une session, le test se fait avec chaque règle qui atteint cette session.
+
+### Quand une règle bloque ou demande
+
+Une étape qu’une règle bloque ne se fait pas : l’agent apprend quelle règle l’a arrêtée, et une ligne discrète sous le tour dit **Bloqué par votre règle** et la nomme. Une étape pour laquelle une règle demande attend sur une carte comme toute autre approbation, avec la règle nommée dessus, et la ligne dit **Demande d’abord, selon votre règle**. Les cartes par lesquelles une règle demande vous attendent dans tous les modes d’autorisations, **Contourner** et **Accès complet** compris.
+
+Quand vous autorisez trois fois le même genre d’étape, sa carte propose d’en faire une règle : choisissez où elle compte (toutes les sessions, l’agent, le projet ou cette session) et appuyez sur **Autoriser et en faire une règle**, ou sur **Ne plus proposer**.
+
+### Non appliquée ici
+
+La plupart des agents laissent Hydor vérifier chaque étape d’abord. Certains ne le peuvent pas dans certaines configurations, et la règle dit alors **Non appliquée ici**, avec la raison :
+
+- **Claude Code** avec les hooks désactivés dans ses propres réglages : Hydor ne vérifie que les étapes pour lesquelles Claude Code vous demande (en **Contourner**, aucune).
+- **Codex** dont la version ne laisse pas Hydor vérifier chaque étape d’abord, ou avec les hooks désactivés : seulement les étapes pour lesquelles il demande, celles qui sortent de son bac à sable (en **Accès complet**, aucune).
+- **Antigravity CLI**, **Grok Build** et les autres agents qui parlent ACP : seulement les étapes pour lesquelles ils vous demandent d’abord.
+
+Les règles sur [les outils des apps connectées](/guide/connections) et sur les outils de Hydor lui-même comptent partout, puisque ces appels passent par Hydor. Custom vérifie chaque étape.
+
 ## Répondre aux questions et approuver les plans
 
 Quand l’agent vous pose une question, une carte au bord orange affiche les questions et leurs choix :
@@ -558,6 +607,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - **Paramètres de la session** (un sous-menu) :
   - **Mémoire**, avec **Activé** ou **Désactivé** à côté : active ou désactive la mémoire pour cette session (« Désactivé pour tous » quand la mémoire est désactivée dans les Paramètres). Voir [Mémoire](/guide/memory).
   - **Plafond de dépenses**, avec le plafond à côté : définissez-le, modifiez-le ou relevez-le. Voir [Utilisation, limites et coûts](/guide/usage).
+  - **Règles** : chaque règle qui atteint la session, ses propres règles à ajouter, et **Tester une règle**. Voir [Règles : ce que les agents peuvent faire](#rules-what-agents-may-do).
   - **Comptes connectés** : activez ou désactivez chaque compte connecté pour cette session uniquement. Voir [Apps connectées, clés et outils](/guide/connections).
   - **Essaim**, avec **Désactivé**, **Activé** ou **Campagne** à côté : ouvre une boîte de dialogue pour activer ou désactiver un essaim ou une campagne dès votre prochain message. Voir [Recherche approfondie, seconds avis et plusieurs agents](/guide/research#set-a-swarm-on-a-hard-problem).
   - **Recherche approfondie**, avec **Désactivé** ou le nombre de recherches à côté : ouvre une boîte de dialogue pour activer, désactiver ou modifier une recherche approfondie dès votre prochain message. Voir [Recherche approfondie, seconds avis et plusieurs agents](/guide/research#turn-it-on). (Essaim et Recherche approfondie ne s’affichent pas pour une session confidentielle, ni pour une session démarrée par une autre session.)
@@ -609,3 +659,6 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Fais un graphique de l’onglet Ventes de ma feuille de calcul Chiffres boutique par mois, avec une ligne par région, et garde-le à jour. »
 - « Pourquoi ma nouvelle session m’a-t-elle demandé s’il fallait d’abord construire la mémoire du projet, et que se passe-t-il si je choisis Démarrer maintenant ? »
 - « Puis-je suivre dans Hydor une session Codex qui s’exécute dans VS Code ? »
+- « Crée une règle pour toutes les sessions : ne jamais faire de push sur main dans algoprog/hydor. »
+- « Laquelle de mes règles arrêterait `git push --force origin main` dans cette session ? »
+- « Pourquoi ma règle sur l’envoi d’e-mails dit-elle Non appliquée ici pour Grok Build ? »

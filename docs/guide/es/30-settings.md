@@ -299,6 +299,13 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Trabajando a la vez, por sesión**](/settings?s=children&find=Working%20at%20once%2C%20per%20session): Cuántos subagentes de Hydor ejecuta una sesión a la vez.
 - [**Tamaño del enjambre**](/settings?s=children&find=Swarm%20size): Cuántos agentes de un enjambre o campaña trabajan a la vez.
 
+### Reglas
+
+[Configuración → Reglas](/settings?s=rules): lo que pueden hacer los agentes: permitir, preguntar antes o bloquear, por comando, archivo, app o sitio web. Más en [Sesiones](/guide/sessions).
+
+- [**Nueva regla**](/settings?s=rules&find=New%20rule): Escribe una regla con tus propias palabras: Hydor te la muestra con ejemplos de lo que coincidiría y lo que no, antes de que cuente.
+- [**Probar una regla**](/settings?s=rules&find=Test%20a%20rule): Escribe un comando, un archivo, una llamada a una herramienta o una dirección web: qué harían tus reglas con ello y la regla que lo decide.
+
 ### Objetivos
 
 [Configuración → Objetivos](/settings?s=goals): los valores con los que empieza un objetivo nuevo: sus rondas, cuánto te pregunta y cuándo sigue con su propia elección. Más en [Objetivos](/guide/goals).

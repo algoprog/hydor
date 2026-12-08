@@ -725,6 +725,8 @@ row('children', 'Working at once, per session', 'number', {
   write: put('/api/children/settings', (v) => ({ maxRunning: v })),
 });
 row('children', 'Swarm size', 'number', { range: { min: 1, max: 16 }, read: rd('/api/children/settings', 'swarmSize'), write: put('/api/children/settings', (v) => ({ swarmSize: v })) });
+row('rules', 'New rule', 'page', { note: 'A rule is written in words and shown back, with examples it would and would not match, before it is saved: the person reads it first.' });
+row('rules', 'Test a rule', 'page', { note: 'A command, a file, a tool call or a web address in; the verdict and the rule behind it out.' });
 
 // ---- Capabilities › Images, video and audio, Voice, Your agents, Custom ---------------------------------------------------
 const AUTO: Choice = { value: 'auto', label: 'The app’s choice' };

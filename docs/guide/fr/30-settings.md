@@ -299,6 +299,13 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**En cours en même temps, par session**](/settings?s=children&find=Working%20at%20once%2C%20per%20session) : Combien de sous-agents Hydor une session exécute en même temps.
 - [**Taille de l’essaim**](/settings?s=children&find=Swarm%20size) : Combien d’agents d’un essaim ou d’une campagne travaillent en même temps.
 
+### Règles
+
+[Paramètres → Règles](/settings?s=rules) : ce que les agents peuvent faire : autoriser, demander d’abord ou bloquer, par commande, fichier, app ou site web. Pour en savoir plus : [Sessions](/guide/sessions).
+
+- [**Nouvelle règle**](/settings?s=rules&find=New%20rule) : Écrivez une règle avec vos propres mots : Hydor vous la présente avec des exemples de ce qu’elle couvrirait ou non avant qu’elle ne compte.
+- [**Tester une règle**](/settings?s=rules&find=Test%20a%20rule) : Saisissez une commande, un fichier, un appel d’outil ou une adresse web : ce que vos règles en feraient, et la règle concernée.
+
 ### Objectifs
 
 [Paramètres → Objectifs](/settings?s=goals) : point de départ d’un nouvel objectif : ses tours, la fréquence de ses questions et le moment où il poursuit avec son propre choix. Pour en savoir plus : [Objectifs](/guide/goals).

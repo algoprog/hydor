@@ -67,6 +67,7 @@ Que una sesión reciba por defecto una nueva carpeta de tarea depende del agente
 - **Confidencial**, un interruptor con un candado (“Solo modelos de esta computadora. Nada sale de ella.”): para un artículo que revisas, datos de pacientes o el código de un cliente. **Se ejecuta en** pasa a **Custom** y **Modelo** al mejor modelo instalado aquí. Consulta [Mantener una sesión confidencial](#keep-a-session-confidential).
 - **Memoria**: solo mientras la memoria esté activada en Configuración. **Activado** usa y añade lo que los agentes recuerdan; **Desactivada para esta sesión** empieza desde cero y no conserva nada de ella. Consulta [Memoria](/guide/memory).
 - **Límite de gasto**: lo máximo que puede gastar esta sesión, a precios de API. Escribe una cantidad y pulsa **Fijar**, o elige $1, $5, $10 o $25; **Sin tope** lo quita. La sesión se detiene en el límite hasta que lo subas. Consulta [Uso, límites y costos](/guide/usage).
+- **Reglas**: cuántas reglas alcanzan a la sesión («2 reglas», o **Ninguno**) y si este agente no puede aplicar algunas aquí. Abre las reglas de la sesión, donde añades las suyas y pruebas un paso. Consulta [Reglas: lo que pueden hacer los agentes](#rules-what-agents-may-do).
 - **Enjambre**: **Desactivado**; **Enjambre**: un agente líder divide la tarea en ángulos de ataque y pone en marcha un miembro para cada uno, con tantos trabajando a la vez como permita **Tamaño del enjambre** ([Configuración → Capacidades → Subagentes](/settings?s=children&find=Swarm%20size)). Los miembros comparten lo que encuentran en un tablero y se envían mensajes entre sí. Es para problemas difíciles; cuesta varias veces lo que cuesta un solo agente. O **Campaña** (“Un gran cambio en partes, cada una en un worktree”): el líder divide un gran cambio en partes, cada miembro hace una en su propia rama con sus pruebas, y el líder las fusiona; la carpeta debe ser un repositorio de git (consulta [Campañas](/guide/engineering#campaigns-a-big-change-in-many-parts)).
 - **Investigación**: **Desactivado**, o **Investigación profunda**: el agente planifica las búsquedas, envía investigadores a cada parte, comprueba las afirmaciones clave con dos fuentes y entrega un informe con citas. Define **Investigadores a la vez** (de 1 a 8), **Rondas** (de 1 a 5), **Búsquedas en total** (de 10 a 500) y **El informe** (**Página** o **Word**).
 - **Objetivo**: **Desactivado** (“El agente trabaja hasta que cree haber terminado”), o **Hasta terminar** (el chip de Opciones entonces dice “Modo objetivo”) (“Trabaja ronda tras ronda hasta que se cumplan las comprobaciones que aceptes”): tu primer mensaje es el objetivo, el agente primero averigua cómo comprobarlo y te lo muestra, y no empieza nada antes de que estés de acuerdo. En **Cuánto te pregunta** elige con qué frecuencia te pregunta qué camino seguir. Funciona con todos los agentes, consume muchos turnos y se detiene en los límites que aceptes (rondas, dinero, tiempo). Consulta [Objetivos](/guide/goals).
@@ -313,6 +314,54 @@ Una herramienta de una cuenta conectada que configuraste en **Preguntar primero*
 
 En el modo **Auto** de Claude Code, la comprobación de seguridad puede rechazar un comando directamente en lugar de preguntar. Una tarjeta sobre el cuadro de mensaje dice entonces «Claude bloqueó un comando» y explica por qué. **Aprobar y reintentar** cambia la sesión a Preguntar y hace que el agente lo ejecute de nuevo, de modo que te llega como una aprobación normal; **Descartar** lo deja como está.
 
+## Reglas: lo que pueden hacer los agentes
+
+Las reglas dicen lo que pueden hacer los agentes, sea cual sea su modo de permisos: **Permitir** (sigue adelante sin preguntar), **Preguntar** (espera tu aprobación en una tarjeta) o **Bloquear** (nunca se hace). Escribes una regla con tus propias palabras, como «nunca hacer push a main en algoprog/hydor», «preguntar antes de enviar cualquier correo» o «Drive: cambiar solo los archivos que creó el agente», y Hydor comprueba cada paso con tus reglas antes de que se ejecute, igual en Claude Code, Codex, Custom y los agentes que hablan ACP.
+
+Una regla abarca una o varias de estas cosas:
+
+- **Comandos**: un programa y lo que hace, leído como lo lee el shell, así que las comillas, las tuberías, `&&`, `sudo` o `env` delante no lo esconden: `git push` a una rama o a un repositorio, o con `--force`; `rm` sobre archivos fuera de la carpeta de la sesión; `curl` a un sitio.
+- **Archivos**: leer, cambiar o borrar archivos, por ruta (`~/.ssh/**`, `*.env`), o dentro o fuera de la carpeta de la sesión. Un enlace se sigue hasta donde está de verdad el archivo.
+- **Herramientas de las apps conectadas**: una herramienta de una [app conectada](/guide/connections), con condiciones sobre lo que recibe: las herramientas de Gmail que envían pero no las que crean borradores, GitHub solo en los repositorios que nombres, Drive solo en los archivos que creó esta sesión.
+- **La web**: los sitios de los que los agentes descargan páginas o a los que envían cosas.
+
+### Escribir una regla
+
+Abre [Configuración → Capacidades → Reglas](/settings?s=rules&find=New%20rule), escribe la regla en **Nueva regla** y pulsa **Crear la regla**. El modelo auxiliar lee tus palabras y Hydor te muestra la regla: qué pasa (**Permitir**, **Preguntar** o **Bloquear**, que puedes cambiar ahí), cada parte de lo que abarca y algunos pasos con los que **Coincidiría** y **No coincidiría**. Hydor comprueba esos ejemplos por sí mismo, así que muestran lo que la regla hace de verdad. Si tus palabras no eran lo bastante claras, una línea dice lo que no se pudo poner en la regla. Pulsa **Guardar regla** cuando esté bien, o **Cambiar las palabras** para intentarlo de nuevo.
+
+Una regla cuenta al momento, también en las sesiones en marcha. Su interruptor la desactiva sin borrarla.
+
+### Todas las sesiones, un agente, un proyecto o una sesión
+
+Las reglas se guardan en cuatro niveles, y cuenta cada nivel que alcanza a una sesión:
+
+- **Todas las sesiones**: en [Configuración → Capacidades → Reglas](/settings?s=rules).
+- **Un agente**: la sección **Reglas** de la configuración del agente ([Agentes](/guide/agents#change-an-agent)). Sus sesiones las cumplen.
+- **Un proyecto**: la pestaña **Reglas** del proyecto ([Proyectos](/guide/projects#rules)). Todas las sesiones del proyecto las cumplen.
+- **Una sesión**: **Opciones** → **Reglas** bajo el cuadro de mensaje, o el menú de la sesión → **Configuración de la sesión** → **Reglas**. El diálogo también enumera cada regla que alcanza a la sesión.
+
+Cuando varias reglas se aplican a un paso, gana la más estricta: **Bloquear** antes que **Preguntar** antes que **Permitir**, sea cual sea su nivel. **Permitir** deja pasar un paso solo cuando lo abarca entero: `npm test && rm -rf build` necesita una regla para las dos partes. Un paso que Hydor no puede leer con seguridad (un comando guardado en una variable, código ejecutado en línea, una rama que no puede averiguar) nunca pasa por una regla, y donde podría aplicarse **Bloquear**, te pregunta a ti.
+
+### Probar una regla
+
+En **Probar una regla**, escribe un paso tal como lo daría un agente y pulsa **Probar**: un comando (`git push origin main`), `read ~/.ssh/config` o `write ~/notes.txt`, una llamada a una herramienta (`gmail: send_email {"to": "someone@example.com"}`) o una dirección web. Ves lo que harían tus reglas con él (**Bloqueado**, **Pregunta antes**, **Permitido sin preguntar**, o que no se aplica ninguna regla) y la regla que hay detrás. En las **Reglas** de una sesión, prueba con cada regla que alcanza a esa sesión.
+
+### Cuando una regla bloquea o pregunta
+
+Un paso que una regla bloquea no se hace: al agente se le dice qué regla lo detuvo, y una línea discreta bajo el turno dice **Bloqueado por tu regla** y la nombra. Un paso por el que una regla pregunta espera en una tarjeta como cualquier otra aprobación, con la regla nombrada en ella, y la línea dice **Pregunta antes por tu regla**. Las tarjetas con las que pregunta una regla te esperan en todos los modos de permisos, también en **Omitir** y **Acceso total**.
+
+Cuando permites el mismo tipo de paso tres veces, su tarjeta ofrece convertirlo en regla: elige dónde cuenta (todas las sesiones, el agente, el proyecto o esta sesión) y pulsa **Permitir y crear una regla**, o **No volver a ofrecer**.
+
+### No se aplica aquí
+
+La mayoría de los agentes dejan que Hydor compruebe cada paso antes. Algunos no pueden en ciertas configuraciones, y entonces la regla dice **No se aplica aquí**, con el motivo:
+
+- **Claude Code** con los hooks desactivados en su propia configuración: Hydor comprueba solo los pasos por los que Claude Code te pregunta (en **Omitir**, ninguno).
+- **Codex** cuya versión no deja que Hydor compruebe cada paso antes, o con los hooks desactivados: solo los pasos por los que pregunta, los que salen de su sandbox (en **Acceso total**, ninguno).
+- **Antigravity CLI**, **Grok Build** y otros agentes que hablan ACP: solo los pasos por los que te preguntan antes.
+
+Las reglas sobre [las herramientas de las apps conectadas](/guide/connections) y sobre las herramientas propias de Hydor cuentan en todas partes, porque esas llamadas pasan por Hydor. Custom comprueba cada paso.
+
 ## Responder preguntas y aprobar planes
 
 Cuando el agente te pregunta algo, una tarjeta con borde ámbar muestra las preguntas y sus opciones:
@@ -558,6 +607,7 @@ El botón ⋯ de la esquina superior derecha de una sesión abre su menú. Algun
 - **Configuración de la sesión** (un submenú):
   - **Memoria**, con **Activado** o **Desactivado** al lado: activa o desactiva la memoria para esta sesión (“Desactivada para todo” cuando la memoria está desactivada en Configuración). Consulta [Memoria](/guide/memory).
   - **Límite de gasto**, con el límite al lado: establécelo, cámbialo o aumentalo. Consulta [Uso, límites y costos](/guide/usage).
+  - **Reglas**: cada regla que alcanza a la sesión, las suyas propias para añadir y **Probar una regla**. Consulta [Reglas: lo que pueden hacer los agentes](#rules-what-agents-may-do).
   - **Cuentas conectadas**: activa o desactiva cada cuenta conectada solo para esta sesión. Consulta [Apps conectadas, claves y herramientas](/guide/connections).
   - **Enjambre**, con **Desactivado**, **Activado** o **Campaña** al lado: abre un diálogo para activar o desactivar un enjambre o una campaña a partir de tu próximo mensaje. Consulta [Investigación profunda, segundas opiniones y varios agentes](/guide/research#set-a-swarm-on-a-hard-problem).
   - **Investigación profunda**, con **Desactivado** o el número de búsquedas al lado: abre un diálogo para activar, desactivar o cambiar una investigación profunda a partir de tu próximo mensaje. Consulta [Investigación profunda, segundas opiniones y varios agentes](/guide/research#turn-it-on). (Enjambre e Investigación profunda no se muestran en una sesión confidencial, ni en una sesión iniciada por otra sesión.)
@@ -609,3 +659,6 @@ El botón ⋯ de la esquina superior derecha de una sesión abre su menú. Algun
 - "Haz un gráfico de la pestaña Ventas de mi hoja de cálculo Cifras de la tienda por mes, una línea por región, y mantenlo actualizado."
 - "¿Por qué mi nueva sesión preguntó si construir primero la memoria del proyecto y qué pasa si elijo Empezar ahora?"
 - “¿Puedo seguir la sesión de Codex en Hydor mientras se ejecuta en VS Code?”
+- «Crea una regla para todas las sesiones: nunca hacer push a main en algoprog/hydor».
+- «¿Cuál de mis reglas detendría `git push --force origin main` en esta sesión?».
+- «¿Por qué mi regla sobre enviar correos dice No se aplica aquí para Grok Build?».

@@ -32,7 +32,7 @@ L’endroit où s’affichent les détails d’un projet dépend de l’endroit 
 La page et la fenêtre affichent les mêmes éléments :
 
 - **L’en-tête**, à la couleur du projet : sur la page du projet, une flèche en haut à gauche (**Tous les projets**) ; puis son symbole et son nom, et en dessous ce sur quoi il porte (son dossier quand il n’a pas de description ; un groupe indique les noms des projets qu’il rassemble). À droite, **Nouvelle session** démarre une session dans le projet (sur un téléphone, le stylo) et **Plus** (⋯) contient le menu du projet (voir [Le menu du projet](#the-projects-menu)). La fenêtre comporte aussi ✕, qui la ferme.
-- **Ses onglets** : **Vue d’ensemble**, **Fichiers**, **Mémoire**, **Compétences**, **Agents** et **Paramètres** (voir [Les détails d’un projet](#a-projects-details)).
+- **Ses onglets** : **Vue d’ensemble**, **Fichiers**, **Mémoire**, **Compétences**, **Agents**, **Règles** et **Paramètres** (voir [Les détails d’un projet](#a-projects-details)).
 
 **Sur la page du projet**, la flèche ramène à la page Projets, tout comme le bouton Précédent du navigateur ; il n’y a pas de ✕. L’onglet où vous êtes figure dans l’adresse de la page (`/projects/<id>/files`, `/projects/<id>/memory`…) : un rechargement ou un lien le conserve donc. Il en va de même pour un dossier que vous ouvrez dans l’onglet **Fichiers**, et Précédent permet d’en ressortir. Un lien qui y mène vers un autre projet (qu’un groupe rassemble) ouvre la page de ce projet. Supprimer le projet vous ramène à la page Projets.
 
@@ -136,7 +136,7 @@ Un message indique où elle est allée, avec **Annuler**. Pour déplacer plusieu
 
 ## Les détails d’un projet
 
-Ouvrez-les comme décrit dans [Ouvrir les détails d’un projet](#open-a-projects-details). Leurs onglets sont **Vue d’ensemble**, **Fichiers**, **Mémoire**, **Recherche** (seulement dans un projet qui contient de la recherche : voir ci-dessous), **Compétences**, **Agents** et **Paramètres**. **Mémoire** et **Compétences** affichent un nombre, sauf sur un téléphone, où les onglets n’en affichent pas. Sur un téléphone (ou dans une fenêtre étroite), les onglets qui ne tiennent pas se trouvent sous **Plus**, au bout de la rangée : touchez-le pour en afficher le menu. Quand l’un d’eux est ouvert, son nom s’affiche à cet endroit au lieu de **Plus**. Chaque onglet s’affiche immédiatement.
+Ouvrez-les comme décrit dans [Ouvrir les détails d’un projet](#open-a-projects-details). Leurs onglets sont **Vue d’ensemble**, **Fichiers**, **Mémoire**, **Recherche** (seulement dans un projet qui contient de la recherche : voir ci-dessous), **Compétences**, **Agents**, **Règles** et **Paramètres**. **Mémoire** et **Compétences** affichent un nombre, sauf sur un téléphone, où les onglets n’en affichent pas. Sur un téléphone (ou dans une fenêtre étroite), les onglets qui ne tiennent pas se trouvent sous **Plus**, au bout de la rangée : touchez-le pour en afficher le menu. Quand l’un d’eux est ouvert, son nom s’affiche à cet endroit au lieu de **Plus**. Chaque onglet s’affiche immédiatement.
 
 ### Le menu du projet
 
@@ -227,6 +227,10 @@ Un projet peut avoir un agent créé pour lui, avec **Un agent pour lui** quand 
 - Sans rien pour s’appuyer, c’est l’agent de projet par défaut.
 
 Il porte le nom du projet (« Ingénieur Boutique »), travaille uniquement dans le projet et dans son dossier, et, sauf si le projet désigne un autre agent, les sessions du projet démarrent avec lui. Modifiez-le comme n’importe lequel de vos agents. Quand vous créez un projet depuis la page de démarrage, sa pastille **Agent** bascule sur cet agent dès qu’il est prêt, sauf si vous avez choisi un autre agent entre-temps.
+
+### Règles
+
+Ce que chaque session du projet peut faire : ses propres règles, qui comptent avec les règles de toutes les sessions (la plus stricte l’emporte), sous **Règles**. Écrivez-en une nouvelle sous **Nouvelle règle** et appuyez sur **Créer la règle** : Hydor vous la montre avec des étapes auxquelles elle correspondrait et d’autres non, avant que vous l’enregistriez. **Tester une règle** montre ce que les règles feraient d’une étape dans ce projet. Voir [Règles : ce que les agents peuvent faire](/guide/sessions#rules-what-agents-may-do).
 
 ### Paramètres
 

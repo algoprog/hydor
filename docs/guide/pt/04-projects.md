@@ -32,7 +32,7 @@ O lugar onde os detalhes de um projeto aparecem depende de onde você está. Na 
 A página e a janela mostram as mesmas coisas:
 
 - **O cabeçalho**, na cor do projeto: na página do projeto, uma seta no canto superior esquerdo (**Todos os projetos**); depois, a marca e o nome dele e, abaixo, do que ele trata (a pasta, quando não há descrição; um grupo diz “Reúne” e os nomes dos projetos). À direita, **Nova sessão** começa uma sessão no projeto (no celular, a caneta) e **Mais** (⋯) tem o menu do projeto (veja [O menu do projeto](#the-projects-menu)). A janela também tem ✕, que a fecha.
-- **As abas**: **Visão geral**, **Arquivos**, **Memória**, **Habilidades**, **Agentes** e **Configurações** (veja [Detalhes de um projeto](#a-projects-details)).
+- **As abas**: **Visão geral**, **Arquivos**, **Memória**, **Habilidades**, **Agentes**, **Regras** e **Configurações** (veja [Detalhes de um projeto](#a-projects-details)).
 
 **Na página do projeto**, a seta volta para a página Projetos, assim como o Voltar do navegador; não há ✕. A aba em que você está faz parte do endereço da página (`/projects/<id>/files`, `/projects/<id>/memory`…), então recarregar a página ou usar um link a mantém. O mesmo vale para uma pasta que você abre na aba **Arquivos**, e o Voltar sai dela. Um link ali para outro projeto (um que um grupo reúne) abre a página desse projeto. Excluir o projeto leva você de volta à página Projetos.
 
@@ -136,7 +136,7 @@ Uma mensagem informa para onde a sessão foi, com a opção **Desfazer**. Para m
 
 ## Detalhes de um projeto
 
-Abra-os como descrito em [Abra os detalhes de um projeto](#open-a-projects-details). As abas são **Visão geral**, **Arquivos**, **Memória**, **Pesquisa** (só em um projeto que tenha pesquisa: veja abaixo), **Habilidades**, **Agentes** e **Configurações**. **Memória** e **Habilidades** têm uma contagem, exceto no celular, onde as abas não mostram as contagens. No celular (ou em uma janela estreita), as abas que não cabem ficam em **Mais**, no fim da linha: toque para ver um menu com elas. Enquanto uma delas está aberta, o nome dela aparece ali no lugar de **Mais**. Cada aba é exibida na hora.
+Abra-os como descrito em [Abra os detalhes de um projeto](#open-a-projects-details). As abas são **Visão geral**, **Arquivos**, **Memória**, **Pesquisa** (só em um projeto que tenha pesquisa: veja abaixo), **Habilidades**, **Agentes**, **Regras** e **Configurações**. **Memória** e **Habilidades** têm uma contagem, exceto no celular, onde as abas não mostram as contagens. No celular (ou em uma janela estreita), as abas que não cabem ficam em **Mais**, no fim da linha: toque para ver um menu com elas. Enquanto uma delas está aberta, o nome dela aparece ali no lugar de **Mais**. Cada aba é exibida na hora.
 
 ### O menu do projeto
 
@@ -227,6 +227,10 @@ Um projeto pode ter um agente feito para ele, com **Um agente para ele** quando 
 - Sem nada em que se basear, é o agente de projeto padrão.
 
 Ele recebe o nome do projeto (“Engenheiro da Loja”), trabalha só no projeto e na pasta dele e, a menos que o projeto indique outro agente, as sessões do projeto começam com ele. Altere-o como qualquer agente seu. Quando você cria um projeto pela página inicial, o chip **Agente** dela passa para esse agente quando ele fica pronto, a menos que você tenha escolhido outro agente nesse meio-tempo.
+
+### Regras
+
+O que toda sessão do projeto pode fazer: as regras dele, que valem junto com as regras de todas as sessões (a mais rígida vence), em **Regras**. Escreva uma nova em **Nova regra** e pressione **Criar a regra**: o Hydor a mostra de volta com passos que ela pegaria e não pegaria, antes de você salvá-la. **Testar uma regra** mostra o que as regras fariam com um passo neste projeto. Veja [Regras: o que os agentes podem fazer](/guide/sessions#rules-what-agents-may-do).
 
 ### Configurações
 

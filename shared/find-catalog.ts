@@ -55,6 +55,7 @@ export const SECTION_TOPIC: Record<string, string> = {
   computer: 'web',
   memory: 'memory',
   children: 'research',
+  rules: 'sessions',
   goals: 'goals',
   images: 'documents-voice',
   voice: 'documents-voice',
@@ -90,6 +91,7 @@ export const SECTIONS: [string, string, 'App' | 'Agents' | 'Capabilities', strin
   ['computer', 'Computer use', 'Capabilities', 'Agents see your screen and use the mouse and keyboard, in the desktop app'],
   ['memory', 'Memory', 'Capabilities', 'What agents remember about you, your projects and each session, and when it was written'],
   ['children', 'Subagents', 'Capabilities', 'Agents handing parts of a job to subagents, and swarms for hard problems'],
+  ['rules', 'Rules', 'Capabilities', 'What agents may do: allow, ask first or block, by command, file, app or website'],
   ['goals', 'Goals', 'Capabilities', 'What a new goal starts from: its rounds, how much it asks you, and when it goes on with its own pick'],
   ['images', 'Images, video and audio', 'Capabilities', 'Pictures, videos, music and voices agents make for you through OpenRouter, and who writes their captions'],
   ['voice', 'Voice', 'Capabilities', 'Dictate messages, and have replies read aloud'],
@@ -295,6 +297,9 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   // Capabilities › Subagents
   ['children', 'Working at once, per session', 'child sessions helper sessions parallel subagents concurrency limit', 'How many Hydor subagents one session runs at once'],
   ['children', 'Swarm size', 'swarm mode team of agents subagents parallel angles hard problems math proof campaign migration', 'How many agents of a swarm or campaign work at once'],
+  // Capabilities › Rules
+  ['rules', 'New rule', 'rules permissions policy allow ask first block deny forbid never always guardrails safety what agents may do command git push rm delete files outside folder email send connected app tool website domain post', 'Write a rule in your own words: Hydor shows it back with examples it would and would not match before it counts', 'New rule for what agents may do'],
+  ['rules', 'Test a rule', 'test check try verdict which rule applies command tool call file web address blocked allowed asks', 'Type a command, a file, a tool call or a web address: what your rules would do with it, and the rule behind it'],
   // Capabilities › Goals
   ['goals', 'Rounds a goal may run', 'goals rounds limit autonomous long running how many rounds default', 'How many rounds a new goal gets before it stops at its limit, unless the agent proposes fewer or you change it when you agree'],
   ['goals', 'How much a goal asks you', 'goals asks questions turning points own every round default autonomy', 'Whether a new goal works on its own, asks at turning points or asks every round'],

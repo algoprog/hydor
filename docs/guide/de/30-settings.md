@@ -299,6 +299,13 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Gleichzeitig aktive Subagenten pro Sitzung**](/settings?s=children&find=Working%20at%20once%2C%20per%20session): Wie viele Hydor-Subagenten eine Sitzung gleichzeitig ausführt.
 - [**Schwarm-Größe**](/settings?s=children&find=Swarm%20size): Wie viele Agenten eines Schwärme oder einer Kampagne arbeiten gleichzeitig?.
 
+### Regeln
+
+[Einstellungen → Regeln](/settings?s=rules): Was Agenten dürfen: erlauben, zuerst fragen oder blockieren, nach Befehl, Datei, App oder Website. Mehr dazu unter [Sitzungen](/guide/sessions).
+
+- [**Neue Regel**](/settings?s=rules&find=New%20rule): Schreib eine Regel in deinen eigenen Worten: Hydor zeigt sie dir mit Beispielen zurück, die passen und nicht passen würden, bevor sie gilt.
+- [**Regel testen**](/settings?s=rules&find=Test%20a%20rule): Gib einen Befehl, eine Datei, einen Tool-Aufruf oder eine Webadresse ein: was deine Regeln damit tun würden und die Regel dahinter.
+
 ### Ziele
 
 [Einstellungen → Ziele](/settings?s=goals): Wovon ein neues Ziel ausgeht: seine Runden, wie viel es dich fragt und wann es mit der eigenen Wahl weitermacht. Mehr dazu unter [Ziele](/guide/goals).

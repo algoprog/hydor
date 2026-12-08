@@ -299,6 +299,13 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Trabalhando ao mesmo tempo, por sessão**](/settings?s=children&find=Working%20at%20once%2C%20per%20session): Quantos subagentes do Hydor uma sessão executa ao mesmo tempo.
 - [**Tamanho do enxame**](/settings?s=children&find=Swarm%20size): Quantos agentes de um enxame ou de uma campanha trabalham ao mesmo tempo.
 
+### Regras
+
+[Configurações → Regras](/settings?s=rules): o que os agentes podem fazer: permitir, perguntar antes ou bloquear, por comando, arquivo, app ou site. Mais em [Sessões](/guide/sessions).
+
+- [**Nova regra**](/settings?s=rules&find=New%20rule): Escreva uma regra com suas próprias palavras: o Hydor mostra de volta com exemplos do que ela pegaria e do que não pegaria antes de valer.
+- [**Testar uma regra**](/settings?s=rules&find=Test%20a%20rule): Digite um comando, um arquivo, uma chamada de ferramenta ou um endereço da web: o que suas regras fariam com isso, e a regra por trás.
+
 ### Objetivos
 
 [Configurações → Objetivos](/settings?s=goals): os valores iniciais de um novo objetivo: as rodadas, quanto ele pergunta a você e quando segue com a própria escolha. Mais em [Objetivos](/guide/goals).
