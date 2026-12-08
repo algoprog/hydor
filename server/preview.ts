@@ -13,6 +13,7 @@
 // Behind Cloudflare (a tunnel, or a name it proxies), there is nothing to set up: Cloudflare carries Hydor's
 // own name on a few more HTTPS ports to the same place, so the preview is at that name on PREVIEW_CF_PORT
 // (8443), an origin of its own, and Hydor's server hands what comes on it to the preview server.
+import { MARKUP_LIB } from './markup/lib.ts';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -105,7 +106,7 @@ const inFrame = (req: http.IncomingMessage) => req.headers['sec-fetch-dest'] ===
  * In the app's frame: tells the Preview page where the page is and its title as they change, and goes
  * back, forward or reloads when the page asks. It only talks to its parent, by postMessage.
  */
-const HELPER = `<script data-naget-preview>(function(){if(window.parent===window)return;var P=window.parent,t=0;function say(){clearTimeout(t);t=setTimeout(function(){try{P.postMessage({type:'naget-preview',href:location.href,title:document.title},'*')}catch(e){}},50)}['pushState','replaceState'].forEach(function(k){var o=history[k];history[k]=function(){var r=o.apply(this,arguments);say();return r}});addEventListener('popstate',say);addEventListener('hashchange',say);addEventListener('load',say);addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||d.type!=='naget-preview-go')return;if(d.go==='back')history.back();else if(d.go==='forward')history.forward();else if(d.go==='reload')location.reload()});say()})();</script>`;
+const HELPER = `<script data-naget-preview>(function(){if(window.parent===window)return;var P=window.parent,t=0;function say(){clearTimeout(t);t=setTimeout(function(){try{P.postMessage({type:'naget-preview',href:location.href,title:document.title},'*')}catch(e){}},50)}['pushState','replaceState'].forEach(function(k){var o=history[k];history[k]=function(){var r=o.apply(this,arguments);say();return r}});addEventListener('popstate',say);addEventListener('hashchange',say);addEventListener('load',say);addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d)return;if(d.type==='naget-preview-go'){if(d.go==='back')history.back();else if(d.go==='forward')history.forward();else if(d.go==='reload')location.reload();return}if(d.type==='naget-markup'){var L=null;try{L=${MARKUP_LIB}}catch(x){}if(!L)return;var r={type:'naget-markup-reply',id:String(d.id||'').slice(0,40),href:location.href};try{if(d.op==='at')r.part=L.at(+d.x||0,+d.y||0,+d.level||0);r.view=L.view()}catch(x){r.error=String((x&&x.message)||x).slice(0,200)}try{P.postMessage(r,e.origin)}catch(x){}}});say()})();</script>`;
 
 /** The helper at the start of an HTML page's head. */
 function withHelper(html: string): string {
@@ -354,10 +355,17 @@ export async function pageShot(url: string, device: 'desktop' | 'tablet' | 'phon
   return capture({ url, ...VIEWPORTS[device], format: 'png', settleMs: o.settleMs ?? 900, ...(o.colorScheme ? { colorScheme: o.colorScheme } : {}) });
 }
 
+/** A picture of a page in a window of a given size (Mark up: the size of the pane the page was marked in), scrolled down as it was. */
+export async function pageShotAt(url: string, o: { width: number; height: number; scrollY?: number; mobile?: boolean; colorScheme?: 'light' | 'dark'; settleMs?: number }): Promise<Awaited<ReturnType<typeof capture>>> {
+  const within = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+  return capture({ url, width: within(o.width, 200, 3000), height: within(o.height, 200, 3000), scale: o.mobile ? 2 : 1, mobile: !!o.mobile, format: 'png', settleMs: o.settleMs ?? 900, ...(o.scrollY ? { scrollY: Math.max(0, Math.min(100_000, o.scrollY)) } : {}), ...(o.colorScheme ? { colorScheme: o.colorScheme } : {}) });
+}
+
 /** A picture of a dev server's page, as a browser here sees it: as it is in its live preview when that is open, else freshly opened. */
-export async function devServerShot(port: number, at: string, device: 'desktop' | 'tablet' | 'phone', live = false): Promise<Buffer> {
+export async function devServerShot(port: number, at: string, device: 'desktop' | 'tablet' | 'phone', live = false, size?: { width: number; height: number; scrollY?: number }): Promise<Buffer> {
   const t = live ? browserOf(previewKey(port))?.active : undefined;
   if (t && !t.closed) return Buffer.from(await t.screenshot({ format: 'png' }), 'base64');
+  if (size) return (await pageShotAt(`http://localhost:${port}${safePath(at)}`, { ...size, mobile: device !== 'desktop' })).data;
   return (await pageShot(`http://localhost:${port}${safePath(at)}`, device)).data;
 }
 

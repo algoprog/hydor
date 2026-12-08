@@ -530,6 +530,8 @@ export interface WebAppShot {
   /** Who looks: the signed-in person (default), or a named test person with a role. */
   as?: string | { name: string; role?: string };
   device?: 'phone' | 'desktop';
+  /** The window in CSS pixels, in place of the device's (Mark up: the size of the pane the person marked), and how far down the page was scrolled. */
+  size?: { width: number; height: number; scrollY?: number };
 }
 
 // ---- the guide: stages, choices, steps and checks (docs/plans/web-apps.md, sections 7 and 8) ------------------------------------

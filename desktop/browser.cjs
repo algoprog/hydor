@@ -713,6 +713,69 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     return t ? live.pickStop(t) : false;
   }
 
+  // ---- Mark up: a picture of one of your tabs, and what is at a point of it ------------------------------------------------------
+
+  /** The isolated world Mark up reads a page in (markup-page.cjs), apart from the page's own scripts and from Change this site…'s. */
+  const MARKUP_WORLD = 1004;
+  const markupPage = require('./markup-page.cjs');
+  /** The widest a picture for Mark up is kept, in pixels (a bigger one is made smaller). */
+  const MARKUP_WIDE = 2600;
+  /** Your own tab as Mark up may use it (never an agent's, never a private one, showing a web page, shown now), from the window's page; or null. */
+  function markupTab(e, target) {
+    if (!fromOwnPage(e)) return null;
+    const t = ownTab(target);
+    if (!t || t.agent || t.ctx.private || t.conn.profile !== BROWSING || t.wc.isDestroyed() || !t.shownIn || !/^https?:/i.test(t.wc.getURL())) return null;
+    return t;
+  }
+  const markupRun = (t, code) => withTimeout(t.wc.executeJavaScriptInIsolatedWorld(MARKUP_WORLD, [{ code }]), 3000, 'The page');
+  /**
+   * What the page shows now, as a picture (PNG) for the window's page to lay over the tab while the person marks it up, and the page's own
+   * measures: { picture (a data URL), w, h (the tab's place in the window's pixels, which the marks are in), url, title, scrollY }. Null when it is
+   * not one of your tabs, or not shown. While marking, the page itself stays as it is, hidden under the picture.
+   */
+  async function markupBegin(e, target) {
+    const t = markupTab(e, target);
+    if (!t) return null;
+    try {
+      let img = await withTimeout(t.wc.capturePage(), 5000, 'The picture');
+      if (img.isEmpty()) return null;
+      const { width } = img.getSize();
+      if (width > MARKUP_WIDE) img = img.resize({ width: MARKUP_WIDE, quality: 'good' });
+      const b = t.view.getBounds();
+      const z = t.wc.getZoomFactor() || 1;
+      let view = null;
+      try {
+        view = await markupRun(t, markupPage.viewSource());
+      } catch {}
+      return {
+        picture: `data:image/png;base64,${img.toPNG().toString('base64')}`,
+        w: b.width,
+        h: b.height,
+        url: t.wc.getURL(),
+        title: String(t.wc.getTitle() || ''),
+        scrollY: Math.round(((view && Number(view.scrollY)) || 0) * z),
+      };
+    } catch (err) {
+      log('a picture for Mark up could not be made', String((err && err.message) || err));
+      return null;
+    }
+  }
+  /** The part of the page at a point of the tab's place (the window's pixels), `level` parts wider than the one under it: its selector, words, HTML, size and place (in the window's pixels); or null. */
+  async function markupPick(e, target, x, y, level) {
+    const t = markupTab(e, target);
+    if (!t) return null;
+    const z = t.wc.getZoomFactor() || 1;
+    try {
+      const part = await markupRun(t, markupPage.pickSource(Number(x) / z, Number(y) / z, level));
+      if (!part || typeof part !== 'object' || !part.rect) return null;
+      const r = part.rect;
+      return { ...part, frames: [], rect: { x: Math.round(r.x * z), y: Math.round(r.y * z), w: Math.round(r.w * z), h: Math.round(r.h * z) } };
+    } catch (err) {
+      log('the page could not be read for Mark up', String((err && err.message) || err));
+      return null;
+    }
+  }
+
   /** A results page says how many results it hid (and, with `active`, that it is one or no longer is): the chip in the address bar shows it. */
   function serpCount(wc, m) {
     const t = byWc.get(wc.id);
@@ -3302,6 +3365,8 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
     ipcMain.handle('hydor:browser-tweak-pick', (e, a) => tweakPick(e, a && a.target, a && a.words));
     ipcMain.handle('hydor:browser-tweak-pick-key', (e, a) => tweakPickKey(e, a && a.target, a && a.key));
     ipcMain.handle('hydor:browser-tweak-pick-stop', (e, a) => tweakPickStop(e, a && a.target));
+    ipcMain.handle('hydor:browser-markup-begin', (e, a) => markupBegin(e, a && a.target));
+    ipcMain.handle('hydor:browser-markup-pick', (e, a) => markupPick(e, a && a.target, a && a.x, a && a.y, a && a.level));
     ipcMain.on('hydor:browser-frame-ack', (e, target) => frameTaken(e, target));
     ipcMain.on('hydor:browser-menus', (e, on) => menusFrom(e, !!on));
     ipcMain.handle('hydor:browser-menu-pick', (e, a) => menuPick(e, a && a.target, a && a.menu, a && a.item));
@@ -3326,7 +3391,7 @@ function createBrowser({ log, toServer, mainWindow, fromOwnPage, ext = null, adb
       byTarget: (target) => passwordTab(ownTab(target)),
     },
     // For desktop/scripts/browser-ipc-check.cjs, which calls what the page's messages call.
-    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal, tweakMap, tweakTrial, tweakUndo, tweakPick, tweakPickKey, tweakPickStop },
+    handlers: { show, hide, still, watch, input, edit, focus, showFile, find, zoom: zoomTab, print, mute, openExternal, menuPick, capture, savePdf, clearSite, adblockPage, adblockStats, adblockReset, adblockUpdate, serpReveal, tweakMap, tweakTrial, tweakUndo, tweakPick, tweakPickKey, tweakPickStop, markupBegin, markupPick },
     /** Change this site… on a tab (for checks): its picker's view, and its trial's sheets. */
     tweakState: (target) => {
       const t = ownTab(target);

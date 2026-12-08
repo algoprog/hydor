@@ -54,6 +54,8 @@ export interface CaptureOpts {
   colorScheme?: 'light' | 'dark';
   /** A script to run in the page before any of its own (to add a stylesheet, say). */
   firstScript?: string;
+  /** Scrolled this far down (CSS pixels) before the picture of the first screen is taken (Mark up: the part of the page that was in view). */
+  scrollY?: number;
   /** Tell sites the browser's user agent without "HeadlessChrome" in it, which many turn away (a page read for an app's flow). */
   plainAgent?: boolean;
 }
@@ -247,11 +249,17 @@ async function shoot(s: CdpSession, format: 'webp' | 'jpeg' | 'png', quality: nu
 }
 
 async function take(o: CaptureOpts): Promise<Captured> {
-  return inTab(o, async ({ s, info }) => {
+  return inTab(o, async ({ s, info, evaluate }) => {
     const url = o.html !== undefined ? DOC_URL : o.url!;
+    // Scrolled to where the person looked: the first screen's clip then starts at that line of the page.
+    const top = !o.fullPage && o.scrollY && o.scrollY > 0 ? Math.min(Math.round(o.scrollY), Math.max(0, Math.ceil(info.h ?? 0) - o.height)) : 0;
+    if (top) {
+      await evaluate(`window.scrollTo(0, ${top})`).catch(() => {});
+      await sleep(150);
+    }
     const height = o.fullPage ? Math.max(o.height, Math.min(Math.ceil(info.h ?? o.height), o.maxHeight ?? 8000)) : o.height;
     const out = o.outWidth && o.outWidth < o.width * (o.scale ?? 1) ? o.outWidth / (o.width * (o.scale ?? 1)) : 1;
-    const shot = await shoot(s, o.format ?? 'webp', o.quality ?? 80, { x: 0, y: 0, width: o.width, height, scale: out }, !!o.fullPage);
+    const shot = await shoot(s, o.format ?? 'webp', o.quality ?? 80, { x: 0, y: top, width: o.width, height, scale: out }, !!o.fullPage);
     const dpr = (o.scale ?? 1) * out;
     let alt: Buffer | undefined;
     if (o.alt) {
