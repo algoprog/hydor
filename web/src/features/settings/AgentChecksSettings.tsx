@@ -355,7 +355,9 @@ export function AgentChecksSettings() {
               label="Day and time"
               control={
                 <div className="flex items-center gap-2">
-                  <Select label="Day of the week" value={String(settings!.day)} options={DAYS.map((d, i) => ({ value: String(i), label: d }))} onChange={(v) => change({ day: Number(v) })} width={180} />
+                  <span className="shrink-0">
+                    <Select label="Day of the week" value={String(settings!.day)} options={DAYS.map((d, i) => ({ value: String(i), label: d }))} onChange={(v) => change({ day: Number(v) })} width={180} />
+                  </span>
                   <input aria-label="Time" type="time" className={cx(inputCls, 'h-8 w-28')} value={settings!.time} onChange={(e) => e.target.value && change({ time: e.target.value })} />
                 </div>
               }
