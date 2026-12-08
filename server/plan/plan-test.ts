@@ -176,7 +176,7 @@ test('Claude Code’s to-do list is mirrored as its transcript is read; the same
 
 test('Codex’s plan updates are mirrored as they happen, and from its rollout', () => {
   const key = fresh('codex');
-  const lines = Object.assign(new EventEmitter(), { writeLine() {}, say(m: unknown) { this.emit('line', JSON.stringify(m), false); } });
+  const lines: any = Object.assign(new EventEmitter(), { writeLine() {}, say(m: unknown) { lines.emit('line', JSON.stringify(m), false); } });
   const live = new CodexLive(lines as any, { cwd: tmp, model: 'gpt-test' });
   lines.say({ method: 'turn/plan/updated', params: { turnId: 't1', plan: [{ step: 'Find the bug', status: 'inProgress' }, { step: 'Fix it', status: 'pending' }] } });
   sessions.emit('live', key, null, live.overlay());
