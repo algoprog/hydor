@@ -265,5 +265,8 @@ function windowsEnv(): Record<string, string> {
   const out = withPath(env, before, after);
   out.TERM = 'xterm-256color';
   out.COLORTERM = 'truecolor';
+  // Which Hydor runs these programs, for the `hydor` command agents use, as on macOS and Linux (finish, above).
+  out.HYDOR_SERVER_PORT = String(config.port);
+  out.HYDOR_DATA_DIR = config.dataDir;
   return out;
 }
