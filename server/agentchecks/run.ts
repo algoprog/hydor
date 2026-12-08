@@ -11,6 +11,7 @@ import { config } from '../config.ts';
 import { agentBaseEnv } from '../env.ts';
 import { programFile, which } from '../platform.ts';
 import { Aborted, Probe, DEFAULT_LIMITS, type Limits } from './checks.ts';
+import { codexRolloutCwd } from '../indexer/check-scratch.ts';
 import { startScratch, type Scratch } from './scratch.ts';
 
 /** Where a run is, for the page. */
@@ -98,22 +99,40 @@ export async function readVersion(bin: string): Promise<string | undefined> {
 }
 
 const encodeDir = (p: string) => p.replace(/[^a-zA-Z0-9]/g, '-');
+const inside = (cwd: string | null | undefined, root: string) => !!cwd && (cwd === root || cwd.startsWith(root + path.sep));
 
 /**
- * What the programs themselves kept of the run, in their own folders (Claude Code's project folder for each working folder, Codex's
- * rollout files that name it): taken away, so a run leaves nothing in their histories. Only what this run's folder made.
+ * What the programs themselves kept of the run, in their own folders: Claude Code's project folder for each working folder and
+ * the files that say a session of it is open, and the Codex rollouts that work in the run's folder. All taken away, so a run
+ * leaves nothing in their histories (the app in use never listed them: server/indexer). Only what this run's own folder made:
+ * a folder is the run's by its name (the folder's path with its dashes, whole), a rollout by the folder it names.
  */
-export function tidyHistory(root: string, since: number, dirs = { claude: config.claudeProjectsDir, codex: path.join(config.codexHome, 'sessions') }): string[] {
+export function tidyHistory(root: string, since: number, dirs: { claude: string[] | string; codex: string[] | string } = { claude: config.claudeProjectsDir, codex: path.join(config.codexHome, 'sessions') }): string[] {
   const gone: string[] = [];
   const prefix = encodeDir(root);
-  try {
-    for (const d of fs.readdirSync(dirs.claude)) {
-      if (d.startsWith(prefix)) {
-        fs.rmSync(path.join(dirs.claude, d), { recursive: true, force: true });
-        gone.push(path.join(dirs.claude, d));
+  for (const dir of [dirs.claude].flat()) {
+    try {
+      for (const d of fs.readdirSync(dir)) {
+        if (d === prefix || d.startsWith(prefix + '-')) {
+          fs.rmSync(path.join(dir, d), { recursive: true, force: true });
+          gone.push(path.join(dir, d));
+        }
       }
-    }
-  } catch {}
+    } catch {}
+    // <config folder>/sessions/<pid>.json: a session that is open, with its folder.
+    const open = path.join(path.dirname(dir), 'sessions');
+    try {
+      for (const n of fs.readdirSync(open)) {
+        const f = path.join(open, n);
+        try {
+          if (n.endsWith('.json') && inside(JSON.parse(fs.readFileSync(f, 'utf8')).cwd, root)) {
+            fs.rmSync(f, { force: true });
+            gone.push(f);
+          }
+        } catch {}
+      }
+    } catch {}
+  }
   const walk = (dir: string, depth: number) => {
     let names: fs.Dirent[] = [];
     try {
@@ -127,11 +146,7 @@ export function tidyHistory(root: string, since: number, dirs = { claude: config
       else if (n.isFile() && n.name.endsWith('.jsonl')) {
         try {
           if (fs.statSync(f).mtimeMs < since - 1000) continue;
-          const fd = fs.openSync(f, 'r');
-          const buf = Buffer.alloc(4096);
-          const len = fs.readSync(fd, buf, 0, 4096, 0);
-          fs.closeSync(fd);
-          if (buf.toString('utf8', 0, len).includes(root)) {
+          if (inside(codexRolloutCwd(f), root)) {
             fs.rmSync(f, { force: true });
             gone.push(f);
           }
@@ -139,7 +154,7 @@ export function tidyHistory(root: string, since: number, dirs = { claude: config
       }
     }
   };
-  walk(dirs.codex, 0);
+  for (const dir of [dirs.codex].flat()) walk(dir, 0);
   return gone;
 }
 
@@ -242,9 +257,11 @@ export async function runChecks(o: RunOptions = {}): Promise<CheckRun> {
     if (scratch) {
       const root = scratch.root;
       await (o.keep ? scratch.stop() : scratch.remove()).catch(() => {});
+      // The programs ended with the scratch app; what they wrote of the run is taken away (with --keep, left for a look).
       if (!o.keep) {
-        tidyHistory(root, t0);
-        // The scratch folder was made by this run (not one the caller gave).
+        const claude = [config.claudeProjectsDir, o.env?.CLAUDE_PROJECTS_DIR ?? (o.env?.CLAUDE_CONFIG_DIR ? path.join(o.env.CLAUDE_CONFIG_DIR, 'projects') : config.claudeProjectsDir)];
+        const codex = [path.join(config.codexHome, 'sessions'), path.join(o.env?.CODEX_HOME ?? config.codexHome, 'sessions')];
+        tidyHistory(root, t0, { claude: [...new Set(claude)], codex: [...new Set(codex)] });
       }
     }
   }
