@@ -503,13 +503,13 @@ Anders als bei einer Deep Research, einem Schwarm oder der Arena bleibt das gew�
 
 ![Das Fenster „Ausgabenlimit“: was die Sitzung bisher ausgegeben hat, das Limit mit seinen schnellen Beträgen und die Punkte, an denen sie dich fragt](images/research-cap.webp)
 
-Der Dialog zeigt **Bisher ausgegeben**, aufgeteilt auf diese Sitzung und ihre Hydor-Subagenten, falls sie welche hat („Diese Sitzung $1.20, ihre Hydor-Subagenten $0.80“; der Dialog ergänzt „Subagenten, die sie startet, zählen auch.“), und bei einem Hydor-Subagenten, wie viel vom Limit seines übergeordneten Agenten ausgegeben ist. Gib einen Betrag unter **Ausgabenlimit** ein oder wähle $1.00, $5.00, $10.00 oder $25.00 und drücke dann **Limit festlegen** (oder **Veränderung**). **Limit entfernen** nimmt es weg.
+Der Dialog zeigt **Bisher ausgegeben**, aufgeteilt auf diese Sitzung und ihre Hydor-Subagenten, falls sie welche hat („Diese Sitzung $1.20, ihre Hydor-Subagenten $0.80“; der Dialog ergänzt „Subagenten, die sie startet, zählen auch.“), und bei einem Hydor-Subagenten, wie viel vom Limit seines übergeordneten Agenten ausgegeben ist. Gib einen Betrag unter **Ausgabenlimit** ein oder wähle $1.00, $5.00, $10.00 oder $25.00 und drücke dann **Limit festlegen** (oder **Ändern**). **Limit entfernen** nimmt es weg.
 
 Ein Limit kann von $0.01 bis $100,000 reichen. Ist es nicht höher als das, was die Sitzung schon ausgegeben hat, warnt der Dialog, dass die Sitzung gestoppt bleibt. Auf einem Smartphone öffnet sich der Dialog vom unteren Bildschirmrand.
 
 ### Die Leiste über dem Nachrichtenfeld
 
-Solange eine Sitzung ein Limit hat, zeigt eine Leiste über ihrem Nachrichtenfeld, wie viel davon ausgegeben ist („$1.20 von $5.00“), mit einer Linie, die sich füllt: ab 80 % bernsteinfarben, beim Limit rot, wo **Ausgabenlimit erreicht** steht. Haben Hydor-Subagenten einen Teil davon ausgegeben, steht zusätzlich „mit Subagenten“ (auf einem breiteren Bildschirm). Zeige auf die Beträge, um die Aufteilung zu sehen. **Veränderung** (oder **Erhöhen**, sobald es erreicht ist) öffnet den Limit-Dialog.
+Solange eine Sitzung ein Limit hat, zeigt eine Leiste über ihrem Nachrichtenfeld, wie viel davon ausgegeben ist („$1.20 von $5.00“), mit einer Linie, die sich füllt: ab 80 % bernsteinfarben, beim Limit rot, wo **Ausgabenlimit erreicht** steht. Haben Hydor-Subagenten einen Teil davon ausgegeben, steht zusätzlich „mit Subagenten“ (auf einem breiteren Bildschirm). Zeige auf die Beträge, um die Aufteilung zu sehen. **Ändern** (oder **Erhöhen**, sobald es erreicht ist) öffnet den Limit-Dialog.
 
 ### Checkpoints: unterwegs nachfragen
 

@@ -48,7 +48,7 @@ Indícalas en la configuración de la app, en los controles deslizantes de la pa
 Lo que guardas en [Sobre ti](/settings?s=apps&find=About%20you) rellena por ti las preguntas de estas apps, así que lo dices una sola vez:
 
 - **Tus campos**, **Temas que sigues**, **Congresos y revistas que lees**, **Tú como autor** y **En qué puedes ejecutar cosas**.
-- En un formulario aparece como una línea discreta con **Cambio**, y una app que se abre en su propia página parte de ahí para su configuración (consulta [Qué saben las apps sobre ti](/guide/apps#what-apps-know-about-you)).
+- En un formulario aparece como una línea discreta con **Cambiar**, y una app que se abre en su propia página parte de ahí para su configuración (consulta [Qué saben las apps sobre ti](/guide/apps#what-apps-know-about-you)).
 
 Lo que ajustas en la página propia de una app se queda ahí. En las demás apps, lo que Sobre ti no contempla parte de tu última respuesta: la sede de un formulario de revisión, el límite y el tono de una respuesta a revisores, las columnas de una matriz de literatura, un repositorio o una carpeta.
 
@@ -681,7 +681,7 @@ Lee los textos (un conjunto de datos, a través del servidor de datasets de Hugg
 
 - **Etiquetado**: un texto cada vez, con un botón grande para cada etiqueta.
   - Pulsa uno, o su tecla (**1** a **9**): solo entonces aparece la etiqueta del modelo, en una línea sobre el siguiente texto (con su razón cuando no coinciden), de modo que nunca te influye.
-  - **Omitir por ahora** (**S**) manda un texto al final, **Cambio** (**Z**) deshace el último, y una nota (**N** para empezar una) se queda con su texto.
+  - **Omitir por ahora** (**S**) manda un texto al final, **Cambiar** (**Z**) deshace el último, y una nota (**N** para empezar una) se queda con su texto.
   - La barra muestra cuánto llevas.
 - **Desacuerdos**: cada texto que tú y el modelo etiquetaron de forma distinta, con tu etiqueta y tus notas junto a la etiqueta y la razón del modelo. **Etiquetarlo de nuevo** lo devuelve a **Etiquetado**.
 - **Acuerdo**: cuántas veces diste la misma etiqueta, la κ de Cohen y lo que daría el azar por sí solo, y la matriz de confusión: tus etiquetas a lo largo del lado, las del modelo en la parte superior.

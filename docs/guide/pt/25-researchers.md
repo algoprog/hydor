@@ -48,7 +48,7 @@ Informe-as nas configurações do app, os controles deslizantes no alto da pági
 O que você mantém em [Sobre você](/settings?s=apps&find=About%20you) preenche as perguntas desses apps por você, para que você diga uma vez só:
 
 - **Seus campos**, **Tópicos que você acompanha**, **Conferências e periódicos que você lê**, **Você como autor** e **Em que você pode executar**.
-- Em um formulário, aparece como uma linha discreta com **Variação**, e um app que abre na própria página começa suas configurações a partir dela (veja [O que os apps sabem sobre você](/guide/apps#what-apps-know-about-you)).
+- Em um formulário, aparece como uma linha discreta com **Alterar**, e um app que abre na própria página começa suas configurações a partir dela (veja [O que os apps sabem sobre você](/guide/apps#what-apps-know-about-you)).
 
 O que você define na página própria de um app fica nela. Nos outros apps, o que “Sobre você” não tem onde guardar parte da sua última resposta: o local de publicação de um formulário de revisão, o limite e o tom de uma resposta aos revisores, as colunas de uma matriz de literatura, um repositório ou uma pasta.
 
@@ -681,7 +681,7 @@ Ele lê os textos (um dataset pelo servidor de datasets do Hugging Face, algumas
 
 - **Classificação**: um texto de cada vez, com um botão grande para cada rótulo.
   - Aperte um deles, ou a tecla dele (**1** a **9**): só então o rótulo do modelo aparece, em uma linha acima do texto seguinte (com o motivo quando você discorda), para que ele nunca influencie você.
-  - **Pular por enquanto** (**S**) manda um texto para o fim, **Variação** (**Z**) desfaz o último, e uma nota (**N** para começar uma) fica com o texto dela.
+  - **Pular por enquanto** (**S**) manda um texto para o fim, **Alterar** (**Z**) desfaz o último, e uma nota (**N** para começar uma) fica com o texto dela.
   - A barra mostra até onde você já foi.
 - **Divergências**: cada texto que você e o modelo rotularam de forma diferente, com seu rótulo e suas notas ao lado do rótulo e do motivo do modelo. **Classificar de novo** o devolve para **Classificação**.
 - **Concordância**: com que frequência vocês deram o mesmo rótulo, o κ de Cohen e o que o acaso sozinho daria, e a matriz de confusão: seus rótulos na lateral, os do modelo no topo.

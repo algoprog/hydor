@@ -503,13 +503,13 @@ Abre el menú de la sesión (⋯) → **Configuración de la sesión** → **Lí
 
 ![La ventana Límite de gasto: lo que ha gastado la sesión hasta ahora, el límite con sus cantidades rápidas y los puntos en los que te pregunta](images/research-cap.webp)
 
-El cuadro muestra **Gastado hasta ahora**, dividido entre esta sesión y sus subagentes de Hydor cuando los tiene («Esta sesión $1.20, sus subagentes de Hydor $0.80»; el cuadro añade «Los subagentes que inicia también cuentan.»), y, en un subagente de Hydor, cuánto del límite de su sesión principal se ha gastado. Escribe una cantidad en **Límite** o elige $1.00, $5.00, $10.00 o $25.00, y luego pulsa **Fijar el límite** (o **Cambio**). **Quitar el límite** lo elimina.
+El cuadro muestra **Gastado hasta ahora**, dividido entre esta sesión y sus subagentes de Hydor cuando los tiene («Esta sesión $1.20, sus subagentes de Hydor $0.80»; el cuadro añade «Los subagentes que inicia también cuentan.»), y, en un subagente de Hydor, cuánto del límite de su sesión principal se ha gastado. Escribe una cantidad en **Límite** o elige $1.00, $5.00, $10.00 o $25.00, y luego pulsa **Fijar el límite** (o **Cambiar**). **Quitar el límite** lo elimina.
 
 Un límite puede ir de $0.01 a $100,000. Si no es mayor que lo que la sesión ya ha gastado, el cuadro avisa de que la sesión seguirá detenida. En un teléfono, el cuadro se abre desde la parte inferior de la pantalla.
 
 ### La barra encima del cuadro de mensaje
 
-Mientras una sesión tiene un límite, una barra encima de su cuadro de mensaje muestra lo que ha gastado de él («$1.20 de $5.00») con una línea que se va llenando: ámbar a partir del 80 %, roja al llegar al límite, donde dice **Límite alcanzado**. Cuando los subagentes de Hydor han gastado una parte, añade «con subagentes» (en una pantalla más ancha); señala las cantidades para ver el desglose. **Cambio** (o **Subir**, una vez alcanzado) abre el cuadro del límite.
+Mientras una sesión tiene un límite, una barra encima de su cuadro de mensaje muestra lo que ha gastado de él («$1.20 de $5.00») con una línea que se va llenando: ámbar a partir del 80 %, roja al llegar al límite, donde dice **Límite alcanzado**. Cuando los subagentes de Hydor han gastado una parte, añade «con subagentes» (en una pantalla más ancha); señala las cantidades para ver el desglose. **Cambiar** (o **Subir**, una vez alcanzado) abre el cuadro del límite.
 
 ### Puntos de control: pregúntame por el camino
 

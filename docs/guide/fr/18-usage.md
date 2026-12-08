@@ -279,11 +279,11 @@ Les conversations que Claude Code a supprimées avant cela, quand l’app ne les
 Un plafond de dépenses arrête une session dès qu’elle a dépensé un montant donné aux prix de l’API, quel que soit l’abonnement que vous payez. Les sous-agents qu’elle démarre comptent aussi.
 
 - **Pour une nouvelle session** : sur la page d’accueil, **Options** → **Plafond de dépenses**. Choisissez $1, $5, $10 ou $25, ou saisissez un montant et cliquez sur **Fixer**. **Aucun plafond** le retire.
-- **Pour une session en cours** : le menu de la session (⋯) → **Paramètres de la session** → **Plafond de dépenses**. La boîte de dialogue indique ce qu’elle a déjà dépensé. Saisissez un plafond (à partir de $0.01) et cliquez sur **Fixer le plafond** ou **Variation** ; **Retirer le plafond** le supprime.
+- **Pour une session en cours** : le menu de la session (⋯) → **Paramètres de la session** → **Plafond de dépenses**. La boîte de dialogue indique ce qu’elle a déjà dépensé. Saisissez un plafond (à partir de $0.01) et cliquez sur **Fixer le plafond** ou **Modifier** ; **Retirer le plafond** le supprime.
 
 ![La boîte de dialogue Plafond de dépenses d’une session : ce qu’elle a déjà dépensé, le plafond avec les raccourcis de $1.00 à $25.00 et les points de contrôle Me demander à](images/usage-cap.webp)
 
-Tant qu’un plafond est fixé, une barre au-dessus de la zone de message affiche « $1.20 of $5.00 », avec **Variation**. Quand le plafond est atteint, l’agent s’arrête juste après l’appel au modèle qui l’a atteint, une note sous l’échange indique « Stopped at the spending cap », et les nouveaux messages attendent que vous releviez le plafond (**Relever le plafond…**) ou le retiriez. Voir [Sessions](/guide/sessions) pour en savoir plus.
+Tant qu’un plafond est fixé, une barre au-dessus de la zone de message affiche « $1.20 of $5.00 », avec **Modifier**. Quand le plafond est atteint, l’agent s’arrête juste après l’appel au modèle qui l’a atteint, une note sous l’échange indique « Stopped at the spending cap », et les nouveaux messages attendent que vous releviez le plafond (**Relever le plafond…**) ou le retiriez. Voir [Sessions](/guide/sessions) pour en savoir plus.
 
 ### Me demander aux points de contrôle
 

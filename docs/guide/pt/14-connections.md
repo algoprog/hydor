@@ -165,7 +165,7 @@ Contas Outlook.com, Hotmail e Live, e contas de trabalho ou de escola no Microso
 Na aba **Conectado**, a linha de E-mail lista suas contas pelo endereço. **Testar** entra em cada uma delas. **Contas** abre a janela, em que cada conta tem:
 
 - **Testar**;
-- **Variação** (uma nova senha de app, nome ou servidores);
+- **Alterar** (uma nova senha de app, nome ou servidores);
 - **Remover**: a senha de app dela é excluída aqui, e nada muda na caixa de e-mail.
 
 Remover a última conta desconecta o E-mail; **Desconectar** remove todas.
@@ -251,7 +251,7 @@ Para testar uma tarefa agendada sem que nada saia, use **Testar sem enviar** ([T
 
 ## Alterar uma conexão ou entrar de novo
 
-- **Variação** (para contas com chave ou configurações) abre a janela de novo com o que você digitou. As configurações mantêm seus valores. Os campos de chave e segredo dizem "Salvo: deixe vazio para mantê-lo": digite um novo para substituí-lo e depois clique em **Salvar**.
+- **Alterar** (para contas com chave ou configurações) abre a janela de novo com o que você digitou. As configurações mantêm seus valores. Os campos de chave e segredo dizem "Salvo: deixe vazio para mantê-lo": digite um novo para substituí-lo e depois clique em **Salvar**.
 - **Entrar de novo** (para entradas pelo navegador) entra do zero. Quando uma conta mostra **Precisa entrar de novo**, os agentes deixam de recebê-la até você fazer isso.
 
 Se o marketplace mudar o endereço de um serviço ou o jeito de entrar nele depois que você o conectou, a conta diz "O catálogo tem um novo endereço ou uma nova entrada para ele. Ele continua usando o antigo até você conectar de novo." Sua chave ou sua entrada nunca vai para um novo endereço até você mesmo conectar de novo.

@@ -3,7 +3,7 @@
 // has what it takes.
 import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, CircleCheck, CircleHelp, CircleMinus, CircleX } from 'lucide-react';
-import { tr } from '../../../i18n/runtime';
+import { tr, trIn } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { logTicks, axisOf, pool, tally, verdictOf, workRow, zForLevel, type Better, type Verdict } from './effects-math';
 import { niceTicks, useWidth } from '../charts';
@@ -224,7 +224,7 @@ export function Effects({ data }: { data: Data }) {
             <Seg
               size="sm"
               options={[
-                { value: 'estimate', label: tr('Change') },
+                { value: 'estimate', label: trIn('data', 'Change') },
                 { value: 'percent', label: tr('% change') },
               ]}
               value={wantPercent ? 'percent' : 'estimate'}

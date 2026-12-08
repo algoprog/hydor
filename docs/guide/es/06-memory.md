@@ -163,7 +163,7 @@ Una cifra medida en lo aprendido (una puntuación, una mejora, una proporción) 
 - Cuando un archivo dado como evidencia ha cambiado desde entonces en el repositorio Git del proyecto, la fila dice **el código cambió desde entonces** y el hallazgo dice “El código que hay debajo ha cambiado desde entonces.”, con los archivos: vuelve a probarlo antes de apoyarte en él.
 - Los hallazgos también aparecen entre las notas del proyecto en [Configuración → Memoria](/settings?s=memory), marcados como **Hallazgo**.
 
-**Cambiar u olvidar uno.** Ábrelo y pulsa **Cambio** para corregir a mano su veredicto, su enunciado o lo aprendido. **Olvidar** lo quita; permanece en [Notas eliminadas](/guide/memory#deleted-notes) durante 30 días, por si quieres restaurarlo. También puedes pedírselo a un agente: registra el resultado posterior en lugar del antiguo, o lo olvida. Si desactivas la memoria, los hallazgos se desactivan con ella.
+**Cambiar u olvidar uno.** Ábrelo y pulsa **Cambiar** para corregir a mano su veredicto, su enunciado o lo aprendido. **Olvidar** lo quita; permanece en [Notas eliminadas](/guide/memory#deleted-notes) durante 30 días, por si quieres restaurarlo. También puedes pedírselo a un agente: registra el resultado posterior en lugar del antiguo, o lo olvida. Si desactivas la memoria, los hallazgos se desactivan con ella.
 
 ## Tu perfil
 
@@ -520,14 +520,14 @@ Debajo del texto:
 - **Necesaria para los agentes**: **Una vez**, **N veces** (con la última fecha) o **Todavía no**: cuántas veces un agente usó la nota, ya sea consultándola, citándola por su número o trabajando con el archivo o el comando del que trata después de recibirla. Que se la entreguen no cuenta.
 - **Entregada a los agentes**: **Una vez**, **N veces** (con la última fecha) o **Todavía no**: cuántas veces los agentes recibieron la nota sin pedirla, al empezar una sesión, con un mensaje o al abrir un archivo.
 - **En el código**, cuando los archivos que nombra la nota han cambiado en el proyecto desde que se escribió: "<archivos> han cambiado en el proyecto desde que se escribió esto (visto hace 2 h). La próxima puesta a punto la comprobará con el código." Hasta entonces, los agentes reciben la nota marcada como "puede estar desactualizada: <archivos> han cambiado" (consulta [Poner a punto automáticamente](/guide/memory#tidy-up-automatically)).
-- **Fecha de fin**: la fecha, o **Ninguno**, con **Cambio** (consulta más abajo).
+- **Fecha de fin**: la fecha, o **Ninguno**, con **Cambiar** (consulta más abajo).
 - **Resume**, para un tema o un perfil: cuántas notas representa, con **Mostrar** para listarlas, con las eliminadas tachadas.
 - **Historial**: **Mostrar** lista cada paso en la vida de la nota, de la más reciente a la más antigua: Añadida, Cambiada (texto anterior → texto nuevo), Movida ("Movida de Sobre ti al proyecto"), Archivada, Eliminada, Restaurada, Fecha de fin ("Hasta" una fecha, o "Quitada"), Cómo se sabe, cada una con cuándo, quién, en qué sesión y por qué. **Ocultar** lo cierra.
 
 Los botones:
 
 - **Editar**: cambia el texto directamente, hasta 500 caracteres (800 para un tema o un perfil). Enter guarda, Shift+Enter empieza una línea nueva, Escape o **Cancelar** descarta el cambio. No se puede guardar un texto que parezca contener un secreto.
-- **Fecha de fin** → **Cambio**: en "Verdadera hasta", elige una fecha y pulsa **Guardar**. La nota deja de ser verdadera al final de ese día: desde mañana hasta cinco años después. **Sin fecha de fin** quita una fecha de fin.
+- **Fecha de fin** → **Cambiar**: en "Verdadera hasta", elige una fecha y pulsa **Guardar**. La nota deja de ser verdadera al final de ese día: desde mañana hasta cinco años después. **Sin fecha de fin** quita una fecha de fin.
 - **Eliminar**, abajo a la izquierda: "Eliminada. Permanece en Notas eliminadas durante 30 días." El cuadro de diálogo se cierra.
 - **Conservarla**, cuando abriste la nota desde **No se necesitaron hace poco** (consulta más abajo).
 - **Cerrar**, o Escape, sale del cuadro de diálogo.

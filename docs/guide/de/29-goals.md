@@ -202,7 +202,7 @@ Eine Leiste über dem Nachrichtenfeld zeigt:
 - das Ziel und was es gerade tut („round 7 of 12 · working“, „führt die Prüfungen aus“, „fragt dich“, „paused“);
 - eine Pille für jede Prüfung: ein Häkchen, wenn sie erfüllt ist, „0.73 / 0.80“ mit einer kleinen Anzeige bei einer Zahl, einen hohlen Punkt bei einer, die noch nicht erfüllt ist, eine bernsteinfarbene Markierung bei einer, die nicht laufen konnte;
 - das Geld und die Zeit im Verhältnis zu ihren Limits;
-- **Rounds · 3 kept · 2 undone**.
+- **Runden · 3 behalten · 2 rückgängig gemacht**.
 
 Das Letzte öffnet die Liste der Runden: was jede getan hat, was sich bewegt hat („Relevance 0.61 → 0.68“), ob sie **Behalten** oder **Rückgängig gemacht** wurde, was sie gekostet hat und wie lange sie gedauert hat. Öffne eine Runde, um zu sehen, was der Agent gemeldet hat, das Ergebnis jeder Prüfung und warum sie so endete. Die Nachrichten, die die Schleife an den Agent schickt, erscheinen in der Unterhaltung als eine ruhige Zeile, „Goal · round 5 of 12“; klicke darauf, um die Nachricht zu lesen.
 

@@ -1323,7 +1323,7 @@
   "(version {0})": "(έκδοση {0})",
   "(Without ffmpeg here, the browser turns recordings into WAV itself; current browsers all can.)": "(Χωρίς ffmpeg εδώ, το πρόγραμμα περιήγησης μετατρέπει μόνο του τις ηχογραφήσεις σε WAV· όλα τα σημερινά προγράμματα περιήγησης το υποστηρίζουν.)",
   ") are deleted from this machine. You can install it again later.": ") διαγράφονται από αυτό το μηχάνημα. Μπορείτε να το εγκαταστήσετε ξανά αργότερα.",
-  ") become assistants: their name, description, model and tools, and the text below as the instructions.": ") γίνονται βοηθοί: με το όνομα, την περιγραφή, το μοντέλο και τα εργαλεία τους, και με το κείμενο από κάτω ως οδηγίες.",
+  ") become agents: their name, description, model and tools, and the text below as the instructions.": ") γίνονται πράκτορες: με το όνομα, την περιγραφή, το μοντέλο και τα εργαλεία τους, και με το κείμενο από κάτω ως οδηγίες.",
   ") explains every part of the app, and takes you on this tour again. As you go on, tips point out the rest, one part at a time.": ") εξηγεί κάθε μέρος της εφαρμογής και σας ξαναπάει σε αυτή την περιήγηση. Στη συνέχεια, οι συμβουλές σάς δείχνουν τα υπόλοιπα, ένα μέρος τη φορά.",
   "), and in the link the server printed when it started.": "), καθώς και στον σύνδεσμο που εμφάνισε ο διακομιστής όταν ξεκίνησε.",
   "): a new session in this folder that starts with the conversation so far.": "): μια νέα συνεδρία σε αυτόν τον φάκελο, που ξεκινά με τη συζήτηση ως τώρα.",
@@ -18430,7 +18430,7 @@
   "It moves in the slideshow, in the theme’s colours; here and in pictures of the slide it is still.": "Κινείται στην προβολή παρουσίασης, στα χρώματα του θέματος· εδώ και στις εικόνες της διαφάνειας μένει ακίνητο.",
   "It plays without sound, again and again, behind the slide in the slideshow; here it is its first picture.": "Παίζει χωρίς ήχο, ξανά και ξανά, πίσω από τη διαφάνεια στην προβολή παρουσίασης· εδώ φαίνεται το πρώτο του καρέ.",
   "Its animations’ clicks come by themselves too, as rehearsed.": "Και τα κλικ των κινήσεών της γίνονται μόνα τους, όπως στην πρόβα.",
-  "Keep going": "Συνεχής επανάληψη",
+  "Keep going": "Συνέχεια",
   "Keep going, again and again": "Επαναλαμβάνεται ξανά και ξανά",
   "Letter by letter": "Γράμμα γράμμα",
   "Made for": "Φτιαγμένο για",
@@ -36230,5 +36230,7 @@
   "{0} is in the vault, for {1}.": "Το {0} βρίσκεται στο vault, για το {1}.",
   "· {0} so far": "· {0} μέχρι στιγμής",
   "Docker image": "Εικόνα Docker",
-  "One with Python, which runs its code.": "Μία με Python, που εκτελεί τον κώδικά της."
+  "One with Python, which runs its code.": "Μία με Python, που εκτελεί τον κώδικά της.",
+  "slides::Keep going": "Συνεχής επανάληψη",
+  "data::Change": "Μεταβολή"
 }

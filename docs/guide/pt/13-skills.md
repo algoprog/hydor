@@ -131,9 +131,9 @@ Ela mostra:
 Os botões no fim dependem da habilidade:
 
 - Integrada: **Fazer minha própria versão** (veja [Altere uma habilidade integrada](#change-a-built-in-skill)).
-- Sua: **Variação** e **Remover**.
+- Sua: **Alterar** e **Remover**.
 - De um plugin: **Seu plugin** (abre o plugin) e **Fazer minha própria versão**.
-- Do Claude Code ou do Codex: **Variação** (ou **Abrir**, para habilidades que você não pode excluir), que abre o SKILL.md dela em um editor, e **Excluir**.
+- Do Claude Code ou do Codex: **Alterar** (ou **Abrir**, para habilidades que você não pode excluir), que abre o SKILL.md dela em um editor, e **Excluir**.
 - De um projeto: **Habilidades do projeto**.
 
 No celular, a janela abre como uma folha vinda da parte de baixo da tela. **Fechar** a encerra.
@@ -326,7 +326,7 @@ Onde ela é salva depende de **Quem recebe**:
 
 Uma habilidade só para um projeto é escrita na aba **Habilidades** desse projeto: veja [Dar habilidades próprias a um projeto](/guide/projects#give-a-project-skills-of-its-own).
 
-Para alterar uma das suas, abra-a e clique em **Variação**: os mesmos campos, salvos com **Salvar**. Cada alteração fica guardada no histórico. As suas habilidades também podem ser mantidas iguais em outra máquina (veja [Manter habilidades, plugins e conexões em sincronia](/guide/devices#keep-skills-plugins-and-connections-in-step)). Você também pode colocar habilidades na sua pasta de habilidades por conta própria: uma pasta por habilidade, com nome em letras minúsculas, dígitos e hifens, e o arquivo SKILL.md dentro. Elas aparecem em **Seus**.
+Para alterar uma das suas, abra-a e clique em **Alterar**: os mesmos campos, salvos com **Salvar**. Cada alteração fica guardada no histórico. As suas habilidades também podem ser mantidas iguais em outra máquina (veja [Manter habilidades, plugins e conexões em sincronia](/guide/devices#keep-skills-plugins-and-connections-in-step)). Você também pode colocar habilidades na sua pasta de habilidades por conta própria: uma pasta por habilidade, com nome em letras minúsculas, dígitos e hifens, e o arquivo SKILL.md dentro. Elas aparecem em **Seus**.
 
 ## Alterar uma habilidade integrada
 
@@ -516,7 +516,7 @@ O Claude Code e o Codex também leem habilidades de pastas próprias: as suas, q
 
 Para o Claude Code, Configurações → Habilidades lista as suas habilidades (em `~/.claude/skills`); para o Codex, o que o próprio Codex informa para cada pasta. A aba **Habilidades** de um projeto lista também as da pasta do projeto, com chaves que valem só para esse projeto. Quando alguma não pôde ser lida (o Codex não responde, um arquivo de habilidade que ele não consegue ler), uma linha abaixo da lista avisa.
 
-Escreva uma com **Nova habilidade**, escolhendo **Claude Code** ou **Codex** em **Quem recebe** (veja [Escrever uma habilidade própria](#write-a-skill-of-your-own)). Abra uma para ler; **Variação** abre o SKILL.md dela em um editor: altere, clique em **Salvar** e depois em **Concluído**. **Abrir a pasta em Arquivos** mostra a pasta da habilidade, com os outros arquivos que houver nela.
+Escreva uma com **Nova habilidade**, escolhendo **Claude Code** ou **Codex** em **Quem recebe** (veja [Escrever uma habilidade própria](#write-a-skill-of-your-own)). Abra uma para ler; **Alterar** abre o SKILL.md dela em um editor: altere, clique em **Salvar** e depois em **Concluído**. **Abrir a pasta em Arquivos** mostra a pasta da habilidade, com os outros arquivos que houver nela.
 
 ## Peça a um agente
 

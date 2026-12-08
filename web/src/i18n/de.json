@@ -698,7 +698,7 @@
   "(version {0})": "(Version {0})",
   "(with changes not saved yet)": "(mit noch nicht gespeicherten Änderungen)",
   ") are deleted from this machine. You can install it again later.": ") werden von diesem Computer gelöscht. Du kannst es später erneut installieren.",
-  ") become assistants: their name, description, model and tools, and the text below as the instructions.": ") werden zu Assistenten: ihr Name, ihre Beschreibung, ihr Modell und ihre Werkzeuge sowie der untenstehende Text als Anweisungen.",
+  ") become agents: their name, description, model and tools, and the text below as the instructions.": ") werden zu Agenten: ihr Name, ihre Beschreibung, ihr Modell und ihre Werkzeuge sowie der untenstehende Text als Anweisungen.",
   "), and in the link the server printed when it started.": ") und im Link, den der Server beim Start ausgab.",
   "): a new session in this folder that starts with the conversation so far.": "): eine neue Sitzung in diesem Ordner, die mit der bisherigen Unterhaltung beginnt.",
   "[… earlier output trimmed …]": "[… frühere Ausgabe gekürzt …]",
@@ -5086,7 +5086,7 @@
   "Chance the team wins, %": "Chance, dass das Team gewinnt, %",
   "Chance, %": "Chance, %",
   "Chances": "Chancen",
-  "Change": "Veränderung",
+  "Change": "Ändern",
   "Change {0}": "{0} ändern",
   "Change a built-in skill": "Eingebauten Skill ändern",
   "Change a built-in skill: your version takes its place": "Einen eingebauten Skill ändern: Deine Version ersetzt ihn",
@@ -35026,5 +35026,7 @@
   "{0} is in the vault, for {1}.": "{0} ist im Tresor, für {1}.",
   "· {0} so far": "· bisher {0}",
   "Docker image": "Docker-Image",
-  "One with Python, which runs its code.": "Eines mit Python, das seinen Code ausführt."
+  "One with Python, which runs its code.": "Eines mit Python, das seinen Code ausführt.",
+  "slides::Keep going": "Endlos",
+  "data::Change": "Veränderung"
 }

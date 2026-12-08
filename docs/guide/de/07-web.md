@@ -831,7 +831,7 @@ Neben der Seite öffnet sich eine Spalte mit den Fragen des Formulars. An ihrem 
 
 Danach zeigt jede Frage ihre Antwort und woher sie stammt, mit den Worten, auf denen sie beruht („Aus deinem Profil: …“, „Aus CV.pdf, Seite 1: …“). **Öffnen** zeigt diese Quelle.
 
-- **Veränderung** (oder **Schreiben**) tippt eine eigene Antwort von dir, und die Schaltfläche rechts neben einer Frage (**Auf der Seite zeigen**) scrollt die Seite zu ihrem Feld.
+- **Ändern** (oder **Schreiben**) tippt eine eigene Antwort von dir, und die Schaltfläche rechts neben einer Frage (**Auf der Seite zeigen**) scrollt die Seite zu ihrem Feld.
 - Auf der Seite bekommt jedes Feld eine kleine Markierung. Klicke auf eine Markierung, um ihre Frage zu finden.
 
 | Markierung | Bedeutung |

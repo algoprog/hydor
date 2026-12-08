@@ -423,9 +423,9 @@ Todo está en una sola lista, con lo más reciente primero. El perfil del proyec
 
 Haz clic en una fila y se abre a la derecha (en un teléfono ocupa el lugar de la lista, con **‹ Memoria** para volver):
 
-- Una **nota** tiene **Editar**, sus datos (Escrita, Tipo, Área, Cómo se sabe, Necesaria para los agentes, Dada a los agentes, Fecha de fin con **Cambio**, y su Historial) y **Eliminar**. Un tema también enumera las notas que resume; cada una se abre allí mismo. Consulta [Memoria](/guide/memory).
+- Una **nota** tiene **Editar**, sus datos (Escrita, Tipo, Área, Cómo se sabe, Necesaria para los agentes, Dada a los agentes, Fecha de fin con **Cambiar**, y su Historial) y **Eliminar**. Un tema también enumera las notas que resume; cada una se abre allí mismo. Consulta [Memoria](/guide/memory).
 - Un **artículo de la wiki** se lee completo, con su área y cuándo cambió. Sus enlaces a otros artículos se abren en el mismo lugar, y también sus fuentes, que aparecen debajo. Un artículo que se combinó con otro abre ese otro. Aquí la wiki es de solo lectura: la escriben los agentes.
-- Un **hallazgo** muestra su afirmación, lo que se aprendió, su evidencia como enlaces, quién lo registró, cuándo y a qué reemplaza, con **Cambio** y **Olvidar** (consulta [Hallazgos](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+- Un **hallazgo** muestra su afirmación, lo que se aprendió, su evidencia como enlaces, quién lo registró, cuándo y a qué reemplaza, con **Cambiar** y **Olvidar** (consulta [Hallazgos](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
 - Un **documento** indica de dónde viene, su formato y tamaño, sus fragmentos y cuándo se leyó. **Abrir** abre el archivo. **Quitar** (solo para los archivos que añadiste tú) pregunta primero y después elimina la copia que Hydor conservó.
   - Mientras la memoria wiki está activada, el interruptor **Leer en la memoria wiki** fija el documento: la wiki siempre lo lee, incluso por encima del límite del proyecto (consulta [Cuando un proyecto tiene demasiados documentos](#when-a-project-has-too-many-documents)).
 

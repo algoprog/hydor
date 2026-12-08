@@ -1332,7 +1332,7 @@
   "(version {0})": "（版本 {0}）",
   "(Without ffmpeg here, the browser turns recordings into WAV itself; current browsers all can.)": "（这里没有 ffmpeg，浏览器会自己把录音转换成 WAV；现在的浏览器都能做到。）",
   ") are deleted from this machine. You can install it again later.": "）将从本机删除。之后你可以重新安装。",
-  ") become assistants: their name, description, model and tools, and the text below as the instructions.": "）会变成助手：保留它们的名称、描述、模型和工具，并把下方的正文用作指令。",
+  ") become agents: their name, description, model and tools, and the text below as the instructions.": "）会变成智能体：保留它们的名称、描述、模型和工具，并把下方的正文用作指令。",
   ") explains every part of the app, and takes you on this tour again. As you go on, tips point out the rest, one part at a time.": "）讲解应用的每个部分，也能再次带你参加这个导览。之后，小贴士会一次一个地为你指出其余部分。",
   "), and in the link the server printed when it started.": "），也在服务器启动时打印出的链接中。",
   "): a new session in this folder that starts with the conversation so far.": ")：在这个文件夹中新建一个会话，并以目前为止的对话开头。",
@@ -18439,7 +18439,7 @@
   "It moves in the slideshow, in the theme’s colours; here and in pictures of the slide it is still.": "放映时它会动，使用主题的颜色；在这里和幻灯片的图片里，它是静止的。",
   "It plays without sound, again and again, behind the slide in the slideshow; here it is its first picture.": "放映时，它会在幻灯片后面静音循环播放；在这里显示的是它的第一帧画面。",
   "Its animations’ clicks come by themselves too, as rehearsed.": "它的动画也会按排练时的点击时间自动播放。",
-  "Keep going": "循环播放",
+  "Keep going": "继续",
   "Keep going, again and again": "一遍又一遍地循环播放",
   "Letter by letter": "逐字",
   "Made for": "面向",
@@ -36227,5 +36227,7 @@
   "{0} is in the vault, for {1}.": "{0} 已在密钥库中，适用于 {1}。",
   "· {0} so far": "· 目前 {0}",
   "Docker image": "Docker 镜像",
-  "One with Python, which runs its code.": "带有 Python 的镜像，可运行其中的代码。"
+  "One with Python, which runs its code.": "带有 Python 的镜像，可运行其中的代码。",
+  "slides::Keep going": "循环播放",
+  "data::Change": "变化"
 }

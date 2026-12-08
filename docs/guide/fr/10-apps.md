@@ -196,7 +196,7 @@ Elles vous connaissent, et lisent et écrivent dans votre langue. Une question s
 | Vos services de streaming et votre pays | **Quoi regarder** |
 | Les équipes que vous suivez | **Suivi d’équipe** et **Aperçu du match** (avec plusieurs équipes, la première est recherchée, et vous pouvez en nommer une autre) |
 
-Celles que vous n’avez pas besoin de voir se replient en une ligne sous le formulaire, avec **Variation** ; le lieu reste dans le formulaire, rempli.
+Celles que vous n’avez pas besoin de voir se replient en une ligne sous le formulaire, avec **Modifier** ; le lieu reste dans le formulaire, rempli.
 
 Ce pour quoi À propos de vous n’a pas de champ part de votre dernière réponse :
 
@@ -371,7 +371,7 @@ Sa page indique « Vous l’avez désinstallée », avec aussi **Installer**.
 
 1. Ouvrez l’app depuis la page Apps ou depuis la zone de recherche. Sa page indique en haut ce qu’elle fait, avec **Vos réponses** (son formulaire) en dessous, et à côté (en dessous sur téléphone) les parties listées ci-dessous.
 2. Remplissez le formulaire. Les questions marquées d’un **\*** rouge sont obligatoires.
-3. Vérifiez la ligne sous le formulaire : elle indique qui l’exécute, par exemple « Claude Code · Sonnet · effort élevé · Automatique ». Sur une app prête à l’emploi, **Variation** affiche les sélecteurs (voir plus bas) ; sur la vôtre, modifiez-la avec **Modifier**.
+3. Vérifiez la ligne sous le formulaire : elle indique qui l’exécute, par exemple « Claude Code · Sonnet · effort élevé · Automatique ». Sur une app prête à l’emploi, **Modifier** affiche les sélecteurs (voir plus bas) ; sur la vôtre, modifiez-la avec **Modifier**.
 4. Appuyez sur **Exécuter**. La page de l’exécution s’ouvre et suit le travail en direct.
 
 ![La page d’une app prête à l’emploi : son formulaire à gauche, et à droite ce que vous obtenez, où les agents peuvent l’utiliser, ses dernières exécutions et comment elle marche](images/apps-form.webp)
@@ -383,7 +383,7 @@ Sa page indique « Vous l’avez désinstallée », avec aussi **Installer**.
 - **Dernières exécutions** : chacune ouvre son exécution.
 - **Comment ça marche**, pour une app à étapes : ses étapes dans l’ordre, chacune avec sa manière de s’exécuter (**pour chaque** élément, plusieurs **en même temps**, **côte à côte**), et **En graphe**, qui les ouvre dans le créateur.
 
-Les questions vous concernant (vos unités, votre devise, votre lieu de vie) sont préremplies à partir de [À propos de vous](#what-apps-know-about-you). Celles qui ne sont pas obligatoires sont regroupées sur une ligne sous le formulaire, par exemple « Pour Thessalonique · métrique · EUR ». Un texte libre s’affiche avec sa question et son début (« La puissance de calcul dont vous disposez : Un portable et un 24 Go… » ; deux lignes au plus). **Variation** les affiche, remplies, pour les modifier pour cette exécution.
+Les questions vous concernant (vos unités, votre devise, votre lieu de vie) sont préremplies à partir de [À propos de vous](#what-apps-know-about-you). Celles qui ne sont pas obligatoires sont regroupées sur une ligne sous le formulaire, par exemple « Pour Thessalonique · métrique · EUR ». Un texte libre s’affiche avec sa question et son début (« La puissance de calcul dont vous disposez : Un portable et un 24 Go… » ; deux lignes au plus). **Modifier** les affiche, remplies, pour les modifier pour cette exécution.
 
 S’il manque quelque chose, la page indique « Remplissez d’abord les questions marquées » et nomme le problème sous chaque question (« Obligatoire », « Un nombre, s’il vous plaît », « **Choisir un fichier** »).
 
@@ -421,7 +421,7 @@ Une question peut avoir une ligne d’aide en dessous, un exemple de réponse da
 
 ### Choisir l’agent, le modèle, l’effort et le mode
 
-Sur une app prête à l’emploi, **Variation** à côté de la ligne sous le formulaire affiche les sélecteurs (et **Terminé** les replie) :
+Sur une app prête à l’emploi, **Modifier** à côté de la ligne sous le formulaire affiche les sélecteurs (et **Terminé** les replie) :
 
 ![Les sélecteurs sous le formulaire : le programme, le modèle, l’effort et le mode](images/apps-pickers.webp)
 
@@ -468,7 +468,7 @@ Certaines apps fonctionnent avec un service qui demande une clé : une clé d’
 
 - Sur la page de l’app, **Une clé dont elle a besoin** (ou **Clés dont elle a besoin**) sous le formulaire liste chacune d’elles : ce qu’elle est, son nom dans le coffre, une ligne expliquant comment l’obtenir, une zone où la coller, et **En obtenir une**, qui ouvre la page où l’obtenir.
   - Appuyez sur **Exécuter** : la clé va d’abord dans le coffre, puis l’exécution démarre.
-  - Une clé que le coffre a déjà s’affiche comme **Enregistré**, avec ses derniers caractères et **Variation** ; une clé dont l’app peut se passer est marquée **facultatif**.
+  - Une clé que le coffre a déjà s’affiche comme **Enregistré**, avec ses derniers caractères et **Modifier** ; une clé dont l’app peut se passer est marquée **facultatif**.
 - Lorsque vous installez une app à partir d’un fichier, sa carte demande aussi ses clés : donnez-les alors, ou à sa première exécution.
 - Lorsqu’un agent l’exécute pour vous dans une session, sa carte demande là une clé manquante ; la clé va directement dans le coffre, jamais dans la conversation.
 - Une clé dont une seule partie d’une app a besoin (la clé Zotero de la Liste de lecture, pour **Synchroniser avec Zotero**) n’est pas demandée dans son formulaire : sa page la demande la première fois que vous utilisez cette partie.
@@ -555,7 +555,7 @@ De nombreuses apps posent les mêmes questions à chaque fois : vos unités, vot
 
 ![Paramètres → Apps : À propos de vous, le programme qui exécute les apps prêtes à l’emploi, et les apps exécutées sans demander](images/apps-about-you.webp)
 
-Une app qui s’ouvre sur sa propre page (Paper radar, Citation alerts, Deadline radar…) remplit aussi ses **Paramètres** et sa première page à partir de ces informations : une question nécessaire s’y affiche déjà remplie, les autres se replient en une seule ligne avec **Variation**. Une réponse que vous y enregistrez et qui est identique à celle de À propos de vous continue de suivre À propos de vous quand vous la modifiez ; une réponse que vous changez devient celle de l’app.
+Une app qui s’ouvre sur sa propre page (Paper radar, Citation alerts, Deadline radar…) remplit aussi ses **Paramètres** et sa première page à partir de ces informations : une question nécessaire s’y affiche déjà remplie, les autres se replient en une seule ligne avec **Modifier**. Une réponse que vous y enregistrez et qui est identique à celle de À propos de vous continue de suivre À propos de vous quand vous la modifiez ; une réponse que vous changez devient celle de l’app.
 
 - **Vous** : **Où vous habitez** (comme vous le saisiriez, « Thessalonique, Grèce »), **Pays**, **Langue**, **Unités** (métriques ou impériales) et **Devise**.
 - **Vie à la maison** : **Ce que vous mangez**, **Personnes à la maison**, **Services de streaming** et **Équipes que vous suivez**.
@@ -852,7 +852,7 @@ Le menu **⋯** d’un champ de réponse propose **Monter**, **Descendre** et **
 
 **Une carte…** ouvre **Choisir une carte** : les cartes dans lesquelles les agents présentent leurs réponses pendant une conversation (les [UI de réponse](/answers)), avec une zone pour en chercher une (« comparer », « recette », « carte ») et leurs groupes, chacune dessinée en petit avec un exemple.
 
-- Choisissez-en une, et le champ affiche **Carte :** et son nom, avec **Variation** pour en choisir une autre.
+- Choisissez-en une, et le champ affiche **Carte :** et son nom, avec **Modifier** pour en choisir une autre.
 - Son agent remplit ensuite la carte quand il a terminé, après qu’on lui a dit ce que la carte accepte et montré un court exemple, et avec des images provenant uniquement d’adresses réelles (une recherche, une page lue, un fichier sur cet ordinateur).
 - La carte s’affiche partout où la réponse s’affiche : la page de l’exécution, le **Résultat** de la session, la carte de l’app dans une conversation, la page publique et une exécution de test (voir [Suivre une exécution et lire son résultat](#follow-a-run-and-read-its-result)). L’**Aperçu** à côté de l’onglet la dessine avec son exemple.
 - Une app composée uniquement de champs courts et de cartes est aussi agréable à lire qu’une réponse dans une conversation, sans vue qui lui soit propre.
@@ -1520,7 +1520,7 @@ Une base de données SQLite que l’app nomme est copiée pendant qu’elle tour
 - **Pourquoi pas** liste ce que le catalogue laisse de côté et pourquoi ; un service qui n’est pas disponible pour l’instant y figure aussi, avec **Voir pourquoi** menant à la page qui l’explique.
 - Quand les pages propres à un fournisseur n’ont pas confirmé une étape pour obtenir une clé, la carte le dit et renvoie à la page au lieu de l’expliquer.
 - Quand un seul service est proposé, il n’y a pas de carte : l’agent dit lequel il utilise et continue. Quand une app peut s’en passer (SQLite sur son disque, son propre journal), cela est dit d’abord.
-- Après un choix, l’agent écrit les lignes pour son hydor.json et ce qui les utilise, et la carte des clés demande les clés de ce service. **Variation** en choisit un autre.
+- Après un choix, l’agent écrit les lignes pour son hydor.json et ce qui les utilise, et la carte des clés demande les clés de ce service. **Modifier** en choisit un autre.
 
 ## Une app web construite de zéro
 

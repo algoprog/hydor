@@ -165,7 +165,7 @@ Outlook.com-, Hotmail- und Live-Konten sowie berufliche oder schulische Konten b
 Auf dem Tab **Verbunden** listet die Zeile von E-Mail deine Konten nach Adresse auf. **Testen** meldet sich bei jedem an. **Konten** öffnet den Dialog, in dem jedes Konto Folgendes hat:
 
 - **Testen**;
-- **Veränderung** (ein neues App-Passwort, ein neuer Name oder neue Server);
+- **Ändern** (ein neues App-Passwort, ein neuer Name oder neue Server);
 - **Entfernen**: Das App-Passwort wird hier gelöscht, am Postfach ändert sich nichts.
 
 Wenn du das letzte Konto entfernst, wird E-Mail getrennt; **Trennen** entfernt alle.
@@ -251,7 +251,7 @@ Um eine Geplante Aufgabe auszuprobieren, ohne dass etwas nach außen geht, nutze
 
 ## Eine Verbindung ändern oder erneut anmelden
 
-- **Veränderung** (bei Konten mit einem Key oder Einstellungen) öffnet den Dialog erneut mit dem, was du eingegeben hast. Einstellungen behalten ihre Werte. Die Felder für Key und Geheimnis zeigen „Gespeichert: leer lassen, um ihn zu behalten“: Gib einen neuen ein, um ihn zu ersetzen, und klicke dann auf **Speichern**.
+- **Ändern** (bei Konten mit einem Key oder Einstellungen) öffnet den Dialog erneut mit dem, was du eingegeben hast. Einstellungen behalten ihre Werte. Die Felder für Key und Geheimnis zeigen „Gespeichert: leer lassen, um ihn zu behalten“: Gib einen neuen ein, um ihn zu ersetzen, und klicke dann auf **Speichern**.
 - **Erneut anmelden** (bei Anmeldungen über den Browser) meldet dich neu an. Wenn ein Konto **Eine erneute Anmeldung ist erforderlich** anzeigt, bekommen Agents es nicht mehr, bis du dich angemeldet hast.
 
 Ändert der Marketplace die Adresse eines Dienstes oder die Art, wie er sich anmeldet, nachdem du ihn verbunden hast, steht beim Konto: „Der Katalog hat eine neue Adresse oder Anmeldung dafür. Es verwendet weiter die alte, bis du erneut verbindest.“ Dein Key oder deine Anmeldung geht nie an eine neue Adresse, bevor du selbst erneut verbindest.

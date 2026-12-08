@@ -196,7 +196,7 @@ Te conocen, y leen y escriben en tu idioma. Una pregunta sobre algo que [Sobre t
 | Tus servicios de streaming y tu país | **Qué ver** |
 | Los equipos que sigues | **Seguimiento de equipo** y **Previa del partido** (con varios, se busca el primero, y puedes nombrar otro) |
 
-Lo que no necesitas mirar se pliega en una sola línea bajo el formulario, con **Cambio**; el lugar se queda en el formulario, ya rellenado.
+Lo que no necesitas mirar se pliega en una sola línea bajo el formulario, con **Cambiar**; el lugar se queda en el formulario, ya rellenado.
 
 Lo que Sobre ti no tiene en un campo parte de tu última respuesta:
 
@@ -371,7 +371,7 @@ Su propia página dice “La desinstalaste”, también con **Instalar**.
 
 1. Abre la app desde la página Apps o desde el cuadro de búsqueda. Su página dice arriba qué hace, con **Tus respuestas** (su formulario) debajo, y al lado (debajo en un teléfono) las partes que se indican a continuación.
 2. Rellena el formulario. Las preguntas marcadas con un **\*** rojo son obligatorias.
-3. Revisa la línea que hay bajo el formulario: indica quién la ejecuta, por ejemplo "Claude Code · Sonnet · high effort · Auto". En una app ya hecha, **Cambio** muestra los selectores (ver más abajo); en una propia, se cambia con **Editar**.
+3. Revisa la línea que hay bajo el formulario: indica quién la ejecuta, por ejemplo "Claude Code · Sonnet · high effort · Auto". En una app ya hecha, **Cambiar** muestra los selectores (ver más abajo); en una propia, se cambia con **Editar**.
 4. Pulsa **Ejecutar**. Se abre la página de la ejecución y sigue el trabajo en directo.
 
 ![La página de una app ya hecha: su formulario a la izquierda, y a la derecha lo que obtienes, dónde pueden usarla los agentes, sus últimas ejecuciones y cómo funciona](images/apps-form.webp)
@@ -383,7 +383,7 @@ Junto al formulario (debajo en un teléfono) la página muestra:
 - **Últimas ejecuciones**: cada una abre su ejecución.
 - **Cómo funciona**, en una app con pasos: sus pasos en orden, cada uno con la forma en que se ejecuta (**para cada uno** de los elementos, varios **a la vez**, **lado a lado**), y **Como grafo**, que los abre en el creador.
 
-Las preguntas sobre ti (tus unidades, tu moneda, dónde vives) empiezan rellenadas a partir de [Sobre ti](#what-apps-know-about-you). Las que no hacen falta se pliegan en una sola línea bajo el formulario, como "Para Tesalónica · métrico · EUR". Un texto libre se muestra junto a su pregunta y su comienzo ("La capacidad de cómputo que tienes: Una laptop y una de 24 GB…"; dos líneas como máximo). **Cambio** las muestra, rellenadas, para cambiarlas en esta ejecución.
+Las preguntas sobre ti (tus unidades, tu moneda, dónde vives) empiezan rellenadas a partir de [Sobre ti](#what-apps-know-about-you). Las que no hacen falta se pliegan en una sola línea bajo el formulario, como "Para Tesalónica · métrico · EUR". Un texto libre se muestra junto a su pregunta y su comienzo ("La capacidad de cómputo que tienes: Una laptop y una de 24 GB…"; dos líneas como máximo). **Cambiar** las muestra, rellenadas, para cambiarlas en esta ejecución.
 
 Si falta algo, la página dice "Primero rellena las preguntas marcadas" y nombra el problema bajo cada pregunta ("Obligatorio", "Un número, por favor", "**Elegir un archivo**").
 
@@ -421,7 +421,7 @@ Una pregunta puede tener debajo una línea de ayuda, un ejemplo de respuesta en 
 
 ### Elegir el agente, el modelo, el esfuerzo y el modo
 
-En una app ya hecha, **Cambio** junto a la línea bajo el formulario muestra los selectores (y **Hecho** los pliega):
+En una app ya hecha, **Cambiar** junto a la línea bajo el formulario muestra los selectores (y **Hecho** los pliega):
 
 ![Los selectores bajo el formulario: el programa, el modelo, el esfuerzo y el modo](images/apps-pickers.webp)
 
@@ -468,7 +468,7 @@ Algunas apps trabajan con un servicio que pide una clave: una clave de API o un 
 
 - En la página de la app, **Una clave que necesita** (o **Claves que necesita**) bajo el formulario enumera cada una: qué es, su nombre en la bóveda, una línea sobre cómo conseguirla, un cuadro donde pegarla y **Obtener una**, que abre la página donde se consigue.
   - Pulsa **Ejecutar**: la clave va primero a la bóveda y luego empieza la ejecución.
-  - Una clave que la bóveda ya tiene se muestra como **Guardado**, con sus últimos caracteres y **Cambio**; una que la app puede dispensar está marcada como **opcional**.
+  - Una clave que la bóveda ya tiene se muestra como **Guardado**, con sus últimos caracteres y **Cambiar**; una que la app puede dispensar está marcada como **opcional**.
 - Cuando instalas una app desde un archivo, su tarjeta también pide sus claves: dalas entonces, o en su primera ejecución.
 - Cuando un agente la ejecuta por ti en una sesión, su tarjeta ahí pide una clave que le falta; la clave va directa a la bóveda, nunca a la conversación.
 - Una clave que solo necesita una parte de una app (la clave de Zotero de la Lista de lectura, para **Sincronizar con Zotero**) no se pide en su formulario: su página la pide la primera vez que usas esa parte.
@@ -555,7 +555,7 @@ Muchas apps preguntan lo mismo cada vez: tus unidades, tu moneda, dónde vives, 
 
 ![Configuración → Apps: Sobre ti, qué programa ejecuta las apps ya preparadas y las apps que se ejecutan sin preguntar](images/apps-about-you.webp)
 
-Una app que se abre en una página propia (Paper radar, Citation alerts, Deadline radar…) rellena también su **Configuración** y su primera página con ello: una pregunta necesaria aparece ahí rellenada, y las demás se pliegan en una línea con **Cambio**. Una respuesta que guardes ahí y que sea igual a la de Sobre ti sigue a Sobre ti cuando la cambies; una que cambies es propia de la app.
+Una app que se abre en una página propia (Paper radar, Citation alerts, Deadline radar…) rellena también su **Configuración** y su primera página con ello: una pregunta necesaria aparece ahí rellenada, y las demás se pliegan en una línea con **Cambiar**. Una respuesta que guardes ahí y que sea igual a la de Sobre ti sigue a Sobre ti cuando la cambies; una que cambies es propia de la app.
 
 - **Tú**: **Dónde vives** (como lo escribirías, “Thessaloniki, Greece”), **País**, **Idioma**, **Unidades** (métricas o imperiales) y **Moneda**.
 - **Vida en casa**: **Lo que comes**, **Personas en casa**, **Servicios de streaming** y **Equipos que sigues**.
@@ -852,7 +852,7 @@ El menú **⋯** de un campo de respuesta tiene **Subir**, **Bajar** y **Quitar*
 
 **Una tarjeta…** abre **Elegir una tarjeta**: las tarjetas en las que los agentes muestran respuestas durante una conversación (las [UI de respuesta](/answers)), con un cuadro para buscar una ("comparar", "receta", "mapa") y sus grupos, cada una dibujada en pequeño con un ejemplo.
 
-- Elige una, y el campo muestra **Tarjeta:** y su nombre, con **Cambio** para elegir otra.
+- Elige una, y el campo muestra **Tarjeta:** y su nombre, con **Cambiar** para elegir otra.
 - Su agente rellena entonces la tarjeta cuando termina, informado de lo que admite la tarjeta y con un breve ejemplo, y con imágenes solo de direcciones reales (una búsqueda, una página que leyó, un archivo de esta computadora).
 - La tarjeta se muestra dondequiera que se muestre la respuesta: la página de la ejecución, el **Resultado** de la sesión, la tarjeta de la app en una conversación, la página pública y una ejecución de prueba (consulta [Sigue una ejecución y lee su resultado](#follow-a-run-and-read-its-result)). La **Vista previa** junto a la pestaña la dibuja con su ejemplo.
 - Una app hecha solo con campos cortos y tarjetas se ve tan bien como una respuesta en una conversación, sin una vista propia.
@@ -1520,7 +1520,7 @@ Una base de datos SQLite que la app nombra se copia mientras se ejecuta; en otro
 - **Por qué no** enumera lo que el catálogo deja fuera y por qué; un servicio que por ahora no se puede conseguir también aparece, con **Ver por qué** que lleva a la página que lo explica.
 - Cuando las páginas propias de un proveedor no confirmaron un paso para conseguir una clave, la tarjeta lo dice y señala la página en lugar de explicarlo.
 - Cuando solo se ofrece un servicio, no hay tarjeta: el agente dice cuál usa y sigue. Cuando una app puede prescindir de él (SQLite en su disco, su propio registro), eso se dice primero.
-- Tras una elección, el agente escribe las líneas para su hydor.json y lo que las usa, y la tarjeta de claves pide las claves de ese servicio. **Cambio** elige otro.
+- Tras una elección, el agente escribe las líneas para su hydor.json y lo que las usa, y la tarjeta de claves pide las claves de ese servicio. **Cambiar** elige otro.
 
 ## Una app web construida desde cero
 

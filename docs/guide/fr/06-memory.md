@@ -163,7 +163,7 @@ Un chiffre mesuré dans ce qui a été appris (un score, un gain, une part) exig
 - Quand un fichier donné comme preuve a changé depuis dans le dépôt Git du projet, la ligne indique **code modifié depuis** et le résultat indique « Le code sous-jacent a changé depuis. », avec les fichiers : testez-le de nouveau avant de vous y fier.
 - Les résultats apparaissent aussi parmi les notes du projet dans [Paramètres → Mémoire](/settings?s=memory), signalés par **Résultat**.
 
-**Modifier ou oublier un résultat.** Ouvrez-le et appuyez sur **Variation** pour corriger à la main son verdict, son énoncé ou ce qui a été appris. **Oublier** le retire ; il reste dans les [Notes supprimées](/guide/memory#deleted-notes) pendant 30 jours, pour être restauré. Vous pouvez aussi le demander à un agent : il enregistre le résultat ultérieur à la place de l’ancien, ou l’oublie. Désactiver la mémoire désactive aussi les résultats.
+**Modifier ou oublier un résultat.** Ouvrez-le et appuyez sur **Modifier** pour corriger à la main son verdict, son énoncé ou ce qui a été appris. **Oublier** le retire ; il reste dans les [Notes supprimées](/guide/memory#deleted-notes) pendant 30 jours, pour être restauré. Vous pouvez aussi le demander à un agent : il enregistre le résultat ultérieur à la place de l’ancien, ou l’oublie. Désactiver la mémoire désactive aussi les résultats.
 
 ## Votre profil
 
@@ -520,14 +520,14 @@ Sous le texte :
 - **Nécessaire aux agents** : **Une fois**, **N fois** (avec la date de la dernière) ou **Pas encore** : combien de fois un agent a utilisé la note, en la recherchant, en la citant par son numéro ou en travaillant avec le fichier ou la commande dont elle parle après l’avoir reçue. Recevoir une note ne compte pas.
 - **Transmise aux agents** : **Une fois**, **N fois** (avec la date de la dernière) ou **Pas encore** : combien de fois les agents ont reçu la note sans la demander, au début d’une session, avec un message ou à l’ouverture d’un fichier.
 - **Dans le code**, quand des fichiers que la note nomme ont changé dans le projet depuis son écriture : « <fichiers> ont changé dans le projet depuis l’écriture de cette note (vu il y a 2 h). Le prochain rangement la vérifie par rapport au code. » Les agents reçoivent la note marquée « peut être obsolète : <fichiers> ont changé » jusque-là (voir [Ranger automatiquement](/guide/memory#tidy-up-automatically)).
-- **Date de fin** : la date, ou **Aucun**, avec **Variation** (voir ci-dessous).
+- **Date de fin** : la date, ou **Aucun**, avec **Modifier** (voir ci-dessous).
 - **Résume**, pour un sujet ou un profil : combien de notes il représente, avec **Afficher** pour les lister, les notes supprimées étant barrées.
 - **Historique** : **Afficher** liste chaque étape de la vie de la note, la plus récente d’abord : Ajoutée, Modifiée (ancien texte → nouveau texte), Déplacée (« Déplacée de À propos de vous vers le projet »), Archivée, Supprimée, Restaurée, Date de fin (« Jusqu’au » une date, ou « Retirée »), Comment on le sait, chacune avec quand, par qui, dans quelle session et pourquoi. **Masquer** la referme.
 
 Les boutons :
 
 - **Modifier** : changer le texte directement, jusqu’à 500 caractères (800 pour un sujet ou un profil). Entrée enregistre, Maj+Entrée passe à la ligne, Échap ou **Annuler** abandonne la modification. Un texte qui semble contenir un secret ne peut pas être enregistré.
-- **Date de fin** → **Variation** : sous « Vraie jusqu’au », choisissez une date et appuyez sur **Enregistrer**. La note cesse d’être vraie à la fin de cette journée : à partir de demain et jusqu’à cinq ans plus tard. **Sans date de fin** retire une date de fin.
+- **Date de fin** → **Modifier** : sous « Vraie jusqu’au », choisissez une date et appuyez sur **Enregistrer**. La note cesse d’être vraie à la fin de cette journée : à partir de demain et jusqu’à cinq ans plus tard. **Sans date de fin** retire une date de fin.
 - **Supprimer**, en bas à gauche : « Supprimée. Elle reste dans Notes supprimées pendant 30 jours. » La boîte de dialogue se ferme.
 - **La garder**, quand vous avez ouvert la note depuis **Pas utile récemment** (voir plus bas).
 - **Fermer**, ou Échap, quitte la boîte de dialogue.

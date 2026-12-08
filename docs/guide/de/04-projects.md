@@ -111,7 +111,7 @@ Im Fenster **Neues Projekt** gibst du einen Namen an und legst fest, wo die Date
      - **In einem neuen Ordner** (die übliche Wahl): Die App legt für das Projekt einen eigenen Ordner an, der nach dem Projekt benannt ist.
      - **In einem Ordner, den ich bereits habe**: ein Projekt oder ein Ordner mit Dokumenten auf diesem Computer, der dort bleibt, wo er ist.
        - Darunter zeigt **Kürzlich verwendet, noch in keinem Projekt** Ordner, in denen deine Sitzungen zuletzt gearbeitet haben, zur Auswahl mit einem Tipp; oder klicke auf **Ordner auswählen …** und suche einen nach Namen oder gib seinen Pfad ein.
-       - Wenn du einen Ordner wählst, während der Name noch leer ist, wird der Ordnername zum Projektnamen. Mit **Veränderung** wählst du einen anderen.
+       - Wenn du einen Ordner wählst, während der Name noch leer ist, wird der Ordnername zum Projektnamen. Mit **Ändern** wählst du einen anderen.
 3. Klicke optional auf **Weitere Optionen** für den Rest (ein Punkt daneben bedeutet, dass dort etwas ausgefüllt ist):
    - **Worum es geht**: eine Zeile, die unter dem Namen angezeigt wird. Bis zu 300 Zeichen.
    - **Agentenrichtlinien**: Was jeder Agent im Projekt beachten soll, etwa für wen die Arbeit ist, wie gearbeitet wird und was zu bedenken ist: „Beträge in EUR. Ich bin selbstständig in Griechenland.“ Bis zu 20.000 Zeichen. Siehe [Agentenrichtlinien](/guide/guidelines).
@@ -460,7 +460,7 @@ Die eigenen Skills von Claude Code und Codex werden für die Sitzungen des Proje
 
 Jeder eigene Skill des Projekts erscheint als Zeile: sein Name, wann er einzusetzen ist und wie oft Agenten im Projekt (und in Gruppen, die es zusammenbringen) ihn verwendet haben. Ein Skill mit dem Namen eines Skills in deiner Skill-Bibliothek trägt das Abzeichen **Anstelle des Skills der Bibliothek**: Die Sitzungen des Projekts bekommen ihn statt des Skills der Bibliothek.
 
-- Klicke ihn an, um den Skill und seinen **Verlauf** der Änderungen zu lesen. Mit **Veränderung** unten in diesem Fenster bearbeitest du Name, Einsatzzweck und Text: Ein neuer Name behält die anderen Dateien, den Verlauf und den Schalter.
+- Klicke ihn an, um den Skill und seinen **Verlauf** der Änderungen zu lesen. Mit **Ändern** unten in diesem Fenster bearbeitest du Name, Einsatzzweck und Text: Ein neuer Name behält die anderen Dateien, den Verlauf und den Schalter.
 - **Entfernen** im selben Fenster entfernt ihn nach einer Bestätigung. Die Sitzungen des Projekts sehen ihn dann nicht mehr oder bekommen wieder den Skill der Bibliothek mit diesem Namen. Entfernte Skills stehen unter der Liste nach **Entfernt:**: Klicke einen an, um ihn so wiederherzustellen, wie er war.
 
 In einer Gruppe folgen die eigenen Skills jedes Projekts, das sie zusammenbringt, unter dem Namen dieses Projekts: Die Sitzungen der Gruppe bekommen sie ebenfalls. Ändere sie in den Details dieses Projekts. Die eigenen Skills von Claude Code und Codex werden für den Ordner des Projekts aufgelistet: deine und die in diesem Ordner (bei Claude Code in dessen `.claude/skills`).
@@ -618,7 +618,7 @@ Die Seite aktualisiert sich von selbst, jede Minute, solange sie geöffnet ist. 
 
 ### Kommentare unter ihrem Namen
 
-Bei einem Dokument, einem LaTeX-Dokument, Folien, einer Tabelle oder einer Seite zeigt **Kommentare** (daneben, auf einem Smartphone darüber) die Kommentare und ihre Antworten, jeweils unter dem Namen der Person, die sie geschrieben hat: ihre eigenen als **Du**, die eines Agenten als **Agent** und deine unter deinem Namen. Unten im Teilen-Dialog steht unter **Deine Kommentare erscheinen für sie unter dem Namen** dieser Name („Owner“, bis du ihn änderst); mit **Veränderung** legst du einen anderen fest.
+Bei einem Dokument, einem LaTeX-Dokument, Folien, einer Tabelle oder einer Seite zeigt **Kommentare** (daneben, auf einem Smartphone darüber) die Kommentare und ihre Antworten, jeweils unter dem Namen der Person, die sie geschrieben hat: ihre eigenen als **Du**, die eines Agenten als **Agent** und deine unter deinem Namen. Unten im Teilen-Dialog steht unter **Deine Kommentare erscheinen für sie unter dem Namen** dieser Name („Owner“, bis du ihn änderst); mit **Ändern** legst du einen anderen fest.
 
 Um zu kommentieren, klicken sie auf **Kommentar hinzufügen** und fügen dann die Worte ein, auf die sich der Kommentar bezieht, aus dem Dokument kopiert, oder lassen sie weg, um das ganze Dokument zu kommentieren; bei Folien wählen sie die Folie aus, bei einer Tabelle das Blatt und die Zelle (etwa B4). Sie können auf jeden Kommentar antworten und einen Kommentar erledigen oder wieder öffnen, aber nur ihre eigenen ändern oder löschen. Mit **Dokumente bearbeiten** kommentieren sie im Editor selbst, so wie du.
 

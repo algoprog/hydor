@@ -90,7 +90,7 @@
   "({0} selected)": "({0} selecionados)",
   "({0}) Hydor": "({0}) Hydor",
   ") are deleted from this machine. You can install it again later.": ") serão excluídos desta máquina. Você pode instalá-lo de novo depois.",
-  ") become assistants: their name, description, model and tools, and the text below as the instructions.": ") viram agentes: o nome, a descrição, o modelo e as ferramentas deles, e o texto abaixo como instruções.",
+  ") become agents: their name, description, model and tools, and the text below as the instructions.": ") viram agentes: o nome, a descrição, o modelo e as ferramentas deles, e o texto abaixo como instruções.",
   "), and in the link the server printed when it started.": "), e no link que o servidor mostrou ao iniciar.",
   "): a new session in this folder that starts with the conversation so far.": "): uma nova sessão nesta pasta que começa com a conversa até agora.",
   "): on Automatic that is Claude Haiku, online; a model on this computer keeps them here.": "): em Automático, é o Claude Haiku, online; um modelo neste computador as mantém aqui.",
@@ -3403,7 +3403,7 @@
   "Chance the team wins, %": "Chance de o time vencer, %",
   "Chance, %": "Chance, %",
   "Chances": "Chances",
-  "Change": "Variação",
+  "Change": "Alterar",
   "Change API key…": "Alterar chave de API…",
   "Change a built-in skill": "Alterar uma habilidade integrada",
   "Change a built-in skill: your version takes its place": "Alterar uma habilidade integrada: a sua versão ocupa o lugar dela",
@@ -34401,5 +34401,7 @@
   "{0} is in the vault, for {1}.": "{0} está no cofre, para {1}.",
   "· {0} so far": "· {0} até agora",
   "Docker image": "Imagem Docker",
-  "One with Python, which runs its code.": "Uma com Python, que executa o próprio código."
+  "One with Python, which runs its code.": "Uma com Python, que executa o próprio código.",
+  "slides::Keep going": "Em loop",
+  "data::Change": "Variação"
 }

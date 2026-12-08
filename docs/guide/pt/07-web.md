@@ -831,7 +831,7 @@ Uma coluna se abre ao lado da página com as perguntas do formulário. No rodap�
 
 Cada pergunta então mostra a resposta e de onde ela veio, com as palavras em que se baseia (“Do seu perfil: …”, “De CV.pdf, página 1: …”); **Abrir** mostra essa fonte.
 
-- **Variação** (ou **Escrever**) digita uma resposta sua, e o botão à direita de uma pergunta (**Mostrar na página**) rola a página até o campo dela.
+- **Alterar** (ou **Escrever**) digita uma resposta sua, e o botão à direita de uma pergunta (**Mostrar na página**) rola a página até o campo dela.
 - Na página, cada campo ganha uma pequena marca. Clique em uma marca para encontrar a pergunta correspondente.
 
 | Marca | Significado |

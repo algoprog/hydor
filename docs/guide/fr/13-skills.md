@@ -131,9 +131,9 @@ Elle indique :
 Les boutons du bas dépendent de la compétence :
 
 - Intégrée : **Créer ma propre version** (voir [Modifier une compétence intégrée](#change-a-built-in-skill)).
-- La vôtre : **Variation** et **Retirer**.
+- La vôtre : **Modifier** et **Retirer**.
 - Celle d’un plugin : **Son plugin** (ouvre le plugin) et **Créer ma propre version**.
-- Celle de Claude Code ou de Codex : **Variation** (ou **Ouvrir**, pour les compétences que vous ne pouvez pas supprimer), qui ouvre son SKILL.md dans un éditeur, et **Supprimer**.
+- Celle de Claude Code ou de Codex : **Modifier** (ou **Ouvrir**, pour les compétences que vous ne pouvez pas supprimer), qui ouvre son SKILL.md dans un éditeur, et **Supprimer**.
 - Celle d’un projet : **Compétences du projet**.
 
 Sur un téléphone, la fenêtre s’ouvre comme une feuille depuis le bas de l’écran. **Fermer** la referme.
@@ -326,7 +326,7 @@ L’endroit où elle est enregistrée dépend de **Qui la reçoit** :
 
 Une compétence réservée à un seul projet s’écrit dans l’onglet **Compétences** de ce projet : voir [Donner à un projet ses propres compétences](/guide/projects#give-a-project-skills-of-its-own).
 
-Pour modifier une de vos compétences, ouvrez-la et cliquez sur **Variation** : les mêmes champs, que vous enregistrez avec **Enregistrer**. Chaque modification est conservée dans son historique. Vos compétences peuvent aussi être maintenues à l’identique sur une autre machine (voir [Garder compétences, plugins et connexions synchronisés](/guide/devices#keep-skills-plugins-and-connections-in-step)). Vous pouvez aussi déposer vous-même des compétences dans votre dossier de compétences : un dossier par compétence, nommé avec des lettres minuscules, des chiffres et des tirets, avec son fichier SKILL.md à l’intérieur. Elles s’affichent sous **Les vôtres**.
+Pour modifier une de vos compétences, ouvrez-la et cliquez sur **Modifier** : les mêmes champs, que vous enregistrez avec **Enregistrer**. Chaque modification est conservée dans son historique. Vos compétences peuvent aussi être maintenues à l’identique sur une autre machine (voir [Garder compétences, plugins et connexions synchronisés](/guide/devices#keep-skills-plugins-and-connections-in-step)). Vous pouvez aussi déposer vous-même des compétences dans votre dossier de compétences : un dossier par compétence, nommé avec des lettres minuscules, des chiffres et des tirets, avec son fichier SKILL.md à l’intérieur. Elles s’affichent sous **Les vôtres**.
 
 ## Modifier une compétence intégrée
 
@@ -516,7 +516,7 @@ Claude Code et Codex lisent aussi des compétences dans leurs propres dossiers :
 
 Pour Claude Code, Paramètres → Compétences liste vos compétences (dans `~/.claude/skills`) ; pour Codex, ce que Codex lui-même signale pour chaque dossier. L’onglet **Compétences** d’un projet liste aussi celles du dossier du projet, avec des interrupteurs valables pour ce seul projet. Quand certaines n’ont pas pu être lues (Codex qui ne répond pas, fichier de compétence illisible), une ligne sous la liste l’indique.
 
-Écrivez-en une avec **Nouvelle compétence**, en choisissant **Claude Code** ou **Codex** sous **Qui la reçoit** (voir [Écrire une compétence personnelle](#write-a-skill-of-your-own)). Ouvrez-en une pour la lire ; **Variation** ouvre son SKILL.md dans un éditeur : modifiez-le, cliquez sur **Enregistrer**, puis sur **Terminé**. **Ouvrir le dossier dans Fichiers** affiche le dossier de la compétence, avec les autres fichiers qu’il contient.
+Écrivez-en une avec **Nouvelle compétence**, en choisissant **Claude Code** ou **Codex** sous **Qui la reçoit** (voir [Écrire une compétence personnelle](#write-a-skill-of-your-own)). Ouvrez-en une pour la lire ; **Modifier** ouvre son SKILL.md dans un éditeur : modifiez-le, cliquez sur **Enregistrer**, puis sur **Terminé**. **Ouvrir le dossier dans Fichiers** affiche le dossier de la compétence, avec les autres fichiers qu’il contient.
 
 ## Demander à un agent
 

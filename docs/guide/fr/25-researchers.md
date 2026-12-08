@@ -48,7 +48,7 @@ Saisissez-les dans les paramètres de l’app, les curseurs en haut de sa page, 
 Ce que vous renseignez dans [À propos de vous](/settings?s=apps&find=About%20you) remplit à votre place les questions de ces apps, de sorte que vous ne le dites qu’une fois :
 
 - **Vos domaines**, **Sujets que vous suivez**, **Conférences et revues que vous lisez**, **Vous en tant qu’auteur** et **Ce sur quoi vous pouvez exécuter**.
-- Sur un formulaire, cela apparaît sous la forme d’une ligne discrète avec **Variation**, et une app qui s’ouvre sur sa propre page y puise ses paramètres de départ (voir [Ce que les apps savent de vous](/guide/apps#what-apps-know-about-you)).
+- Sur un formulaire, cela apparaît sous la forme d’une ligne discrète avec **Modifier**, et une app qui s’ouvre sur sa propre page y puise ses paramètres de départ (voir [Ce que les apps savent de vous](/guide/apps#what-apps-know-about-you)).
 
 Ce que vous réglez dans la page propre d’une app y reste. Pour les autres apps, ce pour quoi « À propos de vous » n’a pas de place repart de votre dernière réponse : la conférence d’un formulaire de relecture, la limite et le ton d’une réponse aux relecteurs, les colonnes d’une matrice de littérature, un dépôt ou un dossier.
 
@@ -681,7 +681,7 @@ L’app lit les textes (pour un jeu de données, via le serveur de datasets de H
 
 - **Étiquetage** : un texte à la fois, avec un grand bouton pour chaque étiquette.
   - Appuyez sur l’un d’eux, ou sur sa touche (**1** à **9**) : c’est seulement alors que l’étiquette du modèle s’affiche, sur une ligne au-dessus du texte suivant (avec sa justification quand vous n’êtes pas d’accord), de sorte qu’elle ne vous influence jamais.
-  - **Ignorer pour l’instant** (**S**) envoie un texte à la fin, **Variation** (**Z**) annule la dernière étiquette, et une note (**N** pour en commencer une) reste attachée à son texte.
+  - **Ignorer pour l’instant** (**S**) envoie un texte à la fin, **Modifier** (**Z**) annule la dernière étiquette, et une note (**N** pour en commencer une) reste attachée à son texte.
   - La barre indique votre avancement.
 - **Désaccords** : chaque texte que vous et le modèle avez étiqueté différemment, avec votre étiquette et vos notes à côté de l’étiquette et de la justification du modèle. **Le réétiqueter** le renvoie dans **Étiquetage**.
 - **Accord** : la fréquence à laquelle vous avez donné la même étiquette, le κ de Cohen et ce que donnerait le hasard seul, ainsi que la matrice de confusion : vos étiquettes en lignes, celles du modèle en colonnes.

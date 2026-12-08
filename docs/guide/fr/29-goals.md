@@ -202,7 +202,7 @@ Une barre au-dessus de la zone de message affiche :
 - l’objectif, et ce qu’il fait (« round 7 of 12 · working », « exécution des vérifications », « asking you », « paused ») ;
 - une pastille par vérification : une coche quand elle est respectée, « 0.73 / 0.80 » avec une petite jauge pour un nombre, un point creux pour une vérification pas encore respectée, une marque orange pour une vérification qui n’a pas pu s’exécuter ;
 - l’argent et le temps par rapport à leurs limites ;
-- **Rounds · 3 kept · 2 undone**.
+- **Tours · 3 conservés · 2 annulés**.
 
 Ce dernier élément ouvre la liste des tours : ce qu’a fait chacun, ce qui a bougé (« Relevance 0.61 → 0.68 »), s’il a été **Gardée** ou **Annulée**, ce qu’il a coûté et combien de temps il a pris. Ouvrez un tour pour voir ce que l’agent a rapporté, le résultat de chaque vérification et la raison de son issue. Les messages que la boucle envoie à l’agent apparaissent dans la conversation sous la forme d’une ligne discrète, « Goal · round 5 of 12 » ; cliquez dessus pour lire le message.
 

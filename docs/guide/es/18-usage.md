@@ -279,11 +279,11 @@ Las conversaciones que Claude Code eliminó antes de esto, cuando la app no las 
 Un límite de gasto detiene una sesión cuando ha gastado una cantidad fijada a precios de API, sea cual sea el plan con el que pagues. Los subagentes que inicia también cuentan.
 
 - **Para una sesión nueva**: en la página de inicio, **Opciones** → **Límite de gasto**. Elige $1, $5, $10 o $25, o escribe una cantidad y haz clic en **Fijar**. **Sin tope** lo quita.
-- **Para una sesión en curso**: el menú de la sesión (⋯) → **Configuración de la sesión** → **Límite de gasto**. El cuadro de diálogo muestra lo que ha gastado hasta ahora. Escribe un límite (desde $0,01) y haz clic en **Fijar el límite** o **Cambio**; **Quitar el límite** lo elimina.
+- **Para una sesión en curso**: el menú de la sesión (⋯) → **Configuración de la sesión** → **Límite de gasto**. El cuadro de diálogo muestra lo que ha gastado hasta ahora. Escribe un límite (desde $0,01) y haz clic en **Fijar el límite** o **Cambiar**; **Quitar el límite** lo elimina.
 
 ![El cuadro de diálogo Límite de gasto de una sesión: lo que ha gastado hasta ahora, el límite con atajos de $1,00 a $25,00 y los puntos de control de Preguntarme en](images/usage-cap.webp)
 
-Mientras hay un límite fijado, una barra sobre el cuadro de mensajes muestra «$1,20 de $5,00», con **Cambio**. Cuando se alcanza el límite, el agente se detiene justo después de la llamada al modelo que lo alcanzó, una nota bajo el turno dice «Detenida en el límite de gasto», y los mensajes nuevos esperan hasta que subas el límite (**Subir el límite…**) o lo quites. Consulta [Sesiones](/guide/sessions) para más información.
+Mientras hay un límite fijado, una barra sobre el cuadro de mensajes muestra «$1,20 de $5,00», con **Cambiar**. Cuando se alcanza el límite, el agente se detiene justo después de la llamada al modelo que lo alcanzó, una nota bajo el turno dice «Detenida en el límite de gasto», y los mensajes nuevos esperan hasta que subas el límite (**Subir el límite…**) o lo quites. Consulta [Sesiones](/guide/sessions) para más información.
 
 ### Preguntarme en los puntos de control
 

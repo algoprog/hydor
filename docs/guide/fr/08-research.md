@@ -503,13 +503,13 @@ Ouvrez le menu de la session (⋯) → **Paramètres de la session** → **Plafo
 
 ![La fenêtre Plafond de dépenses : ce que la session a dépensé jusqu’ici, le plafond avec ses montants rapides, et les seuils où elle vous demande](images/research-cap.webp)
 
-La boîte de dialogue affiche **Dépensé jusqu’ici**, réparti entre cette session et ses sous-agents Hydor s’il y en a (« Cette session 1,20 $, ses sous-agents Hydor 0,80 $ » ; la boîte de dialogue ajoute « Les sous-agents qu’elle démarre comptent aussi. »), et, pour un sous-agent Hydor, la part du plafond de son parent déjà dépensée. Saisissez un montant dans **Plafond** ou choisissez 1,00 $, 5,00 $, 10,00 $ ou 25,00 $, puis appuyez sur **Fixer le plafond** (ou **Variation**). **Retirer le plafond** le supprime.
+La boîte de dialogue affiche **Dépensé jusqu’ici**, réparti entre cette session et ses sous-agents Hydor s’il y en a (« Cette session 1,20 $, ses sous-agents Hydor 0,80 $ » ; la boîte de dialogue ajoute « Les sous-agents qu’elle démarre comptent aussi. »), et, pour un sous-agent Hydor, la part du plafond de son parent déjà dépensée. Saisissez un montant dans **Plafond** ou choisissez 1,00 $, 5,00 $, 10,00 $ ou 25,00 $, puis appuyez sur **Fixer le plafond** (ou **Modifier**). **Retirer le plafond** le supprime.
 
 Un plafond peut aller de 0,01 $ à 100 000 $. S’il n’est pas supérieur à ce que la session a déjà dépensé, la boîte de dialogue avertit que la session reste arrêtée. Sur un téléphone, la boîte de dialogue s’ouvre depuis le bas de l’écran.
 
 ### La barre au-dessus de la zone de message
 
-Tant qu’une session a un plafond, une barre au-dessus de sa zone de message montre ce qu’elle en a dépensé (« 1,20 $ sur 5,00 $ ») avec une ligne qui se remplit : ambre à partir de 80 %, rouge au plafond, où elle indique **Plafond atteint**. Quand des sous-agents Hydor en ont dépensé une partie, elle ajoute « avec les sous-agents » (sur un écran plus large) ; pointez les montants pour voir la répartition. **Variation** (ou **Relever**, une fois le plafond atteint) ouvre la boîte de dialogue du plafond.
+Tant qu’une session a un plafond, une barre au-dessus de sa zone de message montre ce qu’elle en a dépensé (« 1,20 $ sur 5,00 $ ») avec une ligne qui se remplit : ambre à partir de 80 %, rouge au plafond, où elle indique **Plafond atteint**. Quand des sous-agents Hydor en ont dépensé une partie, elle ajoute « avec les sous-agents » (sur un écran plus large) ; pointez les montants pour voir la répartition. **Modifier** (ou **Relever**, une fois le plafond atteint) ouvre la boîte de dialogue du plafond.
 
 ### Points de contrôle : me demander en chemin
 

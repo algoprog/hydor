@@ -423,9 +423,9 @@ Tout est dans une seule liste, les plus récents d’abord. Le profil du projet 
 
 Cliquez sur une ligne et elle s’ouvre à droite (sur un téléphone, elle prend la place de la liste, avec **‹ Mémoire** pour revenir) :
 
-- Une **note** propose **Modifier**, ses informations (Écrite, Type, Domaine, Comment elle est connue, Nécessaire aux agents, Donnée aux agents, Date de fin avec **Variation**, et son Historique) et **Supprimer**. Un sujet liste aussi les notes qu’il résume ; chacune s’ouvre là. Voir [Mémoire](/guide/memory).
+- Une **note** propose **Modifier**, ses informations (Écrite, Type, Domaine, Comment elle est connue, Nécessaire aux agents, Donnée aux agents, Date de fin avec **Modifier**, et son Historique) et **Supprimer**. Un sujet liste aussi les notes qu’il résume ; chacune s’ouvre là. Voir [Mémoire](/guide/memory).
 - Un **article wiki** se lit en entier, avec son domaine et la date de sa modification. Ses liens vers d’autres articles s’ouvrent sur place, tout comme ses sources, listées en dessous. Un article fusionné dans un autre ouvre ce dernier. Le wiki est en lecture seule ici : ce sont les agents qui l’écrivent.
-- Un **résultat** affiche son énoncé, ce qui a été appris, ses preuves sous forme de liens, qui l’a enregistré, quand, et ce qu’il remplace, avec **Variation** et **Oublier** (voir [Résultats](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+- Un **résultat** affiche son énoncé, ce qui a été appris, ses preuves sous forme de liens, qui l’a enregistré, quand, et ce qu’il remplace, avec **Modifier** et **Oublier** (voir [Résultats](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
 - Un **document** indique d’où il vient, son format et sa taille, ses passages et quand il a été lu. **Ouvrir** ouvre le fichier. **Retirer** (uniquement pour les fichiers que vous avez ajoutés) demande d’abord confirmation, puis supprime la copie conservée par Hydor.
   - Tant que la mémoire wiki est activée, l’interrupteur **Lire dans la mémoire wiki** épingle le document : le wiki le lit toujours, même au-delà de la limite du projet (voir [Quand un projet a trop de documents](#when-a-project-has-too-many-documents)).
 

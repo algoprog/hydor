@@ -423,9 +423,9 @@ Alles steht in einer Liste, die neuesten zuerst. Das Profil des Projekts steht z
 
 Klicke auf eine Zeile, und sie öffnet sich rechts (auf dem Smartphone nimmt sie den Platz der Liste ein, mit **‹ Memory** zum Zurückgehen):
 
-- Eine **Notiz** hat **Bearbeiten**, ihre Fakten (Geschrieben, Typ, Themenbereich, Woher es bekannt ist, Von Agenten benötigt, An Agenten gegeben, Enddatum mit **Veränderung** und ihr Verlauf) und **Löschen**. Ein Thema listet außerdem die Notizen auf, die es zusammenfasst; jede öffnet sich dort. Siehe [Memory](/guide/memory).
+- Eine **Notiz** hat **Bearbeiten**, ihre Fakten (Geschrieben, Typ, Themenbereich, Woher es bekannt ist, Von Agenten benötigt, An Agenten gegeben, Enddatum mit **Ändern** und ihr Verlauf) und **Löschen**. Ein Thema listet außerdem die Notizen auf, die es zusammenfasst; jede öffnet sich dort. Siehe [Memory](/guide/memory).
 - Ein **Wiki-Artikel** wird vollständig gelesen, mit seinem Themenbereich und dem Zeitpunkt seiner letzten Änderung. Seine Links zu anderen Artikeln öffnen sich an Ort und Stelle, ebenso seine Quellen, die darunter aufgelistet sind. Ein Artikel, der mit einem anderen zusammengeführt wurde, öffnet diesen. Das Wiki ist hier schreibgeschützt: Agenten schreiben es.
-- Eine **Erkenntnis** zeigt ihre Aussage, was gelernt wurde, ihre Belege als Links, wer sie festgehalten hat, wann und was sie ersetzt, mit **Veränderung** und **Vergessen** (siehe [Erkenntnisse](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+- Eine **Erkenntnis** zeigt ihre Aussage, was gelernt wurde, ihre Belege als Links, wer sie festgehalten hat, wann und was sie ersetzt, mit **Ändern** und **Vergessen** (siehe [Erkenntnisse](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
 - Ein **Dokument** nennt, woher es stammt, sein Format und seine Größe, seine Passagen und wann es gelesen wurde. **Öffnen** öffnet die Datei. **Entfernen** (nur bei Dateien, die du hinzugefügt hast) fragt zuerst nach und löscht dann die Kopie, die Hydor aufbewahrt hat.
   - Solange das Wiki-Memory aktiviert ist, heftet der Schalter **Ins Wiki-Memory einlesen** das Dokument an: Das Wiki liest es immer, auch über das Limit des Projekts hinaus (siehe [Wenn ein Projekt zu viele Dokumente hat](#when-a-project-has-too-many-documents)).
 

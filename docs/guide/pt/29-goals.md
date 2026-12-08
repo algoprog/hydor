@@ -202,7 +202,7 @@ Uma barra acima da caixa de mensagem mostra:
 - o objetivo e o que ele está fazendo (“round 7 of 12 · working”, “executando as verificações”, “perguntando a você”, “paused”);
 - uma pílula para cada verificação: um visto quando se cumpre, “0.73 / 0.80” com um pequeno medidor para um número, um ponto vazio para uma que ainda não se cumpre, uma marca âmbar para uma que não pôde ser executada;
 - o dinheiro e o tempo em relação aos limites;
-- **Rounds · 3 kept · 2 undone**.
+- **Rodadas · 3 mantidas · 2 desfeitas**.
 
 Este último abre a lista de rodadas: o que cada uma fez, o que mudou (“Relevance 0.61 → 0.68”), se foi **Mantida** ou **Desfeito**, quanto custou e quanto tempo levou. Abra uma rodada para ver o que o agente relatou, o resultado de cada verificação e por que ela terminou como terminou. As mensagens que o ciclo envia ao agente aparecem na conversa como uma linha discreta, “Goal · round 5 of 12”; clique nela para ler a mensagem.
 

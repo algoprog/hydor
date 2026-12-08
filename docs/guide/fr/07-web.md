@@ -831,7 +831,7 @@ Une colonne s’ouvre à côté de la page avec les questions du formulaire. À 
 
 Chaque question affiche ensuite sa réponse et sa provenance, avec les mots sur lesquels elle repose (« D’après votre profil : … », « D’après CV.pdf, page 1 : … ») ; **Ouvrir** affiche cette source.
 
-- **Variation** (ou **Le rédiger**) saisit une réponse de votre cru, et le bouton à droite d’une question (**Afficher sur la page**) fait défiler la page jusqu’à son champ.
+- **Modifier** (ou **Le rédiger**) saisit une réponse de votre cru, et le bouton à droite d’une question (**Afficher sur la page**) fait défiler la page jusqu’à son champ.
 - Sur la page, chaque champ reçoit une petite marque. Cliquez sur une marque pour retrouver sa question.
 
 | Marque | Signification |

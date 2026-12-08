@@ -111,7 +111,7 @@ La fenêtre **Nouveau projet** demande un nom et l’endroit où vont les fichie
      - **Dans un nouveau dossier** (le choix habituel) : l’app donne au projet un dossier à lui, portant son nom.
      - **Dans un dossier existant** : un projet ou un dossier de documents sur cet ordinateur, qui reste où il est.
        - En dessous, **Utilisés récemment, dans aucun projet** affiche les dossiers dans lesquels vos sessions ont travaillé récemment, à choisir d’un seul geste ; ou cliquez sur **Choisir un dossier…** et trouvez-en un par son nom ou saisissez son chemin.
-       - Si vous le choisissez alors que le nom est encore vide, le nom du dossier devient celui du projet. **Variation** permet d’en choisir un autre.
+       - Si vous le choisissez alors que le nom est encore vide, le nom du dossier devient celui du projet. **Modifier** permet d’en choisir un autre.
 3. Si vous le souhaitez, cliquez sur **Plus d’options** pour le reste (un point à côté signifie que quelque chose y est renseigné) :
    - **De quoi il s’agit** : une ligne affichée sous le nom. 300 caractères au maximum.
    - **Consignes des agents** : ce que chaque agent du projet doit suivre, par exemple pour qui est le travail, comment travailler et ce qu’il faut garder en tête : « Montants en EUR. Je suis indépendant en Grèce. » 20 000 caractères au maximum. Voir [Consignes des agents](/guide/guidelines).
@@ -460,7 +460,7 @@ Les compétences propres à Claude Code et à Codex sont activées ou désactiv�
 
 Chaque compétence propre au projet s’affiche sur une ligne : son nom, quand l’utiliser, et combien de fois les agents du projet (et des groupes qui l’intègrent) l’ont utilisée. Une compétence qui porte le nom d’une compétence de votre bibliothèque a le badge **À la place de celle de la bibliothèque** : les sessions du projet reçoivent celle-ci au lieu de celle de la bibliothèque.
 
-- Cliquez dessus pour lire la compétence et son **Historique** de modifications. **Variation**, en bas de cette fenêtre, modifie son nom, quand l’utiliser et son texte : un nouveau nom conserve ses autres fichiers, son historique et son interrupteur.
+- Cliquez dessus pour lire la compétence et son **Historique** de modifications. **Modifier**, en bas de cette fenêtre, modifie son nom, quand l’utiliser et son texte : un nouveau nom conserve ses autres fichiers, son historique et son interrupteur.
 - **Retirer**, dans la même fenêtre, la retire après confirmation. Les sessions du projet ne la voient plus, ou reviennent à la compétence de la bibliothèque du même nom. Les compétences retirées sont listées sous la liste, après **Retirée :** : cliquez sur l’une d’elles pour la rétablir telle qu’elle était.
 
 Dans un groupe, les compétences propres à chaque projet qu’il réunit suivent, sous le nom de ce projet : les sessions du groupe les reçoivent aussi. Modifiez-les dans les détails de ce projet. Les compétences propres à Claude Code et à Codex sont listées pour le dossier du projet : les vôtres, et celles qui se trouvent dans ce dossier (pour Claude Code, dans son `.claude/skills`).
@@ -618,7 +618,7 @@ La page se met à jour toute seule, chaque minute tant qu’elle est ouverte. Le
 
 ### Commentaires sous leur nom
 
-Sur un document, un document LaTeX, des diapositives, une feuille de calcul ou une page, **Commentaires** (à côté, ou par-dessus sur un téléphone) liste ses commentaires et leurs réponses, chacun sous le nom de son auteur : les leurs sous **Vous**, ceux d’un agent sous **Agent**, et les vôtres sous votre nom. En bas de la boîte de dialogue de partage, **Elle voit vos commentaires sous le nom** indique ce nom (« Owner » tant que vous ne le changez pas) ; **Variation** permet d’en définir un autre.
+Sur un document, un document LaTeX, des diapositives, une feuille de calcul ou une page, **Commentaires** (à côté, ou par-dessus sur un téléphone) liste ses commentaires et leurs réponses, chacun sous le nom de son auteur : les leurs sous **Vous**, ceux d’un agent sous **Agent**, et les vôtres sous votre nom. En bas de la boîte de dialogue de partage, **Elle voit vos commentaires sous le nom** indique ce nom (« Owner » tant que vous ne le changez pas) ; **Modifier** permet d’en définir un autre.
 
 Pour commenter, la personne clique sur **Ajouter un commentaire**, puis colle les mots concernés, copiés depuis le document, ou ne les indique pas pour commenter le document entier ; dans une présentation, elle choisit la diapositive, et dans une feuille de calcul la feuille et la cellule (comme B4). Elle peut répondre à n’importe quel commentaire et résoudre ou rouvrir un commentaire, mais ne modifie ou ne supprime que les siens. Avec **Modifier les documents**, elle commente dans l’éditeur même, comme vous.
 

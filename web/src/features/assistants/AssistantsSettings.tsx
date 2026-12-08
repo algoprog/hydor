@@ -108,7 +108,7 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Dialog open={open} onClose={onClose} title="Import Claude Code agents" width={520}>
       <p className="mb-3 text-[13px] leading-relaxed text-fg-3">
-        Agent files (<span className="font-mono text-[12px]">.claude/agents/*.md</span>) become assistants: their name, description, model and tools, and the text below as the instructions.
+        Agent files (<span className="font-mono text-[12px]">.claude/agents/*.md</span>) become agents: their name, description, model and tools, and the text below as the instructions.
       </p>
       {!files ? (
         <Throbber className="text-fg-3" />

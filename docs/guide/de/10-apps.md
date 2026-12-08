@@ -196,7 +196,7 @@ Sie kennen dich und lesen und schreiben in deiner Sprache. Eine Frage zu etwas, 
 | Deinen Streamingdiensten und deinem Land | **Was du ansehen möchtest** |
 | Den Teams, denen du folgst | **Team-Tracker** und **Spielvorschau** (bei mehreren wird das erste nachgeschlagen, und du kannst ein anderes nennen) |
 
-Was du nicht ansehen musst, wird unter dem Formular zu einer Zeile mit **Veränderung** zusammengeklappt; der Ort bleibt ausgefüllt im Formular.
+Was du nicht ansehen musst, wird unter dem Formular zu einer Zeile mit **Ändern** zusammengeklappt; der Ort bleibt ausgefüllt im Formular.
 
 Was „Über dich“ nicht als Feld hat, übernimmt deine letzte Antwort:
 
@@ -371,7 +371,7 @@ Auf ihrer eigenen Seite steht „Du hast sie deinstalliert“, ebenfalls mit **I
 
 1. Öffne die App über die Seite „Apps“ oder das Suchfeld. Oben steht auf ihrer Seite, was sie macht, darunter folgen **Deine Antworten** (das Formular) und daneben (auf dem Smartphone darunter) die unten aufgeführten Teile.
 2. Fülle das Formular aus. Fragen mit einem roten **\*** sind erforderlich.
-3. Sieh dir die Zeile unter dem Formular an: Sie zeigt, wer die App ausführt, zum Beispiel „Claude Code · Sonnet · hoher Aufwand · Automatisch“. Bei einer fertigen App zeigt **Veränderung** die Auswahlfelder (siehe unten); bei deiner eigenen änderst du sie mit **Bearbeiten**.
+3. Sieh dir die Zeile unter dem Formular an: Sie zeigt, wer die App ausführt, zum Beispiel „Claude Code · Sonnet · hoher Aufwand · Automatisch“. Bei einer fertigen App zeigt **Ändern** die Auswahlfelder (siehe unten); bei deiner eigenen änderst du sie mit **Bearbeiten**.
 4. Drücke **Ausführen**. Die Seite des Laufs öffnet sich und zeigt die Arbeit live.
 
 ![Die Seite einer fertigen App: links ihr Formular, rechts, was du erhältst, wo Agenten sie nutzen können, ihre neuesten Läufe und wie sie funktioniert](images/apps-form.webp)
@@ -383,7 +383,7 @@ Neben dem Formular (auf dem Smartphone darunter) zeigt die Seite:
 - **Neueste Läufe**: Jeder öffnet seinen Lauf.
 - **Wie es funktioniert**, bei einer App mit Schritten: ihre Schritte der Reihe nach, jeweils mit der Art der Ausführung (**für jeden** Eintrag, mehrere **auf einmal**, **Seite an Seite**) und **Als Ablaufgraph**, was sie im Builder öffnet.
 
-Fragen zu dir (deine Einheiten, deine Währung, dein Wohnort) sind schon mit den Angaben aus [Über dich](#what-apps-know-about-you) ausgefüllt. Fragen, die nicht nötig sind, werden unter dem Formular zu einer Zeile zusammengefasst, zum Beispiel „Für Thessaloniki · metrisch · EUR“. Ein freier Text erscheint mit seiner Frage und seinem Anfang („Die Rechenleistung, die du hast: Ein Laptop und eine 24 GB…“; höchstens zwei Zeilen). **Veränderung** zeigt sie ausgefüllt an, damit du sie für diesen Lauf ändern kannst.
+Fragen zu dir (deine Einheiten, deine Währung, dein Wohnort) sind schon mit den Angaben aus [Über dich](#what-apps-know-about-you) ausgefüllt. Fragen, die nicht nötig sind, werden unter dem Formular zu einer Zeile zusammengefasst, zum Beispiel „Für Thessaloniki · metrisch · EUR“. Ein freier Text erscheint mit seiner Frage und seinem Anfang („Die Rechenleistung, die du hast: Ein Laptop und eine 24 GB…“; höchstens zwei Zeilen). **Ändern** zeigt sie ausgefüllt an, damit du sie für diesen Lauf ändern kannst.
 
 Fehlt etwas, steht auf der Seite „Fülle zuerst die markierten Fragen aus“ und unter jeder Frage das Problem („Erforderlich“, „Bitte eine Zahl“, „Datei auswählen“).
 
@@ -421,7 +421,7 @@ Eine Frage kann eine Hilfezeile darunter, eine Beispielantwort im Feld und einen
 
 ### Agent, Modell, Aufwand und Modus wählen
 
-Bei einer fertigen App zeigt **Veränderung** neben der Zeile unter dem Formular die Auswahlfelder (mit **Fertig** klappst du sie wieder zu):
+Bei einer fertigen App zeigt **Ändern** neben der Zeile unter dem Formular die Auswahlfelder (mit **Fertig** klappst du sie wieder zu):
 
 ![Die Auswahlfelder unter dem Formular: das Programm, das Modell, der Aufwand und der Modus](images/apps-pickers.webp)
 
@@ -468,7 +468,7 @@ Manche Apps arbeiten mit einem Dienst, der einen Key verlangt: einen API-Key ode
 
 - Auf der Seite der App listet **Ein erforderlicher Key** (oder **Erforderliche Keys**) unter dem Formular jeden auf: was er ist, seinen Namen im Tresor, eine Zeile dazu, wie du ihn bekommst, ein Feld zum Einfügen und **Abrufen**, was die Seite öffnet, auf der du ihn erhältst.
   - Drücke **Ausführen**: Der Key geht zuerst in den Tresor, dann startet der Lauf.
-  - Ein Key, den der Tresor schon hat, erscheint als **Gespeichert**, mit seinen letzten Zeichen und **Veränderung**; einer, auf den die App verzichten kann, ist als **optional** markiert.
+  - Ein Key, den der Tresor schon hat, erscheint als **Gespeichert**, mit seinen letzten Zeichen und **Ändern**; einer, auf den die App verzichten kann, ist als **optional** markiert.
 - Wenn du eine App aus einer Datei installierst, fragt ihre Karte ebenfalls nach ihren Keys: Gib sie dann an oder beim ersten Lauf.
 - Wenn ein Agent sie für dich in einer Sitzung ausführt, fragt ihre Karte dort nach einem fehlenden Key; der Key geht direkt in den Tresor, nie in die Unterhaltung.
 - Ein Key, den nur ein Teil einer App braucht (der Zotero-Key der Leseliste für **Mit Zotero synchronisieren**), wird nicht auf ihrem Formular verlangt: Ihre Seite fragt ihn beim ersten Mal, wenn du diesen Teil nutzt.
@@ -555,7 +555,7 @@ Viele Apps fragen jedes Mal dasselbe: deine Einheiten, deine Währung, wo du woh
 
 ![Einstellungen → Apps: Über dich, welches Programm die fertigen Apps ausführt, und die Apps, die ohne Rückfrage laufen](images/apps-about-you.webp)
 
-Eine App, die sich auf einer eigenen Seite öffnet (Paper radar, Citation alerts, Deadline radar …), füllt auch ihre **Einstellungen** und ihre erste Seite daraus aus: Eine nötige Frage erscheint dort ausgefüllt, die übrigen werden in einer Zeile mit **Veränderung** zusammengefasst. Eine Antwort, die du dort speicherst und die mit der von „Über dich“ übereinstimmt, folgt weiter „Über dich“, wenn du es änderst; eine, die du änderst, gehört der App selbst.
+Eine App, die sich auf einer eigenen Seite öffnet (Paper radar, Citation alerts, Deadline radar …), füllt auch ihre **Einstellungen** und ihre erste Seite daraus aus: Eine nötige Frage erscheint dort ausgefüllt, die übrigen werden in einer Zeile mit **Ändern** zusammengefasst. Eine Antwort, die du dort speicherst und die mit der von „Über dich“ übereinstimmt, folgt weiter „Über dich“, wenn du es änderst; eine, die du änderst, gehört der App selbst.
 
 - **Du**: **Wo du wohnst** (so, wie du es tippen würdest, „Thessaloniki, Griechenland“), **Land**, **Sprache**, **Einheiten** (metrisch oder imperial) und **Währung**.
 - **Zuhause**: **Was du isst**, **Personen im Haushalt**, **Streamingdienste** und **Teams, denen du folgst**.
@@ -852,7 +852,7 @@ Das Menü **⋯** eines Antwortfelds hat **Nach oben verschieben**, **Nach unten
 
 **Eine Karte…** öffnet **Eine Karte auswählen**: die Karten, in denen Agenten in einer Unterhaltung Antworten zeigen (die [Antwort-UIs](/answers)), mit einem Feld zum Suchen („Vergleich“, „Rezept“, „Karte“) und ihren Gruppen, jede klein mit einem Beispiel dargestellt.
 
-- Wähle eine aus, und das Feld zeigt **Karte:** und ihren Namen, mit **Veränderung**, um eine andere auszuwählen.
+- Wähle eine aus, und das Feld zeigt **Karte:** und ihren Namen, mit **Ändern**, um eine andere auszuwählen.
 - Ihr Agent füllt die Karte dann aus, wenn er fertig ist; ihm wird gesagt, was die Karte aufnimmt, und er bekommt ein kurzes Beispiel gezeigt. Bilder dürfen nur von echten Adressen stammen (eine Suche, eine gelesene Seite, eine Datei auf diesem Computer).
 - Die Karte erscheint überall dort, wo die Antwort erscheint: auf der Seite des Laufs, im **Ergebnis** der Sitzung, in der Karte der App in einer Unterhaltung, auf der öffentlichen Seite und bei einem Testlauf (siehe [Einen Lauf verfolgen und sein Ergebnis lesen](#follow-a-run-and-read-its-result)). Die **Vorschau** neben dem Tab zeigt sie mit ihrem Beispiel.
 - Eine App, die nur aus kurzen Feldern und Karten besteht, sieht so gut aus wie eine Antwort in einer Unterhaltung, ohne eine eigene Ansicht.
@@ -1520,7 +1520,7 @@ Eine SQLite-Datenbank, die die App nennt, wird kopiert, während sie läuft; son
 - **Warum nicht** listet auf, was der Katalog auslässt und warum; ein Dienst, der vorerst nicht zu haben ist, steht auch dort, mit **Grund ansehen** zu der Seite, die das sagt.
 - Wo die eigenen Seiten eines Anbieters einen Schritt zum Bekommen eines Keys nicht bestätigt haben, sagt die Karte das und verweist auf die Seite, statt ihn zu erzählen.
 - Wo nur ein Dienst angeboten wird, gibt es keine Karte: Der Agent sagt, welchen er benutzt, und macht weiter. Wo eine App auch ohne auskommt (SQLite auf ihrer Festplatte, ihr eigenes Protokoll), wird das zuerst gesagt.
-- Nach einer Wahl schreibt der Agent die Zeilen für seine hydor.json und das, was sie benutzt, und die Keys-Karte fragt nach den Keys dieses Dienstes. **Veränderung** wählt einen anderen.
+- Nach einer Wahl schreibt der Agent die Zeilen für seine hydor.json und das, was sie benutzt, und die Keys-Karte fragt nach den Keys dieses Dienstes. **Ändern** wählt einen anderen.
 
 ## Eine Web-App von Grund auf gebaut
 

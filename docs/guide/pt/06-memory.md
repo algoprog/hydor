@@ -163,7 +163,7 @@ Um número medido em O que foi aprendido (uma pontuação, um ganho, uma propor�
 - Quando um arquivo dado como evidência mudou desde então no repositório Git do projeto, a linha diz **o código mudou desde então** e a descoberta diz "O código por trás disto mudou desde então.", com os arquivos: teste de novo antes de se apoiar nela.
 - As descobertas também aparecem entre as notas do projeto em [Configurações → Memória](/settings?s=memory), marcadas como **Descoberta**.
 
-**Alterar ou esquecer uma.** Abra-a e pressione **Variação** para acertar à mão seu veredito, enunciado ou o que foi aprendido. **Esquecer** a remove; ela fica em [Notas excluídas](/guide/memory#deleted-notes) por 30 dias, para restaurar. Você também pode pedir a um agente: ele registra o resultado posterior no lugar do antigo, ou a esquece. Desativar a memória desativa também as descobertas.
+**Alterar ou esquecer uma.** Abra-a e pressione **Alterar** para acertar à mão seu veredito, enunciado ou o que foi aprendido. **Esquecer** a remove; ela fica em [Notas excluídas](/guide/memory#deleted-notes) por 30 dias, para restaurar. Você também pode pedir a um agente: ele registra o resultado posterior no lugar do antigo, ou a esquece. Desativar a memória desativa também as descobertas.
 
 ## Seu perfil
 
@@ -520,14 +520,14 @@ Abaixo do texto:
 - **Necessária para os agentes**: **Uma vez**, **N vezes** (com a última data) ou **Ainda não**: quantas vezes um agente usou a nota, consultando-a, citando-a pelo número ou trabalhando com o arquivo ou comando a que ela se refere depois de recebê-la. Receber a nota não conta.
 - **Dada aos agentes**: **Uma vez**, **N vezes** (com a última data) ou **Ainda não**: quantas vezes os agentes receberam a nota sem pedir, no início de uma sessão, com uma mensagem ou ao abrir um arquivo.
 - **No código**, quando arquivos citados pela nota mudaram no projeto desde que ela foi escrita: "<arquivos> mudaram no projeto desde que isto foi escrito (visto há 2 h). A próxima arrumação confere a nota com o código." Até lá, os agentes recebem a nota marcada como "pode estar desatualizada: <arquivos> mudaram" (veja [Arrumar automaticamente](/guide/memory#tidy-up-automatically)).
-- **Data final**: a data, ou **Nenhum**, com **Variação** (veja abaixo).
+- **Data final**: a data, ou **Nenhum**, com **Alterar** (veja abaixo).
 - **Resume**, no caso de um assunto ou perfil: quantas notas ele representa, com **Mostrar** para listá-las, as excluídas riscadas.
 - **Histórico**: **Mostrar** lista cada etapa da vida da nota, da mais recente para a mais antiga: Adicionado, Alterado (texto antigo → texto novo), Movido ("Movida de Sobre você para o projeto"), Arquivada, Excluída, Restaurada, Data final ("Até" uma data, ou "Removida"), Como se sabe, cada uma com quando, por quem, em qual sessão e por quê. **Ocultar** fecha o histórico.
 
 Os botões:
 
 - **Editar**: altera o texto no próprio lugar, com até 500 caracteres (800 para um assunto ou perfil). Enter salva, Shift+Enter começa uma nova linha, Escape ou **Cancelar** descarta a alteração. Um texto que parece conter um segredo não pode ser salvo.
-- **Data final** → **Variação**: em "Verdadeira até", escolha uma data e clique em **Salvar**. A nota deixa de valer no fim desse dia: a partir de amanhã e até cinco anos à frente. **Sem data final** remove a data final.
+- **Data final** → **Alterar**: em "Verdadeira até", escolha uma data e clique em **Salvar**. A nota deixa de valer no fim desse dia: a partir de amanhã e até cinco anos à frente. **Sem data final** remove a data final.
 - **Excluir**, embaixo à esquerda: "Excluída. Fica em Notas excluídas por 30 dias." A janela se fecha.
 - **Manter**, quando você abriu a nota a partir de **Não necessárias recentemente** (veja abaixo).
 - **Fechar**, ou Escape, sai da janela.

@@ -131,9 +131,9 @@ Muestra:
 Los botones del final dependen de la habilidad:
 
 - Integrado: **Crear mi propia versión** (consulta [Cambiar una habilidad integrada](#change-a-built-in-skill)).
-- Tuyos: **Cambio** y **Quitar**.
+- Tuyos: **Cambiar** y **Quitar**.
 - De un plugin: **Su plugin** (abre el plugin) y **Crear mi propia versión**.
-- De Claude Code o Codex: **Cambio** (o **Abrir**, para habilidades que no puedes eliminar), que abre su SKILL.md en un editor, y **Eliminar**.
+- De Claude Code o Codex: **Cambiar** (o **Abrir**, para habilidades que no puedes eliminar), que abre su SKILL.md en un editor, y **Eliminar**.
 - De un proyecto: **Habilidades del proyecto**.
 
 En un teléfono la ventana se abre como una hoja desde la parte inferior de la pantalla. **Cerrar** la cierra.
@@ -326,7 +326,7 @@ Dónde se guarda depende de **Quién la recibe**:
 
 Una habilidad solo para un proyecto se escribe en la pestaña **Habilidades** de ese proyecto: consulta [Dale a un proyecto habilidades propias](/guide/projects#give-a-project-skills-of-its-own).
 
-Para cambiar una de las tuyas, ábrela y haz clic en **Cambio**: aparecen los mismos campos y se guarda con **Guardar**. Cada cambio se conserva en su historial. Las habilidades tuyas también pueden mantenerse iguales en otra máquina (consulta [Mantén habilidades, plugins y conexiones sincronizados](/guide/devices#keep-skills-plugins-and-connections-in-step)). También puedes colocar habilidades en tu carpeta de habilidades por tu cuenta: una carpeta por habilidad, con el nombre en minúsculas, dígitos y guiones, y su SKILL.md dentro. Aparecen en **Tuyos**.
+Para cambiar una de las tuyas, ábrela y haz clic en **Cambiar**: aparecen los mismos campos y se guarda con **Guardar**. Cada cambio se conserva en su historial. Las habilidades tuyas también pueden mantenerse iguales en otra máquina (consulta [Mantén habilidades, plugins y conexiones sincronizados](/guide/devices#keep-skills-plugins-and-connections-in-step)). También puedes colocar habilidades en tu carpeta de habilidades por tu cuenta: una carpeta por habilidad, con el nombre en minúsculas, dígitos y guiones, y su SKILL.md dentro. Aparecen en **Tuyos**.
 
 ## Cambia una habilidad integrada
 
@@ -516,7 +516,7 @@ Claude Code y Codex también leen habilidades de carpetas propias: las tuyas, qu
 
 Para Claude Code, Configuración → Habilidades muestra tus habilidades (en `~/.claude/skills`); para Codex, lo que el propio Codex informa para cada carpeta. La pestaña **Habilidades** de un proyecto también muestra las de la carpeta del proyecto, con interruptores solo para ese proyecto. Cuando no se pudieron leer algunas (Codex no responde, un archivo de habilidad que no puede leer), una línea bajo la lista lo indica.
 
-Escribe una con **Nueva habilidad**, eligiendo **Claude Code** o **Codex** en **Quién la recibe** (consulta [Escribir una habilidad propia](#write-a-skill-of-your-own)). Ábrela para leerla; **Cambio** abre su SKILL.md en un editor: modifícalo, haz clic en **Guardar** y luego en **Hecho**. **Abrir la carpeta en Archivos** muestra la carpeta de la habilidad, con los demás archivos que contenga.
+Escribe una con **Nueva habilidad**, eligiendo **Claude Code** o **Codex** en **Quién la recibe** (consulta [Escribir una habilidad propia](#write-a-skill-of-your-own)). Ábrela para leerla; **Cambiar** abre su SKILL.md en un editor: modifícalo, haz clic en **Guardar** y luego en **Hecho**. **Abrir la carpeta en Archivos** muestra la carpeta de la habilidad, con los demás archivos que contenga.
 
 ## Pregunta a un agente
 

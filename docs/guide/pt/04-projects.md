@@ -111,7 +111,7 @@ A janela **Novo projeto** pede um nome e o lugar para onde vão os arquivos do p
      - **Em uma pasta nova** (a escolha usual): o app cria para o projeto uma pasta própria, com o nome dele.
      - **Em uma pasta que já tenho**: um projeto ou uma pasta de documentos neste computador, que continua onde está.
        - Abaixo dela, **Usados recentemente, ainda em nenhum projeto** mostra pastas em que suas sessões trabalharam recentemente, como opções de um toque; ou clique em **Escolher uma pasta…** e encontre uma pelo nome ou digite o caminho dela.
-       - Se você escolher a pasta com o nome ainda vazio, o nome da pasta passa a ser o do projeto. **Variação** escolhe outra.
+       - Se você escolher a pasta com o nome ainda vazio, o nome da pasta passa a ser o do projeto. **Alterar** escolhe outra.
 3. Se quiser, clique em **Mais opções** para ver o restante (um ponto ao lado indica que algo ali está preenchido):
    - **Do que se trata**: uma linha exibida sob o nome. Até 300 caracteres.
    - **Diretrizes dos agentes**: o que todo agente do projeto deve seguir, como para quem é o trabalho, como trabalhar e o que ter em mente: “Valores em EUR. Sou autônomo na Grécia.” Até 20.000 caracteres. Veja [Diretrizes dos agentes](/guide/guidelines).
@@ -460,7 +460,7 @@ As habilidades próprias do Claude Code e do Codex são ativadas ou desativadas 
 
 Cada habilidade própria do projeto aparece como uma linha: o nome, quando usar e quantas vezes os agentes do projeto (e dos grupos que o reúnem) a usaram. Uma habilidade com o nome de uma da sua Biblioteca de habilidades tem o selo **No lugar da Biblioteca**: as sessões do projeto recebem essa em vez da da Biblioteca.
 
-- Clique nela para ler a habilidade e o **Histórico** de alterações. **Variação**, na parte de baixo dessa janela, edita o nome, quando usar e o texto: um novo nome mantém os outros arquivos, o histórico e o interruptor.
+- Clique nela para ler a habilidade e o **Histórico** de alterações. **Alterar**, na parte de baixo dessa janela, edita o nome, quando usar e o texto: um novo nome mantém os outros arquivos, o histórico e o interruptor.
 - **Remover**, na mesma janela, remove a habilidade depois que você confirma. As sessões do projeto deixam de vê-la ou voltam à habilidade da Biblioteca com esse nome. As habilidades removidas ficam listadas abaixo da lista, depois de **Removida:**: clique em uma para trazê-la de volta como era.
 
 Em um grupo, as habilidades próprias de cada projeto que ele reúne vêm em seguida, sob o nome desse projeto: as sessões do grupo as recebem também. Altere-as nos detalhes desse projeto. As habilidades próprias do Claude Code e do Codex são listadas para a pasta do projeto: as suas e as que estão nessa pasta (as do Claude Code em `.claude/skills`).
@@ -618,7 +618,7 @@ A página se atualiza sozinha, a cada minuto enquanto estiver aberta. Os agentes
 
 ### Comentários com o nome da pessoa
 
-Em um documento, um documento LaTeX, slides, uma planilha ou uma página, **Comentários** (ao lado, ou sobre o conteúdo no celular) lista os comentários e suas respostas, cada um com o nome de quem o escreveu: os dela como **Você**, os de um agente como **Agente**, e os seus com o seu nome. Na parte de baixo da caixa de diálogo de compartilhamento, **Ela vê seus comentários como** mostra esse nome (“Owner” até você mudar); **Variação** define outro.
+Em um documento, um documento LaTeX, slides, uma planilha ou uma página, **Comentários** (ao lado, ou sobre o conteúdo no celular) lista os comentários e suas respostas, cada um com o nome de quem o escreveu: os dela como **Você**, os de um agente como **Agente**, e os seus com o seu nome. Na parte de baixo da caixa de diálogo de compartilhamento, **Ela vê seus comentários como** mostra esse nome (“Owner” até você mudar); **Alterar** define outro.
 
 Para comentar, a pessoa clica em **Adicionar um comentário**, depois cola as palavras a que ele se refere, copiadas do documento, ou as deixa de fora para comentar o documento inteiro; nos slides ela escolhe o slide, e em uma planilha a aba e a célula (como B4). Ela pode responder a qualquer comentário e resolver ou reabrir um, mas só altera ou exclui os próprios. Com **Editar documentos**, ela comenta no próprio editor, como você.
 

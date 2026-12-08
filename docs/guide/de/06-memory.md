@@ -163,7 +163,7 @@ Eine gemessene Zahl in „Was gelernt wurde“ (ein Score, ein Gewinn, ein Antei
 - Wenn sich eine als Beleg angegebene Datei seitdem im Git-Repository des Projekts geändert hat, steht in der Zeile **Code seitdem geändert**, und die Erkenntnis sagt „Der Code darunter hat sich seitdem geändert.“, mit den Dateien: Teste sie erneut, bevor du dich darauf verlässt.
 - Erkenntnisse erscheinen auch unter den Notizen des Projekts in [Einstellungen → Memory](/settings?s=memory), gekennzeichnet mit **Erkenntnis**.
 
-**Ändern oder vergessen.** Öffne sie und drücke **Veränderung**, um Urteil, Aussage oder das Gelernte von Hand zurechtzurücken. **Vergessen** entfernt sie; sie bleibt 30 Tage unter [Gelöschte Notizen](/guide/memory#deleted-notes), um sie wiederherzustellen. Du kannst auch einen Agenten fragen: Er hält das spätere Ergebnis anstelle des alten fest oder vergisst die Erkenntnis. Wenn du Memory ausschaltest, werden auch die Erkenntnisse ausgeschaltet.
+**Ändern oder vergessen.** Öffne sie und drücke **Ändern**, um Urteil, Aussage oder das Gelernte von Hand zurechtzurücken. **Vergessen** entfernt sie; sie bleibt 30 Tage unter [Gelöschte Notizen](/guide/memory#deleted-notes), um sie wiederherzustellen. Du kannst auch einen Agenten fragen: Er hält das spätere Ergebnis anstelle des alten fest oder vergisst die Erkenntnis. Wenn du Memory ausschaltest, werden auch die Erkenntnisse ausgeschaltet.
 
 ## Dein Profil
 
@@ -520,14 +520,14 @@ Unter dem Text:
 - **Von Agenten verwendet**: **Einmal**, **N-mal** (mit dem letzten Zeitpunkt) oder **Noch nicht**: wie oft ein Agent die Notiz verwendet hat, indem er sie nachgeschlagen, mit ihrer Nummer zitiert oder mit der Datei oder dem Befehl gearbeitet hat, um die oder den es in ihr geht, nachdem er die Notiz erhalten hatte. Dass er eine Notiz erhalten hat, zählt nicht.
 - **An Agenten übergeben**: **Einmal**, **N-mal** (mit dem letzten Zeitpunkt) oder **Noch nicht**: wie oft Agenten die Notiz ungefragt erhalten haben, zu Beginn einer Sitzung, mit einer Nachricht oder beim Öffnen einer Datei.
 - **Im Code**, wenn sich Dateien, die die Notiz nennt, im Projekt geändert haben, seit sie geschrieben wurde: „<Dateien> im Projekt geändert, seit dies geschrieben wurde (vor 2 Std. gesehen). Das nächste Aufräumen prüft sie anhand des Codes.“ Bis dahin erhalten Agenten die Notiz mit dem Vermerk „könnte veraltet sein: <Dateien> geändert“ (siehe [Automatisch aufräumen](/guide/memory#tidy-up-automatically)).
-- **Enddatum**: das Datum oder **Keine**, mit **Veränderung** (siehe unten).
+- **Enddatum**: das Datum oder **Keine**, mit **Ändern** (siehe unten).
 - **Fasst zusammen**, bei einem Thema oder Profil: für wie viele Notizen es steht, mit **Anzeigen**, um sie aufzulisten; gelöschte sind durchgestrichen.
 - **Verlauf**: **Anzeigen** listet jeden Schritt im Leben der Notiz auf, die neuesten zuerst: Hinzugefügt, Geändert (alter Text → neuer Text), Verschoben („Von „Über dich“ ins Projekt verschoben“), Archiviert, Gelöscht, Wiederhergestellt, Enddatum („Bis“ ein Datum oder „Aufgehoben“), Grundlage der Notiz, jeweils mit Zeitpunkt, Urheber, Sitzung und Grund. **Ausblenden** schließt ihn.
 
 Die Schaltflächen:
 
 - **Bearbeiten**: den Text direkt ändern, bis zu 500 Zeichen (800 bei einem Thema oder Profil). Enter speichert, Shift+Enter beginnt eine neue Zeile, Escape oder **Abbrechen** verwirft die Änderung. Text, der ein Geheimnis zu enthalten scheint, lässt sich nicht speichern.
-- **Enddatum** → **Veränderung**: Wähle unter „Gilt bis“ ein Datum und drücke **Speichern**. Die Notiz gilt am Ende dieses Tages nicht mehr: ab morgen bis zu fünf Jahre im Voraus. **Kein Enddatum** hebt ein Enddatum auf.
+- **Enddatum** → **Ändern**: Wähle unter „Gilt bis“ ein Datum und drücke **Speichern**. Die Notiz gilt am Ende dieses Tages nicht mehr: ab morgen bis zu fünf Jahre im Voraus. **Kein Enddatum** hebt ein Enddatum auf.
 - **Löschen**, unten links: „Gelöscht. Sie bleibt 30 Tage unter „Gelöschte Notizen“.“ Der Dialog schließt sich.
 - **Beibehalten**, wenn du die Notiz über **Länger nicht verwendet** geöffnet hast (siehe unten).
 - **Schließen** oder Escape verlässt den Dialog.

@@ -90,7 +90,7 @@
   "({0} selected)": "({0} sélectionné(s))",
   "({0}) Hydor": "({0}) Hydor",
   ") are deleted from this machine. You can install it again later.": ") sont supprimés de cette machine. Vous pourrez le réinstaller plus tard.",
-  ") become assistants: their name, description, model and tools, and the text below as the instructions.": ") deviennent des agents : leur nom, leur description, leur modèle et leurs outils, et le texte ci-dessous comme consignes.",
+  ") become agents: their name, description, model and tools, and the text below as the instructions.": ") deviennent des agents : leur nom, leur description, leur modèle et leurs outils, et le texte ci-dessous comme consignes.",
   "), and in the link the server printed when it started.": "), et dans le lien affiché par le serveur à son démarrage.",
   "): a new session in this folder that starts with the conversation so far.": ") : une nouvelle session dans ce dossier, qui démarre avec la conversation jusqu’ici.",
   "): on Automatic that is Claude Haiku, online; a model on this computer keeps them here.": ") : en mode Automatique, il s’agit de Claude Haiku, en ligne ; un modèle sur cet ordinateur les garde ici.",
@@ -3403,7 +3403,7 @@
   "Chance the team wins, %": "Probabilité de victoire de l’équipe, %",
   "Chance, %": "Probabilité, %",
   "Chances": "Probabilités",
-  "Change": "Variation",
+  "Change": "Modifier",
   "Change API key…": "Modifier la clé d’API…",
   "Change a built-in skill": "Modifier une compétence intégrée",
   "Change a built-in skill: your version takes its place": "Modifier une compétence intégrée : votre version prend sa place",
@@ -34400,5 +34400,7 @@
   "{0} is in the vault, for {1}.": "{0} est dans le coffre, pour {1}.",
   "· {0} so far": "· {0} jusqu’ici",
   "Docker image": "Image Docker",
-  "One with Python, which runs its code.": "Une avec Python, qui exécute son code."
+  "One with Python, which runs its code.": "Une avec Python, qui exécute son code.",
+  "slides::Keep going": "En boucle",
+  "data::Change": "Variation"
 }

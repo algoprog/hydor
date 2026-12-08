@@ -131,9 +131,9 @@ Es zeigt:
 Die Schaltflächen unten hängen vom Skill ab:
 
 - Eingebaut: **Meine eigene Version erstellen** (siehe [Einen eingebauten Skill ändern](#change-a-built-in-skill)).
-- Eigene: **Veränderung** und **Entfernen**.
+- Eigene: **Ändern** und **Entfernen**.
 - Von einem Plugin: **Sein Plugin** (öffnet das Plugin) und **Meine eigene Version erstellen**.
-- Von Claude Code oder Codex: **Veränderung** (oder **Öffnen**, bei Skills, die du nicht löschen kannst), was seine SKILL.md in einem Editor öffnet, und **Löschen**.
+- Von Claude Code oder Codex: **Ändern** (oder **Öffnen**, bei Skills, die du nicht löschen kannst), was seine SKILL.md in einem Editor öffnet, und **Löschen**.
 - Von einem Projekt: **Skills des Projekts**.
 
 Auf dem Smartphone öffnet sich das Fenster als Blatt vom unteren Bildschirmrand. **Schließen** schließt es.
@@ -326,7 +326,7 @@ Wo der Skill gespeichert wird, hängt von **Verfügbar für** ab:
 
 Ein Skill nur für ein Projekt wird auf dem Tab **Skills** dieses Projekts geschrieben: siehe [Einem Projekt eigene Skills geben](/guide/projects#give-a-project-skills-of-its-own).
 
-Um einen deiner Skills zu ändern, öffne ihn und klicke auf **Veränderung**: dieselben Felder, gespeichert mit **Speichern**. Jede Änderung bleibt in seinem Verlauf erhalten. Deine Skills lassen sich auch auf einem anderen Computer gleich halten (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)). Du kannst Skills auch selbst in deinen Skills-Ordner legen: ein Ordner pro Skill, benannt mit Kleinbuchstaben, Ziffern und Bindestrichen, mit der Datei SKILL.md darin. Sie erscheinen unter **Eigene**.
+Um einen deiner Skills zu ändern, öffne ihn und klicke auf **Ändern**: dieselben Felder, gespeichert mit **Speichern**. Jede Änderung bleibt in seinem Verlauf erhalten. Deine Skills lassen sich auch auf einem anderen Computer gleich halten (siehe [Skills, Plugins und Verbindungen abgleichen](/guide/devices#keep-skills-plugins-and-connections-in-step)). Du kannst Skills auch selbst in deinen Skills-Ordner legen: ein Ordner pro Skill, benannt mit Kleinbuchstaben, Ziffern und Bindestrichen, mit der Datei SKILL.md darin. Sie erscheinen unter **Eigene**.
 
 ## Einen integrierten Skill ändern
 
@@ -516,7 +516,7 @@ Claude Code und Codex lesen Skills auch aus eigenen Ordnern: deinen, die sie in 
 
 Bei Claude Code listen die Einstellungen → Skills deine Skills auf (in `~/.claude/skills`); bei Codex das, was Codex selbst für jeden Ordner meldet. Der Tab **Skills** eines Projekts listet auch die des Projektordners auf, mit Schaltern nur für dieses Projekt. Konnten einige nicht gelesen werden (Codex antwortet nicht, eine Skill-Datei ist nicht lesbar), steht darunter eine Zeile dazu.
 
-Schreibe einen mit **Neuer Skill** und wähle unter **Verfügbar für** **Claude Code** oder **Codex** (siehe [Eigenen Skill schreiben](#write-a-skill-of-your-own)). Öffne einen, um ihn zu lesen; **Veränderung** öffnet seine SKILL.md in einem Editor: Ändere sie, klicke auf **Speichern** und dann auf **Fertig**. **Ordner unter „Dateien“ öffnen** zeigt den Ordner des Skills mit allen weiteren Dateien darin.
+Schreibe einen mit **Neuer Skill** und wähle unter **Verfügbar für** **Claude Code** oder **Codex** (siehe [Eigenen Skill schreiben](#write-a-skill-of-your-own)). Öffne einen, um ihn zu lesen; **Ändern** öffnet seine SKILL.md in einem Editor: Ändere sie, klicke auf **Speichern** und dann auf **Fertig**. **Ordner unter „Dateien“ öffnen** zeigt den Ordner des Skills mit allen weiteren Dateien darin.
 
 ## Einen Agenten fragen
 

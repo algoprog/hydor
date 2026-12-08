@@ -90,7 +90,7 @@
   "({0} selected)": "（{0}件選択中）",
   "({0}) Hydor": "({0}) Hydor",
   ") are deleted from this machine. You can install it again later.": "）はこのマシンから削除されます。あとで再インストールできます。",
-  ") become assistants: their name, description, model and tools, and the text below as the instructions.": "）はエージェントになります。名前、説明、モデル、ツールが引き継がれ、下のテキストが指示になります。",
+  ") become agents: their name, description, model and tools, and the text below as the instructions.": "）はエージェントになります。名前、説明、モデル、ツールが引き継がれ、下のテキストが指示になります。",
   "), and in the link the server printed when it started.": "）と、サーバーが起動時に表示したリンクにあります。",
   "): a new session in this folder that starts with the conversation so far.": "）：これまでの会話を引き継いで始まる、このフォルダの新しいセッション。",
   "): on Automatic that is Claude Haiku, online; a model on this computer keeps them here.": "）。自動では、オンラインのClaude Haikuが使われます。このコンピューター上のモデルなら、データはここに留まります。",
@@ -3404,7 +3404,7 @@
   "Chance the team wins, %": "チームが勝つ確率（%）",
   "Chance, %": "確率（%）",
   "Chances": "確率",
-  "Change": "変化",
+  "Change": "変更",
   "Change API key…": "APIキーを変更…",
   "Change a built-in skill": "組み込みスキルを変更",
   "Change a built-in skill: your version takes its place": "組み込みスキルを変更：変更したバージョンが置き換わります",
@@ -34401,5 +34401,7 @@
   "{0} is in the vault, for {1}.": "{0}は保管庫に保存されています（対象：{1}）。",
   "· {0} so far": "・ここまで{0}",
   "Docker image": "Dockerイメージ",
-  "One with Python, which runs its code.": "コードを実行するPython入りのものです。"
+  "One with Python, which runs its code.": "コードを実行するPython入りのものです。",
+  "slides::Keep going": "繰り返し",
+  "data::Change": "変化"
 }

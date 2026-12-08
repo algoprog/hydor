@@ -165,7 +165,7 @@ Les comptes Outlook.com, Hotmail et Live, ainsi que les comptes professionnels o
 Dans l’onglet **Connecté**, la ligne d’E-mail liste vos comptes par adresse. **Tester** se connecte à chacun d’eux. **Comptes** ouvre la boîte de dialogue, où chaque compte propose :
 
 - **Tester** ;
-- **Variation** (un nouveau mot de passe d’app, un nouveau nom ou d’autres serveurs) ;
+- **Modifier** (un nouveau mot de passe d’app, un nouveau nom ou d’autres serveurs) ;
 - **Retirer** : son mot de passe d’app est supprimé ici, et rien ne change dans la boîte aux lettres.
 
 Retirer le dernier compte déconnecte E-mail ; **Déconnecter** les retire tous.
@@ -251,7 +251,7 @@ Pour essayer une tâche planifiée sans que rien ne parte, utilisez **Tester san
 
 ## Modifier une connexion ou se reconnecter
 
-- **Variation** (pour les comptes avec une clé ou des réglages) rouvre la boîte de dialogue avec ce que vous aviez saisi. Les réglages gardent leurs valeurs. Les champs de clé et de secret indiquent « Enregistré : laissez vide pour le conserver » : saisissez-en une nouvelle pour la remplacer, puis cliquez sur **Enregistrer**.
+- **Modifier** (pour les comptes avec une clé ou des réglages) rouvre la boîte de dialogue avec ce que vous aviez saisi. Les réglages gardent leurs valeurs. Les champs de clé et de secret indiquent « Enregistré : laissez vide pour le conserver » : saisissez-en une nouvelle pour la remplacer, puis cliquez sur **Enregistrer**.
 - **Se reconnecter** (pour les connexions par navigateur) vous connecte à nouveau. Quand un compte affiche **Nécessite une nouvelle connexion**, les agents cessent de le recevoir tant que vous ne l’avez pas fait.
 
 Si la marketplace change l’adresse d’un service ou sa façon de se connecter après que vous l’avez connecté, le compte affiche : « Le catalogue a une nouvelle adresse ou une nouvelle connexion pour ce service. Il continue d’utiliser l’ancienne jusqu’à ce que vous vous connectiez de nouveau. » Votre clé ou votre connexion ne va jamais vers une nouvelle adresse tant que vous ne vous êtes pas reconnecté vous-même.

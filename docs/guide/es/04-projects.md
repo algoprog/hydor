@@ -111,7 +111,7 @@ La ventana **Nuevo proyecto** pide un nombre y el lugar donde van los archivos d
      - **En una carpeta nueva** (la opción habitual): la app crea para el proyecto una carpeta propia, con su nombre.
      - **En una carpeta que ya tengo**: un proyecto o una carpeta de documentos de esta computadora, que se queda donde está.
        - Debajo, **Usados hace poco, en ningún proyecto aún** muestra las carpetas en las que trabajaron tus sesiones hace poco, para elegirlas con un toque; o haz clic en **Elegir una carpeta…** y búscala por nombre o escribe su ruta.
-       - Si la eliges con el nombre todavía vacío, el nombre de la carpeta pasa a ser el del proyecto. **Cambio** permite elegir otra.
+       - Si la eliges con el nombre todavía vacío, el nombre de la carpeta pasa a ser el del proyecto. **Cambiar** permite elegir otra.
 3. Si quieres, haz clic en **Más opciones** para ver el resto (un punto a su lado indica que hay algo rellenado):
    - **De qué trata**: una línea que se muestra bajo el nombre. Hasta 300 caracteres.
    - **Pautas de los agentes**: lo que debe seguir todo agente del proyecto, como para quién es el trabajo, cómo trabajar y qué tener presente: “Importes en EUR. Soy autónomo en Grecia.” Hasta 20.000 caracteres. Consulta [Pautas de los agentes](/guide/guidelines).
@@ -460,7 +460,7 @@ Las habilidades propias de Claude Code y Codex se activan o desactivan para las 
 
 Cada habilidad propia del proyecto aparece como una fila: su nombre, cuándo usarla y con qué frecuencia la usaron los agentes del proyecto (y de los grupos que lo incluyen). Una habilidad con el nombre de una de tu biblioteca de habilidades lleva la insignia **En lugar de la de la biblioteca**: las sesiones del proyecto reciben esta en vez de la de la biblioteca.
 
-- Haz clic en ella para leerla y ver su **Historial** de cambios. **Cambio**, al final de esa ventana, edita su nombre, cuándo usarla y su texto: un nombre nuevo conserva sus otros archivos, su historial y su interruptor.
+- Haz clic en ella para leerla y ver su **Historial** de cambios. **Cambiar**, al final de esa ventana, edita su nombre, cuándo usarla y su texto: un nombre nuevo conserva sus otros archivos, su historial y su interruptor.
 - **Quitar**, en la misma ventana, la quita tras confirmarlo. Las sesiones del proyecto dejan de verla, o vuelven a la habilidad de la biblioteca con ese nombre. Las habilidades quitadas aparecen debajo de la lista, después de **Quitada:**; haz clic en una para recuperarla tal como era.
 
 En un grupo, las habilidades propias de cada proyecto que reúne van a continuación, bajo el nombre de ese proyecto: las sesiones del grupo también las reciben. Cámbialas en los detalles de ese proyecto. Las habilidades propias de Claude Code y Codex se muestran para la carpeta del proyecto: las tuyas y las de esa carpeta (las de Claude Code en su `.claude/skills`).
@@ -618,7 +618,7 @@ La página se actualiza sola, cada minuto mientras está abierta. A los agentes 
 
 ### Comentarios con su nombre
 
-En un documento, un documento LaTeX, unas diapositivas, una hoja de cálculo o una página, **Comentarios** (al lado, o encima en un teléfono) lista los comentarios y sus respuestas, cada uno con el nombre de quien lo escribió: los suyos como **Tú**, los de un agente como **Agente**, y los tuyos con tu nombre. Al final del diálogo de compartir, **Ven tus comentarios como** indica ese nombre («Owner» hasta que lo cambies); **Cambio** establece otro.
+En un documento, un documento LaTeX, unas diapositivas, una hoja de cálculo o una página, **Comentarios** (al lado, o encima en un teléfono) lista los comentarios y sus respuestas, cada uno con el nombre de quien lo escribió: los suyos como **Tú**, los de un agente como **Agente**, y los tuyos con tu nombre. Al final del diálogo de compartir, **Ven tus comentarios como** indica ese nombre («Owner» hasta que lo cambies); **Cambiar** establece otro.
 
 Para comentar, hacen clic en **Añadir un comentario**, y luego pegan las palabras a las que se refiere, copiadas del documento, o las omiten para comentar todo el documento; en las diapositivas eligen la diapositiva, y en una hoja de cálculo la hoja y la celda (como B4). Pueden responder a cualquier comentario y resolverlo o reabrirlo, pero solo cambian o eliminan los suyos. Con **Editar documentos**, comentan en el propio editor, como tú.
 

@@ -503,13 +503,13 @@ Abra o menu da sessão (⋯) → **Configurações da sessão** → **Limite de 
 
 ![A janela Limite de gastos: o que a sessão gastou até agora, o limite com seus valores rápidos e os pontos em que ela pergunta a você](images/research-cap.webp)
 
-A caixa de diálogo mostra **Gasto até agora**, dividido entre esta sessão e seus subagentes do Hydor quando ela tem algum (“Esta sessão US$ 1,20, seus subagentes do Hydor US$ 0,80”; a caixa de diálogo acrescenta “Os subagentes que ela inicia também contam.”) e, para um subagente do Hydor, quanto do limite da sessão-mãe já foi gasto. Digite um valor em **Limite** ou escolha US$ 1,00, US$ 5,00, US$ 10,00 ou US$ 25,00, e então pressione **Definir o limite** (ou **Variação**). **Remover o limite** o retira.
+A caixa de diálogo mostra **Gasto até agora**, dividido entre esta sessão e seus subagentes do Hydor quando ela tem algum (“Esta sessão US$ 1,20, seus subagentes do Hydor US$ 0,80”; a caixa de diálogo acrescenta “Os subagentes que ela inicia também contam.”) e, para um subagente do Hydor, quanto do limite da sessão-mãe já foi gasto. Digite um valor em **Limite** ou escolha US$ 1,00, US$ 5,00, US$ 10,00 ou US$ 25,00, e então pressione **Definir o limite** (ou **Alterar**). **Remover o limite** o retira.
 
 Um limite pode ir de US$ 0,01 a US$ 100.000. Se ele não for maior do que a sessão já gastou, a caixa de diálogo avisa que a sessão continua parada. No celular, a caixa de diálogo abre a partir da parte de baixo da tela.
 
 ### A barra acima da caixa de mensagem
 
-Enquanto uma sessão tem um limite, uma barra acima da caixa de mensagem mostra quanto ela gastou dele (“US$ 1,20 de US$ 5,00”) com uma linha que vai se preenchendo: âmbar a partir de 80%, vermelha no limite, onde aparece **Limite atingido**. Quando subagentes do Hydor gastaram parte dele, ela acrescenta “com subagentes” (em uma tela mais larga); aponte para os valores para ver a divisão. **Variação** (ou **Aumentar**, depois que ele é atingido) abre a caixa de diálogo do limite.
+Enquanto uma sessão tem um limite, uma barra acima da caixa de mensagem mostra quanto ela gastou dele (“US$ 1,20 de US$ 5,00”) com uma linha que vai se preenchendo: âmbar a partir de 80%, vermelha no limite, onde aparece **Limite atingido**. Quando subagentes do Hydor gastaram parte dele, ela acrescenta “com subagentes” (em uma tela mais larga); aponte para os valores para ver a divisão. **Alterar** (ou **Aumentar**, depois que ele é atingido) abre a caixa de diálogo do limite.
 
 ### Pontos de controle: perguntar no caminho
 

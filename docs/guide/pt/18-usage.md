@@ -279,11 +279,11 @@ As conversas que o Claude Code excluiu antes disso, quando o app ainda não as m
 Um limite de gastos interrompe uma sessão assim que ela gastou um valor definido nos preços da API, qualquer que seja o plano que você paga. Os subagentes que ela inicia também contam.
 
 - **Para uma nova sessão**: na página inicial, **Opções** → **Limite de gastos**. Escolha US$ 1, US$ 5, US$ 10 ou US$ 25, ou digite um valor e clique em **Definir**. **Sem limite** o remove.
-- **Para uma sessão em andamento**: o menu da sessão (⋯) → **Configurações da sessão** → **Limite de gastos**. A janela mostra quanto ela já gastou. Digite um limite (a partir de US$ 0,01) e clique em **Definir o limite** ou **Variação**; **Remover o limite** o retira.
+- **Para uma sessão em andamento**: o menu da sessão (⋯) → **Configurações da sessão** → **Limite de gastos**. A janela mostra quanto ela já gastou. Digite um limite (a partir de US$ 0,01) e clique em **Definir o limite** ou **Alterar**; **Remover o limite** o retira.
 
 ![A janela Limite de gastos de uma sessão: quanto ela já gastou, o limite com atalhos de US$ 1,00 a US$ 25,00 e os pontos de controle de Perguntar em](images/usage-cap.webp)
 
-Enquanto há um limite definido, uma barra acima da caixa de mensagem mostra “US$ 1,20 de US$ 5,00”, com **Variação**. Quando o limite é atingido, o agente para logo após a chamada ao modelo que o atingiu, uma nota abaixo da interação diz “Parado no limite de gastos”, e as novas mensagens esperam até você aumentar o limite (**Aumentar o limite…**) ou removê-lo. Veja [Sessões](/guide/sessions) para saber mais.
+Enquanto há um limite definido, uma barra acima da caixa de mensagem mostra “US$ 1,20 de US$ 5,00”, com **Alterar**. Quando o limite é atingido, o agente para logo após a chamada ao modelo que o atingiu, uma nota abaixo da interação diz “Parado no limite de gastos”, e as novas mensagens esperam até você aumentar o limite (**Aumentar o limite…**) ou removê-lo. Veja [Sessões](/guide/sessions) para saber mais.
 
 ### Perguntar em pontos de controle
 

@@ -831,7 +831,7 @@ Se abre una columna junto a la página con las preguntas del formulario. Al pie:
 
 Cada pregunta muestra entonces su respuesta y de dónde viene, con las palabras en las que se basa (“De tu perfil: …”, “De CV.pdf, página 1: …”); **Abrir** muestra esa fuente.
 
-- **Cambio** (o **Escríbelo**) escribe una respuesta tuya, y el botón a la derecha de una pregunta (**Mostrar en la página**) desplaza la página hasta su campo.
+- **Cambiar** (o **Escríbelo**) escribe una respuesta tuya, y el botón a la derecha de una pregunta (**Mostrar en la página**) desplaza la página hasta su campo.
 - En la página, cada campo recibe una pequeña marca. Haz clic en una marca para encontrar su pregunta.
 
 | Marca | Significado |

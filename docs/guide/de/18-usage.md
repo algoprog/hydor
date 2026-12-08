@@ -279,11 +279,11 @@ Unterhaltungen, die Claude Code früher gelöscht hat, als die App sie noch nich
 Ein Ausgabenlimit stoppt eine Sitzung, sobald sie einen festgelegten Betrag zu API-Preisen ausgegeben hat, egal mit welchem Abo du zahlst. Subagents, die sie startet, zählen mit.
 
 - **Für eine neue Sitzung**: auf der Startseite **Optionen** → **Ausgabenlimit**. Wähle 1 $, 5 $, 10 $ oder 25 $ oder gib einen Betrag ein und klicke auf **Set**. **Keine Obergrenze** hebt es auf.
-- **Für eine laufende Sitzung**: das Menü der Sitzung (⋯) → **Sitzungseinstellungen** → **Ausgabenlimit**. Der Dialog zeigt, was sie bisher ausgegeben hat. Gib ein Limit ein (ab 0,01 $) und klicke auf **Limit festlegen** oder **Veränderung**; **Limit entfernen** hebt es auf.
+- **Für eine laufende Sitzung**: das Menü der Sitzung (⋯) → **Sitzungseinstellungen** → **Ausgabenlimit**. Der Dialog zeigt, was sie bisher ausgegeben hat. Gib ein Limit ein (ab 0,01 $) und klicke auf **Limit festlegen** oder **Ändern**; **Limit entfernen** hebt es auf.
 
 ![Der Dialog „Ausgabenlimit“ einer Sitzung: was sie bisher ausgegeben hat, das Limit mit den Kurzwahlen von 1,00 $ bis 25,00 $ und die Checkpoints von „Mich fragen bei“](images/usage-cap.webp)
 
-Solange ein Limit gesetzt ist, zeigt eine Leiste über dem Nachrichtenfeld „1,20 $ von 5,00 $“, mit **Veränderung**. Wenn das Limit erreicht ist, hält der Agent direkt nach dem Modellaufruf an, der es erreicht hat, eine Notiz unter dem Durchgang sagt „Am Ausgabenlimit gestoppt“, und neue Nachrichten warten, bis du das Limit erhöhst (**Limit erhöhen …**) oder entfernst. Mehr dazu unter [Sitzungen](/guide/sessions).
+Solange ein Limit gesetzt ist, zeigt eine Leiste über dem Nachrichtenfeld „1,20 $ von 5,00 $“, mit **Ändern**. Wenn das Limit erreicht ist, hält der Agent direkt nach dem Modellaufruf an, der es erreicht hat, eine Notiz unter dem Durchgang sagt „Am Ausgabenlimit gestoppt“, und neue Nachrichten warten, bis du das Limit erhöhst (**Limit erhöhen …**) oder entfernst. Mehr dazu unter [Sitzungen](/guide/sessions).
 
 ### Mich bei Checkpoints fragen
 

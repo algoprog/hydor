@@ -423,9 +423,9 @@ Tudo fica em uma única lista, com os mais recentes primeiro. O perfil do projet
 
 Clique em uma linha e ela abre à direita (no celular ela ocupa o lugar da lista, com **‹ Memória** para voltar):
 
-- Uma **nota** tem **Editar**, seus dados (Escrita, Tipo, Área, Como é conhecida, Necessária para os agentes, Dada aos agentes, Data de término com **Variação**, e seu Histórico) e **Excluir**. Um assunto também lista as notas que ele resume; cada uma abre ali mesmo. Veja [Memória](/guide/memory).
+- Uma **nota** tem **Editar**, seus dados (Escrita, Tipo, Área, Como é conhecida, Necessária para os agentes, Dada aos agentes, Data de término com **Alterar**, e seu Histórico) e **Excluir**. Um assunto também lista as notas que ele resume; cada uma abre ali mesmo. Veja [Memória](/guide/memory).
 - Um **artigo da wiki** é lido por inteiro, com sua área e quando mudou. Seus links para outros artigos abrem no mesmo lugar, e as fontes, listadas embaixo dele, também. Um artigo que foi mesclado em outro abre esse outro. A wiki é somente leitura aqui: quem a escreve são os agentes.
-- Uma **descoberta** mostra seu enunciado, o que foi aprendido, suas evidências como links, quem a registrou, quando e o que ela substitui, com **Variação** e **Esquecer** (veja [Descobertas](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
+- Uma **descoberta** mostra seu enunciado, o que foi aprendido, suas evidências como links, quem a registrou, quando e o que ela substitui, com **Alterar** e **Esquecer** (veja [Descobertas](/guide/memory#findings-what-was-tried-and-what-came-of-it)).
 - Um **documento** diz de onde veio, seu formato e tamanho, seus trechos e quando foi lido. **Abrir** abre o arquivo. **Remover** (somente para arquivos que você adicionou) pergunta antes e depois exclui a cópia que o Hydor guardou.
   - Enquanto a memória wiki está ativada, a chave **Ler na memória wiki** fixa o documento: a wiki sempre o lê, mesmo além do limite do projeto (veja [Quando um projeto tem documentos demais](#when-a-project-has-too-many-documents)).
 

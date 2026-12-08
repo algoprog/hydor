@@ -48,7 +48,7 @@ Du gibst sie in den Einstellungen der App ein, über die Regler oben auf ihrer S
 Was du unter [Über dich](/settings?s=apps&find=About%20you) einträgst, füllt die Fragen dieser Apps für dich aus, sodass du es nur einmal sagen musst:
 
 - **Deine Forschungsgebiete**, **Themen, denen du folgst**, **Konferenzen und Fachzeitschriften, die du liest**, **Du als Autor** und **Worauf du etwas ausführen kannst**.
-- In einem Formular erscheint das als eine dezente Zeile mit **Veränderung**, und eine App, die sich auf einer eigenen Seite öffnet, übernimmt ihre Einstellungen davon (siehe [Was Apps über dich wissen](/guide/apps#what-apps-know-about-you)).
+- In einem Formular erscheint das als eine dezente Zeile mit **Ändern**, und eine App, die sich auf einer eigenen Seite öffnet, übernimmt ihre Einstellungen davon (siehe [Was Apps über dich wissen](/guide/apps#what-apps-know-about-you)).
 
 Was du auf der eigenen Seite einer App einstellst, bleibt dort. Bei den anderen Apps beginnt das, wofür „Über dich“ keinen Platz hat, mit deiner letzten Antwort: die Konferenz oder Fachzeitschrift eines Review-Formulars, Limit und Ton einer Rebuttal, die Spalten einer Literaturmatrix, ein Repository oder ein Ordner.
 
@@ -681,7 +681,7 @@ Die App liest die Texte (einen Datensatz über den Datasets-Server von Hugging F
 
 - **Beschriftung**: ein Text nach dem anderen, mit einer großen Schaltfläche für jedes Label.
   - Drücke eine davon oder ihre Taste (**1** bis **9**): Erst dann erscheint das Label des Modells in einer Zeile über dem nächsten Text (mit seiner Begründung, wenn ihr nicht einer Meinung seid), damit es dich nie beeinflusst.
-  - **Vorerst überspringen** (**S**) schiebt einen Text ans Ende, **Veränderung** (**Z**) nimmt den letzten zurück, und eine Notiz (**N**, um eine zu beginnen) bleibt bei ihrem Text.
+  - **Vorerst überspringen** (**S**) schiebt einen Text ans Ende, **Ändern** (**Z**) nimmt den letzten zurück, und eine Notiz (**N**, um eine zu beginnen) bleibt bei ihrem Text.
   - Der Balken zeigt, wie weit du bist.
 - **Meinungsverschiedenheiten**: jeder Text, den du und das Modell unterschiedlich annotiert habt, mit deinem Label und deinen Notizen neben dem Label und der Begründung des Modells. Mit **Erneut klassifizieren** schickst du ihn zurück zu **Beschriftung**.
 - **Vereinbarung**: wie oft ihr dasselbe Label vergeben habt, Cohens κ und was der Zufall allein ergeben würde, und die Konfusionsmatrix: deine Labels an der Seite, die des Modells oben.

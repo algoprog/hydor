@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronLeft, Download, Search, Table2 } from 'lucide-react';
 import { LOCALE } from '../../../i18n/locale';
-import { tr } from '../../../i18n/runtime';
+import { tr, trIn } from '../../../i18n/runtime';
 import { cx } from '../../ui';
 import { binValues, quantile, type Bin } from '@shared/answer-ui/bins';
 import { ChartTable, niceTicks, PieChart, RadarChart, ScatterChart, Sparkline, useTipLeft, useWidth, XYChart, type ScatterPoint, type XYKind } from '../charts';
@@ -2653,7 +2653,7 @@ function Waterfall({ data, done }: { data: Data; done: boolean }) {
               <thead className="bg-bg-1">
                 <tr>
                   <th className="px-2.5 py-1.5" />
-                  <th className="px-2.5 py-1.5 text-right font-medium text-fg-3">{tr('Change')}</th>
+                  <th className="px-2.5 py-1.5 text-right font-medium text-fg-3">{trIn('data', 'Change')}</th>
                   <th className="px-2.5 py-1.5 text-right font-medium text-fg-3">{tr('Running total')}</th>
                 </tr>
               </thead>

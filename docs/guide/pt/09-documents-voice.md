@@ -271,7 +271,7 @@ Peça uma imagem a qualquer agente (“faça um logotipo para minha padaria”, 
 
 Para escolher o modelo Melhor ou o Rápido:
 
-1. Clique em **Variação** ao lado dele: abre-se uma lista dos modelos de imagem do OpenRouter (**Modelo de imagem para a maioria das imagens (Melhor)** ou **Modelo de imagem para imagens simples (Rápido)**).
+1. Clique em **Alterar** ao lado dele: abre-se uma lista dos modelos de imagem do OpenRouter (**Modelo de imagem para a maioria das imagens (Melhor)** ou **Modelo de imagem para imagens simples (Rápido)**).
 2. Pesquise por nome (“seedream”, “flux”, “gemini”) e ordene por **Sugeridos** (as sugestões do app primeiro), **Mais recentes** ou **Mais barato**.
 3. Clique em uma linha para usar esse modelo. Depois de escolher um, o menu **⋯** da linha tem **Deixar o app escolher**, que volta à escolha do app.
 
@@ -286,7 +286,7 @@ Os agentes também podem criar vídeos curtos (“dez segundos de ondas ao entar
   - Ele é mostrado com o fabricante, quanto custa um segundo de vídeo (da resolução mais baixa sem som até a mais alta com som, como “US$ 0,03 a US$ 0,08 por segundo”), as durações que cria (“4 a 8 s”), a resolução máxima (“até 1080p”) e o mês em que o OpenRouter o listou.
   - Etiquetas: **Som** (cria som junto com a imagem), **A partir de uma imagem** (pode partir de uma imagem que você der) e **Edita vídeos** (altera um vídeo que você der, em vez de criar um a partir de palavras).
   - Até você escolher um, vale a escolha do app: o primeiro de uma lista curta de modelos com som que o OpenRouter ainda oferece: Seedance 2.5, da ByteDance, depois modelos mais baratos e rápidos, como o Google Veo 3.1 Lite.
-  - **Variação** abre a lista para pesquisar (“seedance”, “veo”, “kling”) e ordenar por **Sugeridos**, **Mais recentes** ou **Mais barato**.
+  - **Alterar** abre a lista para pesquisar (“seedance”, “veo”, “kling”) e ordenar por **Sugeridos**, **Mais recentes** ou **Mais barato**.
 - **[Usar a placa de vídeo para vídeos](/settings?s=images&find=Use%20the%20graphics%20card%20for%20videos)** (em **Edição de vídeos**): **Automático** cria os vídeos que você edita, e as edições dos agentes, na placa de vídeo quando há uma que funcione (NVIDIA, Intel, AMD ou Apple): muito mais rápido, e o processador fica livre.
   - Ela é testada na primeira vez que um vídeo é criado, e a linha abaixo diz o que foi encontrado (“NVIDIA GeForce RTX 4090 · NVENC”); **Verificar agora** testa de novo.
   - Se a placa falhar em uma edição, o processador a refaz na hora. **Desativada** faz tudo no processador.
@@ -310,7 +310,7 @@ As configurações:
   - Etiquetas: **Também sons** (cria efeitos sonoros e sons ambiente, além de vozes, a partir de uma descrição), **Copia vozes** (fala em uma voz copiada de gravações curtas que você fornece), **Conversas** (dá voz a vários falantes, cada um com a sua) e **Dirigido** (aceita instruções para a entrega: tom, ritmo, emoção).
   - Até você escolher um, vale a escolha do app: o Seed Audio 1.0, da ByteDance, que faz tudo isso a partir de uma descrição, até 2 minutos por vez; se não, o Gemini 3.8 Flash TTS, do Google; se não, o ElevenLabs v3.
 
-**Variação** abre a lista de cada modelo, para você pesquisar (“lyria”; “seed”, “elevenlabs”, “gemini”) e ordenar por **Sugeridos**, **Mais recentes** ou **Mais barato** (as vozes, por quanto custa cerca de um minuto de fala); a linha de um modelo escolhido tem **⋯ → Deixar o app escolher** para voltar à escolha do app. Quando o modelo de voz que você escolheu apenas lê palavras em voz alta, um efeito sonoro ou uma voz copiada é feito com o modelo escolhido pelo app que consegue, e o formulário avisa.
+**Alterar** abre a lista de cada modelo, para você pesquisar (“lyria”; “seed”, “elevenlabs”, “gemini”) e ordenar por **Sugeridos**, **Mais recentes** ou **Mais barato** (as vozes, por quanto custa cerca de um minuto de fala); a linha de um modelo escolhido tem **⋯ → Deixar o app escolher** para voltar à escolha do app. Quando o modelo de voz que você escolheu apenas lê palavras em voz alta, um efeito sonoro ou uma voz copiada é feito com o modelo escolhido pelo app que consegue, e o formulário avisa.
 
 Os modelos de voz são vendidos, na maioria, por caractere lido; o Seed Audio, por segundo de som criado; o Lyria, por música. Cada um é pago com a sua chave do OpenRouter, e você vê o preço em um formulário antes de qualquer coisa ser criada.
 

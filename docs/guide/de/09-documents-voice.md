@@ -271,7 +271,7 @@ Bitte einen beliebigen Agenten um ein Bild („Mach ein Logo für meine Bäckere
 
 So wählst du das Best- oder das Quick-Modell aus:
 
-1. Klicke daneben auf **Veränderung**: Eine Liste der Bildmodelle von OpenRouter öffnet sich (**Bildmodell für die meisten Bilder (Best)** oder **Bildmodell für einfache Bilder (Quick)**).
+1. Klicke daneben auf **Ändern**: Eine Liste der Bildmodelle von OpenRouter öffnet sich (**Bildmodell für die meisten Bilder (Best)** oder **Bildmodell für einfache Bilder (Quick)**).
 2. Suche darin nach dem Namen („seedream“, „flux“, „gemini“) und sortiere sie nach **Vorgeschlagen** (die Vorschläge der App zuerst), **Neueste** oder **Günstigstes**.
 3. Klicke auf eine Zeile, um dieses Modell zu verwenden. Hast du eines ausgewählt, hat das **⋯**-Menü der Zeile **Stattdessen die App auswählen lassen**, womit du zur Wahl der App zurückkehrst.
 
@@ -286,7 +286,7 @@ Agenten können auch kurze Videos erstellen („zehn Sekunden Wellen in der Aben
   - Es wird mit seinem Hersteller angezeigt, mit den Kosten pro Sekunde Video (von der niedrigsten Auflösung ohne Ton bis zur höchsten mit Ton, etwa „0,03 $ bis 0,08 $ pro Sekunde“), den Längen, die es erstellt („4 bis 8 s“), seiner höchsten Auflösung („bis zu 1080p“) und dem Monat, in dem OpenRouter es aufgeführt hat.
   - Tags: **Ton** (es erzeugt Ton zum Bild), **Von einem Bild** (es kann von einem Bild ausgehen, das du gibst) und **Bearbeitet Videos** (es verändert ein Video, das du ihm gibst, statt eines aus Worten zu erstellen).
   - Bis du eines auswählst, ist es die Wahl der App: das erste aus einer kurzen Liste von Modellen mit Ton, die OpenRouter noch anbietet: Seedance 2.5 von ByteDance, dann günstigere, schnellere wie Google Veo 3.1 Lite.
-  - **Veränderung** öffnet die Liste zum Suchen („seedance“, „veo“, „kling“) und Sortieren nach **Vorgeschlagen**, **Neueste** oder **Günstigstes**.
+  - **Ändern** öffnet die Liste zum Suchen („seedance“, „veo“, „kling“) und Sortieren nach **Vorgeschlagen**, **Neueste** oder **Günstigstes**.
 - **[Grafikkarte für Videos verwenden](/settings?s=images&find=Use%20the%20graphics%20card%20for%20videos)** (unter **Videos bearbeiten**): **Automatisch** erstellt die Videos, die du bearbeitest, und die Bearbeitungen der Agenten auf der Grafikkarte, wenn es eine funktionierende gibt (NVIDIA, Intel, AMD oder Apple): viel schneller, und der Prozessor bleibt frei.
   - Es wird beim ersten Erstellen eines Videos ausprobiert, und die Zeile darunter sagt, was gefunden wurde („NVIDIA GeForce RTX 4090 · NVENC“); **Jetzt prüfen** probiert es erneut.
   - Scheitert die Karte bei einer Bearbeitung, erstellt der Prozessor sie sofort neu. **Aus** erstellt sie auf dem Prozessor.

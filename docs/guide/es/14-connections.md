@@ -165,7 +165,7 @@ Las cuentas de Outlook.com, Hotmail y Live, y las cuentas de trabajo o de estudi
 En la pestaña **Conectada**, la fila de Correo electrónico enumera tus cuentas por dirección. **Probar** inicia sesión en cada una. **Cuentas** abre el diálogo, donde cada cuenta tiene:
 
 - **Probar**;
-- **Cambio** (una nueva contraseña de app, nombre o servidores);
+- **Cambiar** (una nueva contraseña de app, nombre o servidores);
 - **Quitar**: su contraseña de app se elimina aquí y no cambia nada en el buzón.
 
 Al quitar la última cuenta, Correo electrónico se desconecta; **Desconectar** las quita todas.
@@ -251,7 +251,7 @@ Para probar una tarea programada sin que salga nada, usa **Probar sin enviar** (
 
 ## Cambiar una conexión o iniciar sesión de nuevo
 
-- **Cambio** (para cuentas con una clave o ajustes) abre de nuevo el diálogo con lo que escribiste. Los ajustes conservan sus valores. Los campos de clave y secreto dicen "Guardada: déjalo vacío para conservarla": escribe una nueva para reemplazarla y luego haz clic en **Guardar**.
+- **Cambiar** (para cuentas con una clave o ajustes) abre de nuevo el diálogo con lo que escribiste. Los ajustes conservan sus valores. Los campos de clave y secreto dicen "Guardada: déjalo vacío para conservarla": escribe una nueva para reemplazarla y luego haz clic en **Guardar**.
 - **Iniciar sesión de nuevo** (para inicios de sesión en el navegador) inicia sesión otra vez desde cero. Cuando una cuenta muestra **Necesita iniciar sesión de nuevo**, los agentes dejan de recibirla hasta que lo hagas.
 
 Si el marketplace cambia la dirección de un servicio o la forma de iniciar sesión después de que lo conectaste, la cuenta dice "El catálogo tiene una nueva dirección o un nuevo inicio de sesión para ella. Sigue usando el anterior hasta que conectes de nuevo." Tu clave o inicio de sesión nunca va a una dirección nueva hasta que vuelvas a conectar tú mismo.

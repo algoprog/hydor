@@ -593,7 +593,7 @@
 "(what is not saved yet is saved as a step first)":"web/src/features/webapps/Launch.tsx",
 "(with changes not saved yet)":"web/src/features/pages/latex/Compare.tsx",
 ") are deleted from this machine. You can install it again later.":"web/src/features/settings/ModelsSettings.tsx",
-") become assistants: their name, description, model and tools, and the text below as the instructions.":"web/src/features/assistants/AssistantsSettings.tsx",
+") become agents: their name, description, model and tools, and the text below as the instructions.":"web/src/features/assistants/AssistantsSettings.tsx",
 "), and in the link the server printed when it started.":"web/src/features/auth/AuthScreens.tsx",
 "): on Automatic that is Claude Haiku, online; a model on this computer keeps them here.":"web/src/features/browser/TranslationSettings.tsx",
 "[… earlier output trimmed …]":"shared/notebook.ts",
