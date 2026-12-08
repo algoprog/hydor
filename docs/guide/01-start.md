@@ -2,23 +2,44 @@
 
 This topic shows you around Hydor: what it is, what is on the screen, how to start your first session, how to find anything with the search box, and how to use the app on a phone. It ends with every keyboard shortcut in one table.
 
-![The app: the rail of tools and the sidebar with your sessions on the left, and the start page, where you say what you want done](images/start.webp)
+![The whole window: the rail of tools at the far left, the sidebar with your sessions beside it, and the start page, where you say what you want done](images/start.webp)
 
 ## What Hydor is
 
-Hydor runs AI agents on your own computer, and you use them from any browser, at your desk or on your phone. An agent is a program that works on a task for you: it reads and writes files, runs commands, searches the web and tells you what it did. You can use Claude Code and Codex with your own subscriptions, Custom (the app's own agent, which works with any model, including open models on your own computer), and other agents such as Gemini CLI or OpenCode. Each conversation with an agent is a **session**. Sessions keep running when you close the page, so you can start one at your desk and answer it from your phone. Many people use it for code, but it helps with anything: research, writing, documents, planning and everyday tasks.
+Hydor runs AI agents on your own computer, and you use them from any browser, at your desk or on your phone. An agent is a program that works on a task for you: it reads and writes files, runs commands, searches the web and tells you what it did.
+
+You can use:
+
+- **Claude Code** and **Codex**, with your own subscriptions.
+- **Custom**, the app's own agent, which works with any model, including open models on your own computer.
+- Other agents, such as Gemini CLI or OpenCode.
+
+Each conversation with an agent is a **session**. Sessions keep running when you close the page, so you can start one at your desk and answer it from your phone. Many people use it for code, but it helps with anything: research, writing, documents, planning and everyday tasks.
 
 ## Find your way around
 
-The screen has three parts: the **rail**, a narrow strip of tools at the far left; a **column** beside it on some pages, the **sidebar** with your sessions on the start page and in a session, or the Apps', Agents', Help's or Settings' own list; and the page you are on (the start page, a session, Settings…). The rail is always there on a computer. On a phone there is no rail: the sidebar is a drawer that slides in and holds the tools too (see [Use the app on a phone](#use-the-app-on-a-phone)).
+The screen has three parts:
+
+- The **rail**, a narrow strip of tools at the far left.
+- A **column** beside it on some pages: the **sidebar** with your sessions on the start page and in a session, or the Apps', Agents', Help's or Settings' own list.
+- The page you are on (the start page, a session, Settings…).
+
+The rail is always there on a computer. On a phone there is no rail: the sidebar is a drawer that slides in and holds the tools too (see [Use the app on a phone](#use-the-app-on-a-phone)).
 
 On a computer you can make the column wider or narrower, from 180 to 560 pixels: drag its right edge, or click the edge and press the left and right arrow keys. The width is the same for every column and is kept in this browser.
 
 ### The rail
 
-The rail is a column of icons; point at one, or move to it with Tab, and a tooltip beside it gives its name and, where it has one, its shortcut. The icon for the page you are on is lit, with a bar of the accent colour at the edge of the screen beside it. From the top:
+The rail is a column of icons; point at one, or move to it with Tab, and a tooltip beside it gives its name and, where it has one, its shortcut. The icon for the page you are on is lit, with a bar of the accent colour at the edge of the screen beside it.
 
-- **Sessions**: shows your sessions in the sidebar. While you are on the start page or in a session, it hides or shows the sidebar (the same as Ctrl+B). From any other page it shows the sidebar and takes you back to the session you had open last in this window, or to the start page when there was none. While the sidebar is hidden, a small dot on this tile says something happened on another machine (see [Switch between machines](/guide/devices#switch-between-machines)).
+![The rail at the left edge, with the tooltip of the Jobs tile and the numbers on Jobs and Inbox](images/start-rail.webp)
+
+From the top:
+
+- **Sessions**: shows your sessions in the sidebar.
+  - While you are on the start page or in a session, it hides or shows the sidebar (the same as Ctrl+B).
+  - From any other page it shows the sidebar and takes you back to the session you had open last in this window, or to the start page when there was none.
+  - While the sidebar is hidden, a small dot on this tile says something happened on another machine (see [Switch between machines](/guide/devices#switch-between-machines)).
 
 Then the sections of the app (the desktop app has eight; the web app and a phone have seven, with no **Browser**):
 
@@ -38,49 +59,214 @@ Right under them, always in this place:
 
 Then, after some space, the tools:
 
-- **Usage**: how much of each plan's limits you have used and when they reset, with **Activity** and **Arena** tabs; a thin bar under its icon shows how much is left across your paid subscriptions, or your free ones when you have no paid ones, red when nothing is left. See [Usage, limits and costs](/guide/usage).
-- **System**: this computer, with a tab for each of its tools: **Overview** (how it is doing, and what its tools hold now), **Terminal** (shells that keep running when you leave the page), **Preview** (a web app's development server running here; only on this machine's own pages) and **Monitor** (processors, graphics cards, memory, disks and the busiest programs, live). See [Files, Git, Terminal and Preview](/guide/files-git).
+- **Usage**: how much of each plan's limits you have used and when they reset, with **Activity** and **Arena** tabs. See [Usage, limits and costs](/guide/usage).
+  - A thin bar under its icon shows how much is left across your paid subscriptions, or your free ones when you have no paid ones, red when nothing is left.
+- **System**: this computer, with a tab for each of its tools. See [Files, Git, Terminal and Preview](/guide/files-git).
+  - **Overview**: how it is doing, and what its tools hold now.
+  - **Terminal**: shells that keep running when you leave the page.
+  - **Preview**: a web app's development server running here; only on this machine's own pages.
+  - **Monitor**: processors, graphics cards, memory, disks and the busiest programs, live.
 - **Settings**: everything the app can be set to. A dot on it means a newer version is out. See [Every setting](/guide/settings).
 - **Help**: opens this guide, where you can also ask an agent about the app. The welcome tour starts from there too.
 
-The sections come in the order Browser, Projects, Files, Agents, Apps, Git, Experiments, Jobs, then Inbox and Search, and the tools below them in the order Usage, System, Settings, Help: that is their usual order. To change it, drag a tile to another place among its own group (the sections, or the tools at the bottom); Inbox and Search stay right under the sections. A tile that a newer version brings takes its usual place in the order you set (Files right before Agents, say), not the end of the list. The tiles keep the order you set on every device, whichever machine you look at. Once you have moved them, right-click a tile and choose **Back to the usual order** to put them all back. In a window too short for every tile, the rail scrolls.
+### Change the order of the rail
 
-The sidebar with your sessions shows only on the start page, in a session and in its review. The **Apps**, **Agents**, **Help** and **Settings** have a column of the same kind, with the logo, their own list (the places of the Apps page and the Agents page, the guide's topics, Settings' sections) and **Hide sidebar**; the **Browser** page shows its tabs in a column of its own, and the other pages (Projects, Inbox, Usage, System…) use the whole width. **Ctrl+B** hides or shows the column of the page you are on, and every column has the same width. A column that holds more than fits shows its scroll bar, and its foot fades while there is more below. While the page reconnects to the app, a crossed-out Wi-Fi icon shows beside the logo at the top of the column, or at the top of the rail when no column is showing (it is hidden, or the page has none).
+The sections come in the order Browser, Projects, Files, Agents, Apps, Git, Experiments, Jobs, then Inbox and Search, and the tools below them in the order Usage, System, Settings, Help: that is their usual order. To change it:
+
+- Drag a tile to another place among its own group (the sections, or the tools at the bottom). Inbox and Search stay right under the sections.
+- Once you have moved them, right-click a tile and choose **Back to the usual order** to put them all back.
+- A tile that a newer version brings takes its usual place in the order you set (Files right before Agents, say), not the end of the list.
+- The tiles keep the order you set on every device, whichever machine you look at.
+
+In a window too short for every tile, the rail scrolls.
+
+### Which pages have a column
+
+- The sidebar with your sessions shows only on the start page, in a session and in its review.
+- The **Apps**, **Agents**, **Help** and **Settings** have a column of the same kind, with the logo, their own list (the places of the Apps page and the Agents page, the guide's topics, Settings' sections) and **Hide sidebar**.
+- The **Browser** page shows its tabs in a column of its own.
+- The other pages (Projects, Inbox, Usage, System…) use the whole width.
+
+**Ctrl+B** hides or shows the column of the page you are on, and every column has the same width. A column that holds more than fits shows its scroll bar, and its foot fades while there is more below.
+
+While the page reconnects to the app, a crossed-out Wi-Fi icon shows beside the logo at the top of the column, or at the top of the rail when no column is showing (it is hidden, or the page has none).
 
 ### The sidebar
 
-The sidebar is the column beside the rail. It holds:
+The sidebar is the column beside the rail. It holds your sessions, in groups, under **New session**.
 
-- The **HYDΩR** logo, with the **Filter and group sessions** button and **Hide sidebar** (Ctrl+B) at the end. While the sidebar is hidden, the button at the top left of the page shows it again, and the rail stays. On a phone the drawer has the logo, the inbox, the filter button and **Close menu** here instead.
-- A machine switcher, only once you have added other machines in [Settings → Machines](/settings?s=machines). It names the machine you are looking at, and says what happened on the others: a number on an accent pill for sessions there that finished since you last looked, and an orange dot when sessions there need you. See [Phones, other machines and sharing](/guide/devices).
-- **New session** opens the [start page](#the-start-page).
-- To find a session, use the search box: **Search** on the rail (on a phone, **Search** among the tools at the bottom of the drawer), or Ctrl+K (⌘K on a Mac). It finds sessions by their title, their folder, the agent they were started as (type Tutor to find the sessions started as Tutor; General is left out) and the words said in them, archived sessions too, marked **Archived** and listed after the others (see [Search everything with Ctrl+K](#search-everything-with-ctrlk)).
-- The filter button in the header (**Filter and group sessions**) narrows the list. On a phone its menu opens as a sheet from the bottom of the screen. Its sections are rows of chips: **Agent** (**All**, then the agents your sessions were started as, the most used first; it shows once some session was started as an agent), **Runs on** (**All**, then each program your sessions run on: Claude Code, Codex, Custom, Antigravity CLI, Grok Build or another agent you added) and, once you have projects, **Project** (**All**, then your projects that have sessions, the busiest first). Each chip says how many of the sessions in the list it would show together with your other picks, and one that would show none is greyed. A section with more than ten choices shows nine and **+N more** for the rest. A pick applies at once and the menu stays open, so the filters work together, such as one agent's sessions on Antigravity CLI in one project. While a filter is on, the menu's top line says how many sessions match ("12 sessions match"), with **Clear all**. On a phone, the button at the bottom (**Show 12 sessions**) closes it. **New project…** makes a project, and **New folder…** (shown while the list is grouped) makes a folder for sessions (see [Sort sessions into folders](#sort-sessions-into-folders)). The button takes the accent colour while a filter is on, and a chip for each filter that is on shows under **New session**, with its icon and name: its × shows all sessions again for that filter. A filtered list with nothing in it says "No sessions match the filter." and offers **Show all sessions**. The switch **Group by folder or project** turns the groups for your projects and folders on or off (see [The session list](#the-session-list)). See [Find an agent's sessions](/guide/agents#find-an-agents-sessions) and [Projects and knowledge](/guide/projects).
+![The sidebar beside the rail: New session, the groups Active, Pinned, Folders and Projects, and the sessions of the day](images/start-sidebar.webp)
+
+From the top it has:
+
+- The **HYDΩR** logo, with the **Filter and group sessions** button and **Hide sidebar** (Ctrl+B) at the end.
+  - While the sidebar is hidden, the button at the top left of the page shows it again, and the rail stays.
+  - On a phone the drawer has the logo, the inbox, the filter button and **Close menu** here instead.
+- A machine switcher, only once you have added other machines in [Settings → Machines](/settings?s=machines).
+  - It names the machine you are looking at, and says what happened on the others: a number on an accent pill for sessions there that finished since you last looked, and an orange dot when sessions there need you.
+  - See [Phones, other machines and sharing](/guide/devices).
+- **New session**, which opens the [start page](#the-start-page).
+- The session list (see [The session list](#the-session-list)).
+
+To find a session, use the search box: **Search** on the rail (on a phone, **Search** among the tools at the bottom of the drawer), or Ctrl+K (⌘K on a Mac). It finds sessions by:
+
+- their title and their folder;
+- the agent they were started as (type Tutor to find the sessions started as Tutor; General is left out);
+- the words said in them, archived sessions too, marked **Archived** and listed after the others.
+
+See [Search everything with Ctrl+K](#search-everything-with-ctrlk).
+
+### Filter and group sessions
+
+The filter button in the header (**Filter and group sessions**) narrows the list. On a phone its menu opens as a sheet from the bottom of the screen.
+
+![The filter menu: chips for Agent, Runs on and Project, each with how many sessions it would show, and the switch Group by folder or project](images/start-filter.webp)
+
+Its sections are rows of chips:
+
+- **Agent**: **All**, then the agents your sessions were started as, the most used first. It shows once some session was started as an agent.
+- **Runs on**: **All**, then each program your sessions run on: Claude Code, Codex, Custom, Antigravity CLI, Grok Build or another agent you added.
+- **Project**: **All**, then your projects that have sessions, the busiest first. It shows once you have projects.
+
+How the chips work:
+
+- Each chip says how many of the sessions in the list it would show together with your other picks, and one that would show none is greyed.
+- A section with more than ten choices shows nine and **+N more** for the rest.
+- A pick applies at once and the menu stays open, so the filters work together, such as one agent's sessions on Antigravity CLI in one project.
+- While a filter is on, the menu's top line says how many sessions match ("12 sessions match"), with **Clear all**. On a phone, the button at the bottom (**Show 12 sessions**) closes it.
+
+Under the chips:
+
+- The switch **Group by folder or project** turns the groups for your projects and folders on or off (see [The session list](#the-session-list)).
+- **New project…** makes a project, and **New folder…** (shown while the list is grouped) makes a folder for sessions (see [Sort sessions into folders](#sort-sessions-into-folders)).
+
+While a filter is on:
+
+- The button takes the accent colour, and a chip for each filter that is on shows under **New session**, with its icon and name: its × shows all sessions again for that filter.
+- A filtered list with nothing in it says "No sessions match the filter." and offers **Show all sessions**.
+
+See [Find an agent's sessions](/guide/agents#find-an-agents-sessions) and [Projects and knowledge](/guide/projects).
 
 ### The session list
 
 Under **New session** is every session, in groups:
 
-- **Active**: all sessions with activity in the last five minutes, here or in VS Code or a terminal, including ones that have finished. After five minutes without activity they return to their usual group, even if their agent is still open. Sessions stopped by a usage limit stay here while scheduled to resume automatically; cancelling that resume restores the five-minute rule. Sessions whose background agents, commands or monitors are still running stay here too, however quiet, until those end. A session that is in a project, in a folder you made or in a folder's group under **Projects** shows there too while it is active, besides here: two rows for the same session, which both open it and show how it is doing. When it is no longer active, only its row here goes. A pinned session shows in **Pinned** too while it is active, instead of in its project or folder; a session in no project and no folder shows only here (it is not put in **Today** and the like as well); a snoozed one shows only in **Snoozed**. The rows keep their places while listed; drag one to move it, or onto a folder of its project or another project's heading to put it there (see [Move a session to another project](#move-a-session-to-another-project)); it stays in **Active** as well.
-- **Pinned**: the sessions you pinned, in the order you drag them into. Drag a session from the groups below onto it to pin it (rows in **Pinned** can be dragged onto a folder of their project or another project's heading too, and stay pinned). Click the heading to fold it; while it is folded, dragging a session shows a **Drop here to pin** box under the heading to drop it on.
+- **Active**: all sessions with activity in the last five minutes, here or in VS Code or a terminal, including ones that have finished. See [What stays in Active](#what-stays-in-active).
+- **Pinned**: the sessions you pinned, in the order you drag them into.
+  - Drag a session from the groups below onto it to pin it. Rows in **Pinned** can be dragged onto a folder of their project or another project's heading too, and stay pinned.
+  - Click the heading to fold it; while it is folded, dragging a session shows a **Drop here to pin** box under the heading to drop it on.
 - **Folders**: the folders you made yourself for sessions that are in no project, if you made any (see [Sort sessions into folders](#sort-sessions-into-folders)). It is above **Projects**.
-- **Projects**: a group for each of your projects that has sessions, and for each folder of yours that two or more sessions work in, under its name; the one used last comes first, until you put them in an order of your own: drag a group by its heading to another place among them (on a phone, hold the heading a moment first). That order is the same on every device, and a group you never moved (a project made since) comes first. Each shows its five newest sessions; **Show 12 more** (or however many there are) lists the rest, and **Show fewer** goes back. A project's own folders (see [Sort sessions into folders](#sort-sessions-into-folders)) come first under its heading.
+- **Projects**: a group for each of your projects that has sessions, and for each folder of yours that two or more sessions work in, under its name.
+  - The one used last comes first, until you put them in an order of your own: drag a group by its heading to another place among them (on a phone, hold the heading a moment first).
+  - That order is the same on every device, and a group you never moved (a project made since) comes first.
+  - Each shows its five newest sessions; **Show 12 more** (or however many there are) lists the rest, and **Show fewer** goes back.
+  - A project's own folders (see [Sort sessions into folders](#sort-sessions-into-folders)) come first under its heading.
 - **Today**, **Yesterday**, **This week**, then month names and years: the rest, by when they were last active.
 - **Snoozed**: at the bottom, until their time comes.
 
-Only folders you picked get a group. The home folder, the default folder, new task folders, the folders apps run in and temporary folders get none, so their sessions go by day. A session in a worktree goes in the group of the folder the worktree was made from, and any session working in a project's folder, or in a folder inside it, in the project's group, wherever it was started: in Hydor, Claude Code or Codex. A folder of a Codex project shows under the project's name. The folders the Codex app makes for your ChatGPT projects are named only by an id, so unless Codex knows the project's name they get no group either, and their sessions show **ChatGPT project** as their folder. Give one a name with **Rename folder** in one of its sessions' menus, and it gets a group under that name. Two folders of the same name show as many of the folders above them as it takes to tell them apart ("client/app", "server/app").
+![The sidebar with a folder of yours and a project opened: their sessions sit along a thin line under the heading](images/start-list.webp)
 
-Under **Folders** and **Projects** the list is a tree: every heading has its arrow first (click it to fold), the sessions of a project or folder are set in under its heading along a thin line, and a folded heading shows how many sessions it holds at its right end. The **Active**, **Pinned**, **Folders** and **Projects** headings fold: click one to hide everything under it, and again to show it. Folded, **Active** and **Pinned** show how many sessions they hold, and a dot when one of them finished since you last looked. The session you have open stays in sight under its heading, even when its section is folded. They stay as you left them on this computer, apart from the folding of each project or folder inside **Projects**. The **+** at the end of the **Projects** heading is always in sight: **New project…**, **New group of projects…** (see [Make a project](/guide/projects#make-a-project)) and **New folder…**.
+Once a session is no longer at work, this is where it goes:
 
-Click a folder's heading to fold it to one line, with how many sessions it holds and a dot when one of them finished since you last looked; click it again to open it. A project's heading works differently: click its name to open its details in a window (see [Open a project's details](/guide/projects#open-a-projects-details)), and use the arrow before the name to fold its sessions. Each group starts folded, as its heading with how many sessions it holds; open the ones you want and they stay as you left them. The open session stays in sight in its group, folded or not. How you fold the groups is kept in this browser. The buttons at the end of a heading (on a computer, over the heading's end when you point at it; on a touch screen they are always there) are the pen, which starts a new session in that folder or project, and the **⋯**, which opens its menu (a right-click on the heading opens it too): for a project, **Project details**, **Rename** and **New folder**; for a folder on your computer, **Rename**, **Use the folder's own name** (once you renamed it), **Make it a project** and **Open in Files**. To rename a folder, you can also double-click its name: type the new one and press Enter (Esc leaves it as it was). A project is renamed from its ⋯ → **Rename** (or a right-click on its heading). A project's new name is its name everywhere; a folder's is what the app calls it, in the sidebar, under each session and in the folder menus, on every device (the folder itself keeps its name on disk). Empty the name to give a folder its own back.
+```mermaid
+flowchart TD
+  A[A session] --> B{Snoozed?}
+  B -- Yes --> C[Snoozed, until its time comes]
+  B -- No --> D{Pinned?}
+  D -- Yes --> E[Pinned]
+  D -- No --> F{In one of your folders outside any project?}
+  F -- Yes --> G[Folders]
+  F -- No --> H{In a project, or in a folder two or more sessions work in?}
+  H -- Yes --> I[Projects, in that group]
+  H -- No --> J[Today, Yesterday, This week, then months]
+```
 
-Sessions you had in Claude Code or Codex outside Hydor (in VS Code, a terminal, Claude's desktop app or the Codex app) are listed too. One-off `claude -p` and `codex exec` runs, such as quick translations or checks, stay out of the list. The folders you work in with them become projects by themselves (see [Projects found in Claude Code and Codex](/guide/projects#projects-found-in-claude-code-and-codex)), so their group is the project's, with the Claude Code or Codex mark after its name (or both). A folder whose sessions came from outside but is not a project (it has one session from outside, or Hydor left it out) keeps its folder group, like any other folder. A folder whose first session was started outside Hydor shows where its sessions came from: the Claude Code or Codex mark after its name, or both when it has sessions from each. Point at the name, or open the heading's **⋯**, to see the apps they were started in, such as **From Codex: VS Code, Terminal**, with the account's name when they are in one you added in [Settings → Agents → Accounts](/settings?s=accounts&find=Accounts). The mark stays when you go on working there from Hydor: it says where the folder's work began.
+While a session is active it is listed under **Active** as well.
+
+### What stays in Active
+
+- Sessions stay in **Active** for five minutes after their last activity. After five minutes without activity they return to their usual group, even if their agent is still open.
+- Sessions stopped by a usage limit stay here while scheduled to resume automatically; cancelling that resume restores the five-minute rule.
+- Sessions whose background agents, commands or monitors are still running stay here too, however quiet, until those end.
+
+How an active session shows elsewhere:
+
+- A session that is in a project, in a folder you made or in a folder's group under **Projects** shows there too while it is active, besides here: two rows for the same session, which both open it and show how it is doing. When it is no longer active, only its row here goes.
+- A pinned session shows in **Pinned** too while it is active, instead of in its project or folder.
+- A session in no project and no folder shows only here (it is not put in **Today** and the like as well).
+- A snoozed one shows only in **Snoozed**.
+
+The rows keep their places while listed. Drag one to move it, or onto a folder of its project or another project's heading to put it there (see [Move a session to another project](#move-a-session-to-another-project)); it stays in **Active** as well.
+
+### Which folders get a group
+
+Only folders you picked get a group.
+
+- The home folder, the default folder, new task folders, the folders apps run in and temporary folders get none, so their sessions go by day.
+- A session in a worktree goes in the group of the folder the worktree was made from.
+- Any session working in a project's folder, or in a folder inside it, goes in the project's group, wherever it was started: in Hydor, Claude Code or Codex.
+- A folder of a Codex project shows under the project's name.
+- The folders the Codex app makes for your ChatGPT projects are named only by an id, so unless Codex knows the project's name they get no group either, and their sessions show **ChatGPT project** as their folder. Give one a name with **Rename folder** in one of its sessions' menus, and it gets a group under that name.
+- Two folders of the same name show as many of the folders above them as it takes to tell them apart ("client/app", "server/app").
+
+### Fold a group and use its menu
+
+Under **Folders** and **Projects** the list is a tree: every heading has its arrow first (click it to fold), the sessions of a project or folder are set in under its heading along a thin line, and a folded heading shows how many sessions it holds at its right end.
+
+- The **Active**, **Pinned**, **Folders** and **Projects** headings fold: click one to hide everything under it, and again to show it. Folded, **Active** and **Pinned** show how many sessions they hold, and a dot when one of them finished since you last looked.
+- The session you have open stays in sight under its heading, even when its section is folded.
+- They stay as you left them on this computer, apart from the folding of each project or folder inside **Projects**.
+- The **+** at the end of the **Projects** heading is always in sight: **New project…**, **New group of projects…** (see [Make a project](/guide/projects#make-a-project)) and **New folder…**.
+
+Inside **Projects** and **Folders**:
+
+- Click a folder's heading to fold it to one line, with how many sessions it holds and a dot when one of them finished since you last looked; click it again to open it.
+- A project's heading works differently: click its name to open its details in a window (see [Open a project's details](/guide/projects#open-a-projects-details)), and use the arrow before the name to fold its sessions.
+- Each group starts folded, as its heading with how many sessions it holds; open the ones you want and they stay as you left them. The open session stays in sight in its group, folded or not. How you fold the groups is kept in this browser.
+
+The buttons at the end of a heading (on a computer, over the heading's end when you point at it; on a touch screen they are always there) are:
+
+- The pen, which starts a new session in that folder or project.
+- The **⋯**, which opens its menu (a right-click on the heading opens it too):
+  - for a project: **Project details**, **Rename** and **New folder**;
+  - for a folder on your computer: **Rename**, **Use the folder's own name** (once you renamed it), **Make it a project** and **Open in Files**.
+
+To rename:
+
+- A folder: double-click its name, type the new one and press Enter (Esc leaves it as it was). Empty the name to give a folder its own back.
+- A project: **⋯** → **Rename** (or a right-click on its heading).
+- A project's new name is its name everywhere; a folder's is what the app calls it, in the sidebar, under each session and in the folder menus, on every device (the folder itself keeps its name on disk).
+
+### Sessions from Claude Code and Codex outside Hydor
+
+Sessions you had in Claude Code or Codex outside Hydor (in VS Code, a terminal, Claude's desktop app or the Codex app) are listed too. One-off `claude -p` and `codex exec` runs, such as quick translations or checks, stay out of the list.
+
+- The folders you work in with them become projects by themselves (see [Projects found in Claude Code and Codex](/guide/projects#projects-found-in-claude-code-and-codex)), so their group is the project's, with the Claude Code or Codex mark after its name (or both).
+- A folder whose sessions came from outside but is not a project (it has one session from outside, or Hydor left it out) keeps its folder group, like any other folder.
+- A folder whose first session was started outside Hydor shows where its sessions came from: the Claude Code or Codex mark after its name, or both when it has sessions from each.
+- Point at the name, or open the heading's **⋯**, to see the apps they were started in, such as **From Codex: VS Code, Terminal**, with the account's name when they are in one you added in [Settings → Agents → Accounts](/settings?s=accounts&find=Accounts).
+- The mark stays when you go on working there from Hydor: it says where the folder's work began.
+
+### Group by day instead
 
 To list the sessions by day only, as before, untick **Group by folder or project** in the filter button's menu, or find **Group sessions by folder or project** in the search box; it switches back the same way. While the list shows one project, its sessions go by day.
 
 Archived sessions are not listed, but the search box (Ctrl+K) still finds them, marked **Archived**. "No sessions yet." shows before your first one.
 
-Each row shows the agent's icon with a status dot, the session's title, and a second line. While the agent runs, the second line says what it is doing ("Working · 2m 10s", with how long it has worked in all after earlier turns, "Working · 2m 10s (47m)"; "Needs you", "Ready", "Working · 1 in background", "Open in VS Code"). Otherwise it shows the folder ("Home folder" for yours), how long ago the session was active, and how many lines it added and removed. A session started as an agent other than the usual one (its project's own agent for a session in a project that has one, General for every other session) starts its second line with that agent's icon and name: "Planner · web-agent · 5d" when idle, "Researcher · Working · 2m 10s" while it works. The usual agent, sessions started outside Hydor and an agent you have deleted since are not named, so most rows look as before: in a project whose own agent is Coder, Coder sessions are not named, but a Researcher session is, and so is a General one. Under **Projects**, where the group names the folder already, a row takes one line: the title, then how long ago the session was active (after a worktree's branch). While the agent works, needs you or is stopping, what it is doing goes on a second line under the title, as everywhere else; a session started as an agent other than the usual one keeps a second line there too, which names it ("Planner · 5d"). Small marks can follow the title:
+### What a row shows
+
+Each row shows the agent's icon with a status dot, the session's title, and a second line.
+
+- While the agent runs, the second line says what it is doing: "Working · 2m 10s" (with how long it has worked in all after earlier turns, "Working · 2m 10s (47m)"), "Needs you", "Ready", "Working · 1 in background" or "Open in VS Code".
+- Otherwise it shows the folder ("Home folder" for yours), how long ago the session was active, and how many lines it added and removed.
+- A session started as an agent other than the usual one (its project's own agent for a session in a project that has one, General for every other session) starts its second line with that agent's icon and name: "Planner · web-agent · 5d" when idle, "Researcher · Working · 2m 10s" while it works.
+  - The usual agent, sessions started outside Hydor and an agent you have deleted since are not named, so most rows look as before.
+  - In a project whose own agent is Coder, Coder sessions are not named, but a Researcher session is, and so is a General one.
+- Under **Projects**, where the group names the folder already, a row takes one line: the title, then how long ago the session was active (after a worktree's branch).
+  - While the agent works, needs you or is stopping, what it is doing goes on a second line under the title, as everywhere else.
+  - A session started as an agent other than the usual one keeps a second line there too, which names it ("Planner · 5d").
+
+Small marks can follow the title:
 
 - a dot in the accent colour: it finished since you last looked (its second line reads "Done · 5m ago"); opening it marks it read on every device;
 - a pull request badge with its state;
@@ -88,6 +274,8 @@ Each row shows the agent's icon with a status dot, the session's title, and a se
 - a pin: it is pinned (in the **Pinned** group, which says so, there is none).
 
 While Custom works or starts, its working indicator uses the Hydor loading animation (a stream of bright water running through its Ω) instead of a rotating agent icon. Loading marks sit vertically centred beside their text.
+
+### What the status dot means
 
 The status dot says how a session is doing:
 
@@ -99,17 +287,54 @@ The status dot says how a session is doing:
 | Grey | Open in VS Code or a terminal, and idle there |
 | No dot | Stopped: the agent is not running; your next message starts it again |
 
+```mermaid
+flowchart LR
+  A[You send a message] --> B[Working]
+  B -- an approval, question or form --> C[Needs you]
+  C -- you answer --> B
+  B -- the turn ends --> D[Ready]
+  D -- you send a message --> B
+  D -- the agent stops --> E[Stopped]
+  E -- your next message --> B
+```
+
 The browser tab shows how many sessions wait on you, as in "(2) Hydor".
 
-Subagents, the sessions that an agent started for parts of its job (Hydor subagents) and the ones its program ran inside the session (Claude Code's and Codex's own), sit folded under it while they are at work or waiting for you, with a line such as "3 subagents · 1 needs you"; click it to see them. Once one finishes it leaves the sidebar, unless you have it open: it is still in the subagents card in the conversation and in the line above the message box. See [Subagents](/guide/sessions#subagents). Archiving, deleting or moving a session to another project takes its Hydor subagent sessions along (see [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
+### Subagents in the list
 
-Each session has a menu in the list: point at its row and click **⋯** at the end, or right-click the row (on a phone, tap its **⋯**). It holds **Select** (see [Select several sessions](#select-several-sessions)), **Rename**, **Rename folder** (for a session not in a project), **Pin** (or **Unpin**), **Move to folder** (see [Sort sessions into folders](#sort-sessions-into-folders)), **Move to project** (once you have projects; see [Move a session to another project](#move-a-session-to-another-project)), **Snooze**, **Settle**, **Archive** and **Delete**. **Delete** asks first, and says how many of the session's subagent sessions are deleted with it ("Its 3 subagent sessions are deleted with it."). Double-click a title, or press F2 on a selected row, to rename it. All of these are explained in [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
+Subagents are the sessions that an agent started for parts of its job (Hydor subagents) and the ones its program ran inside the session (Claude Code's and Codex's own).
+
+- They sit folded under their session while they are at work or waiting for you, with a line such as "3 subagents · 1 needs you"; click it to see them.
+- Once one finishes it leaves the sidebar, unless you have it open: it is still in the subagents card in the conversation and in the line above the message box. See [Subagents](/guide/sessions#subagents).
+- Archiving, deleting or moving a session to another project takes its Hydor subagent sessions along (see [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete)).
+
+### A session's menu
+
+Each session has a menu in the list: point at its row and click **⋯** at the end, or right-click the row (on a phone, tap its **⋯**). It holds:
+
+- **Select** (see [Select several sessions](#select-several-sessions)), **Rename**, and **Rename folder** (for a session not in a project).
+- **Pin** (or **Unpin**).
+- **Move to folder** (see [Sort sessions into folders](#sort-sessions-into-folders)) and **Move to project** (once you have projects; see [Move a session to another project](#move-a-session-to-another-project)).
+- **Snooze**, **Settle**, **Archive** and **Delete**.
+
+**Delete** asks first, and says how many of the session's subagent sessions are deleted with it ("Its 3 subagent sessions are deleted with it."). Double-click a title, or press F2 on a selected row, to rename it. All of these are explained in [Rename, pin, snooze, settle, archive or delete](/guide/sessions#rename-pin-snooze-settle-archive-or-delete).
 
 ### Move a session to another project
 
-A session belongs to the project it works in, but you can put it in another one without changing where it works. Open its menu (**⋯** or a right-click) → **Move to project** and pick the project: your projects are listed with the session's own ticked (a search box shows past eight), and **No project** takes it out of its project. A line under them says "It keeps working in its folder: only its project changes." Or drag the row onto a project's heading in the list; the heading is highlighted as the row goes over it (on a phone, hold the row a moment to pick it up first).
+A session belongs to the project it works in, but you can put it in another one without changing where it works.
 
-Only the project changes: from its next message the session gets the new project's guidelines, memory and documents, and it goes on working in the folder it was in. It leaves the sidebar folder it was in (a folder belongs to its project), and its Hydor subagent sessions move with it. A message says where it went, with **Undo**. See [Projects and knowledge](/guide/projects#move-a-session-to-another-project).
+1. Open its menu (**⋯** or a right-click) → **Move to project**.
+2. Pick the project: your projects are listed with the session's own ticked (a search box shows past eight), and **No project** takes it out of its project. A line under them says "It keeps working in its folder: only its project changes."
+
+Or drag the row onto a project's heading in the list; the heading is highlighted as the row goes over it (on a phone, hold the row a moment to pick it up first).
+
+Only the project changes:
+
+- From its next message the session gets the new project's guidelines, memory and documents, and it goes on working in the folder it was in.
+- It leaves the sidebar folder it was in (a folder belongs to its project), and its Hydor subagent sessions move with it.
+- A message says where it went, with **Undo**.
+
+See [Projects and knowledge](/guide/projects#move-a-session-to-another-project).
 
 ### Select several sessions
 
@@ -123,11 +348,16 @@ To do one thing to many sessions at once, pick them first:
 
 Sessions that are still starting, and the subagent rows under a session, can't be picked.
 
-While any are picked, a bar takes the place of **New session** and the filter chips: "3 sessions selected", with **Clear selection** (the ✕), and a button for each action:
+While any are picked, a bar takes the place of **New session** and the filter chips: "3 sessions selected", with **Clear selection** (the ✕), and a button for each action.
+
+![Two sessions picked: the bar with Clear selection and the buttons Archive, Snooze, Move to folder, Move to project, Settle and Delete](images/start-select.webp)
 
 - **Archive**: archives them, with their Hydor subagent sessions.
 - **Snooze**: the menu's times, or **Pick a date and time** of your own.
-- **Move to folder**: the folders of their project when they are all in one project, or all in none, with a tick when they are all in that folder, **Take out of their folders**, and **New folder…**, which makes a folder and moves them all into it. When they are in different projects, it says so instead: a folder takes only its own project's sessions.
+- **Move to folder**: the folders of their project when they are all in one project, or all in none, with a tick when they are all in that folder.
+  - **Take out of their folders** takes them out.
+  - **New folder…** makes a folder and moves them all into it.
+  - When they are in different projects, it says so instead: a folder takes only its own project's sessions.
 - **Move to project**: as for one session; their Hydor subagent sessions go with them.
 - **Settle**: for the ones that are done.
 - **Delete**: asks first ("Delete 3 sessions?"), says how many of their subagent sessions go with them and that it cannot be undone.
@@ -152,17 +382,33 @@ To make one:
 
 Name it (up to 60 characters; two folders in the same place can't have the same name) and press **Create**.
 
-To put a session in a folder, open its menu → **Move to folder** and pick the folder; the one the session is in has a tick, and **Take out of the folder** takes it out. Or drag the session onto the folder's heading (on a phone, hold the session a moment to pick it up first). This works from **Active** and **Pinned** too, so a session that is working can be put in a folder at once. To put several in a folder, see [Select several sessions](#select-several-sessions). A session is in one folder at most, and a session in a project can only go in that project's folders.
+To put a session in a folder:
 
-A folder's heading folds it, as on every other heading; folders start folded and show how many sessions they hold. Folders go by name. Double-click the name, or open its **⋯** → **Rename**, to rename a folder. **⋯** → **Delete folder** deletes it: its sessions are not deleted, they stay in the list where they were (it asks first when the folder holds some). Deleting a project removes its folders the same way; its sessions stay.
+- Open its menu → **Move to folder** and pick the folder; the one the session is in has a tick, and **Take out of the folder** takes it out.
+- Or drag the session onto the folder's heading (on a phone, hold the session a moment to pick it up first). This works from **Active** and **Pinned** too, so a session that is working can be put in a folder at once.
+- To put several in a folder, see [Select several sessions](#select-several-sessions).
+- A session is in one folder at most, and a session in a project can only go in that project's folders.
 
-To start a session in a folder, click the pen at the end of its heading (**New session in** and the folder's name), or open its **⋯** menu, which starts with **New session**. The start page opens in the folder's project (for a folder outside any project, in a place outside any project), with a chip "In folder" and its name: the session starts in that folder, and the chip's × drops it. If you pick another project's place on the start page, the folder can't apply and the chip goes.
+Folders in the list:
+
+- A folder's heading folds it, as on every other heading; folders start folded and show how many sessions they hold. Folders go by name.
+- Double-click the name, or open its **⋯** → **Rename**, to rename a folder.
+- **⋯** → **Delete folder** deletes it: its sessions are not deleted, they stay in the list where they were (it asks first when the folder holds some). Deleting a project removes its folders the same way; its sessions stay.
+
+To start a session in a folder, click the pen at the end of its heading (**New session in** and the folder's name), or open its **⋯** menu, which starts with **New session**.
+
+- The start page opens in the folder's project (for a folder outside any project, in a place outside any project), with a chip "In folder" and its name: the session starts in that folder, and the chip's × drops it.
+- If you pick another project's place on the start page, the folder can't apply and the chip goes.
 
 A session that is working still shows under **Active** besides its folder, and a pinned one under **Pinned** while it is pinned (see [The session list](#the-session-list)). Folders show only while **Group by folder or project** is on in the filter button's menu.
 
 ### The start page
 
-**New session** opens the start page. It asks "What should we work on?", says "Ask for anything: research, documents, plans, code.", and holds a large message box with a row of choices under it:
+**New session** opens the start page. It asks "What should we work on?", says "Ask for anything: research, documents, plans, code.", and holds a large message box with a row of choices under it.
+
+![The start page: the message box with its row of choices, the While you were away line, the starter ideas and the Today line](images/start-page.webp)
+
+The row of choices:
 
 - **Runs on**: the program that does the work (Claude Code, Codex, Custom, or another agent you added).
 - **Model**: that agent's model.
@@ -182,7 +428,12 @@ While the box is empty, **starter ideas** sit under it: three example requests, 
 
 The ideas fold away as soon as you type. **Hide** puts them away for good, on every device; turn on [Starter ideas](/settings?s=general&find=Starter%20ideas) in Settings → App → General to bring them back. On a phone they are one row you scroll sideways.
 
-Below them, **Today** sums up the day in a line: "Today · 7 sessions · 12 file edits · $0.84", leaving out a part that is zero. The money is what the day's tokens would cost at API prices, the same estimate as **API cost (est.)** on the Activity page: on a plan (Claude Code, Codex) you pay your plan's fee instead. Hover over the line for the lines changed, the tokens and the prompts; click it for the Activity page. On a phone, **Recent** lists your six latest sessions under the box.
+Below them:
+
+- **Today** sums up the day in a line: "Today · 7 sessions · 12 file edits · $0.84", leaving out a part that is zero.
+  - The money is what the day's tokens would cost at API prices, the same estimate as **API cost (est.)** on the Activity page: on a plan (Claude Code, Codex) you pay your plan's fee instead.
+  - Hover over the line for the lines changed, the tokens and the prompts; click it for the Activity page.
+- On a phone, **Recent** lists your six latest sessions under the box.
 
 At the top right, **Explore** opens a magazine made for you: articles and recent news on what you work on and care about, picked from your profile and your latest sessions (see [Explore](/guide/apps#explore)). A dot on it means a new edition is ready that you haven't opened yet.
 
@@ -190,24 +441,46 @@ The start page keeps its picks for each project, each folder and **New task fold
 
 ### While you were away
 
-Coming back to the app, you see in one place what happened while you were away, under the start page's message box (above the starter ideas). It is folded to one line, what matters most first, such as "1 needs you · 1 failed · 3 done · next: Morning brief at 07:30 · Since yesterday 18:40", leaving out a part that is zero. Click the line to open it, or click one of its parts: **needs you**, **failed** or **done** opens it to just those (**Show all** brings back the rest), **next** opens the scheduled tasks, and the time shows everything. On a phone the whole line is one button that opens it, and the time is in the opened block's header.
+Coming back to the app, you see in one place what happened while you were away, under the start page's message box (above the starter ideas). It is folded to one line, what matters most first, such as "1 needs you · 1 failed · 3 done · next: Morning brief at 07:30 · Since yesterday 18:40", leaving out a part that is zero.
+
+![While you were away, opened to what failed: each row has the start of its last reply or what went wrong, how it ended and when](images/start-away.webp)
+
+To open it:
+
+- Click the line to open it, or click one of its parts: **needs you**, **failed** or **done** opens it to just those (**Show all** brings back the rest).
+- **next** opens the scheduled tasks, and the time shows everything.
+- On a phone the whole line is one button that opens it, and the time is in the opened block's header.
 
 Open, it shows up to six rows, the most important first (**Show … more** lists the rest):
 
 - **Needs you**: approvals, questions, forms, calls held in the Outbox and anything else waiting on you, as in the [inbox](/guide/inbox). An approval, a question, a form or a held call has **Answer here**, which opens the inbox's own card under the row; click any other row to go where it waits.
-- **Done** and **Failed**: sessions that finished since your last visit and that you have not opened since, each with the start of its last reply (or what went wrong) and the files it made. Click a file to open it in Files, or the row to open the session. A session whose turn ended while subagents, background tasks or jobs it started still run has not finished: it shows here once they end.
+- **Done** and **Failed**: sessions that finished since your last visit and that you have not opened since, each with the start of its last reply (or what went wrong) and the files it made.
+  - Click a file to open it in Files, or the row to open the session.
+  - A session whose turn ended while subagents, background tasks or jobs it started still run has not finished: it shows here once they end.
 - **Ran by itself**: runs of your [scheduled tasks](/guide/tasks), of your agents' schedules and of your apps (started from the Apps page, a link, the API or a chat app), each with how it went (**Done**, **Failed** or **Nothing new**) and what it cost. Click one to open the session it ran in, or the app's run.
 - **Next today**: the scheduled tasks due later today, under the rows.
 
 It stays folded until you open it, even when something needs you. Open or folded, it stays as you left it on this device. **Mark all as seen** clears it: what it lists counts as seen, and the sessions in it as opened, on every device (their dots in the sidebar go too). What happens after that shows again. Runs that found nothing new, and what runs next, never make it appear on their own.
 
-Your last visit is the end of the last time the app was open, in front and in use for more than a minute, on any of your devices: a visit on your phone counts on your computer too. Reloading the page, or a glance of less than a minute, does not move it, and a window left open while you are away from the computer does not count. Opening a session marks it as seen, as before. Until your first visit, it looks back one day. Another machine's start page (Settings → Machines) shows that machine's; one with an older version of Hydor shows none.
+What counts as your last visit:
+
+- It is the end of the last time the app was open, in front and in use for more than a minute, on any of your devices: a visit on your phone counts on your computer too.
+- Reloading the page, or a glance of less than a minute, does not move it, and a window left open while you are away from the computer does not count.
+- Opening a session marks it as seen, as before.
+- Until your first visit, it looks back one day.
+- Another machine's start page (Settings → Machines) shows that machine's; one with an older version of Hydor shows none.
 
 In a terminal, `hydor away` lists the same and `hydor away seen` clears it (see [Hydor in a terminal](/guide/terminal)).
 
 ## Start your first session
 
-1. Make sure the agent can work. Claude Code, Codex, Grok Build and Antigravity CLI work once you are signed in to them: open [Settings → Agents → Accounts](/settings?s=accounts&find=Accounts), find the **Accounts** group, press **Sign in** next to the agent and follow the steps (you open a link, approve, and paste or enter a code). Custom needs a model: add one in [Settings → Agents → Models](/settings?s=models). The welcome tour does this with you the first time. See [Agents, accounts and models](/guide/agents-models).
+The steps below take you from signing in to your first message. The one that needs a choice is the folder: it says where the agent works.
+
+![The Folder menu on the start page: your projects, the folders you used lately and New task folder](images/start-folder.webp)
+
+1. Make sure the agent can work. The welcome tour does this with you the first time. See [Agents, accounts and models](/guide/agents-models).
+   - Claude Code, Codex, Grok Build and Antigravity CLI work once you are signed in to them: open [Settings → Agents → Accounts](/settings?s=accounts&find=Accounts), find the **Accounts** group, press **Sign in** next to the agent and follow the steps (you open a link, approve, and paste or enter a code).
+   - Custom needs a model: add one in [Settings → Agents → Models](/settings?s=models).
 2. Press **New session** at the top of the sidebar. The app opens on the start page too.
 3. Press **Runs on** under the message box and pick the program. **Model** beside it picks its model; the one marked "default" is fine to start with.
 4. Press **Folder** and pick where the agent works:
@@ -216,7 +489,9 @@ In a terminal, `hydor away` lists the same and `hydor away seen` clears it (see 
    - **New task folder**, for a fresh folder named after your task (in `~/Hydor` unless you change it in [Settings → Capabilities → Your agents](/settings?s=assistants&find=Task%20folders)).
 
    Most agents start in a new task folder unless you pick a folder; Coder works in the folder you pick.
-5. Type what you want done in the message box: describe a task or ask a question. Add files with the paperclip, or drop them on the box. Files already on this computer come along from the Files page: **Start a session with it** in a file's menu (see [Start a session with files](/guide/files-git#start-a-session-with-files)).
+5. Type what you want done in the message box: describe a task or ask a question.
+   - Add files with the paperclip, or drop them on the box.
+   - Files already on this computer come along from the Files page: **Start a session with it** in a file's menu (see [Start a session with files](/guide/files-git#start-a-session-with-files)).
 6. Press Enter, or **Start**. On a phone, tap the round arrow.
 
 The session opens. You see the agent's steps as it works, in plain words, and its reply at the end. When it wants to run a command or change a file that its permissions do not allow on their own, a card asks you to **Allow** or **Deny**. Type in the message box at the bottom to carry on the conversation. Your picks on the start page stay for the next session, on every device.
@@ -226,6 +501,8 @@ Next: [Sessions](/guide/sessions) explains everything you can do in a session.
 ## Search everything with Ctrl+K
 
 The search box finds anything in the app as you type, like Spotlight on a Mac. Open it with Ctrl+K (⌘K on a Mac) from any page, except while you type in a code editor or a terminal. The **Search** tile on the rail (on a phone, **Search** among the tools in the drawer) opens it too. Press Ctrl+K again, or Esc, to close it.
+
+![The search box with "tram" typed: groups of results on the left, and a preview of the picture picked on the right](images/start-search.webp)
 
 ### What it finds
 
@@ -239,11 +516,16 @@ The search box finds anything in the app as you type, like Spotlight on a Mac. O
 - **Projects**: your projects, by name and description. Opening one opens the project's details: in the **Projects** section its own page, anywhere else a window over the page you are on.
 - **Apps**, **Scheduled tasks**, **Agents**, **Skills**, **Pages**, **Images, videos and audio** and **Connections**: yours, and the ready-made ones. Each opens where it lives.
 - **Files**: up to five files whose names match, in the folder the Files page shows (or the app's default folder).
-- **History**, **Bookmarks**, **Downloads** and **AI chats**: in the desktop app, the pages you visited in your own [browser](/guide/web#your-own-browser), your bookmarks, the files it downloaded and the conversations it keeps from [AI chat sites](/guide/web#ai-chat-sites). They match by their words and, with [Search by meaning](/settings?s=memory&find=Search%20by%20meaning) on, by what they are about, even when the words differ. Opening a page opens it in a new tab of the **Browser** page; opening a download shows the file in its folder; opening a chat shows it beside the page. They stay on this computer, the box does not remember what you typed to find them, and agents never get your history, bookmarks or downloads (the AI chats you keep, they can search).
+- **History**, **Bookmarks**, **Downloads** and **AI chats**: in the desktop app, the pages you visited in your own [browser](/guide/web#your-own-browser), your bookmarks, the files it downloaded and the conversations it keeps from [AI chat sites](/guide/web#ai-chat-sites).
+  - They match by their words and, with [Search by meaning](/settings?s=memory&find=Search%20by%20meaning) on, by what they are about, even when the words differ.
+  - Opening a page opens it in a new tab of the **Browser** page; opening a download shows the file in its folder; opening a chat shows it beside the page.
+  - They stay on this computer, the box does not remember what you typed to find them, and agents never get your history, bookmarks or downloads (the AI chats you keep, they can search).
 
 ### Choose where it looks
 
 **Search in**, at the end of the field, says where the box looks: **Everywhere** until you pick places. Click it for the list: **Sessions**, **Messages** (the words said in sessions), **Projects**, **Kept files** (the pages, pictures, videos and sounds that agents made and you kept), **Apps**, **Files**, **Memory**, **Scheduled tasks**, **Agents**, **Skills**, **Connections**, **Settings** (with the themes), **Go to and actions** (the app's own pages and actions), **Guide** and, in the desktop app only, **Browser** (your history, bookmarks, downloads and AI chats).
+
+![The Search in list: Everywhere, then each place the box can look in, with the places to tick](images/start-search-in.webp)
 
 - Tick one or more, and the box looks only there. The button names them ("Sessions, Kept files", or "3 places") in the accent colour. Click a place again to take it out, or **Everywhere** to look in all of them again.
 - With nothing typed, it lists what the places you picked hold, the ones you use most first: your recent sessions, projects and pages, the sections of Settings, the topics of the guide. Messages, memory notes and files wait for your words.
@@ -269,6 +551,8 @@ The search box finds anything in the app as you type, like Spotlight on a Mac. O
 ## Use the app on a phone
 
 To reach the app from your phone, it needs an HTTPS address. [Settings → App → Use on your phone](/settings?s=phone) gives it one in a few clicks, privately with Tailscale: only your own devices reach it, and a QR code opens it on the phone. A Cloudflare tunnel or your own proxy works too. See [Phones, other machines and sharing](/guide/devices).
+
+![The app on a phone: the sidebar as a drawer, with the sessions above and the tools in a grid at the bottom](images/start-phone.webp)
 
 ### Add it to your home screen
 
@@ -338,18 +622,64 @@ On a Mac, use ⌘ where this table says Ctrl, except for Ctrl+` and Ctrl+Space, 
 | Ctrl+S | Saves the file | The file editor |
 | Ctrl+Space, → | Lists command suggestions; takes the grey suggestion | A terminal |
 
+
 ## Get help
 
-**Help** on the rail (in the drawer on a phone) opens this guide. In a wide window it has a column of the same kind as the sidebar's: the logo and **Hide sidebar** in a row, then **Help home** and every topic, grouped as the first page groups them, each with its icon and the open one marked. The first page then shows its box, a few questions people often ask and **What Hydor can do** (below). In a narrower window or on a phone the first page's cards open the topics, and **All topics** at the top of a topic goes back; in a wide window with the column hidden, the cards are on the first page too. Type a question or a few words in the box on its first page:
+**Help** on the rail (in the drawer on a phone) opens this guide. Its first page shows a box where you type a question or a few words, a few questions people often ask and **What Hydor can do** (below).
+
+![Help's first page: the column of topics, the box to ask or search, a few questions to ask, and the cards of What Hydor can do](images/start-help.webp)
+
+How the guide is laid out:
+
+- **In a wide window** it has a column of the same kind as the sidebar's: the logo and **Hide sidebar** in a row, then **Help home** and every topic, grouped as the first page groups them, each with its icon and the open one marked. With the column hidden, the cards are on the first page too.
+- **In a narrower window or on a phone** the first page's cards open the topics, and **All topics** at the top of a topic goes back.
+
+Type a question or a few words in the box on its first page:
 
 - **Sections that match** show as you type; click one to open it. The search box (Ctrl+K) finds them too. While you type, the questions and **What Hydor can do** step aside.
-- **Press Enter**, or click **Ask**, and an agent answers in a panel beside the guide, with links to the right place. It can also change a setting or set something up for you, once you confirm the change on a card. The answer is an ordinary session, with the agent and model you picked last on the start page: ask more in the panel, or open it on its own page with the arrow at the panel's top.
+- **Press Enter**, or click **Ask**, and an agent answers in a panel beside the guide, with links to the right place. It can also change a setting or set something up for you, once you confirm the change on a card.
+  - The answer is an ordinary session, with the agent and model you picked last on the start page: ask more in the panel, or open it on its own page with the arrow at the panel's top.
 
-Under the box, the first page has **What Hydor can do**, a card for each thing people tend to miss: **Bring in from ChatGPT or Claude**, **Apps**, **Make your own app**, **Answer cards**, **Word suggestions**, **Documents, slides and spreadsheets**, **Deep research**, **Work that runs by itself**, **Goals**, **Experiments**, **On your phone** and, in the desktop apps, **A browser of its own**. Each has a line on what it does and what to do first: a request such as "Plan 4 days in Lisbon in May" that goes into the start page's message box (never sent for you, so you can change it first), or a button that opens the place (**Open Bring in**, **Make an app**, **Open the setting**, **Open Experiments**, **Use on your phone**, **Open the browser**). **How it works** opens the guide's section on it. The section has an address of its own, [Help → What Hydor can do](/guide#what-hydor-can-do), which the tour's last page and "What Hydor can do" in the search box open.
+### What Hydor can do
 
-In a narrow window or on a phone, **Ask an agent** at the top right opens the same panel; so does "Ask an agent about the app" in the search box. The topics are grouped under the box as cards, or in the column in a wide window. In a topic, the box at the top right finds sections and asks an agent too. Each topic opens its sections one at a time (**Open all** shows them all) and ends with things to ask an agent: click one to put it in the panel's box, change it if you like, and send it.
+Under the box, the first page has **What Hydor can do**, a card for each thing people tend to miss: **Bring in from ChatGPT or Claude**, **Apps**, **Make your own app**, **Answer cards**, **Word suggestions**, **Documents, slides and spreadsheets**, **Deep research**, **Work that runs by itself**, **Goals**, **Experiments**, **On your phone** and, in the desktop apps, **A browser of its own**.
 
-- The welcome tour shows you around and sets up the agents you want to use. Start it with **Take the tour** at the top of Help, from [Take the tour](/settings?s=general&find=Take%20the%20tour) in Settings → App → General, or by typing "tour" in the search box. Everyone gets one step about what other assistants know about you. With nothing of another agent on this computer it is **Coming from ChatGPT or Claude?**: it says how to ask them for your data (the export they email you, a .zip: in ChatGPT, Settings → Data controls → Export data; in Claude, Settings → Privacy → Export data), and **Bring in what they know** opens [Bring in](/guide/memory#bring-in-from-other-assistants) over the tour, to read it into notes you pick from. If Hydor finds the folder of another agent you used before (Claude Code, Codex or another) on this computer, the step is **Coming from another agent?**: it names what it found, mentions the export too, and the same button brings over what that agent knows about you and the skills you made. **Next** goes on without it. After the steps that show the sidebar's tools comes one for **Apps**, with three requests to try, and the last page has **See what Hydor can do**, which ends the tour and opens [What Hydor can do](/guide#what-hydor-can-do) in Help. In a desktop app, when Hydor finds other browsers on this computer, one more step follows it, **Bring in your bookmarks and history?**: it lists each browser with how many bookmarks and pages of history it has, and **Import** beside one brings in what is switched on, **Bookmarks** and **History** (see [Bring in bookmarks](/guide/web#bring-in-bookmarks) and [History](/guide/web#history)); **Next** goes on without importing. On a Mac, while macOS keeps Hydor from reading Safari, its row has **Open System Settings** in place of **Import**; if Hydor has to reopen after you allow it there, the tour comes back to this step. While another browser is your default, one more step then asks **Make Hydor your default browser?**, with **Make default** and **Skip** (see [Make Hydor your default browser](/guide/web#make-hydor-your-default-browser)). In a desktop app, one more step asks **Use it on your phone too?**: **Set it up** ends the tour at [Use on your phone](/settings?s=phone), and **Not now** goes on. After it, tips point out the rest of the app, one part at a time, the first time you come to each (see [Take the tour](/guide/app#take-the-tour)).
+Each card has a line on what it does and what to do first:
+
+- A request such as "Plan 4 days in Lisbon in May" that goes into the start page's message box (never sent for you, so you can change it first).
+- Or a button that opens the place (**Open Bring in**, **Make an app**, **Open the setting**, **Open Experiments**, **Use on your phone**, **Open the browser**).
+- **How it works** opens the guide's section on it.
+
+The section has an address of its own, [Help → What Hydor can do](/guide#what-hydor-can-do), which the tour's last page and "What Hydor can do" in the search box open.
+
+### Ask from a topic
+
+In a narrow window or on a phone, **Ask an agent** at the top right opens the same panel; so does "Ask an agent about the app" in the search box. The topics are grouped under the box as cards, or in the column in a wide window.
+
+In a topic, the box at the top right finds sections and asks an agent too. Each topic opens its sections one at a time (**Open all** shows them all) and ends with things to ask an agent: click one to put it in the panel's box, change it if you like, and send it.
+
+### The welcome tour
+
+The welcome tour shows you around and sets up the agents you want to use. Start it with **Take the tour** at the top of Help, from [Take the tour](/settings?s=general&find=Take%20the%20tour) in Settings → App → General, or by typing "tour" in the search box.
+
+Its steps:
+
+- **About what other assistants know about you.** Everyone gets one step about this.
+  - With nothing of another agent on this computer it is **Coming from ChatGPT or Claude?**: it says how to ask them for your data (the export they email you, a .zip: in ChatGPT, Settings → Data controls → Export data; in Claude, Settings → Privacy → Export data).
+    - **Bring in what they know** opens [Bring in](/guide/memory#bring-in-from-other-assistants) over the tour, to read it into notes you pick from.
+  - If Hydor finds the folder of another agent you used before (Claude Code, Codex or another) on this computer, the step is **Coming from another agent?**: it names what it found, mentions the export too, and the same button brings over what that agent knows about you and the skills you made.
+  - **Next** goes on without it.
+- **The sidebar's tools**, one step each. After them comes one for **Apps**, with three requests to try, and the last page has **See what Hydor can do**, which ends the tour and opens [What Hydor can do](/guide#what-hydor-can-do) in Help.
+- **In a desktop app**, more steps may follow:
+  - When Hydor finds other browsers on this computer, **Bring in your bookmarks and history?** lists each browser with how many bookmarks and pages of history it has, and **Import** beside one brings in what is switched on, **Bookmarks** and **History** (see [Bring in bookmarks](/guide/web#bring-in-bookmarks) and [History](/guide/web#history)); **Next** goes on without importing.
+  - On a Mac, while macOS keeps Hydor from reading Safari, its row has **Open System Settings** in place of **Import**; if Hydor has to reopen after you allow it there, the tour comes back to this step.
+  - While another browser is your default, **Make Hydor your default browser?** has **Make default** and **Skip** (see [Make Hydor your default browser](/guide/web#make-hydor-your-default-browser)).
+  - **Use it on your phone too?**: **Set it up** ends the tour at [Use on your phone](/settings?s=phone), and **Not now** goes on.
+
+After the tour, tips point out the rest of the app, one part at a time, the first time you come to each (see [Take the tour](/guide/app#take-the-tour)).
+
+### Release notes and agents
+
 - **Release notes** (in Settings → App → General, or from the search box) say what changed in each version. After an update, a "What's new" note shows once.
 - Agents in the app read this guide too: ask any session "how do I…" and it can answer, or do it for you (see [Let agents work the app for you](/guide/ask-agents)).
 
