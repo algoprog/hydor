@@ -3,23 +3,18 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
-## 0.148.1 · 8 December 2026
-
-The wiki gives up less often on a source, and says more clearly when it does.
-
-- **Asked again before giving up.** When the helper model answers a wiki step without the structured answer it was asked for, it is asked once more before the source counts as failed.
-- **Errors name the step.** A failed source now says which step failed (its plan, the articles' new text, an area's hub, a split, a check against the code, an analysis) instead of always "a plan for the wiki".
-- **Fixed failures stop counting.** The line in a project's Memory, "The wiki could not learn from … sources lately", no longer counts a source that a later try read well.
-
 ## 0.148.0 · 8 December 2026
 
-Agents that work behind a proxy: environment variables for each account, a proxy for each endpoint, and one for the whole app.
+Agents that work behind a proxy: environment variables for each account, a proxy for each endpoint, and one for the whole app; and a wiki that gives up less often on a source.
 
 - **Environment variables for each account.** In Settings → Agents → Accounts, every account of Claude Code, Codex, Grok Build and Antigravity CLI, the program's own sign-in included, now has **Environment variables**: one NAME=value per line, given to that account's program each time it starts. Set `https_proxy`, `http_proxy` and `all_proxy` there to run Codex behind a proxy without changing your shell. They apply to sessions started after you save.
 - **This computer stays off the proxy.** When an account names a proxy, the app adds localhost, 127.0.0.1 and ::1 to `no_proxy`, so the agent still reaches the app's own tools.
 - **The app's own requests for an account go the same way.** Custom's answers through your Codex plan, Claude's usage-limit resets and the API key check go through the account's proxy too.
 - **A proxy for each endpoint.** An OpenAI-compatible endpoint in Settings → Agents → Models has an optional **Proxy**, used to list its models and to chat with them. An endpoint you added before can now be changed with its pencil.
 - **A proxy for the whole app.** `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` in `~/.config/hydor.env` now take the app's own requests (OpenRouter, web search, reading pages) through that proxy; an account's or an endpoint's proxy comes first. SOCKS proxies reach the agent programs but not the app's own requests.
+- **The wiki asks its helper again before giving up on a source.** When the helper model answers a wiki step without the structured answer it was asked for, it is asked once more before the source counts as failed.
+- **Wiki errors name the step.** A source the wiki could not learn from now says which step failed (its plan, the articles' new text, an area's hub, a split, a check against the code, an analysis) instead of always "a plan for the wiki".
+- **Fixed wiki failures stop counting.** The line in a project's Memory, "The wiki could not learn from … sources lately", no longer counts a source that a later try read well.
 
 ## 0.147.0 · 8 December 2026
 
