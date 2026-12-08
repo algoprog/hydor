@@ -466,7 +466,7 @@ function Summary({ c, isBest }: { c: Candidate; isBest: boolean }) {
 }
 
 /** Why it failed, cut to two lines; a tap shows all of its first paragraph. */
-function Why({ why, label = 'Failed:' }: { why: string; label?: string }) {
+function Why({ why, label = 'Failed:', own }: { why: string; label?: string; own?: boolean }) {
   const [all, setAll] = useState(false);
   return (
     <button
@@ -479,7 +479,7 @@ function Why({ why, label = 'Failed:' }: { why: string; label?: string }) {
       className="block w-full text-left"
     >
       <span className={cx('break-words', all ? 'block' : 'line-clamp-2')}>
-        <span className="font-medium text-err">{label}</span> <span>{splitWhy(why).first}</span>
+        <span className="font-medium text-err">{label}</span> <span translate={own ? 'no' : undefined}>{splitWhy(why).first}</span>
       </span>
     </button>
   );
@@ -496,7 +496,8 @@ function Score({ c, seeds }: { c: Candidate; seeds: number }) {
             {s.value}
           </span>
         )}
-        {c.why ? <Why why={notCountedWhy(c.why)} label="Not counted:" /> : <span className="font-medium text-err">Not counted</span>}
+        {/* The reviewer's own words, as a model wrote them. */}
+        {c.why ? <Why why={notCountedWhy(c.why)} label="Not counted:" own /> : <span className="font-medium text-err">Not counted</span>}
       </>
     );
   if (s.failed) return c.why ? <Why why={c.why} /> : <span className="font-medium text-err">Failed</span>;
