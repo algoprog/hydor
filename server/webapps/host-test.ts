@@ -1020,7 +1020,8 @@ try {
         verifyPerson(j.headers[PERSON_HEADER], host.secret("fix1"))?.id,
         "u-alice",
       );
-      assert.equal(j.headers.cookie, "app_c=1");
+      // The app gets its jar's cookies (set through /setcookie above, Domain dropped) in place of the browser's header.
+      assert.equal(j.headers.cookie, "app_c=1; dom=1");
       assert.equal(j.headers["x-forwarded-prefix"], `/w/${t}`);
       const redirected = await b.request(P, `/w/${t}/redirect`, {
         follow: false,
@@ -1098,8 +1099,11 @@ try {
       const t = webappSession("based", alice);
       const P = `localhost:${PORT_PROXY}`;
       const p = await b.request(P, `/w/${t}/page`, { cookies: false });
+      // A page on the path way starts with the proxy's state script (its cookies and storage), then the app's page.
+      const [, state, page] = /^(<script data-hydor-state>[\s\S]*?<\/script>)([\s\S]*)$/.exec(p.text) ?? [];
+      assert.ok(state, p.text.slice(0, 120));
       assert.equal(
-        p.text,
+        page,
         `<a href="/w/${t}/split">split</a><a href="/w/${t}/whole">whole</a><script>router.update({basepath:"w/${t}"});fetch("/w/${t}/_serverFn/x")</script>`,
       );
       assert.equal(p.headers["content-security-policy"], SANDBOX_POLICY);

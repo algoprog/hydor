@@ -22,6 +22,7 @@ import { openDb } from '../db.ts';
 import type { Deps, RunCtx } from '../features/types.ts';
 import type { CreateOpts } from '../sessions.ts';
 import { sessionExtra, setSessionExtra } from '../sessionExtra.ts';
+import { noteAsked } from '../children/asked.ts';
 import { dropGoal, saveGoal } from '../goals/store.ts';
 import { addPost, partsOf, postsOf, swarm, tellLead } from './index.ts';
 import { CAMPAIGN_MEMBER_INSTRUCTIONS, MEMBER_INSTRUCTIONS } from './instructions.ts';
@@ -124,6 +125,8 @@ const delivered = (key: string) => sessions.delivered.filter((m) => m.key === ke
 const LEAD = 'claude:lead';
 sessions.add(LEAD, { agent: 'claude', live: 'working', title: 'Prove the conjecture', prefs: { model: 'opus', effort: 'max' } });
 setSessionExtra(db, LEAD, { swarm: true });
+// The person asked for Codex in the lead's conversation, so a member may run on it (a lead's subagents stay on its own program otherwise).
+noteAsked(db, LEAD, 'Let Codex look for a counterexample.');
 sessions.add('claude:solo', { agent: 'claude', live: 'idle' });
 
 // ---- who is who ----------------------------------------------------------------------------------------------

@@ -146,7 +146,7 @@ test('a Custom process from before the update queues unsupported follow-ups with
   let error = new RpcError('_hydor/message is not supported', -32601);
   const live = { agent: 'acp', adapter: { state: { status: 'working' }, sendMessage: async () => { throw error; } } };
   const m: any = {
-    gates: new Map(),
+    db, gates: new Map(),
     lives: new Map([[key, live]]), live: () => live, isCustom: () => true,
     switchBeforeSend: async () => {}, snapshot: async () => {}, limitHits: new Map(), signedOutHits: new Set(), userStopped: new Set(),
     takeMoveNote: () => '', emit: () => {}, saveFiles: () => [], saveImages: (v: unknown) => v,
@@ -211,7 +211,7 @@ test('send forwards mid-turn follow-ups to Antigravity/ACP agents directly, and 
     },
   };
   const m: any = {
-    gates: new Map(),
+    db, gates: new Map(),
     lives: new Map([[key, live]]),
     live: () => live,
     isCustom: () => false,

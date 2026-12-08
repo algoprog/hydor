@@ -305,6 +305,7 @@ test('another ACP agent: the instructions go with the first message of each ACP 
   assert.deepEqual(lines.filter((l) => l.t === 'prompt').map((l) => l.text), ['Hello', 'And then?']);
   // The app restarted (a new adapter on the same run): the session had them already.
   const again = new AcpLive(runner as any, { cwd: tmp, id: 'acp-brief', def, transcript, add, acpSession: 'acp-1' });
+  again.restored(); // as the app does for a session it reattaches after a restart
   await turn(again, 'Still there?');
   assert.deepEqual(prompts(runner)[2], ['Still there?']);
   // A new ACP session (the agent could not reopen the old one) gets them again; Custom never does.

@@ -234,7 +234,7 @@ export function watchRoutes(d: Deps, runner: Runner, env: WatchRouteEnv = realEn
       value: str(b.value ?? '', 'value', WATCH_VALUE_MAX, true),
     };
     room(d, url);
-    const s = insertWatch(db, n);
+    const s = insertWatch(db, n, runner.now());
     runner.wake();
     changed(s.watch.id);
     return { watch: s.watch };
