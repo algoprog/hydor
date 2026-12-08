@@ -1,26 +1,35 @@
 # Agentenrichtlinien
 
-Agentenrichtlinien legen fest, woran sich alle Agenten hier halten sollen: wie du arbeitest, was sie immer oder niemals tun sollen und wie sie dich ansprechen. Ein gemeinsamer Text gilt für Claude Code, Codex, Custom und Agenten mit ACP-Unterstützung. Du kannst Richtlinien für alle Sitzungen, ein Projekt oder eine einzelne Sitzung hinterlegen.
+Agentenrichtlinien legen fest, woran sich jeder Agent hier halten soll: wie du gern arbeitest, was er immer oder nie tun soll und wie er mit dir sprechen soll. Ein Text gilt für jeden Agenten (Claude Code, Codex, Custom und die Agenten, die ACP sprechen). Du kannst ihn für alle Sitzungen, für ein Projekt oder für eine einzelne Sitzung schreiben.
 
-![Einstellungen → Agentenrichtlinien: Vorgaben für alle Sitzungen und die Richtlinien der einzelnen Projekte](images/guidelines.webp)
+![Einstellungen → Agentenrichtlinien: woran sich jede Sitzung hält, und die Richtlinien jedes Projekts](images/guidelines.webp)
 
 ## Was Richtlinien sind
 
-Richtlinien sind Anweisungen in normaler Sprache. Die App übergibt sie dem Agenten beim Sitzungsstart, noch vor deiner ersten Nachricht. Zum Beispiel: „Antworte in verständlichem Deutsch und erkläre Fachbegriffe“, „Frage vor dem Löschen nach“, „Speichere deine Ergebnisse unter ~/Work“ oder „Verwende britische Rechtschreibung“. Die Vorgaben gelten für die gesamte Sitzung.
+Richtlinien sind einfache Sätze, die die App dem Agenten beim Start einer Sitzung mitgibt, noch vor deiner ersten Nachricht: „Antworte in verständlichem Deutsch und erkläre Fachbegriffe“, „Frag nach, bevor du etwas löschst“, „Speichere alles, was du erstellst, in ~/Work“, „Schreibe in neuer Rechtschreibung“. Der Agent hält sich während der ganzen Sitzung daran.
 
-Du musst nicht wissen, wie die einzelnen Agenten ihre Anweisungen einlesen. Claude Code und Codex haben dafür eigene Dateien, CLAUDE.md und AGENTS.md; andere Agenten nutzen andere Verfahren. Die App übergibt deine Richtlinien selbst an jeden Agenten. Deshalb genügt ein gemeinsamer Text.
+Du musst nicht wissen, wie jeder Agent seine Anweisungen liest. Claude Code und Codex haben dafür jeweils eigene Dateien (CLAUDE.md und AGENTS.md), und andere Agenten haben wieder ihre eigenen Wege. Die App gibt deine Richtlinien selbst an jeden von ihnen weiter, deshalb reicht ein Text für alle.
 
-Deine konkrete Anweisung in der Unterhaltung hat Vorrang: Steht in den Richtlinien „kurze Antworten“ und du verlangst einen ausführlichen Bericht, erhältst du den Bericht.
+Was du in der Unterhaltung verlangst, hat immer Vorrang: Wenn in deinen Richtlinien „kurze Antworten“ steht und du einen ausführlichen Bericht anforderst, bekommst du den Bericht.
 
 ## Die drei Ebenen
 
-Richtlinien gelten auf drei Ebenen, von allgemein bis spezifisch:
+Richtlinien gibt es auf drei Ebenen, von der allgemeinsten bis zur spezifischsten:
 
-1. **Für alle Sitzungen**: für jeden Agenten in jeder Sitzung. Du legst sie unter [Einstellungen → Agenten → Agentenrichtlinien](/settings?s=guidelines) fest.
-2. **Für ein Projekt**: für jede Sitzung in diesem [Projekt](/guide/projects). Du hinterlegst sie in den Projektdetails (Tab **Einstellungen**) im Feld **Agentenrichtlinien**.
-3. **Für eine Sitzung**: nur für diese Sitzung. Du legst sie vor dem Start unter **Optionen → Richtlinien** oder später im Sitzungsmenü (⋯) unter **Sitzungseinstellungen → Richtlinien** fest.
+1. **Für alle Sitzungen**: jeder Agent, in jeder Sitzung. Festgelegt unter [Einstellungen → Agenten → Agentenrichtlinien](/settings?s=guidelines).
+2. **Für ein Projekt**: jede Sitzung in diesem [Projekt](/guide/projects). Festgelegt in den Projektdetails (Tab **Einstellungen**), im Feld **Agentenrichtlinien**.
+3. **Für eine Sitzung**: nur diese Sitzung. Festgelegt auf der Startseite (**Optionen → Richtlinien**), bevor sie beginnt, oder später über das Menü der Sitzung (⋯) → **Sitzungseinstellungen → Richtlinien**.
 
-Der Agent erhält alle zutreffenden Ebenen in dieser Reihenfolge. Widersprechen sich zwei Vorgaben, gilt die spezifischere: Sitzungsrichtlinien gehen vor Projektrichtlinien, Projektrichtlinien vor den allgemeinen Richtlinien. Der Hinweis (i) neben **Für eine Sitzung** in den Einstellungen erklärt das ebenfalls.
+Ein Agent bekommt alle Ebenen, die für seine Sitzung gelten, in dieser Reihenfolge. Wenn zwei sich widersprechen, gewinnt die spezifischere: die Richtlinien einer Sitzung vor denen ihres Projekts, die eines Projekts vor denen für alle Sitzungen. (Das (i) neben **Für eine Sitzung** in den Einstellungen sagt dasselbe.)
+
+```mermaid
+flowchart TD
+  A[Richtlinien für alle Sitzungen] --> D[Woran sich der Agent in einer Sitzung hält]
+  B[Richtlinien des Projekts] --> D
+  C[Richtlinien dieser Sitzung] --> D
+  D --> E[Bei Widerspruch: die Sitzung vor dem Projekt vor allen Sitzungen]
+  F[Was du in der Unterhaltung verlangst] --> G[Hat immer Vorrang]
+```
 
 ## Richtlinien für alle Sitzungen schreiben
 
@@ -28,70 +37,79 @@ Der Agent erhält alle zutreffenden Ebenen in dieser Reihenfolge. Widersprechen 
 2. Schreibe unter **Für alle Sitzungen**, was jeder Agent über dich und deine Arbeitsweise wissen soll.
 3. Klicke auf **Speichern**.
 
-Unter dem Textfeld bietet **Vorlage wählen…** einige vorbereitete Vorgaben zur Ansprache: **Verständliche Sprache, kurze Antworten, Fachbegriffe erklären**, **Herzlich und ermutigend: Ich bin neu in diesem Bereich** und **Kurz und technisch**. Eine Auswahl ergänzt die Zeile „So sprichst du mit mir: …“. Du kannst sie vor dem Speichern anpassen. **Speichern** wird erst aktiv, wenn du etwas änderst. **Änderungen verwerfen** stellt den zuletzt gespeicherten Stand wieder her.
+Unter dem Feld bietet **Ausgangspunkt …** ein paar fertige Arten an, wie Agenten mit dir sprechen können (**Verständliche Sprache, kurze Antworten, Fachbegriffe erklären**, **Herzlich und ermutigend: Ich bin neu in diesem Bereich**, **Kurz und technisch**). Wenn du eine auswählst, wird sie als Zeile hinzugefügt („So sollst du mit mir sprechen: …“), die du vor dem Speichern noch ändern kannst. **Speichern** bleibt abgeblendet, bis du etwas änderst; **Änderungen rückgängig machen** stellt das zuletzt Gespeicherte wieder her.
 
-Jede Ebene umfasst höchstens 20.000 Zeichen. Halte die Richtlinien möglichst kurz: Jede Sitzung liest den gesamten Text. Wenige klare Sätze sind hilfreicher als mehrere Seiten.
+Jede Ebene fasst bis zu 20.000 Zeichen. Halte sie möglichst kurz: Jede Sitzung liest alles, und ein paar klare Zeilen wirken besser als ganze Seiten.
 
-## Richtlinien für ein Projekt festlegen
+## Einem Projekt Richtlinien geben
 
-Jedes Projekt kann eigene Richtlinien erhalten: für wen die Arbeit gedacht ist, welcher Schreibstil passt und welche Projektregeln gelten.
+Jedes Projekt hat eigene Richtlinien für die Arbeit, die du darin aufbewahrst: für wen sie ist, in welchem Stil geschrieben wird und welche Regeln im Projekt gelten.
 
-1. Klicke in der Seitenleiste der Sitzungen auf den Namen des Projekts (**Projektdetails** öffnet sich); öffne dann den Tab **Einstellungen**.
-2. Fülle das Feld **Agentenrichtlinien: Vorgaben für alle Agenten im Projekt** aus.
+1. Klicke in der Seitenleiste mit den Sitzungen auf den Namen des Projekts (es öffnen sich die **Projektdetails**) und öffne dann den Tab **Einstellungen**.
+2. Schreibe in das Feld **Agentenrichtlinien: Woran sich jeder Agent darin hält**.
 3. Speichere das Projekt.
 
-Du kannst die Richtlinien auch beim Anlegen eines Projekts schreiben: Öffne im Fenster **Neues Projekt** den Bereich **Weitere Optionen** und fülle **Agentenrichtlinien** aus. Unter **Einstellungen → Agenten → Agentenrichtlinien → Für ein Projekt** findest du alle Projekte mit Richtlinien, jeweils mit deren erster Zeile. Bei vielen Einträgen zeigt **Alle anzeigen** die vollständige Liste. Klicke auf einen Eintrag, um das Projekt zu öffnen.
+![Der Tab „Einstellungen“ eines Projekts: Das Feld „Agentenrichtlinien“ mit der Überschrift „Woran sich jeder Agent darin hält“ enthält, woran sich jede Sitzung im Projekt hält](images/guidelines-project.webp)
 
-Sitzungen in einer Gruppe, die mehrere Projekte zusammenfasst, folgen den Richtlinien der Gruppe. Bei der Arbeit an einem enthaltenen Projekt lesen sie zusätzlich dessen Vorgaben.
+Du kannst sie auch schon beim Anlegen eines Projekts schreiben: Klicke im Fenster **Neues Projekt** auf **Weitere Optionen** und schreibe dann in **Agentenrichtlinien**. Unter **Einstellungen → Agenten → Agentenrichtlinien → Für ein Projekt** siehst du alle Projekte, die Richtlinien haben, jeweils mit der ersten Zeile (**Alle anzeigen**, wenn es viele sind); mit einem Klick öffnest du das Projekt.
 
-## Richtlinien für eine einzelne Sitzung
+In einer Gruppe (einem Projekt, das mehrere Projekte zusammenfasst) halten sich die Sitzungen an die eigenen Richtlinien der Gruppe und lesen, was jedes Projekt in der Gruppe verlangt, als Teil der Arbeit mit diesem Projekt.
 
-### Vor dem Start
+## Richtlinien für eine Sitzung
 
-1. Öffne auf der Startseite **Optionen** neben dem Nachrichtenfeld.
-2. Klicke auf **Richtlinien**. Der Dialog öffnet den Tab **Diese Sitzung**.
-3. Schreibe die Vorgaben für diese Sitzung und klicke auf **Speichern**. Die Optionsanzeige zeigt anschließend **Für diese Sitzung**.
+### Bevor sie beginnt
 
-Derselbe Dialog zeigt auch die Projektrichtlinien, sofern du ein Projekt gewählt hast, und die allgemeinen Richtlinien. Jede Ebene hat einen eigenen Tab. So kannst du alle Vorgaben einsehen und bei Bedarf ändern. Ein Punkt am Tab bedeutet, dass dort Richtlinien hinterlegt sind.
+1. Öffne auf der Startseite **Optionen** (neben dem Nachrichtenfeld).
+2. Klicke auf **Richtlinien**. Ein Dialog öffnet sich bei **Diese Sitzung**.
+3. Schreibe, woran sich nur diese Sitzung halten soll, und klicke auf **Speichern**. Der Optionen-Chip zeigt dann **Für diese Sitzung**.
+
+![Der Dialog „Richtlinien“ auf der Startseite: „Diese Sitzung“ enthält, woran sich nur die Sitzung hält, die du gerade startest, und „Alle Sitzungen“ ist ein Tab daneben](images/guidelines-session.webp)
+
+Derselbe Dialog zeigt auch die Richtlinien des Projekts (wenn du ein Projekt gewählt hast) und die für alle Sitzungen, jeweils auf einem eigenen Tab. So siehst du alles, woran sich der Agent hält, und kannst auch diese ändern. Ein Punkt auf einem Tab bedeutet, dass es auf dieser Ebene Richtlinien gibt.
 
 ### In einer laufenden Sitzung
 
-1. Öffne das Sitzungsmenü (⋯) → **Sitzungseinstellungen → Richtlinien**.
-2. Ändere die Vorgaben unter **Diese Sitzung**, für das Projekt oder für alle Sitzungen und klicke auf **Speichern**.
+1. Öffne das Menü der Sitzung (⋯) → **Sitzungseinstellungen → Richtlinien**.
+2. Ändere **Diese Sitzung** (oder die des Projekts oder die für alle Sitzungen) und klicke auf **Speichern**.
 
-Die Änderung gilt ab deiner nächsten Nachricht. Claude Code und Codex lesen Anweisungen beim Start. Deshalb startet die App den Agenten mit der nächsten Nachricht unauffällig neu; die Unterhaltung läuft an derselben Stelle weiter. Solange der Agent einen Durchlauf bearbeitet, ein Ziel verfolgt oder Hintergrundaufgaben ausführt, wartet die App mit dem Neustart, bis er frei ist. Custom liest die Richtlinien ohnehin vor jedem Durchlauf. Andere Agenten wie Gemini CLI oder OpenCode übernehmen geänderte Richtlinien erst in ihrer nächsten Sitzung.
+Eine Änderung gilt ab deiner nächsten Nachricht. So übernimmt jeder Agent sie:
+
+- **Claude Code und Codex** lesen ihre Anweisungen beim Start. Wenn du deine nächste Nachricht sendest, startet die App den Agenten deshalb unauffällig mit den neuen Richtlinien neu; die Unterhaltung geht dort weiter, wo sie war.
+  - Das wartet, solange der Agent mitten in einem Zug ist, auf ein Ziel hinarbeitet oder im Hintergrund Arbeit läuft: Es geschieht, sobald er im Leerlauf ist.
+- **Custom** liest sie ohnehin vor jedem Zug.
+- **Andere Agenten** (Gemini CLI, OpenCode und die übrigen) übernehmen geänderte Richtlinien erst in ihrer nächsten Sitzung.
 
 ## Was gute Richtlinien ausmacht
 
-- **Formuliere konkret, was du möchtest**: „Frage mich, bevor du etwas installierst“ ist klarer als „Sei vorsichtig“.
-- **Dauerhafte Vorgaben gehören hierher, die Aufgabe in die Nachricht**: Richtlinien beschreiben, was grundsätzlich gelten soll.
-- **Wähle die passende Ebene**: Deine bevorzugte Ansprache gehört in die allgemeinen Richtlinien, Projektregeln ins Projekt und einmalige Einschränkungen in die Sitzung.
-- **Halte sie aktuell**: Wenn ein Agent wiederholt etwas Unerwünschtes tut, ergänze eine klare Vorgabe.
+- **Sag klar, was du willst**: „Frag mich, bevor du etwas installierst“ ist klarer als „sei vorsichtig“.
+- **Das Dauerhafte gehört hierher, die Aufgabe in die Nachricht**: Richtlinien sind für das, was jedes Mal gilt.
+- **Nimm die passende Ebene**: Wie du angesprochen werden möchtest, gehört zu den Richtlinien für alle Sitzungen, die Regeln eines Projekts in das Projekt, eine einmalige Vorgabe in die Sitzung.
+- **Halte sie aktuell**: Wenn ein Agent immer wieder etwas tut, das du nicht willst, füge eine Zeile hinzu.
 
-Beispiele:
+Einige Beispiele:
 
-- Für alle Sitzungen: „Antworte in verständlichem Deutsch. Erkläre Fachbegriffe beim ersten Auftreten. Frage nach, bevor du Dateien löschst oder etwas von diesem Computer versendest.“
-- Für ein Projekt „Abschlussarbeit“: „Zitiere nach APA. Die Arbeit behandelt Milchwirtschaft in Griechenland. Lege Entwürfe im Ordner drafts ab.“
-- Für eine Sitzung: „Verwende ausschließlich die Python-Standardbibliothek.“
+- Für alle Sitzungen: „Antworte in verständlichem Deutsch. Erkläre Fachbegriffe beim ersten Mal. Frag nach, bevor du Dateien löschst oder etwas aus diesem Computer hinaus sendest.“
+- Für ein Projekt „Abschlussarbeit“: „Zitiere im APA-Stil. Die Arbeit handelt von der Milchwirtschaft in Griechenland. Lege Entwürfe im Ordner „Entwürfe“ ab.“
+- Für eine Sitzung: „Verwende nur die Standardbibliothek von Python.“
 
-## Wie Agenten dich ansprechen
+## Wie die Agenten mit dir sprechen
 
-Die frühere Einstellung **Wie Agenten dich ansprechen** unter Einstellungen → Funktionen → Assistenten, jetzt Deine Agenten, ist Teil der allgemeinen Richtlinien geworden. Dein bisheriger Text wurde dort als Zeile mit dem Anfang „So sprichst du mit mir:“ übernommen. Du kannst ihn dort ändern oder entfernen.
+Die Einstellung, die früher **Wie die Agenten mit dir sprechen** hieß (unter Einstellungen → Funktionen → Assistenten, jetzt Deine Agenten), ist jetzt Teil der Richtlinien für alle Sitzungen: Was du dort geschrieben hattest, wurde dorthin verschoben, als Zeile, die mit „So sollst du mit mir sprechen:“ beginnt. Ändere oder entferne sie dort.
 
 ## CLAUDE.md und AGENTS.md
 
-Claude Code und Codex lesen weiterhin eigene Anweisungsdateien: CLAUDE.md für Claude Code und AGENTS.md für Codex. Dateien im persönlichen Ordner gelten für alle Sitzungen; Dateien im Projektordner für die dortige Arbeit. Wenn du solche Dateien in einem Repository mit anderen teilst, kannst du sie weiterhin hier bearbeiten:
+Claude Code und Codex lesen außerdem eigene Anweisungsdateien: CLAUDE.md (Claude Code) und AGENTS.md (Codex), in deinem Home-Ordner für alle Sitzungen und im Ordner eines Projekts für die Sitzungen, die dort arbeiten. Sie funktionieren weiterhin wie bisher. Wer solche Dateien in einem Repository pflegt, um sie mit allen zu teilen, die daran arbeiten, kann sie hier trotzdem bearbeiten:
 
 1. Öffne [Einstellungen → Agenten → Agentenrichtlinien](/settings?s=guidelines).
-2. Öffne **Anweisungsdateien** in der letzten Gruppe unter **Für eine Sitzung**. Der Hinweis nennt „CLAUDE.md und AGENTS.md in einem Projektordner“; das (i) erläutert den Zweck.
-3. Wähle den Ordner, dann **Claude Code** oder **Codex** und die zu bearbeitende Datei. Mit **Erstellen** legst du eine neue Datei an.
+2. Öffne **Anweisungsdateien** in der letzten Gruppe, unter **Für eine Sitzung** (der Hinweis lautet „CLAUDE.md und AGENTS.md im Ordner eines Projekts“; das (i) erklärt, warum sie hier stehen).
+3. Wähle den Ordner, dann **Claude Code** oder **Codex** und die Datei, die du bearbeiten möchtest (oder **Erstellen** sie).
 
-Die Liste zeigt alle Dateien, die der Agent für eine Sitzung in diesem Ordner liest, in ihrer Lesereihenfolge. Für die meisten Anwendungsfälle sind Richtlinien einfacher: Diese gelten für alle Agenten und benötigen keine eigenen Dateien.
+Die Liste zeigt jede Datei, die der Agent für eine Sitzung in diesem Ordner liest, in der Reihenfolge, in der er sie liest. Für die meisten Menschen sind die Richtlinien einfacher: Sie gelten für jeden Agenten und brauchen keine Dateien.
 
-## Frag einen Agenten
+## Einen Agenten fragen
 
-- „Ergänze meine Richtlinien: Antworte immer auf Griechisch.“
-- „Welche Richtlinien gelten für diese Sitzung?“
-- „Ergänze im Projekt Abschlussarbeit die Richtlinie: nach APA zitieren.“
-- „Entferne die Zeile zur britischen Rechtschreibung aus meinen Richtlinien.“
-- „Verwende nur in dieser Sitzung ausschließlich die Standardbibliothek.“
+- „Füge zu meinen Richtlinien hinzu, dass du immer auf Griechisch antworten sollst.“
+- „Welche Richtlinien befolgt diese Sitzung?“
+- „Gib meinem Projekt Abschlussarbeit die Richtlinie: Zitiere im APA-Stil.“
+- „Entferne die Zeile über die neue Rechtschreibung aus meinen Richtlinien.“
+- „Verwende nur in dieser Sitzung keine Bibliotheken außerhalb der Standardbibliothek.“

@@ -22,6 +22,15 @@ Guidelines come at three levels, from the most general to the most specific:
 
 An agent gets all the levels that apply to its session, in that order. Where two disagree, the more specific one wins: a session's guidelines over its project's, a project's over the ones for every session. (The (i) beside **For one session** in Settings says the same.)
 
+```mermaid
+flowchart TD
+  A[Guidelines for every session] --> D[What the agent follows in a session]
+  B[Guidelines of the project] --> D
+  C[Guidelines of this session] --> D
+  D --> E[Where two disagree: the session over the project over every session]
+  F[What you ask in the conversation] --> G[Comes first of all]
+```
+
 ## Write guidelines for every session
 
 1. Open [Settings → Agents → Agent Guidelines](/settings?s=guidelines).
@@ -40,6 +49,8 @@ Every project has guidelines of its own, for the work you keep in it: who it is 
 2. Write in the **Agent Guidelines: what every agent in it follows** field.
 3. Save the project.
 
+![A project's Settings tab: the Agent Guidelines field, headed What every agent in it follows, holds what every session in the project follows](images/guidelines-project.webp)
+
 You can also write them when you make a project: in the **New project** window, click **More options**, then write in **Agent Guidelines**. **Settings → Agents → Agent Guidelines → For a project** lists every project that has guidelines, with the first line of each (**Show all** when there are many); click one to open that project.
 
 In a group (a project that brings several projects together), its sessions follow the group's own guidelines, and read what each project in the group asks as part of working with that project.
@@ -52,6 +63,8 @@ In a group (a project that brings several projects together), its sessions follo
 2. Click **Guidelines**. A dialog opens on **This session**.
 3. Write what this session alone should follow, and click **Save**. The Options chip then shows **For this session**.
 
+![The Guidelines dialog on the start page: This session holds what only the session you are starting follows, and Every session is a tab beside it](images/guidelines-session.webp)
+
 The same dialog shows the project's guidelines (when you picked a project) and the ones for every session, each on its own tab, so you can see everything the agent will follow, and change those too. A dot on a tab means that level has some.
 
 ### In a running session
@@ -59,7 +72,12 @@ The same dialog shows the project's guidelines (when you picked a project) and t
 1. Open the session's menu (⋯) → **Session settings → Guidelines**.
 2. Change **This session** (or the project's, or every session's), and click **Save**.
 
-A change takes effect from your next message. Claude Code and Codex read their instructions when they start, so when you send your next message the app starts the agent again quietly with the new guidelines; the conversation carries on where it was. This waits while the agent is in the middle of a turn, works towards a goal, or has work running in the background: it happens once it is idle. Custom reads them before each turn anyway. Other agents (Gemini CLI, OpenCode and the rest) take changed guidelines from their next session.
+A change takes effect from your next message. How each agent picks it up:
+
+- **Claude Code and Codex** read their instructions when they start, so when you send your next message the app starts the agent again quietly with the new guidelines; the conversation carries on where it was.
+  - This waits while the agent is in the middle of a turn, works towards a goal, or has work running in the background: it happens once it is idle.
+- **Custom** reads them before each turn anyway.
+- **Other agents** (Gemini CLI, OpenCode and the rest) take changed guidelines from their next session.
 
 ## What makes good guidelines
 
