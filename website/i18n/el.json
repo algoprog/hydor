@@ -1783,7 +1783,7 @@
   "Straighten": "Ευθυγράμμιση",
   "Message the agent": "Μήνυμα στον πράκτορα",
   "Examples with made-up numbers.": "Παραδείγματα με υποθετικούς αριθμούς.",
-  "A reply takes the shape the question needs: a chart, a map, a comparison or a plan.": "Ανάλογα με την ερώτηση, η απάντηση παίρνει τη μορφή γραφήματος, χάρτη, σύγκρισης ή σχεδίου.",
+  "A reply takes the shape the question needs: one of <0>more than 230 ready-made UIs</0>, such as a chart, a map, a comparison or a plan.": "Ανάλογα με την ερώτηση, η απάντηση παίρνει μία από τις <0>230 και πλέον έτοιμες μορφές</0>, όπως γράφημα, χάρτη, σύγκριση ή σχέδιο.",
   "Write together. <0>Revise in place.</0>": "Γράψτε μαζί. <0>Κάντε αλλαγές στο ίδιο έγγραφο.</0>",
   "We tested each reranker on <0><1><2>a fixed set of queries</2><3>240 held-out queries</3></1><4/></0> and averaged the results across three random seeds.": "Δοκιμάσαμε κάθε μοντέλο ανακατάταξης σε <0><1><2>ένα σταθερό σύνολο ερωτημάτων</2><3>240 ερωτήματα εκτός εκπαίδευσης</3></1><4/></0> και υπολογίσαμε τον μέσο όρο των αποτελεσμάτων σε τρία τυχαία seeds.",
   "All runs used the same index snapshot.": "Σε όλες τις εκτελέσεις χρησιμοποιήθηκε το ίδιο στιγμιότυπο του ευρετηρίου.",

@@ -1783,7 +1783,7 @@
   "Straighten": "Gerade ausrichten",
   "Message the agent": "Dem Agenten schreiben",
   "Examples with made-up numbers.": "Beispiele mit erfundenen Zahlen.",
-  "A reply takes the shape the question needs: a chart, a map, a comparison or a plan.": "Je nach Frage ist die Antwort ein Diagramm, eine Karte, ein Vergleich oder ein Plan.",
+  "A reply takes the shape the question needs: one of <0>more than 230 ready-made UIs</0>, such as a chart, a map, a comparison or a plan.": "Je nach Frage nimmt die Antwort die passende Form an: eine von <0>über 230 vorgefertigten UIs</0>, etwa ein Diagramm, eine Karte, ein Vergleich oder ein Plan.",
   "Write together. <0>Revise in place.</0>": "Gemeinsam schreiben. <0>Direkt überarbeiten.</0>",
   "We tested each reranker on <0><1><2>a fixed set of queries</2><3>240 held-out queries</3></1><4/></0> and averaged the results across three random seeds.": "Wir haben jeden Reranker mit <0><1><2>einem festen Satz von Suchanfragen</2><3>240 vom Training getrennten Suchanfragen</3></1><4/></0> getestet und die Ergebnisse über drei Zufalls-Seeds gemittelt.",
   "All runs used the same index snapshot.": "Alle Läufe nutzten denselben Stand des Index.",

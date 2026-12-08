@@ -59,6 +59,7 @@ code { font-family: var(--mono); }
 h2 { margin: 0; font: 700 clamp(30px, 6.4vw, 50px)/1.08 var(--font); letter-spacing: -0.03em; text-wrap: balance; }
 .soft { color: var(--muted); }
 .sec-lede { max-width: 62ch; margin: 16px auto 0; color: var(--muted); font-size: 17px; line-height: 1.55; text-wrap: pretty; }
+.sec-lede strong { color: var(--fg); font-weight: 600; }
 .link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: none; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .link .ic { width: 15px; height: 15px; }

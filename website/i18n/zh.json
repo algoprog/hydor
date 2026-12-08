@@ -1783,7 +1783,7 @@
   "Straighten": "拉直",
   "Message the agent": "给智能体发消息",
   "Examples with made-up numbers.": "示例使用虚构数据。",
-  "A reply takes the shape the question needs: a chart, a map, a comparison or a plan.": "回答会随问题而变，可以是图表、地图、对比或计划。",
+  "A reply takes the shape the question needs: one of <0>more than 230 ready-made UIs</0>, such as a chart, a map, a comparison or a plan.": "回答会随问题而变，可以是 <0>230 多种现成卡片</0>中的任意一种，比如图表、地图、对比或计划。",
   "Write together. <0>Revise in place.</0>": "共同写作。<0>直接在文档中修改。</0>",
   "We tested each reranker on <0><1><2>a fixed set of queries</2><3>240 held-out queries</3></1><4/></0> and averaged the results across three random seeds.": "我们在<0><1><2>一组固定查询</2><3> 240 条留出查询</3></1><4/></0>上测试了每个重排序器，并对三个随机种子的结果取平均值。",
   "All runs used the same index snapshot.": "所有运行都使用了同一份索引快照。",
