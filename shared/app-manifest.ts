@@ -82,6 +82,12 @@ export interface ModelStep extends StepCommon {
   outputs?: AnswerField[];
   /** One of Custom's models; unset: the helper model (Settings → Models). */
   model?: string;
+  /**
+   * Every number in its answer must be in what it was given (its instructions, the data filled in): when some are not
+   * (0.83 where the data says 0.38), it is asked once more, and the run says which numbers it still could not find
+   * (server/apps/grounded.ts). For a step that writes up data it was handed, not one that looks things up.
+   */
+  grounded?: boolean;
 }
 
 /** One of the app's own tools, called with set inputs: its answer is {{id.text}} (and {{id.data}} when that is JSON). */
@@ -940,7 +946,7 @@ function cleanStep(x: any, t: Tidy, depth: number): Step | null {
       const instructions = text(x.instructions ?? x.prompt, 30_000);
       if (!instructions) t.errors.push(`${where}: write what the ${kind === 'agent' ? 'agent' : 'model'} is asked to do (its instructions)`);
       const outputs = cleanOutputs(x.outputs, t.errors, where);
-      if (kind === 'model') return { ...common, do: 'model', instructions, ...(outputs ? { outputs } : {}), ...(short(x.model, 160) ? { model: short(x.model, 160) } : {}) };
+      if (kind === 'model') return { ...common, do: 'model', instructions, ...(outputs ? { outputs } : {}), ...(short(x.model, 160) ? { model: short(x.model, 160) } : {}), ...(x.grounded === true ? { grounded: true } : {}) };
       const agent = x.agent === 'claude' || x.agent === 'codex' || x.agent === 'acp' ? (x.agent as Agent) : undefined;
       if (x.agent !== undefined && !agent) t.errors.push(`${where}: the agent is claude, codex or acp (Custom and other added agents)`);
       const step: AgentStep = { ...common, do: 'agent', instructions, ...(outputs ? { outputs } : {}) };

@@ -2163,6 +2163,7 @@ return { items: parts.map((text, i) => ({ where: parts.length > 1 ? ' (part ' + 
               id: 'pull',
               title: 'Read a part',
               do: 'model',
+              grounded: true,
               instructions: `Turn these meeting notes{{part.where}} into decisions and actions. Be faithful to the notes: add nothing that was not said. Write the summary, the decisions, the tasks and the open questions in the language of the notes, whatever language you are asked in.
 {{#meeting}}Meeting: {{meeting}}
 {{/meeting}}{{#attendees}}Attendees: {{attendees}}
@@ -2386,6 +2387,7 @@ return { actions, open: actions.filter((a) => !a.owner).map((a) => a.task) };`,
           id: 'write_up',
           title: 'Write it up',
           do: 'model',
+          grounded: true,
           instructions: `Write up this meeting from what was pulled out of its notes: a summary of a few sentences, and a short, friendly follow-up email to the attendees with the decisions, the actions (who does what, by when) and the open questions{{#assign.open}}, asking who takes the actions still without an owner{{/assign.open}}. Plain words, nothing that is not below, in the language of the notes.
 {{#meeting}}Meeting: {{meeting}}
 {{/meeting}}{{#date}}Date: {{date}}
@@ -2524,6 +2526,7 @@ Recent results:
                 id: 'match',
                 title: 'Match your evidence',
                 do: 'model',
+                grounded: true,
                 instructions: `Match the job's requirements to evidence in the applicant's background. For each requirement, the most concrete evidence for it: what they did, with numbers where there are some, in their own facts. Never invent or stretch experience: a requirement the background does not show goes under gaps, with how to address it in an interview.
 
 Requirements:
@@ -2544,6 +2547,7 @@ Background:
           id: 'write',
           title: 'Write the letter',
           do: 'model',
+          grounded: true,
           instructions: `Write a cover letter for the role of {{role.role}} at {{role.company}}. Tone: {{tone}}. About {{source.words}} words.
 
 Write the letter and its subject line in {{#role.language}}{{role.language}}{{/role.language}}{{^role.language}}the language of the posting{{/role.language}}: the company reads them, so this holds whatever other language you are asked to write in.

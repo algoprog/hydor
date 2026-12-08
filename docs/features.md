@@ -1784,7 +1784,11 @@ agents that speak ACP and take MCP servers.
   keeps programs out read once in the computer's own headless browser; what still could not be had shows on the
   run's page as one folded line (3 things could not be had: each step, what it wanted and why, such as "it needs
   the key …" or "it would do more with the key … (optional)"), reaches its view (run.misses, run.missed), the API,
-  and the agent that ran it in a session. Its steps, its agents and programs search its records by words and by meaning, as knowledge bases are
+  and the agent that ran it in a session. A model step with grounded: true checks its numbers: each number of its answer must be in what it was given
+  (the same value at its precision, a percentage of a fraction, the difference or ratio of two numbers for +0.012 or 2x; years, dates,
+  counts up to 12 and names such as GPT-4 are left out); it is asked once more with the missing ones named, keeps the answer with fewer, and
+  notes the rest on the run (2 numbers not found in what it read: 0.83, 12%). The weekly report, the lab notebook and the apps that
+  write up your own numbers use it. Its steps, its agents and programs search its records by words and by meaning, as knowledge bases are
   searched. An app can have a screen of its own in place of its form: a page made from its parts (its form,
   its answer, a table for each list it keeps, its earlier runs) that runs it and changes as its records do,
   edited in the app's page editor (whose Add has an App tab with those parts) or by an agent, with buttons for its other
@@ -2389,7 +2393,7 @@ agents that speak ACP and take MCP servers.
   notebook and a report, with you approving each step), a **Sweep planner** (a sweep fitted to a budget of runs or GPU
   hours, reading the script only when the form leaves settings or a run's time open, and how much each setting mattered), a **Weekly progress report** for your advisor, team or manager, and a
   **Lab notebook** with a dated entry for each day you worked, kept apart from memory, searchable and written in your
-  language. The sprint and the sweep start from the last repository or folder, and plan within what About you says you
+  language; both check that every number they write is in what they read of your work. The sprint and the sweep start from the last repository or folder, and plan within what About you says you
   can run on.
 - **Evaluations: keeping score the same way** (Experiments → ⋯ → **New evaluation**, or ask an agent to set
   one up): one command and one number, sealed, so every run and every agent is scored the same way. The files that make

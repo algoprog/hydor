@@ -303,6 +303,7 @@ Two ready-made apps, under **Work** on the [Apps](/apps) page, write up what you
 
 - **Copy as Markdown**, and **Copy as an email** (a subject line, then a short note that opens and closes as yours would), put it on your clipboard; **Save as a document** keeps it as a document, to change and export as Word or PDF.
 - **Update** writes this week's report now. **Earlier**, under it, lists the earlier weeks, each a click away.
+- **Numbers are checked**: every number in the report must be in what the app read of your week (a result of 0.4312 can be written 0.431 or 43.1%, a gain as the difference of two numbers it read). When a number is not, the model is asked once more, and what still is not found shows under the status card in the folded line, such as **1 thing could not be had**, with **2 numbers not found in what it read: 0.83, 12%**: check those against your runs before you send it. Years, dates and counts up to twelve are not checked.
 - **Settings**, the sliders at the top: **Update automatically** (off until you turn it on) writes a new one each Friday at 16:00; under the switch, pick other days (**Every day**, **On weekdays**, **Once a week on** a day) and the time. It is a [scheduled task](/guide/tasks), so [Settings → Scheduled tasks](/settings?s=tasks) lists it too. Below it: **Who it is for** (your advisor, your team or a manager: it writes for them), **Projects** (all of them, or some, by name) and **What to include** ("research only, no costs").
 
 ### Lab notebook
@@ -313,6 +314,7 @@ Two ready-made apps, under **Work** on the [Apps](/apps) page, write up what you
 - **Copy its link**, under each entry, copies the address of its own page, which shows the entry as it was written: to cite it in a paper, a report or a note.
 - **Update** writes today's entry now, and **Write an earlier day** a day you missed. A day written again takes the place of its entry; a day you did nothing gets none.
 - **Settings**: **Update automatically** (off until you turn it on) writes the day's entry each evening at 21:00, on the days and at the time you pick; **Projects** keeps it to some projects.
+- **Numbers are checked**, as in the weekly report: a number that is not in that day's log is asked about once more, and one still not found is noted in the folded line under the status card of the run that wrote the entry.
 - **Your language**: the entries are your own notes, so they are written in the language you use Hydor in. The weekly report is not: it goes to your advisor or your team, and stays in the language of your work.
 
 ## Ask an agent

@@ -37,6 +37,7 @@ import { fieldLine, finish, formOf, isFlowRun, noteChanged, progressOf, runDeps,
 import { closePluginServers, pluginServersWait, pluginTool } from './plugins.ts';
 import { aboutMe } from './me.ts';
 import { takeInAnswer } from './media.ts';
+import { listNumbers, ungroundedNumbers } from './grounded.ts';
 import { callKey, callTool, firstLine, whatOf, whyOf } from './sturdy.ts';
 import { getApp, getRun, getStep, listSteps, removeSteps, saveStep, updateRun, type RunRecord, type StepRecord } from './store.ts';
 
@@ -306,7 +307,7 @@ async function body(x: Exec, s: Step, scope: Scope, prefix: string, at: string, 
     case 'agent':
       return agentStep(x, s, scope, at, before);
     case 'model':
-      return modelStep(x, s, scope, cost);
+      return modelStep(x, s, scope, cost, at);
     case 'tool':
       return toolStep(x, s, scope, at);
     case 'app':
@@ -848,13 +849,49 @@ async function askOutputs(x: Exec, prompt: string, outputs: AnswerField[], model
   throw new Error(`The model's answer did not fit its outputs: ${c.errors.join('; ')}`);
 }
 
-async function modelStep(x: Exec, s: Extract<Step, { do: 'model' }>, scope: Scope, cost: Cost): Promise<Record<string, unknown>> {
+async function modelStep(x: Exec, s: Extract<Step, { do: 'model' }>, scope: Scope, cost: Cost, at: string): Promise<Record<string, unknown>> {
   const prompt = withLanguage(x, fillRefs(s.instructions, scope).slice(0, 100_000));
-  if (!s.outputs?.length) {
-    const text = await ask(x, `${STEP_SYSTEM} Do what is asked and answer with the result itself: no preamble.`, prompt, s.model, cost);
-    return { text: text.trim() };
+  const answer = async (p: string): Promise<Record<string, unknown>> => {
+    if (s.outputs?.length) return askOutputs(x, p, s.outputs, s.model, cost);
+    return { text: (await ask(x, `${STEP_SYSTEM} Do what is asked and answer with the result itself: no preamble.`, p, s.model, cost)).trim() };
+  };
+  const first = await answer(prompt);
+  return s.grounded ? grounded(x, s, prompt, first, answer, at) : first;
+}
+
+/**
+ * A grounded step's answer, its numbers checked against what the step was given (grounded.ts): asked once more, with the
+ * numbers named, when some are not in it; the better of the two answers (fewer numbers not found) is kept, and what is
+ * still not found goes on the run as a note, among what it could not have.
+ */
+async function grounded(
+  x: Exec,
+  s: Extract<Step, { do: 'model' }>,
+  prompt: string,
+  first: Record<string, unknown>,
+  answer: (prompt: string) => Promise<Record<string, unknown>>,
+  at: string,
+): Promise<Record<string, unknown>> {
+  // The step ran again (from here, or a Repeat's round again): the note of the time before goes.
+  dropMiss(x, at);
+  let best = first;
+  let missing = ungroundedNumbers(prompt, first, s.outputs);
+  if (missing.length) {
+    const asked = `${prompt}\n\n---\nYour last answer:\n${s.outputs?.length ? JSON.stringify(first) : String(first.text ?? '')}\n\nThese numbers are not in what you were given: ${listNumbers(missing)}. Use only numbers from it, or leave them out. Answer again with the whole ${s.outputs?.length ? 'JSON object' : 'text'}.`;
+    try {
+      const second = await answer(asked.slice(0, 120_000));
+      const again = ungroundedNumbers(prompt, second, s.outputs);
+      if (again.length < missing.length) [best, missing] = [second, again];
+    } catch (e) {
+      // A second try that did not work leaves the first answer as it was.
+      if (e instanceof Stopped || x.stopping) throw e;
+    }
   }
-  return askOutputs(x, prompt, s.outputs, s.model, cost);
+  if (missing.length) {
+    const n = new Set(missing.map((m) => m.text)).size;
+    noteMiss(x, { step: titleOf(s), why: `${n === 1 ? '1 number' : `${n} numbers`} not found in what it read: ${listNumbers(missing)}`, path: at });
+  }
+  return best;
 }
 
 /** A question in words, answered yes or no by the helper model (or the public page's model). */

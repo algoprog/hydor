@@ -303,6 +303,7 @@ Deux apps prêtes à l’emploi, sous **Travail** sur la page [Apps](/apps), ré
 
 - **Copier en Markdown** et **Copier sous forme d’e-mail** (une ligne d’objet, puis un court message qui commence et se termine comme le vôtre le ferait) le placent dans votre presse-papiers ; **Enregistrer comme document** le conserve comme un document, à modifier et à exporter en Word ou en PDF.
 - **Mettre à jour** rédige dès maintenant le rapport de cette semaine. **Plus tôt**, en dessous, liste les semaines précédentes, chacune à un clic.
+- **Les nombres sont vérifiés** : chaque nombre du rapport doit figurer dans ce que l’app a lu de votre semaine (un résultat de 0.4312 peut s’écrire 0.431 ou 43.1%, un gain comme la différence de deux nombres lus). Quand un nombre n’y est pas, le modèle est interrogé une fois de plus, et ce qui reste introuvable s’affiche sous la carte d’état dans la ligne repliée, par exemple **1 élément n’a pas pu être obtenu**, avec **2 nombres introuvables dans ce qu’elle a lu : 0.83, 12%** : vérifiez-les d’après vos exécutions avant de l’envoyer. Les années, les dates et les comptes jusqu’à douze ne sont pas vérifiés.
 - **Paramètres**, les curseurs en haut : **Mettre à jour automatiquement** (désactivé tant que vous ne l’activez pas) rédige un nouveau rapport chaque vendredi à 16 h 00 ; sous l’interrupteur, choisissez d’autres jours (**Tous les jours**, **En semaine**, **Une fois par semaine le** jour choisi) et l’heure. C’est une [tâche planifiée](/guide/tasks) : [Paramètres → Tâches planifiées](/settings?s=tasks) la liste donc aussi. En dessous : **À qui il s’adresse** (votre directeur de recherche, votre équipe ou un responsable : il écrit pour eux), **Projets** (tous, ou certains, par leur nom) et **Ce qu’il faut inclure** (« recherche uniquement, sans les coûts »).
 
 ### Cahier de laboratoire
@@ -313,6 +314,7 @@ Deux apps prêtes à l’emploi, sous **Travail** sur la page [Apps](/apps), ré
 - **Copier son lien**, sous chaque entrée, copie l’adresse de sa propre page, qui montre l’entrée telle qu’elle a été écrite : pour la citer dans un article, un rapport ou une note.
 - **Mettre à jour** rédige dès maintenant l’entrée du jour, et **Écrire un jour antérieur** celle d’un jour que vous avez manqué. Un jour réécrit remplace son entrée ; un jour où vous n’avez rien fait n’en a aucune.
 - **Paramètres** : **Mettre à jour automatiquement** (désactivé tant que vous ne l’activez pas) rédige l’entrée du jour chaque soir à 21 h 00, les jours et à l’heure que vous choisissez ; **Projets** la limite à certains projets.
+- **Les nombres sont vérifiés**, comme dans le rapport hebdomadaire : un nombre qui ne figure pas dans le journal du jour fait l’objet d’une nouvelle question, et celui qui reste introuvable est noté dans la ligne repliée sous la carte d’état de l’exécution qui a rédigé l’entrée.
 - **Votre langue** : les entrées sont vos propres notes, elles sont donc écrites dans la langue dans laquelle vous utilisez Hydor. Le rapport hebdomadaire, lui, ne l’est pas : il va à votre directeur de recherche ou à votre équipe, et reste dans la langue de votre travail.
 
 ## Demander à un agent
