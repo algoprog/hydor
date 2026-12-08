@@ -321,6 +321,18 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Al llegar al límite mensual**](/settings?s=usage&find=At%20the%20monthly%20limit): Qué ocurre cuando se agota el presupuesto del mes: los turnos nuevos se detienen, se te pregunta, o las sesiones pasan a un modelo más barato.
 - [**Modelo más barato para el límite mensual**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): El nivel al que pasan las sesiones al llegar al límite mensual, cuando las pasa a un modelo más barato.
 
+### Nube
+
+[Configuración → Nube](/settings?s=cloud): sesiones en cajas en la nube de Hetzner Cloud, Modal o E2B: tus claves, tamaños y precios, y las cajas en ejecución. Más en [Teléfonos, otras máquinas y compartir](/guide/devices).
+
+- [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud): Tu token de API de Hetzner Cloud, para sesiones en un servidor propio, y la ubicación donde se crea.
+- [**Modal**](/settings?s=cloud&find=Modal): Tu token de Modal, para sesiones en un sandbox con GPU cuando eliges una.
+- [**E2B**](/settings?s=cloud&find=E2B): Tu clave de API de E2B, para sesiones en un sandbox que inicia en aproximadamente un segundo.
+- [**Cajas en ejecución**](/settings?s=cloud&find=Boxes%20running): Las cajas en la nube en ejecución, lo que ha costado cada una, cómo traer sus cambios y cómo eliminarlas.
+- [**Eliminar una caja cuando su sesión lleve inactiva**](/settings?s=cloud&find=Remove%20a%20box%20when%20its%20session%20has%20been%20idle%20for): Cuánto tiempo se conserva una caja en la nube cuando su sesión está inactiva; sus cambios vuelven antes.
+- [**Iniciar sesión del agente de la caja desde aquí**](/settings?s=cloud&find=Sign%20the%20box%E2%80%99s%20agent%20in%20from%20here): Si Claude Code, en una caja en la nube, recibe desde aquí tu clave de API, y Custom tu clave de OpenRouter.
+- [**Un euro en dólares**](/settings?s=cloud&find=A%20euro%20in%20dollars): El tipo de cambio al que se muestran los precios en euros de Hetzner y se cuentan en los presupuestos.
+
 ### Imágenes, video y audio
 
 [Configuración → Imágenes, video y audio](/settings?s=images): imágenes, videos, música y voces que los agentes crean para ti mediante OpenRouter, y quién escribe sus pies de imagen. Más en [Documentos, imágenes, videos y voz](/guide/documents-voice).

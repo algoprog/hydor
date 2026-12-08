@@ -321,6 +321,18 @@
 - [**达到每月上限时**](/settings?s=usage&find=At%20the%20monthly%20limit)：当月预算用完时会发生什么：停止新的轮次、询问你，或让会话改用更便宜的模型。
 - [**每月上限的更便宜模型**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit)：达到每月上限并改用更便宜的模型时，会话切换到的档位。
 
+### 云端
+
+[设置 → 云端](/settings?s=cloud)：在 Hetzner Cloud、Modal 或 E2B 的云主机上运行会话：你的密钥、规格和价格，以及运行中的云主机。详见[手机、其他机器与分享](/guide/devices)。
+
+- [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud)：你的 Hetzner Cloud API 令牌，用于在专属服务器上运行会话，以及创建服务器的地区。
+- [**Modal**](/settings?s=cloud&find=Modal)：你的 Modal 令牌，用于在你选择时于带 GPU 的沙盒中运行会话。
+- [**E2B**](/settings?s=cloud&find=E2B)：你的 E2B API 密钥，用于在约一秒内启动的沙盒中运行会话。
+- [**运行中的云主机**](/settings?s=cloud&find=Boxes%20running)：当前运行的云主机、各自的费用，以及带回它们的更改和移除它们。
+- [**当会话空闲达到**](/settings?s=cloud&find=Remove%20a%20box%20when%20its%20session%20has%20been%20idle%20for)：会话空闲后云主机保留多久；其更改会先被带回。
+- [**从这里登录云主机的智能体**](/settings?s=cloud&find=Sign%20the%20box%E2%80%99s%20agent%20in%20from%20here)：云主机上的 Claude Code 是否从这里获得你的 API 密钥，Custom 是否从这里获得你的 OpenRouter 密钥。
+- [**1 欧元兑美元**](/settings?s=cloud&find=A%20euro%20in%20dollars)：显示 Hetzner 欧元价格并据此计入预算时使用的汇率。
+
 ### 图片、视频和音频
 
 [设置 → 图片、视频和音频](/settings?s=images)：智能体通过 OpenRouter 为你做的图片、视频、音乐和语音，以及由谁来写它们的说明。详见[文档、图片、视频和语音](/guide/documents-voice)。

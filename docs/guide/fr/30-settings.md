@@ -321,6 +321,18 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**À la limite mensuelle**](/settings?s=usage&find=At%20the%20monthly%20limit) : Ce qui se passe quand le budget du mois est épuisé : les nouveaux échanges s’arrêtent, on vous demande quoi faire, ou les sessions passent à un modèle moins cher.
 - [**Modèle moins cher pour la limite mensuelle**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit) : Le niveau vers lequel les sessions passent à la limite mensuelle quand elle les fait passer à un modèle moins cher.
 
+### Cloud
+
+[Paramètres → Cloud](/settings?s=cloud) : sessions sur des boîtes cloud chez Hetzner Cloud, Modal ou E2B : vos clés, tailles et prix, et les boîtes en cours. Pour en savoir plus : [Téléphones, autres machines et partage](/guide/devices).
+
+- [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud) : Votre jeton d’API Hetzner Cloud, pour les sessions sur un serveur dédié, et l’emplacement où il est créé.
+- [**Modal**](/settings?s=cloud&find=Modal) : Votre jeton Modal, pour les sessions dans un bac à sable avec GPU quand vous en choisissez un.
+- [**E2B**](/settings?s=cloud&find=E2B) : Votre clé d’API E2B, pour les sessions dans un bac à sable qui démarre en à peu près une seconde.
+- [**Boîtes en cours**](/settings?s=cloud&find=Boxes%20running) : Les boîtes cloud en cours, ce que chacune a coûté, le rapatriement de leurs modifications et leur suppression.
+- [**Supprimer une boîte quand sa session est inactive depuis**](/settings?s=cloud&find=Remove%20a%20box%20when%20its%20session%20has%20been%20idle%20for) : Combien de temps une boîte cloud est gardée une fois sa session inactive ; ses modifications reviennent d’abord.
+- [**Connecter l’agent de la boîte depuis ici**](/settings?s=cloud&find=Sign%20the%20box%E2%80%99s%20agent%20in%20from%20here) : Si Claude Code, sur une boîte cloud, reçoit votre clé d’API, et Custom votre clé OpenRouter, depuis ici.
+- [**Un euro en dollars**](/settings?s=cloud&find=A%20euro%20in%20dollars) : Le taux auquel les prix en euros de Hetzner sont affichés et comptés dans les budgets.
+
 ### Images, vidéo et audio
 
 [Paramètres → Images, vidéo et audio](/settings?s=images) : images, vidéos, musiques et voix que les agents créent pour vous via OpenRouter, et qui rédige leurs légendes. Pour en savoir plus : [Documents, images, vidéos et voix](/guide/documents-voice).

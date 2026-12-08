@@ -321,6 +321,18 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Am Monatslimit**](/settings?s=usage&find=At%20the%20monthly%20limit): Was passiert, wenn das Monatsbudget aufgebraucht ist: Neue Durchgänge werden gestoppt, du wirst gefragt oder Sitzungen wechseln zu einem günstigeren Modell.
 - [**Günstigeres Modell für das Monatslimit**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit): Die Leistungsstufe, auf die Sitzungen am Monatslimit wechseln, wenn sie zu einem günstigeren Modell wechseln.
 
+### Cloud
+
+[Einstellungen → Cloud](/settings?s=cloud): Sitzungen auf Cloud-Boxen bei Hetzner Cloud, Modal oder E2B: deine Keys, Größen und Preise und die laufenden Boxen. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+
+- [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud): Dein Hetzner-Cloud-API-Token für Sitzungen auf einem eigenen Server und der Standort, an dem er erstellt wird.
+- [**Modal**](/settings?s=cloud&find=Modal): Dein Modal-Token für Sitzungen in einer Sandbox mit GPU, wenn du eine wählst.
+- [**E2B**](/settings?s=cloud&find=E2B): Dein E2B-API-Key für Sitzungen in einer Sandbox, die in etwa einer Sekunde startet.
+- [**Laufende Boxen**](/settings?s=cloud&find=Boxes%20running): Die Cloud-Boxen, die gerade laufen, was jede gekostet hat, ihre Änderungen zurückbringen und sie entfernen.
+- [**Eine Box entfernen, wenn ihre Sitzung untätig ist seit**](/settings?s=cloud&find=Remove%20a%20box%20when%20its%20session%20has%20been%20idle%20for): Wie lange eine Cloud-Box behalten wird, nachdem ihre Sitzung untätig ist; ihre Änderungen kommen zuerst zurück.
+- [**Den Agenten der Box von hier anmelden**](/settings?s=cloud&find=Sign%20the%20box%E2%80%99s%20agent%20in%20from%20here): Ob Claude Code in einer Cloud-Box deinen API-Key und Custom deinen OpenRouter-Key von hier erhält.
+- [**Ein Euro in Dollar**](/settings?s=cloud&find=A%20euro%20in%20dollars): Der Kurs, zu dem die Euro-Preise von Hetzner angezeigt und auf Budgets angerechnet werden.
+
 ### Bilder, Video und Audio
 
 [Einstellungen → Bilder, Video und Audio](/settings?s=images): Bilder, Videos, Musik und Stimmen, die Agenten über OpenRouter für dich erstellen, und wer ihre Beschriftungen schreibt. Mehr dazu unter [Dokumente, Bilder, Videos und Sprache](/guide/documents-voice).

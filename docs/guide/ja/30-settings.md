@@ -321,6 +321,18 @@
 - [**月次の上限に達したとき**](/settings?s=usage&find=At%20the%20monthly%20limit)：1か月の予算を使い切ったときの動作です。新しいターンを停止、確認する、または低コストのモデルに切り替えるから選べます。
 - [**月次の上限用の低コストモデル**](/settings?s=usage&find=Cheaper%20model%20for%20the%20monthly%20limit)：月次の上限に達したときに、低コストのモデルへ切り替える場合の移行先ティアです。
 
+### クラウド
+
+[設定 → クラウド](/settings?s=cloud)：Hetzner Cloud、Modal、E2Bのクラウドボックスでのセッション：キー、サイズ、料金、実行中のボックス。詳しくは[スマートフォン、他のマシン、共有](/guide/devices)。
+
+- [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud)：Hetzner CloudのAPIトークンと作成先のロケーションです。専用サーバーでセッションを実行するために使います。
+- [**Modal**](/settings?s=cloud&find=Modal)：Modalのトークンです。選んだときにGPU付きサンドボックスでセッションを実行するために使います。
+- [**E2B**](/settings?s=cloud&find=E2B)：E2BのAPIキーです。約1秒で起動するサンドボックスでセッションを実行するために使います。
+- [**実行中のボックス**](/settings?s=cloud&find=Boxes%20running)：実行中のクラウドボックス、それぞれの費用、変更の取り込み、削除。
+- [**セッションがアイドル状態になってからボックスを削除するまでの時間**](/settings?s=cloud&find=Remove%20a%20box%20when%20its%20session%20has%20been%20idle%20for)：セッションがアイドル状態になってからクラウドボックスを残す時間です。変更は先に戻されます。
+- [**ボックスのエージェントをここからサインインさせる**](/settings?s=cloud&find=Sign%20the%20box%E2%80%99s%20agent%20in%20from%20here)：クラウドボックスのClaude CodeにAPIキーを、CustomにOpenRouterキーを、ここから渡すかどうかの設定です。
+- [**1ユーロのドル換算**](/settings?s=cloud&find=A%20euro%20in%20dollars)：Hetznerのユーロ料金を表示し、予算に計上するときのレートです。
+
 ### 画像、動画、音声
 
 [設定 → 画像、動画、音声](/settings?s=images)：エージェントがOpenRouter経由で作る画像、動画、音楽、音声と、そのキャプションを書く担当。詳しくは[ドキュメント、画像、動画、音声](/guide/documents-voice)。

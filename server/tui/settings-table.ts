@@ -5,7 +5,7 @@
 // catalog has no row here, or a row names no option, so a new setting cannot be forgotten.
 //
 // What a row's kind means:
-//   switch   on or off            choice  one of a few values (or any, when `free`)     number  a whole number in a range
+//   switch   on or off            choice  one of a few values (or any, when `free`)     number  a whole number in a range (or any, with `decimals`)
 //   text     a line (or a text)   list    several items, written with commas             secret  a key or token: typed hidden, read as set or not
 //   action   a button (Send a test, Check now), after a yes when it asks one
 //   page     only the page can do it (drawing a signature, a sign-in in a browser, the theme editor): its address is printed
@@ -17,6 +17,7 @@ import path from 'node:path';
 import { OPTIONS, SECTIONS } from '../../shared/find-catalog.ts';
 import { slackManifest } from '../../shared/chat-apps.ts';
 import { parseCheckAt } from '../../shared/budget.ts';
+import { IDLE_CHOICES } from '../../shared/cloud.ts';
 import { config } from '../config.ts';
 import { UsageError } from './args.ts';
 import type { Conn } from './client.ts';
@@ -74,7 +75,8 @@ export interface Row {
   load?: (api: Api) => Promise<Choice[]>;
   /** Any value is accepted, not only the listed ones (a model by its id). */
   free?: boolean;
-  range?: { min: number; max: number };
+  /** A number's bounds; whole numbers only unless `decimals` (a rate). */
+  range?: { min: number; max: number; decimals?: boolean };
   /** The text is long: it comes from a file or the editor. */
   multiline?: boolean;
   /** What a list's items look like, for the help. */
@@ -1054,6 +1056,36 @@ for (const [period, word] of [['daily', 'daily'], ['monthly', 'monthly']] as con
   });
 }
 
+// ---- Capabilities › Cloud ---------------------------------------------------------------------------------------------
+// A provider's key goes in on its keys card, typed by the person: never through a command or an agent.
+for (const name of ['Hetzner Cloud', 'Modal', 'E2B'])
+  row('cloud', name, 'page', { note: `Add, replace or forget ${name}'s key on the page, with its keys card: it stays in the vault for Hydor's server alone, and no agent can use it.` });
+row('cloud', 'Boxes running', 'page', { note: 'GET /api/cloud/boxes lists them; DELETE /api/cloud/boxes/:id brings a box’s changes back and removes it.' });
+row('cloud', 'Remove a box when its session has been idle for', 'choice', {
+  choices: IDLE_CHOICES.map((m) => ({ value: String(m), label: `${m} minutes` })),
+  free: true,
+  check: (v) => (Number.isInteger(Number(v)) && Number(v) >= 5 && Number(v) <= 1440 ? null : 'Whole minutes, from 5 to 1440'),
+  read: { endpoint: '/api/cloud', pick: (d) => (d?.settings?.idleMinutes != null ? String(d.settings.idleMinutes) : undefined) },
+  write: put('/api/cloud/settings', (v) => ({ idleMinutes: Number(v) })),
+  note: 'Minutes; its changes come back before it goes.',
+});
+row('cloud', 'Sign the box’s agent in from here', 'switch', {
+  read: rd('/api/cloud', 'settings.signIn'),
+  write: put('/api/cloud/settings', (v) => ({ signIn: !!v })),
+});
+row('cloud', 'A euro in dollars', 'number', {
+  range: { min: 0.5, max: 3, decimals: true },
+  read: rd('/api/cloud', 'settings.eurUsd'),
+  write: put('/api/cloud/settings', (v) => ({ eurUsd: Number(v) })),
+  note: 'Hetzner bills in euros: its prices are shown, and count toward budgets, at this rate.',
+});
+
+/** What a number row takes, in words: "a whole number from 1 to 50", or "a number from 0.5 to 3" for one with decimals. */
+export function numberWords(r: Pick<Row, 'range'>): string {
+  const what = r.range?.decimals ? 'a number' : 'a whole number';
+  return r.range ? `${what} from ${r.range.min} to ${r.range.max}` : what;
+}
+
 /** Every option, in the order of the catalog (the order the page shows them). */
 export const ROWS: Row[] = (() => {
   const key = (s: string, l: string) => `${s}\n${l}`;
@@ -1203,7 +1235,7 @@ export async function parseValue(ctl: Ctl, r: Row, text: string): Promise<Value>
       break;
     case 'number': {
       const n = Number(text);
-      if (!text.trim() || !Number.isInteger(n) || !r.range || n < r.range.min || n > r.range.max) throw bad(`takes a whole number from ${r.range?.min} to ${r.range?.max}`);
+      if (!text.trim() || !Number.isFinite(n) || (!r.range?.decimals && !Number.isInteger(n)) || !r.range || n < r.range.min || n > r.range.max) throw bad(`takes ${numberWords(r)}`);
       v = n;
       break;
     }

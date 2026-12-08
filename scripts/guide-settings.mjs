@@ -20,7 +20,7 @@ function rows(name) {
 }
 const SECTIONS = rows('SECTIONS'); // [id, label, tab, sub]
 /** A section whose label is the words of one part of the app (data-i18n in the page): the dictionary may hold its own entry ("goal::Goals"). */
-const SECTION_PART = { goals: 'goal' };
+const SECTION_PART = { goals: 'goal', cloud: 'cloud' };
 const OPTIONS = rows('OPTIONS'); // [section, words, keywords, text, title?]
 
 /** The guide topic that explains each section (SECTION_TOPIC in shared/find-catalog.ts, which the sections' "Learn more" opens too). */
