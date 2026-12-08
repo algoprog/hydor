@@ -1,11 +1,10 @@
 // The result as text, for `npm run bench:agents` and for the logs: a table with a row for each program and a column for each
 // check, a mark on every cell that differs from what Hydor's code says, and the differences below it in words.
-import { CHECKS, CHECK_PROGRAMS, DECLARED, OUTCOME_MARK, tally, type CheckEstimate, type CheckRun } from '../../shared/agent-checks.ts';
+import { CHECKS, CHECK_PROGRAMS, CHECK_SHORT, DECLARED, OUTCOME_MARK, tally, type CheckEstimate, type CheckRun } from '../../shared/agent-checks.ts';
 
-const SHORT: Record<string, string> = { start: 'start', tool: 'tool', approval: 'ask', denial: 'deny', image: 'image', stop: 'stop', resume: 'resume', fork: 'fork', usage: 'usage', model: 'model', effort: 'effort' };
 
 export function renderTable(run: CheckRun): string {
-  const cols = CHECKS.map((c) => SHORT[c.id] ?? c.id);
+  const cols = CHECKS.map((c) => CHECK_SHORT[c.id].toLowerCase());
   const name = Math.max(7, ...run.programs.map((p) => (CHECK_PROGRAMS.find((x) => x.id === p.id)?.name ?? p.id).length));
   const w = cols.map((c) => Math.max(c.length, 3));
   const row = (first: string, cells: string[]) => `${first.padEnd(name)}  ${cells.map((c, i) => c.padEnd(w[i])).join('  ')}`;

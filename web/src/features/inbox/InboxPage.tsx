@@ -2,7 +2,7 @@
 // first. Approvals, questions and forms are answered right here; the rest open where they wait. On top, the
 // Outbox: calls to connected accounts held for your OK, each a draft to change and send, or drop.
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, BellRing, Gauge, Globe, Inbox, KeyRound, Library, MessageSquare, MonitorSmartphone, Send, Server } from 'lucide-react';
+import { ArrowUpRight, BellRing, Gauge, Globe, Inbox, KeyRound, Library, ListChecks, MessageSquare, MonitorSmartphone, Send, Server } from 'lucide-react';
 import type { InboxItem } from '@shared/inbox';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Markdown } from '../../components/Markdown';
@@ -42,6 +42,8 @@ const ICONS: Partial<Record<InboxItem['kind'], React.ReactNode>> = {
   watch: <BellRing size={16} />,
   // A daily or monthly budget asks (Settings → Usage → Budgets).
   budget: <Gauge size={16} />,
+  // The weekly agent check found something different from last time (Settings → Agents → Check agents).
+  checks: <ListChecks size={16} />,
 };
 
 async function listOf(base: string): Promise<InboxItem[] | null> {
@@ -57,7 +59,7 @@ function Row({ it, base, reload }: { it: InboxItem; base: string; reload: () => 
   // A watch's note is only news: it can be put away without opening it.
   const dismiss = async () => {
     try {
-      await api(`/api/browser/browsing/watches/${encodeURIComponent(it.watch!)}/seen`, { method: 'POST', body: {}, base });
+      await api(it.kind === 'checks' ? '/api/agent-checks/news/dismiss' : `/api/browser/browsing/watches/${encodeURIComponent(it.watch!)}/seen`, { method: 'POST', body: {}, base });
     } catch (e) {
       toastError(e);
     }
@@ -68,14 +70,14 @@ function Row({ it, base, reload }: { it: InboxItem; base: string; reload: () => 
       <span className="mt-0.5 shrink-0 text-fg-3">{ICONS[it.kind] ?? <Inbox size={16} />}</span>
       <div className="min-w-0 flex-1">
         <div className="text-[13.5px] font-medium">{it.title}</div>
-        {it.detail && <div className="mt-0.5 line-clamp-2 text-[12.5px] text-fg-2">{it.detail}</div>}
+        {it.detail && <div className={`mt-0.5 text-[12.5px] text-fg-2 ${it.kind === 'checks' ? 'line-clamp-6 whitespace-pre-line' : 'line-clamp-2'}`}>{it.detail}</div>}
         <Where it={it} />
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row">
         <Button size="sm" variant="secondary" icon={<ArrowUpRight size={14} />} onClick={() => goFull(base + it.path)}>
           Open
         </Button>
-        {it.watch && (
+        {(it.watch || it.kind === 'checks') && (
           <Button size="sm" variant="ghost" onClick={() => void dismiss()}>
             Dismiss
           </Button>

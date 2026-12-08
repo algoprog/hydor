@@ -59,6 +59,9 @@ export const CHECKS: CheckInfo[] = [
   { id: 'effort', label: 'Switches effort', what: 'Moves to another reasoning effort and still answers.' },
 ];
 
+/** The checks' short names, for the heads of a table's columns. */
+export const CHECK_SHORT: Record<CheckId, string> = { start: 'Start', tool: 'Tool', approval: 'Ask', denial: 'Deny', image: 'Picture', stop: 'Stop', resume: 'Resume', fork: 'Fork', usage: 'Usage', model: 'Model', effort: 'Effort' };
+
 export const checkInfo = (id: string): CheckInfo | undefined => CHECKS.find((c) => c.id === id);
 
 /**
