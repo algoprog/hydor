@@ -375,8 +375,8 @@ function AccountRow({
   /** Its sign-in status; null while it is being read (the row is there at once, with its Environment variables box). */
   a: AccountStatus | null;
   account?: AgentAccount;
-  /** Reads the accounts again; `recheck` names this row (by agent, or the added account's id) to show it reading its status again. */
-  onChange: (recheck?: string) => void;
+  /** Reads the accounts again; with `recheck` (this row) only its status is read again, and it shows as reading until then. */
+  onChange: (recheck?: Recheck) => void;
   actions?: RowAction[];
   apiKey?: boolean;
   /** The environment variables set for this account (none: empty). */
@@ -493,7 +493,7 @@ function AccountRow({
       >
         {note && <p className="text-[12px] leading-snug text-fg-3">{note}</p>}
         {net && <p className="text-[12.5px] leading-snug text-fg-2">{net === 'network' ? 'Can’t reach the network. Behind a proxy? Set it in Environment variables below.' : 'Behind a proxy? Set it in Environment variables below.'}</p>}
-        <AccountEnv agent={agent} id={account ? account.id : OWN_ACCOUNT} env={env} open={!!net} onSaved={() => onChange(account ? account.id : agent)} />
+        <AccountEnv agent={agent} id={account ? account.id : OWN_ACCOUNT} env={env} open={!!net} onSaved={() => onChange({ agent, account: account?.id })} />
       </Row>
       <LoginDialog
         agent={agent}
@@ -623,6 +623,11 @@ function ApiKeyDialog({ target, onClose, onDone }: { target: { id: string; name:
 type AccountList = { extra: AgentAccount[]; apiKeys: Record<string, boolean>; env: Record<string, Record<string, string>> };
 /** GET /api/accounts: the same with every sign-in status, which can take a while (each is read from its program). */
 type AccountsFull = { claude: AccountStatus; codex: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status: AccountStatus })[]; apiKeys?: Record<string, boolean>; env?: Record<string, Record<string, string>> };
+/** A row to read the status of again: a program's own sign-in, or one of its added accounts. */
+type Recheck = { agent: AccountAgent; account?: string };
+const ACCOUNT_ROWS = ['claude', 'codex', 'grok', 'antigravity'] as const;
+const withStatus = (info: AccountsInfo, key: string, status: AccountStatus | undefined): AccountsInfo =>
+  (ACCOUNT_ROWS as readonly string[]).includes(key) ? { ...info, [key]: status } : { ...info, extra: info.extra.map((x) => (x.id === key ? { ...x, status } : x)) };
 /** What the page holds: the rows from the list, and the statuses it has read so far (none yet, or a row's while it is read again: undefined). */
 type AccountsInfo = { claude?: AccountStatus; codex?: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status?: AccountStatus })[]; apiKeys?: Record<string, boolean>; env?: Record<string, Record<string, string>> };
 
@@ -633,34 +638,45 @@ export function AccountSettings() {
   const [confirm, confirmNode] = useConfirm();
   // The rows come first (GET /api/accounts/list answers at once, so each row and its Environment variables box are there while
   // the programs are asked for their sign-ins), then the statuses (GET /api/accounts, up to a minute behind a proxy).
-  // `recheck`: a row (an agent, or an added account's id) shows as reading again until its status is back. A reading that a
-  // later one has passed is dropped.
-  const seq = useRef(0);
-  const load = (recheck?: string) => {
-    const n = ++seq.current;
-    if (recheck)
-      setAccounts((prev) =>
-        prev && {
-          ...prev,
-          ...(recheck === 'claude' || recheck === 'codex' || recheck === 'grok' || recheck === 'antigravity' ? { [recheck]: undefined } : {}),
-          extra: prev.extra.map((x) => (x.id === recheck ? { ...x, status: undefined } : x)),
-        },
+  // A row whose variables were saved shows as reading again, and its status comes from its own call, not after the others'.
+  // Rows are named by their agent (the program's own sign-in) or by an added account's id.
+  const tick = useRef(0);
+  const fullAt = useRef(0);
+  const touched = useRef(new Map<string, number>());
+  const mergeList = (l: AccountList) =>
+    setAccounts((prev) => ({
+      ...prev,
+      extra: l.extra.map((x) => ({ ...x, status: prev?.extra.find((y) => y.id === x.id)?.status })),
+      apiKeys: l.apiKeys,
+      env: l.env,
+    }));
+  const load = (recheck?: Recheck) => {
+    const t = ++tick.current;
+    if (recheck) {
+      const key = recheck.account ?? recheck.agent;
+      touched.current.set(key, t);
+      setAccounts((prev) => prev && withStatus(prev, key, undefined));
+      api<AccountList>('/api/accounts/list').then(mergeList, toastError);
+      api<AccountStatus>(`/api/accounts/${recheck.agent}/status/${encodeURIComponent(recheck.account ?? OWN_ACCOUNT)}`).then(
+        (st) => touched.current.get(key) === t && setAccounts((prev) => prev && withStatus(prev, key, st)),
+        (e) => touched.current.get(key) === t && (toastError(e), setAccounts((prev) => prev && withStatus(prev, key, { agent: recheck.agent, loggedIn: false, error: e instanceof Error ? e.message : String(e) }))),
       );
-    api<AccountList>('/api/accounts/list').then(
-      (l) =>
-        n === seq.current &&
-        setAccounts((prev) => ({
-          ...prev,
-          extra: l.extra.map((x) => ({ ...x, status: prev?.extra.find((y) => y.id === x.id)?.status })),
-          apiKeys: l.apiKeys,
-          env: l.env,
-        })),
-      (e) => n === seq.current && toastError(e),
-    );
-    api<AccountsFull>('/api/accounts').then(
-      (full) => n === seq.current && setAccounts(full),
-      (e) => n === seq.current && toastError(e),
-    );
+      return;
+    }
+    fullAt.current = t;
+    api<AccountList>('/api/accounts/list').then(mergeList, toastError);
+    api<AccountsFull>('/api/accounts').then((full) => {
+      if (fullAt.current !== t) return;
+      // Rows asked for again since this reading began keep what that said.
+      const fresh = (key: string) => (touched.current.get(key) ?? 0) > t;
+      setAccounts((prev) => {
+        const base: AccountsInfo = prev ?? { extra: full.extra, apiKeys: full.apiKeys, env: full.env };
+        let next = base;
+        for (const k of ACCOUNT_ROWS) if (!fresh(k)) next = withStatus(next, k, full[k]);
+        for (const x of full.extra) if (!fresh(x.id)) next = withStatus(next, x.id, x.status);
+        return next;
+      });
+    }, (e) => fullAt.current === t && toastError(e));
   };
   useEffect(() => {
     load();

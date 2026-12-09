@@ -1498,6 +1498,20 @@ app.get('/api/accounts', async () => {
   return { claude: c, codex: x, ...Object.fromEntries(acp), extra, apiKeys, env: accountEnvVars(db) };
 });
 
+/**
+ * One account's sign-in status, read again (a row of Settings → Agents → Accounts after its variables are saved): `account` is "own"
+ * for the program's own sign-in or an added account's id. The same answer GET /api/accounts gives for it, without waiting for the others.
+ */
+app.get('/api/accounts/:agent/status/:account', async (req) => {
+  const p = req.params as { agent: string; account: string };
+  const agent = loginAgent(p.agent);
+  if (p.account === OWN_ACCOUNT) return isAcpAccountAgent(agent) ? acpStatus(db, agent) : accountStatus(agent, undefined);
+  const a = accountById(db, p.account);
+  if (!a) throw new HttpError(404, 'That account was removed');
+  if (a.agent !== agent) throw new HttpError(400, `That is a ${ACCOUNT_AGENT_NAMES[a.agent]} account`);
+  return accountStatus(agent, a.id);
+});
+
 /** A Claude account's Anthropic API key, the API credit its sessions use when every account is at its limit (Settings → Accounts). */
 // Claude Code's own sign-in was named "main" in these addresses until it became one account among the others.
 const isOwnKey = (id: string) => id === OWN_ACCOUNT || id === 'main';
