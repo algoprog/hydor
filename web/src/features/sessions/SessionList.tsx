@@ -172,7 +172,7 @@ function LineView({ line, className, row }: { line: StatusLine; className?: stri
 }
 
 /**
- * One line on what a session is doing: "Testing · npm test · 2m 10s", "Needs you · approve git push origin main",
+ * One line on what a session is doing: "Testing · 2m 10s · npm test", "Needs you · approve git push origin main",
  * "Waiting on 3 runs · nDCG@10 0.412 ↑ · 38 min left", "Ready", "Open in VS Code" (lib/activity.ts statusLine words it).
  */
 export function ActivityText({ s, className, row }: { s: SessionSummary; className?: string; row?: boolean }) {

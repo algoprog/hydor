@@ -292,9 +292,10 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
     const d = a.kind === 'app' && !a.memory ? l?.doing : undefined;
     if (d && a.status === 'working') {
       const label = doingLabel(d.kind);
-      const pieces: LinePiece[] = [{ k: 'strong', text: label }];
+      // The time right after the kind, so the agent's words (which give way to the width) never push it out of sight.
+      const pieces: LinePiece[] = [{ k: 'strong', text: label }, { k: 'time', since, before: s.stats?.workMs }];
       if (d.detail && !hide) pieces.push({ k: 'own', text: d.detail, sep: true });
-      pieces.push({ k: 'time', since, before: s.stats?.workMs }, ...tail);
+      pieces.push(...tail);
       return { tone: 'busy', icon: d.kind, pieces, title: hover(step, d.detail && !hide ? `${label} · ${d.detail}` : label), id: `doing:${d.kind}` };
     }
     const label = a.memory ? tr('Building memory') : a.status === 'starting' ? tr('Starting') : client ? tr(`Working in ${client}`) : tr('Working');

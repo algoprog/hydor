@@ -720,7 +720,7 @@ Os servidores de ferramentas do próprio Codex perguntam do mesmo jeito. Veja [A
 
 ## Quando um turno pode estar travado
 
-A barra lateral mostra o que cada sessão em execução está fazendo (veja [O que uma linha mostra](/guide/start#what-a-row-shows)): “Testando · npm run check · 2m 10s”. Duas situações deixam a linha âmbar e colocam um pequeno aviso no fim do turno em andamento, na conversa:
+A barra lateral mostra o que cada sessão em execução está fazendo (veja [O que uma linha mostra](/guide/start#what-a-row-shows)): “Testando · 2m 10s · npm run check”. Duas situações deixam a linha âmbar e colocam um pequeno aviso no fim do turno em andamento, na conversa:
 
 - **Sem saída**: um comando que mostra a saída enquanto roda (os comandos do Codex fazem isso) não disse nada de novo por cinco minutos: “Sem saída de npm run build há 7 min”. Comandos que só esperam (`waitfor`, `job wait`, `sleep`) nunca contam, nem um programa que não mostra saída até terminar.
 - **Falhando de novo**: o mesmo comando terminou com erro três vezes seguidas neste turno: “npm test falhou 3 vezes seguidas”. O aviso permanece enquanto ele roda de novo ou enquanto a última execução é a que falhou.

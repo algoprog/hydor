@@ -135,9 +135,9 @@ test('jobs it started that wait or run (the `job` command, runs of Experiments) 
 const words = (pieces: LinePiece[]) => pieces.map((p) => ('text' in p ? p.text : p.k === 'time' ? '<time>' : '<left>')).join(' | ');
 const doing = (kind: string, detail?: string) => ({ kind, detail, since: 1 });
 
-test('a running turn says what it does: the kind, a few of its own words, the time', () => {
+test('a running turn says what it does: the kind, the time, a few of its own words', () => {
   const l = statusLine(ses({ live: live('working', { turnStartedAt: 5, doing: doing('testing', 'npm run check') }) }))!;
-  assert.equal(words(l.pieces), 'Testing | npm run check | <time>');
+  assert.equal(words(l.pieces), 'Testing | <time> | npm run check');
   assert.equal(l.icon, 'testing');
   assert.equal(l.tone, 'busy');
   assert.equal(l.id, 'doing:testing');
@@ -152,7 +152,7 @@ test('a running turn says what it does: the kind, a few of its own words, the ti
 test('without a doing it still says Working, as before; runs and subagents follow', () => {
   assert.equal(words(statusLine(ses({ live: live('working', { turnStartedAt: 5 }) }))!.pieces), 'Working | <time>');
   const l = statusLine(ses({ live: live('working', { turnStartedAt: 5, doing: doing('editing', '3 files') }), work: { running: 2, queued: 0, runs: true }, helpers: 2 }))!;
-  assert.equal(words(l.pieces), 'Editing | 3 files | <time> | 2 runs | 2 subagents');
+  assert.equal(words(l.pieces), 'Editing | <time> | 3 files | 2 runs | 2 subagents');
   assert.equal(words(statusLine(ses({ live: live('working', { doing: doing('running') }), jobs: 1 }))!.pieces), 'Running | <time> | 1 job');
   assert.equal(words(statusLine(ses({ live: live('starting') }))!.pieces), 'Starting | <time>');
   assert.equal(words(statusLine(ses({ live: live('working', { memory: 'building', doing: doing('testing') }) }))!.pieces), 'Building memory | <time>');

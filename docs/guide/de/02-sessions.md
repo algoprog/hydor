@@ -720,7 +720,7 @@ Die eigenen Tool-Server von Codex fragen auf dieselbe Weise. Siehe [Verbundene A
 
 ## Wenn ein Durchgang hängen könnte
 
-Die Seitenleiste zeigt, was jede laufende Sitzung gerade tut (siehe [Was eine Zeile zeigt](/guide/start#what-a-row-shows)): „Testet · npm run check · 2m 10s“. Zwei Dinge färben die Zeile bernsteinfarben und setzen einen kleinen Hinweis ans Ende des laufenden Durchgangs in der Unterhaltung:
+Die Seitenleiste zeigt, was jede laufende Sitzung gerade tut (siehe [Was eine Zeile zeigt](/guide/start#what-a-row-shows)): „Testet · 2m 10s · npm run check“. Zwei Dinge färben die Zeile bernsteinfarben und setzen einen kleinen Hinweis ans Ende des laufenden Durchgangs in der Unterhaltung:
 
 - **Keine Ausgabe**: Ein Befehl, der seine Ausgabe während des Laufs zeigt (bei Codex ist das so), hat fünf Minuten lang nichts Neues gemeldet: „Seit 7 Min. keine Ausgabe von npm run build“. Befehle, die nur warten (`waitfor`, `job wait`, `sleep`), zählen nie, ebenso wenig ein Programm, das erst am Ende etwas ausgibt.
 - **Schlägt erneut fehl**: Derselbe Befehl ist in diesem Durchgang dreimal hintereinander mit einem Fehler beendet worden: „npm test ist 3-mal in Folge fehlgeschlagen“. Die Warnung bleibt, solange er erneut läuft oder solange sein letzter Lauf der fehlgeschlagene ist.

@@ -720,7 +720,7 @@ Codex's own tool servers ask the same way. See [Connected apps, keys and tools](
 
 ## When a turn may be stuck
 
-The sidebar says what each running session is doing (see [What a row shows](/guide/start#what-a-row-shows)): "Testing · npm run check · 2m 10s". Two things turn the line amber and put a small notice at the end of the running turn in the conversation:
+The sidebar says what each running session is doing (see [What a row shows](/guide/start#what-a-row-shows)): "Testing · 2m 10s · npm run check". Two things turn the line amber and put a small notice at the end of the running turn in the conversation:
 
 - **No output**: a command that shows its output as it runs (Codex's commands do) has said nothing new for five minutes: "No output from npm run build for 7 min". Commands that only wait (`waitfor`, `job wait`, `sleep`) never count, and neither does a program that shows no output until it ends.
 - **Failing again**: the same command ended with an error three times in a row in this turn: "npm test failed 3 times in a row". The warning stays while it runs again or while its last run is the failed one.

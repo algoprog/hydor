@@ -720,7 +720,7 @@ Los servidores de herramientas propios de Codex preguntan de la misma manera. Co
 
 ## Cuando un turno puede estar atascado
 
-La barra lateral indica qué hace cada sesión en ejecución (consulta [Qué muestra una fila](/guide/start#what-a-row-shows)): «Probando · npm run check · 2m 10s». Dos cosas ponen la línea en ámbar y añaden un pequeño aviso al final del turno en ejecución en la conversación:
+La barra lateral indica qué hace cada sesión en ejecución (consulta [Qué muestra una fila](/guide/start#what-a-row-shows)): «Probando · 2m 10s · npm run check». Dos cosas ponen la línea en ámbar y añaden un pequeño aviso al final del turno en ejecución en la conversación:
 
 - **Sin salida**: un comando que muestra su salida mientras se ejecuta (los comandos de Codex lo hacen) no ha dicho nada nuevo en cinco minutos: «Sin salida de npm run build durante 7 min». Los comandos que solo esperan (`waitfor`, `job wait`, `sleep`) nunca cuentan, ni tampoco un programa que no muestra salida hasta terminar.
 - **Fallando otra vez**: el mismo comando terminó con error tres veces seguidas en este turno: «npm test falló 3 veces seguidas». La advertencia permanece mientras se ejecuta de nuevo o mientras su última ejecución sea la que falló.

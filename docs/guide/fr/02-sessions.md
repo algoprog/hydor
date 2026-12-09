@@ -720,7 +720,7 @@ Les serveurs d’outils propres à Codex demandent de la même manière. Voir [A
 
 ## Quand un tour est peut-être bloqué
 
-La barre latérale indique ce que fait chaque session en cours (voir [Ce que montre une ligne](/guide/start#what-a-row-shows)) : « Test en cours · npm run check · 2m 10s ». Deux situations colorent la ligne en orange et ajoutent une petite alerte à la fin du tour en cours dans la conversation :
+La barre latérale indique ce que fait chaque session en cours (voir [Ce que montre une ligne](/guide/start#what-a-row-shows)) : « Test en cours · 2m 10s · npm run check ». Deux situations colorent la ligne en orange et ajoutent une petite alerte à la fin du tour en cours dans la conversation :
 
 - **Aucune sortie** : une commande qui affiche sa sortie au fil de l’exécution (c’est le cas de celles de Codex) n’a rien dit de nouveau depuis cinq minutes : « Aucune sortie de npm run build depuis 7 min ». Les commandes qui ne font qu’attendre (`waitfor`, `job wait`, `sleep`) ne comptent jamais, pas plus qu’un programme qui n’affiche rien avant la fin.
 - **Nouvel échec** : la même commande s’est terminée par une erreur trois fois de suite dans ce tour : « npm test a échoué 3 fois de suite ». L’avertissement reste tant qu’elle s’exécute de nouveau ou que sa dernière exécution est celle qui a échoué.
