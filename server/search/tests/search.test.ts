@@ -3,7 +3,7 @@
 // Run: node --test server/search/tests/search.test.ts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import Database from 'better-sqlite3';
 import { citedReply, citeNumbers, shortSite, spokenReply, CITE_RUN } from '../../../shared/citations.ts';
 import { codexCitations, FILE_CITATION, plainCodexCitations } from '../../../shared/file-citations.ts';
@@ -14,7 +14,7 @@ import { ArgError, filtersText, pageArgs, searchArgs } from '../args.ts';
 import { brave } from '../brave.ts';
 import { duckduckgo, parseDuckDuckGo } from '../duckduckgo.ts';
 import { articleMatch, asksOf, coverage, findMedia, nameWords, ownBadge, showsIt, youtubeId, type MediaDeps } from '../media.ts';
-import { FALLBACK_TAXONOMY, fetchTaxonomy, naget, nagetRequest, readCredits, type Taxonomy } from '../naget.ts';
+import { FALLBACK_TAXONOMY, fetchTaxonomy, forgetNagetLegacy, naget, nagetRequest, nagetSearchRequest, readCredits, type Taxonomy } from '../naget.ts';
 import { nearest, parts, readPage, type ReadDeps } from '../page.ts';
 import { fallbackNote, NoProvider, Searcher, type Configured } from '../run.ts';
 import { QueryReader, readAnswer, readingPrompt, wantsReading } from '../reader.ts';
@@ -42,6 +42,8 @@ const ctx = (f: typeof fetch, o: Partial<ProviderCtx> = {}): ProviderCtx => ({ s
 const Q = (o: Partial<SearchQuery> = {}): SearchQuery => ({ text: 'solid state battery', k: 20, sites: [], excludeSites: [], categories: [], languages: [], fileTypes: [], homepagesOnly: false, snippets: 'plain', ...o });
 const body = (c: Call) => JSON.parse(String(c.init.body));
 const header = (c: Call, name: string) => new Headers(c.init.headers).get(name);
+/** The body POST /v1/search takes. */
+const NB = (input: string, k: number, web_index?: Record<string, unknown>, result_fields?: string[]) => ({ input, mode: 'search', options: { search_depth: k, ...(web_index ? { web_index } : {}), ...(result_fields ? { result_fields } : {}) } });
 /** The SearchError a call ends in. */
 const failure = (p: Promise<unknown>): Promise<SearchError> =>
   p.then(
@@ -62,10 +64,11 @@ describe('Naget Search', () => {
     const { f, calls } = fake(() => json(200, fixture('naget-search.json')));
     const credits: unknown[] = [];
     const r = await naget.search(Q({ categories: ['uspto', 'data'], snippets: 'filtered', k: 3 }), ctx(f, { credits: (c) => credits.push(c) }));
-    assert.equal(calls[0].url, 'https://naget.com/v1/web-index/search');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://naget.com/v1/search');
     assert.equal(calls[0].init.method, 'POST');
     assert.equal(header(calls[0], 'authorization'), null);
-    assert.deepEqual(body(calls[0]), { query: 'solid state battery', k: 3, web_index: { categories: ['uspto', 'data'] }, result_fields: ['filtered_snippet'] });
+    assert.deepEqual(body(calls[0]), NB('solid state battery', 3, { categories: ['uspto', 'data'] }, ['filtered_snippet']));
     assert.equal(r.results.length, 3, 'the result without an address is left out');
     const [a, b, c] = r.results;
     assert.deepEqual(
@@ -87,7 +90,7 @@ describe('Naget Search', () => {
   it('sends a key, and its own address, when Settings has them', async () => {
     const { f, calls } = fake(() => json(200, { data: [] }));
     await naget.search(Q(), ctx(f, { key: 'sk-test', url: 'https://search.example.com/v1/' }));
-    assert.equal(calls[0].url, 'https://search.example.com/v1/web-index/search');
+    assert.equal(calls[0].url, 'https://search.example.com/v1/search');
     assert.equal(header(calls[0], 'authorization'), 'Bearer sk-test');
   });
 
@@ -102,7 +105,16 @@ describe('Naget Search', () => {
     assert.equal(nagetRequest(Q({ fileTypes: ['html', 'pdf'] })).web_index, undefined, 'both file types are no filter');
   });
 
-  it('says it needs a key when anonymous calls are refused (as production answers today)', async () => {
+  it('lays the same scope out for POST /v1/search', () => {
+    const web_index = { include_domains: ['arxiv.org'], exclude_domains: ['reddit.com'], start_date: '2024-01-01', end_date: '2024-12-31', homepages_only: true, languages: ['de'], file_types: ['pdf'] };
+    const q = Q({ text: 'x', k: 250, sites: ['arxiv.org'], excludeSites: ['reddit.com'], from: '2024-01-01', to: '2024-12-31', languages: ['de'], fileTypes: ['pdf'], homepagesOnly: true });
+    assert.deepEqual(nagetSearchRequest(q), NB('x', 100, web_index));
+    assert.deepEqual(nagetSearchRequest(Q({ k: 0, snippets: 'filtered' })), NB('solid state battery', 1, undefined, ['filtered_snippet']));
+    assert.equal(nagetSearchRequest(Q({ fileTypes: ['html', 'pdf'] })).options && 'web_index' in (nagetSearchRequest(Q({ fileTypes: ['html', 'pdf'] })).options as object), false);
+    assert.deepEqual((nagetRequest(q).web_index as object), web_index, 'the old body has the same scope');
+  });
+
+  it('says it needs a key when anonymous calls are refused (by /v1/search and the old endpoint alike)', async () => {
     const { f } = fake(() => json(403, fixture('naget-403.json')));
     await rejects(naget.search(Q(), ctx(f)), 'auth', /needs a key for now/);
     await rejects(naget.search(Q(), ctx(f, { key: 'sk-x' })), 'auth', /did not accept the key: its account has no early access yet/);
@@ -544,10 +556,10 @@ describe('the search service and its tools', () => {
     assert.equal(p.provider, 'DuckDuckGo');
     assert.equal(p.hits.length, 4);
     assert.deepEqual(p.notes, ['Naget Search could not answer (needs a key for now: add one in Settings → Search); so DuckDuckGo answered.', 'DuckDuckGo could not keep to: categories.']);
-    assert.equal(calls.filter((c) => c.url.startsWith('https://naget.com/')).length, 1);
+    assert.equal(calls.filter((c) => c.url.startsWith('https://naget.com/')).length, 2, 'the search, then the old endpoint');
     // Naget rests: the next search goes straight to DuckDuckGo.
     await web.run({ query: 'another search' }, run());
-    assert.equal(calls.filter((c) => c.url.startsWith('https://naget.com/')).length, 1);
+    assert.equal(calls.filter((c) => c.url.startsWith('https://naget.com/')).length, 2);
     assert.equal(svc.view().providers[0].lastError?.kind, 'auth');
   });
 
@@ -1018,6 +1030,186 @@ describe('reading a search’s words', () => {
   });
 });
 
+describe('Naget Search through POST /v1/search', () => {
+  const rowsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ url: `https://a.example/${i}`, title: `A ${i}`, snippet: 's', category: 'tier2/pubmed', filtered_snippet: `kept ${i}` }));
+  const receipt = (extra: Record<string, unknown> = {}) => ({ operation_id: 'op_1', charged_credits: 4, remaining_credits: 96, daily_credits: 100, ...extra });
+  const path = (c: Call) => new URL(c.url).pathname + new URL(c.url).search;
+  const reset = () => forgetNagetLegacy();
+
+  it('takes the rows of a search that finished at once, and what it charged', async () => {
+    reset();
+    const seen: unknown[] = [];
+    const { f, calls } = fake(() => json(200, { id: 'srch_1', status: 'succeeded', data: rowsOf(2), has_more: false, next_cursor: null, credits: receipt() }));
+    const r = await naget.search(Q({ snippets: 'filtered', k: 5 }), ctx(f, { key: 'sk-test', credits: (c) => seen.push(c) }));
+    assert.equal(calls.length, 1);
+    assert.equal(path(calls[0]), '/v1/search');
+    assert.equal(header(calls[0], 'authorization'), 'Bearer sk-test');
+    assert.deepEqual(body(calls[0]), NB('solid state battery', 5, undefined, ['filtered_snippet']));
+    assert.deepEqual(r.results.map((x) => [x.url, x.category, x.filtered]), [['https://a.example/0', 'pubmed', 'kept 0'], ['https://a.example/1', 'pubmed', 'kept 1']]);
+    assert.equal(r.charged, 4);
+    assert.equal((seen[0] as { remaining: number }).remaining, 96);
+  });
+
+  it('polls a search that is still running, then reads its results', async () => {
+    reset();
+    const { f, calls } = fake((c, n) => {
+      if (n === 0) return json(202, { id: 'srch_2', status: 'queued', result_url: '/v1/search/srch_2', results_url: '/v1/search/srch_2/results' }, { 'retry-after': '0' });
+      if (path(c) === '/v1/search/srch_2' && n === 1) return json(200, { id: 'srch_2', status: 'running' }, { 'retry-after': '0' });
+      if (path(c) === '/v1/search/srch_2') return json(200, { id: 'srch_2', status: 'succeeded', credits: receipt() });
+      return json(200, { id: 'srch_2', data: rowsOf(3), has_more: false, credits: receipt() });
+    });
+    const r = await naget.search(Q({ k: 7 }), ctx(f, { key: 'sk-test' }));
+    assert.deepEqual(calls.map((c) => [c.init.method, path(c)]), [['POST', '/v1/search'], ['GET', '/v1/search/srch_2'], ['GET', '/v1/search/srch_2'], ['GET', '/v1/search/srch_2/results?limit=7']]);
+    for (const c of calls) assert.equal(header(c, 'authorization'), 'Bearer sk-test', 'every call carries the key');
+    assert.equal(r.results.length, 3);
+    assert.equal(r.charged, 4, 'the same receipt on the poll and on the results counts once');
+  });
+
+  it('waits as long as the server says between polls, else about a second', async () => {
+    reset();
+    const at: number[] = [];
+    const { f } = fake((c, n) => {
+      at.push(Date.now());
+      if (n === 0) return json(202, { id: 'srch_3', status: 'running' }, { 'retry-after': '0' });
+      if (n === 1) return json(200, { id: 'srch_3', status: 'running' });
+      if (n === 2) return json(200, { id: 'srch_3', status: 'succeeded' });
+      return json(200, { data: rowsOf(1) });
+    });
+    await naget.search(Q(), ctx(f));
+    assert.ok(at[1] - at[0] < 500, 'Retry-After: 0 polls at once');
+    assert.ok(at[2] - at[1] >= 900, 'without one, about a second');
+  });
+
+  it('reports a search that failed, inline or while polling', async () => {
+    reset();
+    await rejects(naget.search(Q(), ctx(fake(() => json(200, { id: 's', status: 'failed', error: { code: 'index_down', message: 'the index is rebuilding' } })).f)), 'unavailable', /could not finish the search: the index is rebuilding/);
+    const { f, calls } = fake((_c, n) => (n === 0 ? json(202, { id: 'srch_4', status: 'queued' }, { 'retry-after': '0' }) : json(200, { id: 'srch_4', status: 'failed' })));
+    const e = await failure(naget.search(Q(), ctx(f)));
+    assert.equal(e.kind, 'unavailable');
+    assert.match(e.message, /could not finish the search$/);
+    assert.equal(calls.length, 2, 'no results are read for a failed search');
+    assert.ok(e.retryAt! > Date.now());
+  });
+
+  it('stops waiting when the search is cancelled', async () => {
+    reset();
+    const stop = new AbortController();
+    const { f } = fake((_c, n) => (n === 0 ? json(202, { id: 'srch_5', status: 'queued' }, { 'retry-after': '5' }) : json(200, { status: 'running' })));
+    const p = naget.search(Q(), { signal: stop.signal, fetch: f });
+    setTimeout(() => stop.abort(new Error('stopped')), 20);
+    await assert.rejects(p, /stopped/);
+  });
+
+  it('keeps 402, 400 and 5xx answers of the new endpoint as they were, without falling back', async () => {
+    reset();
+    const seen: unknown[] = [];
+    const credits = fake(() => json(402, fixture('naget-402.json')));
+    await rejects(naget.search(Q(), ctx(credits.f, { credits: (c) => seen.push(c) })), 'credits', /allowance for today is used up \(a key from naget.com gives more\)/);
+    assert.equal((seen[0] as { exhausted: boolean }).exhausted, true);
+    const bad = fake(() => json(400, fixture('naget-400.json')));
+    await rejects(naget.search(Q(), ctx(bad.f)), 'invalid', /Unknown category: papers/);
+    const down = fake(() => json(503, { error: {} }));
+    await rejects(naget.search(Q(), ctx(down.f)), 'unavailable');
+    for (const x of [credits, bad, down]) assert.deepEqual(x.calls.map(path), ['/v1/search']);
+  });
+
+  it('counts a receipt once across searches, and the ones of different searches together', async () => {
+    reset();
+    const read = Q({ text: 'climate reports', categories: ['news'] });
+    const asked = Q({ text: 'climate reports from last month', k: 5 });
+    const run = async (answers: unknown[]) => {
+      const { f } = fake((_c, n) => json(200, answers[n]));
+      return naget.search(asked, ctx(f, { read: async (q) => ({ ...q, ...read }) }));
+    };
+    assert.equal((await run([{ id: 'a', status: 'succeeded', data: [], credits: { operation_id: 'op_a', charged_credits: 2 } }, { id: 'b', status: 'succeeded', data: rowsOf(1), credits: { operation_id: 'op_b', charged_credits: 3 } }])).charged, 5);
+    assert.equal((await run([{ id: 'a', status: 'succeeded', data: [], credits: { operation_id: 'op_a', charged_credits: 2 } }, { id: 'b', status: 'succeeded', data: rowsOf(1), credits: { operation_id: 'op_a', charged_credits: 2 } }])).charged, 2, 'one operation');
+    assert.equal((await run([{ data: rowsOf(1) }])).charged, undefined, 'no receipt, no charge');
+  });
+});
+
+describe('Naget Search on a server without POST /v1/search', () => {
+  const old = (c: Call) => c.url.endsWith('/v1/web-index/search');
+  const path = (c: Call) => new URL(c.url).pathname;
+  const found = { data: [{ url: 'https://a.example/', title: 'A', snippet: 's' }], credits: { charged_credits: 1, remaining_credits: 9 } };
+  /** What production answers before the change: a key is needed for /v1/search, and the old endpoint answers anonymous calls. */
+  const oldServer = (status = 401) => fake((c) => (old(c) ? json(200, found) : json(status, { error: { code: status === 401 ? 'unauthorized' : 'not_found', message: 'no' } })));
+
+  it('searches the old way after a refused search without a key, and goes straight there next time', async () => {
+    forgetNagetLegacy();
+    const { f, calls } = oldServer(401);
+    const r = await naget.search(Q({ categories: ['news'], k: 3, snippets: 'filtered' }), ctx(f));
+    assert.deepEqual(calls.map(path), ['/v1/search', '/v1/web-index/search']);
+    assert.deepEqual(body(calls[1]), { query: 'solid state battery', k: 3, web_index: { categories: ['news'] }, result_fields: ['filtered_snippet'] });
+    assert.equal(r.results.length, 1);
+    assert.equal(r.charged, 1);
+    await naget.search(Q(), ctx(f));
+    assert.deepEqual(calls.slice(2).map(path), ['/v1/web-index/search'], 'remembered');
+    // Another address has not been tried.
+    await naget.search(Q(), ctx(f, { url: 'https://other.example' }));
+    assert.deepEqual(calls.slice(3).map((c) => c.url), ['https://other.example/v1/search', 'https://other.example/v1/web-index/search']);
+    forgetNagetLegacy();
+  });
+
+  it('also does for 403, 404 and 405', async () => {
+    for (const status of [403, 404, 405]) {
+      forgetNagetLegacy();
+      const { f, calls } = fake((c) => (old(c) ? json(200, found) : json(status, { error: { message: 'no' } })));
+      const r = await naget.search(Q(), ctx(f, status === 403 ? {} : { key: 'sk-test' }));
+      assert.deepEqual(calls.map(path), ['/v1/search', '/v1/web-index/search'], String(status));
+      assert.equal(r.results.length, 1);
+      if (status !== 403) assert.equal(header(calls[1], 'authorization'), 'Bearer sk-test');
+    }
+    forgetNagetLegacy();
+  });
+
+  it('asks for the new API again after an hour', async () => {
+    forgetNagetLegacy();
+    mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    try {
+      let fresh = false;
+      const { f, calls } = fake((c) => (old(c) ? json(200, found) : fresh ? json(200, { id: 's', status: 'succeeded', data: found.data }) : json(401, { error: {} })));
+      await naget.search(Q(), ctx(f));
+      mock.timers.tick(59 * 60_000);
+      await naget.search(Q(), ctx(f));
+      assert.deepEqual(calls.map(path), ['/v1/search', '/v1/web-index/search', '/v1/web-index/search']);
+      mock.timers.tick(2 * 60_000);
+      fresh = true;
+      await naget.search(Q(), ctx(f));
+      await naget.search(Q(), ctx(f));
+      assert.deepEqual(calls.slice(3).map(path), ['/v1/search', '/v1/search'], 'the new API answers, so no more old calls');
+    } finally {
+      mock.timers.reset();
+      forgetNagetLegacy();
+    }
+  });
+
+  it('takes a refused key as a refused key, without searching the old way', async () => {
+    forgetNagetLegacy();
+    const { f, calls } = oldServer(401);
+    await rejects(naget.search(Q(), ctx(f, { key: 'sk-x' })), 'auth', /did not accept the key/);
+    assert.deepEqual(calls.map(path), ['/v1/search']);
+    const gone = fake(() => json(403, fixture('naget-403.json')));
+    await rejects(naget.search(Q(), ctx(gone.f, { key: 'sk-x' })), 'auth', /did not accept the key: its account has no early access yet/);
+    assert.equal(gone.calls.length, 1);
+  });
+
+  it('does not remember the old endpoint when it refuses the search too', async () => {
+    forgetNagetLegacy();
+    const { f, calls } = fake(() => json(403, fixture('naget-403.json')));
+    await rejects(naget.search(Q(), ctx(f)), 'auth', /needs a key for now/);
+    assert.deepEqual(calls.map(path), ['/v1/search', '/v1/web-index/search']);
+    await rejects(naget.search(Q(), ctx(f)), 'auth', /needs a key for now/);
+    assert.equal(calls.length, 4, 'the new API is tried again');
+  });
+
+  it('does not take a poll that is gone for an old server', async () => {
+    forgetNagetLegacy();
+    const { f, calls } = fake((_c, n) => (n === 0 ? json(202, { id: 'srch_9', status: 'queued' }, { 'retry-after': '0' }) : json(404, { error: { message: 'no such search' } })));
+    await rejects(naget.search(Q(), ctx(f)), 'unavailable', /answered 404: no such search/);
+    assert.deepEqual(calls.map(path), ['/v1/search', '/v1/search/srch_9']);
+  });
+});
+
 describe('Naget Search with filters read from the words', () => {
   const read = Q({ text: 'climate reports', categories: ['news'], from: '2026-10-01', to: '2026-10-31' });
   const asked = Q({ text: 'climate reports from last month', k: 5 });
@@ -1027,7 +1219,7 @@ describe('Naget Search with filters read from the words', () => {
     const seen: SearchQuery[] = [];
     const r = await naget.search(asked, ctx(f, { read: async (q) => (seen.push(q), { ...q, ...read, k: 5 }) }));
     assert.equal(calls.length, 1);
-    assert.deepEqual(body(calls[0]), { query: 'climate reports', k: 5, web_index: { categories: ['news'], start_date: '2026-10-01', end_date: '2026-10-31' } });
+    assert.deepEqual(body(calls[0]), NB('climate reports', 5, { categories: ['news'], start_date: '2026-10-01', end_date: '2026-10-31' }));
     assert.equal(r.searched?.text, 'climate reports');
     assert.equal(r.results.length, 1);
     assert.deepEqual(seen, [asked]);
@@ -1037,7 +1229,7 @@ describe('Naget Search with filters read from the words', () => {
     for (const rd of [async () => null, async () => Promise.reject(new Error('helper down'))]) {
       const { f, calls } = fake(() => json(200, { data: [] }));
       const r = await naget.search(asked, ctx(f, { read: rd }));
-      assert.deepEqual(body(calls[0]), { query: 'climate reports from last month', k: 5 });
+      assert.deepEqual(body(calls[0]), NB('climate reports from last month', 5));
       assert.equal(r.searched, undefined);
     }
   });
@@ -1046,8 +1238,8 @@ describe('Naget Search with filters read from the words', () => {
     const { f, calls } = fake((_c, n) => (n === 0 ? json(400, { error: { code: 'invalid_request', message: 'bad category' } }) : json(200, { data: [{ url: 'https://a.example/', title: 'A', snippet: 's' }] })));
     const r = await naget.search(asked, ctx(f, { read: async (q) => ({ ...q, ...read }) }));
     assert.equal(calls.length, 2);
-    assert.equal(body(calls[0]).query, 'climate reports');
-    assert.deepEqual(body(calls[1]), { query: 'climate reports from last month', k: 5 });
+    assert.equal(body(calls[0]).input, 'climate reports');
+    assert.deepEqual(body(calls[1]), NB('climate reports from last month', 5));
     assert.equal(r.searched, undefined);
     assert.equal(r.results.length, 1);
     const down = fake(() => json(503, { error: {} }));
@@ -1059,8 +1251,8 @@ describe('Naget Search with filters read from the words', () => {
     const { f, calls } = fake((_c, n) => json(200, { data: n === 0 ? [] : [{ url: 'https://a.example/', title: 'A', snippet: 's' }] }));
     const r = await naget.search(asked, ctx(f, { read: async (q) => ({ ...q, ...read }) }));
     assert.equal(calls.length, 2);
-    assert.deepEqual(body(calls[0]).web_index, { categories: ['news'], start_date: '2026-10-01', end_date: '2026-10-31' });
-    assert.deepEqual(body(calls[1]), { query: 'climate reports from last month', k: 5 });
+    assert.deepEqual(body(calls[0]).options.web_index, { categories: ['news'], start_date: '2026-10-01', end_date: '2026-10-31' });
+    assert.deepEqual(body(calls[1]), NB('climate reports from last month', 5));
     assert.equal(r.searched, undefined, 'what answered is the search as written');
     assert.equal(r.results.length, 1);
   });
@@ -1117,7 +1309,7 @@ describe('web_search with filters read from its words', () => {
     assert.equal(p.query, 'climate reports on nasa.gov from last month');
     assert.equal(p.filters, 'sites nasa.gov; from 2026-10-01 to 2026-10-31');
     assert.deepEqual(p.notes, ['Naget Search read these filters from the query’s words and searched "climate reports"; to search another way, set filters yourself (the words are then searched as written).']);
-    assert.deepEqual(body(calls[0]), { query: 'climate reports', k: 20, web_index: { include_domains: ['nasa.gov'], start_date: '2026-10-01', end_date: '2026-10-31' } });
+    assert.deepEqual(body(calls[0]), NB('climate reports', 20, { include_domains: ['nasa.gov'], start_date: '2026-10-01', end_date: '2026-10-31' }));
     assert.equal(prompts.length, 1);
     assert.match(prompts[0], /- uspto \(US patents\)/, 'the taxonomy in use');
   });
@@ -1137,7 +1329,7 @@ describe('web_search with filters read from its words', () => {
     const [web] = searchTools(svc);
     const out = (await web.run({ query: 'climate reports from last month', languages: ['en'] }, run())) as string;
     assert.equal(parseSearch(out)!.notes.length, 0);
-    assert.deepEqual(body(calls[0]), { query: 'climate reports from last month', k: 20, web_index: { languages: ['en'] } });
+    assert.deepEqual(body(calls[0]), NB('climate reports from last month', 20, { languages: ['en'] }));
     await web.run({ query: 'transformer architecture' }, run());
     assert.equal(asks, 0);
     // No helper to ask: the words are searched as written.
@@ -1145,7 +1337,7 @@ describe('web_search with filters read from its words', () => {
     const bare = (await searchTools(new SearchService({ kv: memory(), fetch: plain.f }))[0].run({ query: 'climate reports from last month' }, run())) as string;
     assert.equal(parseSearch(bare)!.notes.length, 0);
     assert.equal(parseSearch(bare)!.filters, undefined);
-    assert.deepEqual(body(plain.calls[0]), { query: 'climate reports from last month', k: 20 });
+    assert.deepEqual(body(plain.calls[0]), NB('climate reports from last month', 20));
   });
 
   it('searches as written when the helper fails, and find_media never reads', async () => {
@@ -1155,7 +1347,7 @@ describe('web_search with filters read from its words', () => {
     const [web] = searchTools(svc);
     const out = (await web.run({ query: 'climate reports from last month' }, run())) as string;
     assert.equal(parseSearch(out)!.hits.length, 1);
-    assert.deepEqual(body(calls[0]), { query: 'climate reports from last month', k: 20 });
+    assert.deepEqual(body(calls[0]), NB('climate reports from last month', 20));
     assert.equal(asks, 1);
     await svc.searcher.search(Q({ text: 'news today' }), svc.configured());
     assert.equal(asks, 1, 'a search without read is not read');
