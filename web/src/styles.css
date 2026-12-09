@@ -207,6 +207,10 @@ body {
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+/* Where a vertical and a horizontal bar meet, Chromium paints the corner white once the bars are styled: keep it clear. */
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
 
 /* A column's list (the sessions, the Library's places, Settings' sections…): its scroll bar shows whenever it holds
    more than fits, not only while it scrolls (macOS hides the thin standard bar until then); the bar drawn above does. */

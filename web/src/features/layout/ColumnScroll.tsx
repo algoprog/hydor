@@ -45,7 +45,7 @@ export function ColumnScroll({ className, children, ...rest }: HTMLAttributes<HT
   }, []);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={ref} {...rest} className={cx('scroll-shown min-h-0 flex-1 overflow-y-auto', className)}>
+      <div ref={ref} {...rest} className={cx('scroll-shown min-h-0 flex-1 overflow-y-auto overflow-x-hidden', className)}>
         {children}
       </div>
       <div aria-hidden data-on={below || undefined} className="scroll-fade" style={{ right: bar }} />
