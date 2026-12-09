@@ -1,4 +1,5 @@
 // Types shared by the server and the web client.
+import type { Doing, DoingAlert, DoingStep, Need, SessionWork } from './doing.ts';
 import type { SessionExtra, SessionNote } from './features.ts';
 import type { ApprovalForm } from './forms.ts';
 import type { GoalStatus } from './goals.ts';
@@ -458,6 +459,12 @@ export interface LiveState {
    * that cannot from one that failed (server/agentchecks).
    */
   offers?: { images: boolean; reopen: boolean; toolsByAddress: boolean };
+  /** While a turn runs: what the session is doing now, from its running step (shared/doing.ts), held a moment so the list does not flicker. */
+  doing?: Doing;
+  /** While it waits for you: what for (the first open card). */
+  need?: Need;
+  /** A running command that went quiet, or one that keeps failing: the turn may be stuck (it is still working, not waiting). */
+  alert?: DoingAlert;
 }
 
 /** A session running in another client (VS Code, a terminal), detected on this machine. */
@@ -506,6 +513,10 @@ export interface SessionSummary {
    * wait or run. It is not done while they run either.
    */
   jobs?: number;
+  /** The jobs and runs it has going, for the list's line: how many, how far the last to end is, a run's metric. */
+  work?: SessionWork;
+  /** The step of its plan it is working on, while a turn runs (for the list's hover). */
+  step?: DoingStep;
   archived?: boolean;
   pinned?: boolean;
   createdByApp?: boolean;

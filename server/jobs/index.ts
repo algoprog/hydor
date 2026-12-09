@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { pickMetric, type SessionWork } from '../../shared/doing.ts';
 import { commandSig } from '../../shared/job-progress.ts';
 import { JOB_ENDED, normalTags, type JobCounts, type JobEntry, type JobGo, type JobLog, type JobRegister, type JobRegistered, type JobReport, type JobServerSet, type JobSlurmAdd, type JobSlurmAdded, type JobsList, type JobsQuery, type JobTagsSet } from '../../shared/jobs.ts';
 import { AuthManager, HttpError } from '../auth.ts';
@@ -14,6 +15,7 @@ import { paths } from '../config.ts';
 import { redact } from '../connections/vault.ts';
 import { files } from '../experiments/local.ts';
 import { runView } from '../experiments/api.ts';
+import { getEvaluation } from '../experiments/evaluations.ts';
 import { stopRun } from '../experiments/queue.ts';
 import { awayIds, getRun, runFolder } from '../experiments/records.ts';
 import type { Deps, Feature } from '../features/types.ts';
@@ -90,6 +92,9 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   let counts: JobCounts = { running: 0, queued: 0 };
   /** By session: its jobs and runs of Experiments that wait or run, beside its own background tasks (SessionSummary.jobs). */
   let bySession = new Map<string, number>();
+  /** By session: the jobs and runs at work for the list's line (SessionSummary.work), and each session's metric as last shown, for its trend. */
+  let workBy = new Map<string, SessionWork>();
+  const metricSeen = new Map<string, { name: string; value: number; trend?: 'up' | 'down' }>();
   /**
    * The session of each run of an agent, as it became known: a new Codex thread's processes carry only their run. A run's
    * work is found within a look or two of its end, so the newest few thousand runs are plenty.
@@ -229,6 +234,80 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     for (const k of new Set([...was.keys(), ...next.keys()])) if (was.get(k) !== next.get(k)) relist(k);
   }
 
+  /**
+   * What each session has going, for its row in the list: how many jobs and runs run and wait, how far the one that ends last
+   * is, and a run's metric. A session whose line changed is listed again.
+   */
+  function workNow(seen: Observed, jobs: Registered[], now: number) {
+    type Acc = { running: number; queued: number; runs: boolean; end?: { endsAt: number; pct?: number; text?: string }; far?: { pct: number; text?: string }; run?: NonNullable<Seen['run']> };
+    const acc = new Map<string, Acc>();
+    const of = (key: string) => acc.get(key) ?? (acc.set(key, { running: 0, queued: 0, runs: false }), acc.get(key)!);
+    const note = (a: Acc, est: { endsAt: number } | undefined, p: { fraction?: number; text?: string } | undefined) => {
+      const pct = p?.fraction !== undefined ? Math.round(Math.min(1, Math.max(0, p.fraction)) * 100) : undefined;
+      if (est && (!a.end || est.endsAt > a.end.endsAt)) a.end = { endsAt: est.endsAt, pct, text: p?.text };
+      else if (!est && pct !== undefined && (!a.far || pct < a.far.pct)) a.far = { pct, text: p?.text };
+    };
+    for (const j of jobs) {
+      if (j.server || !j.session) continue;
+      const a = of(j.session);
+      if (j.state === 'queued') a.queued++;
+      else if (j.state === 'running') {
+        a.running++;
+        const id = jobKey(j.id);
+        const read = watcher.get(id);
+        const est = estimateRunning({ reading: read, samples: watcher.samples(id), startedAt: j.startedAt, etaMs: j.etaMs, historyMs: j.slurm ? undefined : historyMs(d.db, commandSig(j.command), j.cwd), now });
+        note(a, est, read?.progress);
+      }
+    }
+    for (const s of seen.queued) {
+      const key = s.entry.session?.key;
+      if (s.entry.kind === 'experiment' && key) {
+        const a = of(key);
+        a.queued++;
+        a.runs = true;
+      }
+    }
+    for (const s of seen.running) {
+      const key = s.entry.session?.key;
+      if (s.entry.kind !== 'experiment' || !key) continue;
+      const a = of(key);
+      a.running++;
+      a.runs = true;
+      a.run ??= s.run;
+      const read = watcher.get(s.entry.id);
+      note(a, estimateRunning({ reading: read, samples: watcher.samples(s.entry.id), startedAt: s.entry.startedAt, historyMs: historyMs(d.db, s.sig, s.entry.cwd), now }), s.progress ?? read?.progress);
+    }
+    const next = new Map<string, SessionWork>();
+    for (const [key, a] of acc) {
+      if (!a.running && !a.queued) continue;
+      const w: SessionWork = { running: a.running, queued: a.queued, runs: a.runs };
+      const p = a.end ?? a.far;
+      if (p?.pct !== undefined) w.pct = p.pct;
+      if (p?.text) w.text = p.text;
+      // To the half minute: the line says minutes, and a time that drifts each look would list the session each look.
+      if (a.end) w.endsAt = Math.round(a.end.endsAt / 30_000) * 30_000;
+      const m = a.run ? pickMetric(a.run.metrics?.last, namedMetric(a.run)) : undefined;
+      if (m) {
+        const was = metricSeen.get(key);
+        const trend = was && was.name === m.name && was.value !== m.value ? (m.value > was.value ? 'up' : 'down') : was?.name === m.name ? was.trend : undefined;
+        metricSeen.set(key, { ...m, trend });
+        w.metric = { ...m, ...(trend ? { trend } : {}) };
+      } else metricSeen.delete(key);
+      next.set(key, w);
+    }
+    for (const k of [...metricSeen.keys()]) if (!next.get(k)?.metric) metricSeen.delete(k);
+    const was = workBy;
+    workBy = next;
+    for (const k of new Set([...was.keys(), ...next.keys()])) if (JSON.stringify(was.get(k)) !== JSON.stringify(next.get(k))) relist(k);
+  }
+
+  /** The metric a run's experiment or evaluation names, when one does. */
+  function namedMetric(run: NonNullable<Seen['run']>): string | undefined {
+    const ev = run.sealed?.[0]?.evaluation;
+    const named = ev ? getEvaluation(d.db, ev)?.metric : undefined;
+    return named ?? run.stopWhen?.find((r) => r.metric)?.metric;
+  }
+
   function tell(now: JobCounts) {
     if (now.running === counts.running && now.queued === counts.queued) return;
     const idle = !(counts.running + counts.queued);
@@ -258,6 +337,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     const jobs = activeRegistered(d.db);
     follow(seen, jobs, now);
     perSession(seen, jobs);
+    workNow(seen, jobs, now);
     // Servers run until stopped: they are not counted with the jobs that run.
     const work = seen.running.filter((s) => s.entry.kind !== 'server').length;
     tell({ running: work + jobs.filter((j) => j.state === 'running' && !j.server).length, queued: seen.queued.length + jobs.filter((j) => j.state === 'queued').length });
@@ -717,6 +797,7 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       slurm = new SlurmJobs(() => d, o.slurm ?? {}, slurmChanged, relist);
       // A command that submits is at work while it is looked into, before it has become a job.
       d.sessions.jobsAtWork = (key) => (bySession.get(key) ?? 0) + slurm.looking(key);
+      d.sessions.workAt = (key) => workBy.get(key);
       d.sessions.jobSessions = () => [...new Set([...bySession.keys(), ...slurm.lookingSessions()])];
       d.sessions.sweepDetached = () => sweepDetached(Date.now(), true);
       const idOf = (req: FastifyRequest) => (req.params as { id: string }).id;

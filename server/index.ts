@@ -912,6 +912,10 @@ app.post('/api/sessions/:key/interrupt', async (req) => {
   await sessions.interrupt(K(req));
   return { ok: true };
 });
+app.post('/api/sessions/:key/alert/dismiss', async (req) => {
+  access(req, 'edit');
+  return { ok: true, dismissed: sessions.dismissAlert(K(req)) };
+});
 app.post('/api/sessions/:key/stop-all', async (req) => ({ ok: true, ...(await sessions.stopAll(K(req))) }));
 /** The page's own id for a message it sends: sent again (its answer lost on the way), the message goes once. */
 const SEND_ID = /^send-[a-z0-9]{8,40}$/;
