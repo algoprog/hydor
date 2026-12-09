@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useRoute } from 'wouter';
-import { AlarmClock, Archive, Ban, Bell, BellMinus, BellOff, Boxes, Check, CheckCheck, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, Search, SquareCheck, SquarePen, Target, Trash2 } from 'lucide-react';
+import { AlarmClock, AppWindow, Archive, Ban, Bell, BellMinus, BellOff, BookOpen, Boxes, Brain, Check, CheckCheck, ChevronRight, CircleAlert, Clock, Download, Ellipsis, FileText, FlaskConical, Globe, GraduationCap, Hammer, Hourglass, PenLine, Rocket, ShieldCheck, SquareTerminal, TriangleAlert, Users, Wrench, Folder, FolderInput, FolderOpen, FolderOutput, FolderPen, FolderPlus, Info, Lock, Pencil, Pin, PinOff, Plus, RotateCcw, Search, SquareCheck, SquarePen, Target, Trash2 } from 'lucide-react';
 import {
   closestCenter,
   DndContext,
@@ -27,7 +27,7 @@ import { api, enc, patch, post } from '../../lib/api';
 import { basename, markRuns, tildify, timeAgo } from '../../lib/format';
 import { filePath, go, openSession, sessionPath } from '../../lib/nav';
 import { isStartingKey, startingRows, useStarting } from '../../lib/starting';
-import { activityOf, backgroundLine, inBackground, isBusy, isWorking } from '../../lib/activity';
+import { activityOf, inBackground, isBusy, isWorking, leftWords, statusLine, type LineIcon, type LinePiece, type StatusLine } from '../../lib/activity';
 import { toastError, useApp, useCanUseAgents, useSessions, useUI } from '../../lib/store';
 import { folderName, givenName, namedFolders, renameFolder, translatable, useFolderNames } from '../../lib/folderNames';
 import type { FolderSource } from '../../lib/origin';
@@ -81,24 +81,103 @@ function pruneActive(active: Set<string>) {
 // What folders are called (a name you gave one, its Codex project's, or its own), shared with the rest of the app.
 export { CHATGPT_PROJECT, folderName, HOME_FOLDER } from '../../lib/folderNames';
 
-/** One line on what a session is doing: "Working · 2m 10s", "Needs you", "Open in VS Code". */
-export function ActivityText({ s, className }: { s: SessionSummary; className?: string }) {
-  const a = activityOf(s);
-  if (!a) return null;
-  const where = a.kind === 'external' ? ` in ${a.client}` : '';
-  if (isBusy(a)) {
-    const since = a.kind === 'external' ? s.external?.since : s.live?.turnStartedAt;
+/** The mark before a status line: what kind of work it is. */
+const LINE_ICON: Record<LineIcon, typeof Brain> = {
+  thinking: Brain,
+  writing: PenLine,
+  reading: BookOpen,
+  'searching-code': Search,
+  editing: Pencil,
+  running: SquareTerminal,
+  testing: FlaskConical,
+  checking: ShieldCheck,
+  building: Hammer,
+  installing: Download,
+  shipping: Rocket,
+  'web-search': Globe,
+  'reading-pages': FileText,
+  'reading-papers': GraduationCap,
+  browser: AppWindow,
+  delegating: Users,
+  waiting: Hourglass,
+  tool: Wrench,
+  needs: CircleAlert,
+  alert: TriangleAlert,
+  clock: Clock,
+};
+
+/** How long a run or job has left, counting down. */
+function TimeLeft({ endsAt }: { endsAt: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => tick((x) => x + 1), 15_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return <span className="tnum shrink-0">{leftWords(Math.max(0, endsAt - Date.now()))}</span>;
+}
+
+const Dot = ({ className }: { className?: string }) => (
+  <span className={cx('shrink-0', className)} aria-hidden>
+    ·
+  </span>
+);
+
+/**
+ * In a sidebar row (`row`) the time in all and the runs and subagents after the turn's time need room: they show only when the
+ * row is wide enough (the row is a container, see RowBody), so the words on what it does keep theirs on a narrow sidebar or a phone.
+ */
+const TOTAL_ROOM = 'hidden shrink-0 @min-[19rem]/row:inline';
+const WEAK_ROOM = 'hidden @min-[23rem]/row:inline';
+
+function Piece({ p, warn, row }: { p: LinePiece; warn: boolean; row: boolean }) {
+  if (p.k === 'time') return <WorkTime since={p.since} before={p.before} totalClass={row ? TOTAL_ROOM : undefined} />;
+  const hide = 'weak' in p && p.weak && row ? (p.k === 'plain' ? WEAK_ROOM : TOTAL_ROOM) : undefined;
+  const sep = p.sep ? <Dot className={hide} /> : null;
+  if (p.k === 'left') return (
+    <>
+      {sep}
+      <TimeLeft endsAt={p.endsAt} />
+    </>
+  );
+  // The kind is the strong word; what the agent said of it is muted (it keeps the warning's colour in a warning) and gives way to the width.
+  if (p.k === 'strong') return <span className={cx('font-medium', p.text.length > 28 ? 'min-w-0 truncate' : 'shrink-0 whitespace-nowrap')}>{p.text}</span>;
+  if (p.k === 'own')
     return (
-      <span className={cx('flex min-w-0 items-center gap-1 text-busy', className)}>
-        <span className="truncate">{a.memory ? 'Building memory' : a.status === 'starting' ? 'Starting' : `Working${where}`}</span>
-        <WorkTime since={since} before={s.stats?.workMs} />
-      </span>
+      <>
+        {sep}
+        <span className={cx('min-w-0 truncate', !warn && 'text-fg-3', hide)} translate="no">
+          {p.text}
+        </span>
+      </>
     );
-  }
-  if (a.status === 'waiting') return <span className={cx('truncate text-warn', className)}>{`Needs you${where}`}</span>;
-  if (a.status === 'stopping') return <span className={cx('truncate text-fg-3', className)}>Stopping…</span>;
-  if (inBackground(a)) return <span className={cx('truncate text-busy', className)}>{backgroundLine(a)}</span>;
-  return <span className={cx('truncate text-fg-3', className)}>{a.kind === 'external' ? `Open${where}` : 'Ready'}</span>;
+  return (
+    <>
+      {sep}
+      <span className={cx('shrink-0 whitespace-nowrap', hide)}>{p.text}</span>
+    </>
+  );
+}
+
+/** A status line drawn: a mark, the kind in bold, a few words on it, the time. */
+function LineView({ line, className, row }: { line: StatusLine; className?: string; row: boolean }) {
+  const Icon = line.icon ? LINE_ICON[line.icon] : null;
+  return (
+    <span className={cx('flex min-w-0 items-center gap-1 overflow-hidden', line.tone === 'busy' ? 'text-busy' : line.tone === 'warn' ? 'text-warn' : 'text-fg-3', className)} title={line.title}>
+      {Icon && <Icon size={12} className="shrink-0" aria-hidden />}
+      {line.pieces.map((p, i) => (
+        <Piece key={i} p={p} warn={line.tone === 'warn'} row={row} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * One line on what a session is doing: "Testing · npm test · 2m 10s", "Needs you · approve git push origin main",
+ * "Waiting on 3 runs · nDCG@10 0.412 ↑ · 38 min left", "Ready", "Open in VS Code" (lib/activity.ts statusLine words it).
+ */
+export function ActivityText({ s, className, row }: { s: SessionSummary; className?: string; row?: boolean }) {
+  const line = statusLine(s, { confidential: isConfidential(s.extra) });
+  return line ? <LineView line={line} className={className} row={!!row} /> : null;
 }
 
 /** A coloured dot for sessions that are running: blue working, amber waiting, green ready. */
@@ -107,7 +186,8 @@ export function StatusDot({ s, className }: { s: SessionSummary; className?: str
   const kind = !a ? '' : isWorking(a) ? 'working' : a.status === 'waiting' ? 'waiting' : a.kind === 'external' ? 'external' : 'ready';
   const flash = useStatusFlash(kind);
   if (!a) return null;
-  const tone = isWorking(a) ? 'bg-busy' : a.status === 'waiting' ? 'bg-warn' : a.kind === 'external' ? 'bg-fg-3' : 'bg-ok';
+  // A turn with a warning (a command gone quiet or failing again) is amber but still breathes: it is working, not waiting.
+  const tone = isBusy(a) && s.live?.alert ? 'bg-warn' : isWorking(a) ? 'bg-busy' : a.status === 'waiting' ? 'bg-warn' : a.kind === 'external' ? 'bg-fg-3' : 'bg-ok';
   return <span className={cx('status-dot inline-block h-2 w-2 shrink-0 rounded-full', tone, isWorking(a) && 'breathe', flash, className)} aria-hidden />;
 }
 
@@ -372,6 +452,8 @@ const RowBody = memo(function RowBody({
 }) {
   const a = activityOf(s);
   const running = !!a;
+  // What it is doing (lib/activity.ts): the line cross-fades when its kind changes, not its words.
+  const line = a ? statusLine(s, { confidential: isConfidential(s.extra) }) : null;
   const agent = useRowAgent(s);
   const oneLine = place && !agent && !saysDoing(s);
   const picked = useSelection((x) => !!selectable && x.keys.includes(s.key));
@@ -496,7 +578,7 @@ const RowBody = memo(function RowBody({
   return (
     <span className={cx(row, 'items-start py-[7px]')}>
       {icon}
-      <span className={cx('min-w-0 flex-1', fade)}>
+      <span className={cx('@container/row min-w-0 flex-1', fade)}>
         <span className="flex items-center gap-1.5">
           {title}
           {marks}
@@ -504,11 +586,11 @@ const RowBody = memo(function RowBody({
         <span className="mt-0.5 flex items-center gap-1 text-[12px] leading-4 text-fg-3">
           {/* The agent it works as stays put; the words after it cross-fade when the status changes: working, waiting, done, or the folder and time. */}
           {agent && <AgentTag a={agent} />}
-          <Swap id={unread && a && !isWorking(a) && !inBackground(a) ? 'done' : running ? (isWorking(a) ? 'working' : (a?.status ?? 'running')) : 'idle'}>
+          <Swap id={unread && a && !isWorking(a) && !inBackground(a) ? 'done' : running ? (line?.id ?? 'running') : 'idle'}>
             {unread && a && !isWorking(a) && !inBackground(a) ? (
               <DoneLine s={s} />
             ) : running ? (
-              <ActivityText s={s} className="min-w-0" />
+              <ActivityText s={s} className="min-w-0" row />
             ) : (
               <>
                 {/* In a project's or a folder's group, which names the folder: a worktree's branch, if any, in its place. */}
@@ -540,6 +622,12 @@ const RowBody = memo(function RowBody({
           <span className="flex-1" />
           {!running && <DiffStat added={s.stats.linesAdded} removed={s.stats.linesRemoved} className="text-[11px] opacity-70" compact />}
         </span>
+        {/* Between turns with runs or jobs left: how far the last of them is, in a bar of 2 px under the line. */}
+        {line?.bar !== undefined && !(unread && a && !isWorking(a) && !inBackground(a)) && (
+          <span className="block h-[2px] overflow-hidden rounded-full bg-fg/10" aria-hidden>
+            <span className="block h-full rounded-full bg-busy transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(2, line.bar))}%` }} />
+          </span>
+        )}
       </span>
       {more}
     </span>

@@ -29,6 +29,8 @@ export interface Seen {
   progress?: JobProgress;
   /** A background task: its session, its own id, and whether the session runs outside the app. */
   task?: { key: string; id: string; external: boolean };
+  /** A run of Experiments: what its row in the sidebar shows of it (its latest metrics, and which metric its experiment or evaluation names). */
+  run?: Pick<RunRecord, 'metrics' | 'sealed' | 'stopWhen'>;
 }
 
 export interface Observed {
@@ -221,6 +223,7 @@ export class Gatherer {
         stoppable: live && !r.stopping ? true : undefined,
       },
       sig: commandSig(r.command),
+      run: { metrics: r.metrics, sealed: r.sealed, stopWhen: r.stopWhen },
       // A run kept on another machine has its log there.
       file: r.remote ? null : files(r.folder ?? runFolder(r.id)).log,
       progress: p && p.total > 0 ? { fraction: Math.min(1, p.done / p.total), text: `${p.done}/${p.total}`, at: p.at } : undefined,

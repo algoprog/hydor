@@ -718,6 +718,21 @@ When a service you connected needs something from you partway through a task (a 
 
 Codex's own tool servers ask the same way. See [Connected apps, keys and tools](/guide/connections).
 
+## When a turn may be stuck
+
+The sidebar says what each running session is doing (see [What a row shows](/guide/start#what-a-row-shows)): "Testing · npm run check · 2m 10s". Two things turn the line amber and put a small notice at the end of the running turn in the conversation:
+
+- **No output**: a command that shows its output as it runs (Codex's commands do) has said nothing new for five minutes: "No output from npm run build for 7 min". Commands that only wait (`waitfor`, `job wait`, `sleep`) never count, and neither does a program that shows no output until it ends.
+- **Failing again**: the same command ended with an error three times in a row in this turn: "npm test failed 3 times in a row". The warning stays while it runs again or while its last run is the failed one.
+
+The notice is not a stop. The session is still working, not waiting for you, its dot keeps breathing (amber), and nothing is sent to your phone or desktop. It has three buttons:
+
+- **Send a hint** puts the cursor in the message box: a message you send steers the turn in progress (see [Message the agent while it works](#message-the-agent-while-it-works)).
+- **Stop** stops the turn, as Stop in the header does.
+- **Keep going** puts the notice away for that command in this turn. It comes back for another command, and in the next turn.
+
+The notice goes by itself once the command ends well, or the turn ends.
+
 ## Message the agent while it works
 
 You can type while a turn runs. What Enter does then is set by **Sending while an agent works** in [Settings → App → General](/settings?s=general&find=Sending%20while%20an%20agent%20works), for each browser:
@@ -840,7 +855,7 @@ Once the turn is over, the Stop button stays, with its ring, for as long as back
 Point at Stop to see what it stops: "Stops this turn, 2 subagents and 1 background task", or "Stops 2 subagents". It stops all of that at once: the turn, each subagent that runs, and each background task that runs, and the ones those started in turn.
 
 - A Hydor subagent stopped this way does not report back to its parent, and a report that was already on its way waits in the parent's paused queue instead of waking it; press **Resume** to let the queue go.
-- Jobs the session started (with the `job` command, or runs of Experiments) and work its agent left running on its own (Hydor finds it by itself) keep its status at "Working · 1 in background" until they end. Stop does not stop them, so it does not show for them alone: stop them in **Jobs**.
+- Jobs the session started (with the `job` command, or runs of Experiments) and work its agent left running on its own (Hydor finds it by itself) keep it at work until they end: its row in the sidebar reads "Waiting on 2 jobs · step 1200/5000 · 6 min left" (or "Waiting on 3 runs · nDCG@10 0.412 ↑ · 38 min left"), and "Working · 1 in background" when a command of its own runs too. Stop does not stop them, so it does not show for them alone: stop them in **Jobs**.
 
 What you can do:
 
@@ -1214,6 +1229,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Move this session to my Thesis project, and archive the sessions it started once they are done."
 - "Put the sales chart and the key figures you just showed me on my Shop board."
 - "Fork the release-notes session and try a shorter version."
+- "What is each of my running sessions doing right now, and which of them looks stuck?"
 - "Make a plan for this refactor, and mark each step as you finish it."
 - "What is left in the plan of this session, and which step needs me?"
 - "Show the earlier versions of this session's plan and go back to the one before my last change."

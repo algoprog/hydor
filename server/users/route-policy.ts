@@ -215,6 +215,7 @@ export const ROUTE_POLICY: Record<string, RouteCheck> = {
   'POST /api/sessions/:key/start': session('edit'),
   'POST /api/sessions/:key/stop': session('edit'),
   'POST /api/sessions/:key/interrupt': session('edit'),
+  'POST /api/sessions/:key/alert/dismiss': session('edit'),
   'POST /api/sessions/:key/approvals/:id': session('edit'),
   'POST /api/sessions/:key/resume-at': session('edit'),
   'DELETE /api/sessions/:key/resume-at': session('edit'),

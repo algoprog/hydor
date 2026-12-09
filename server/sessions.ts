@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { isAppNotice } from '../shared/app-notice.ts';
 import { isChildNews } from '../shared/children.ts';
-import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, WorktreeInfo } from '../shared/types.ts';
+import { needOfCard, type Need, type SessionWork } from '../shared/doing.ts';
+import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, ToolInfo, WorktreeInfo } from '../shared/types.ts';
 import { ClaudeLive, CLAUDE_MODES, claudeHooksOff, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
 import { acpControl } from './agents/acp-accounts.ts';
 import { startRefusal } from './agents/programs.ts';
@@ -34,6 +35,8 @@ import { Runner, type RunMeta, type RunSpec } from './runner/client.ts';
 import { buildHandoff, collectGitState, prepareHandoffBundle, removeHandoffBundle, splitHandoff, type HandoffExtras, type HandoffMediaRef, type HandoffPageRef, type HandoffSubagentRef } from './handoff.ts';
 import { ClaudeParser } from './history/claude.ts';
 import { Timeline } from './timeline.ts';
+import { DoingTracker, type TrackOut } from './doing/tracker.ts';
+import { getPlan } from './plan/store.ts';
 import { removeSessionScratch } from './tasklog.ts';
 import { projectOfFolder } from './spaces/found.ts';
 import { askFor, askLater, askNever, buildApi, cardOf, loadGates, offerOf, saveGates, type Gate } from './wiki/ask.ts';
@@ -552,6 +555,23 @@ export interface BackgroundWork {
   ended: BackgroundTask[];
 }
 
+/** What the manager holds of a running session's activity (see doingState). */
+interface DoingState {
+  tracker: DoingTracker;
+  /** When it was last worked out, and for which status. */
+  at: number;
+  status?: string;
+  out: TrackOut;
+  need?: Need;
+  sig: string;
+  /** When the list last heard of a change of it. */
+  sentAt: number;
+  touch?: NodeJS.Timeout;
+  recheck?: NodeJS.Timeout;
+  recheckAt?: number;
+  sendTimer?: NodeJS.Timeout;
+}
+
 export class SessionManager extends EventEmitter {
   lives = new Map<string, Live>();
   /**
@@ -568,6 +588,8 @@ export class SessionManager extends EventEmitter {
   private switchRuns = new Map<string, { key: string; agent: Agent; cwd: string; acpAgent?: string }>();
   private timelines = new Map<string, Timeline>();
   private liveTimers = new Map<string, NodeJS.Timeout>();
+  /** What each running session is doing (server/doing): the tracker that holds it steady, and what was last sent to the list. */
+  private doings = new Map<string, DoingState>();
   private pendingSummaries = new Set<string>();
   private summaryTimer: NodeJS.Timeout | null = null;
   /** How many program subagents (Claude Code's, Codex's own) each session has in the index, from one grouped query. */
@@ -801,6 +823,8 @@ export class SessionManager extends EventEmitter {
       // Set also while the session's own process is stopped between turns: its helpers' work is not over.
       helpers: helpers.get(r.key)?.size || undefined,
       jobs: this.jobsAtWork?.(r.key) || undefined,
+      work: this.workAt?.(r.key),
+      step: live ? this.planStepOf?.(r.key) : undefined,
       external: live ? null : this.externalState(active ?? r),
       archived: !!r.archived,
       pinned: !!r.pinned,
@@ -1813,6 +1837,7 @@ export class SessionManager extends EventEmitter {
     const asked = new Map<string, { at: number; kind: string }>();
     adapter.on('change', () => {
       emitLive();
+      this.doingTouch?.(key);
       this.watchSubagents(l, subs);
       const now = Date.now();
       for (const [id, a] of adapter.approvals) if (!asked.has(id)) asked.set(id, { at: now, kind: a.kind });
@@ -1837,6 +1862,7 @@ export class SessionManager extends EventEmitter {
         this.queueAncestors(key);
         // Noted for watchStatus, which looks only now and then and could miss a quick turn.
         const busy = (x: string) => x === 'working' || x === 'waiting';
+        if (!busy(lastStatus)) this.doingForget?.(key);
         if (busy(lastStatus) && !busy(was)) {
           turnBegan = Date.now();
           // Where git stood when it began, for the commits it makes (server/receipt).
@@ -4239,20 +4265,177 @@ export class SessionManager extends EventEmitter {
     return this.gates.get(key)?.state ?? null;
   }
 
-  /** What a session shows of the agent's state: while it waits for the memory question it needs you (asking, failed) or is building. */
+  /**
+   * What a session shows of the agent's state: while it waits for the memory question it needs you (asking, failed) or is
+   * building. While a turn runs it also says what it is doing now, what it needs from you and any warning (server/doing).
+   */
   private liveState(key: string): LiveState | null {
+    const state = (): LiveState | null => {
+      const l = this.lives.get(key);
+      const g = this.gates.get(key);
+      if (!g) {
+        // A card the app holds itself (a spending checkpoint) waits on you as an approval does.
+        const held = heldCards(key).length;
+        if (!held) return l ? { ...l.adapter.state } : null;
+        const own: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: Date.now(), pendingApprovals: 0 };
+        return own.status === 'working' ? own : { ...own, status: 'waiting', pendingApprovals: own.pendingApprovals + held };
+      }
+      const base: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: g.at, pendingApprovals: 0 };
+      if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building' };
+      return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state };
+    };
+    const s = state();
+    if (s?.status === 'waiting' && s.memory && s.memory !== 'building') return { ...s, need: { kind: 'memory' } };
+    return s && (s.status === 'working' || s.status === 'waiting') && !s.memory ? (this.withDoing?.(key, s) ?? s) : s;
+  }
+
+  // ---- what a session is doing (server/doing) -----------------------------------------------------------------
+
+  /** The steps a session's turn is made of, oldest first: the timeline's latest, then the overlay's live ones. */
+  private stepsOf(key: string): { items: TimelineItem[]; patches: Record<string, Partial<ToolInfo>> } {
     const l = this.lives.get(key);
-    const g = this.gates.get(key);
-    if (!g) {
-      // A card the app holds itself (a spending checkpoint) waits on you as an approval does.
-      const held = heldCards(key).length;
-      if (!held) return l ? { ...l.adapter.state } : null;
-      const own: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: Date.now(), pendingApprovals: 0 };
-      return own.status === 'working' ? own : { ...own, status: 'waiting', pendingApprovals: own.pendingApprovals + held };
+    const tail = this.timelines.get(key)?.parser.items;
+    const items = tail ? tail.slice(-150) : [];
+    if (l?.adapter.overlayItems) items.push(...l.adapter.overlayItems.values());
+    return { items, patches: l?.adapter.patches?.size ? Object.fromEntries(l.adapter.patches) : {} };
+  }
+
+  private doingState(key: string): DoingState {
+    const all = (this.doings ??= new Map());
+    let st = all.get(key);
+    if (!st) all.set(key, (st = { tracker: new DoingTracker(), at: 0, out: {}, sig: '', sentAt: 0 }));
+    return st;
+  }
+
+  /** The state with what it is doing, and what it needs when it waits: worked out at most every quarter second. */
+  private withDoing(key: string, s: LiveState): LiveState {
+    const l = this.lives.get(key);
+    if (!l || l.adapter.exited) return s;
+    const st = this.doingState(key);
+    const now = Date.now();
+    if (now - st.at >= 250 || st.status !== s.status) {
+      st.at = now;
+      st.status = s.status;
+      const { items, patches } = this.stepsOf(key);
+      st.out = st.tracker.update({ status: s.status, now, turnStartedAt: s.turnStartedAt, items, patches });
+      st.need = s.status === 'waiting' ? this.needOf(key, items) : undefined;
+      st.sig = JSON.stringify([st.out.doing?.kind, st.out.doing?.detail, st.out.alert?.kind, st.out.alert?.detail, st.out.alert?.count, st.need]);
+      if (st.out.recheckAt) this.doingRecheck(key, st, st.out.recheckAt);
     }
-    const base: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: g.at, pendingApprovals: 0 };
-    if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building' };
-    return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state };
+    return { ...s, ...(st.out.doing ? { doing: st.out.doing } : {}), ...(st.need ? { need: st.need } : {}), ...(st.out.alert ? { alert: st.out.alert } : {}) };
+  }
+
+  /** Why a waiting session needs you: the first open card. */
+  private needOf(key: string, items: TimelineItem[]): Need | undefined {
+    const l = this.lives.get(key);
+    const toolOf = (id?: string) => {
+      const it = id ? items.find((x) => x.id === id) : undefined;
+      if (it?.kind !== 'tool') return undefined;
+      const t = it.tool;
+      // The page it was on, when it asks for a sign-in without saying where.
+      if (/browser_ask_user$/.test(t.name)) {
+        const open = [...items].reverse().find((x) => x.kind === 'tool' && /browser_open$/.test(x.tool.name));
+        const url = open?.kind === 'tool' ? (open.tool.input as { url?: string } | undefined)?.url : undefined;
+        return { name: t.name, title: t.title, input: { ...(t.input as object | undefined), ...(url ? { url } : {}) } };
+      }
+      return { name: t.name, title: t.title, input: t.input };
+    };
+    for (const a of l?.adapter.approvals?.values() ?? []) return needOfCard(a, toolOf(a.itemId));
+    const standing = standingForms(this.db, key)[0];
+    if (standing) return needOfCard(standing);
+    if (heldCards(key).length) return { kind: 'spending' };
+    return undefined;
+  }
+
+  /** The kind on show may change once its moment is up: looked at again then. */
+  private doingRecheck(key: string, st: DoingState, at: number) {
+    if (st.recheck && st.recheckAt! <= at) return;
+    if (st.recheck) clearTimeout(st.recheck);
+    st.recheckAt = at;
+    st.recheck = setTimeout(
+      () => {
+        st.recheck = undefined;
+        st.recheckAt = undefined;
+        this.doingRefresh(key);
+      },
+      Math.max(50, at - Date.now()),
+    );
+    st.recheck.unref();
+  }
+
+  /** The agent's state changed: what it is doing is looked at in a moment (not on every streamed word). */
+  private doingTouch(key: string) {
+    const st = this.doingState(key);
+    if (st.touch) return;
+    st.touch = setTimeout(() => {
+      st.touch = undefined;
+      this.doingRefresh(key);
+    }, 250);
+    st.touch.unref();
+  }
+
+  /** Works it out again now; the list hears of a change, at most about once a second for this alone. */
+  private doingRefresh(key: string) {
+    const st = this.doings?.get(key);
+    if (!st) return;
+    const before = st.sig;
+    const alertBefore = st.out.alert ? `${st.out.alert.kind}|${st.out.alert.detail}|${st.out.alert.count}` : '';
+    const needBefore = JSON.stringify(st.need ?? null);
+    st.at = 0;
+    this.liveState(key);
+    if (st.sig === before) return;
+    const now = Date.now();
+    const send = () => {
+      st.sendTimer = undefined;
+      st.sentAt = Date.now();
+      this.queueSummary(key);
+    };
+    if (!st.sendTimer) {
+      if (now - st.sentAt >= 1000) send();
+      else {
+        st.sendTimer = setTimeout(send, st.sentAt + 1000 - now);
+        st.sendTimer.unref();
+      }
+    }
+    // A warning or a reason to need you shows in the conversation too.
+    const alertNow = st.out.alert ? `${st.out.alert.kind}|${st.out.alert.detail}|${st.out.alert.count}` : '';
+    if (alertNow !== alertBefore || JSON.stringify(st.need ?? null) !== needBefore) {
+      const snap = this.liveSnapshot(key);
+      this.emit('live', key, snap.live, snap.overlay);
+    }
+  }
+
+  /** A session is no longer at work: what was held of it goes. */
+  private doingForget(key: string) {
+    const st = this.doings?.get(key);
+    if (!st) return;
+    for (const t of [st.touch, st.recheck, st.sendTimer]) if (t) clearTimeout(t);
+    st.tracker.reset();
+    this.doings.delete(key);
+  }
+
+  /** "Keep going": the warning on a turn stays away for that command (POST /api/sessions/:key/alert/dismiss). */
+  dismissAlert(key: string): boolean {
+    const st = this.doings?.get(key);
+    if (!st?.tracker.dismiss()) return false;
+    st.at = 0;
+    this.doingRefresh(key);
+    this.queueSummary(key);
+    const snap = this.liveSnapshot(key);
+    this.emit('live', key, snap.live, snap.overlay);
+    return true;
+  }
+
+  /** The step of the session's plan it is working on: "step 3 of 5". */
+  private planStepOf(key: string): SessionSummary['step'] {
+    try {
+      const steps = getPlan(this.db, key)?.steps;
+      if (!steps?.length) return undefined;
+      const i = steps.findIndex((x) => x.state === 'working');
+      return i < 0 ? undefined : { n: i + 1, of: steps.length, text: steps[i].text };
+    } catch {
+      return undefined;
+    }
   }
 
   /** The first message as the conversation shows it while it waits. */
@@ -4901,6 +5084,8 @@ export class SessionManager extends EventEmitter {
   resumeLookup?: (key: string) => number | undefined;
   /** Set by Jobs (server/jobs): how many jobs a session started wait or run beside its own background tasks (SessionSummary.jobs). */
   jobsAtWork?: (key: string) => number;
+  /** Set by Jobs: the jobs and runs a session has going, for the list's line (SessionSummary.work). */
+  workAt?: (key: string) => SessionWork | undefined;
   /** Set by Jobs: the sessions with such jobs, each at work for the session that started it (runningHelpers). */
   jobSessions?: () => string[];
   /** Set by Jobs: looks now for work agents left running on its own, taking it in as their sessions' jobs. */

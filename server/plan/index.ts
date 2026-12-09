@@ -31,8 +31,10 @@ export const PLAN_GUIDE =
 const GUIDE: ToolGuide = { tools: PLAN_TOOLS.map((t) => t.name), text: PLAN_GUIDE };
 
 /** The pages showing a session get its plan (null once it is gone). */
-function push(d: Pick<Deps, 'toSubscribers'>, key: string, plan: Plan | null) {
+function push(d: Pick<Deps, 'toSubscribers'> & { sessions?: Pick<Deps['sessions'], 'queueSummary'> }, key: string, plan: Plan | null) {
   d.toSubscribers(key, { t: 'feature', id: 'plan', key, data: { plan } });
+  // The sidebar's hover names the step it is on.
+  d.sessions?.queueSummary(key);
 }
 
 /** The latest to-do list in what changed: the tool items of a to-do kind (Claude Code's TodoWrite, Codex's plan). */
