@@ -3,6 +3,22 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.150.0 · 9 December 2026
+
+The sidebar says what each session is doing, why it needs you and how its work ended; test results are read from what ran; research replies show what they read and where their numbers came from; and accounts can be set up behind a proxy before the first sign-in check.
+
+- **What each session is doing.** A working session's line in the sidebar now says what it is doing instead of only "Working": Testing, Editing, Searching the web, Reading papers, Building, Shipping and more, with the file, the search or the agent's own words for the command, and how long the turn has run. The app works it out from the step that runs, at no cost in tokens. Point at it to see the step of the plan the agent is on.
+- **Why it needs you.** "Needs you" says what for: approve a command, answer a question, sign in on a site, approve a plan, a spending check.
+- **Runs and jobs.** A session that waits on runs of Experiments or on jobs says how many, how far the last one has got and how long is left, with a run's metric when it reports one, and a thin progress bar.
+- **When it may be stuck.** A command that keeps failing, or that has printed nothing for minutes, turns the line amber ("Failing again · npm test · 3rd try", "No output for 7 min · npm run build"), and the conversation offers **Send a hint**, **Stop** or **Keep going**.
+- **Test results read from the output.** A test, type check, lint or build command shows how it went on its row ("214 passed", "2 failed · 212 passed", "3 errors", "Built"); opened, it lists what failed first, each a jump to its line in the output.
+- **What a turn left.** Under a reply, a chip says whether the checks run after the turn's last edit pass, and on the latest turn another says whether its changes are committed and pushed. In the sidebar a finished session reads "Done · checks pass · not committed" and the like.
+- **What a reply read but did not cite.** The Sources line under a reply also counts the pages the turn read and the reply leaves out ("Sources 2 · 4 more read"), and opens to them; a reply that read several pages and cites none says so.
+- **Numbers linked to their runs.** A number in a reply that comes from a run's or a score's record is underlined and opens that run; a result-like number beside a metric that matches none of the records the session read is marked.
+- **Environment variables before the first sign-in check.** Settings → Agents → Accounts now shows every account and its **Environment variables** at once, instead of waiting up to a minute for each program's sign-in check, which never finishes behind a proxy that isn't set yet.
+- **A hint when the network can't be reached.** An account whose check times out or can't connect says "Can't reach the network. Behind a proxy?" and opens its Environment variables. Saving them checks that account's sign-in again straight away.
+- **Behind a proxy? in the sign-in dialog.** Signing in to Claude Code, Codex, Grok Build or Antigravity CLI, also in the welcome tour, has a folded section to set the proxy before the first connection.
+
 ## 0.149.0 · 9 December 2026
 
 Naget Search goes through Naget's single search API.
