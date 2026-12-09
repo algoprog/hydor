@@ -257,7 +257,15 @@ Archived sessions are not listed, but the search box (Ctrl+K) still finds them, 
 
 Each row shows the agent's icon with a status dot, the session's title, and a second line.
 
-- While the agent runs, the second line says what it is doing: "Working · 2m 10s" (with how long it has worked in all after earlier turns, "Working · 2m 10s (47m)"), "Needs you", "Ready", "Working · 1 in background" or "Open in VS Code".
+- While the agent runs, the second line says what it is doing, as a small icon, the kind of work in bold, a few of the agent's own words on it, and how long the turn has run: "Testing · npm run check · 2m 10s", "Editing · 3 files · 40 s", "Searching the web · bm25 variants · 12 s". After earlier turns it adds how long the session has worked in all, "Testing · npm run check · 2m 10s (47m)".
+  - The kinds are **Thinking**, **Writing**, **Reading**, **Searching code**, **Editing**, **Running**, **Testing**, **Checking** (type checks and linters), **Building**, **Installing**, **Shipping** (a push, a deploy, a restart, a release), **Searching the web**, **Reading pages**, **Reading papers**, **Using the browser**, **Delegating** (a subagent) and **Waiting**; a tool of another connected app reads "Using · generate image". Hydor works the kind out from the step that runs right now, so it costs nothing and is never out of date. A kind stays on show for a moment before the next replaces it, so the line does not flicker, and edits to several files close together read as one ("Editing · 3 files").
+  - The words after the kind are the agent's own: its description of a command when it gave one, else the command itself, the file, the search or the page's site. In a [confidential session](/guide/sessions#keep-a-session-confidential) the line shows only the kind.
+  - Runs of Experiments and jobs it started follow after the time ("· 2 runs", "· 1 job"), and so do its subagents ("· 2 subagents").
+  - Point at the line to see the plan step it is on ("Step 3 of 5 · Wire the sidebar") and the whole of what it does, not shortened.
+- When the session waits for you, the line says what for: "Needs you · approve git push origin main", "Needs you · answer: Squash the 4 commits…?", "Needs you · sign in on github.com", "Needs you · fill in Server details", "Needs you · spending check", "Needs you · approve the plan" or "Needs you · memory question".
+- When a command may be stuck, the line turns amber and its dot turns amber but keeps breathing, since the session is still working, not waiting for you: "No output for 7 min · npm run build" (a command that shows its output as it goes and has said nothing for five minutes; never a command that only waits, such as `waitfor`, `job wait` or `sleep`) or "Failing again · npm test · 3rd try" (the same command failed three times in a row in this turn). The conversation then shows a small [notice](/guide/sessions#when-a-turn-may-be-stuck).
+- Between turns, when only runs or jobs are left, the line says what it waits for: "Waiting on 3 runs · nDCG@10 0.412 ↑ · 38 min left" or "Waiting on 1 job · step 1200/5000 · 6 min left", with a thin bar under it showing how far the last of them is. A run's number is its evaluation's metric when its experiment names one, else a validation-like metric, else its loss; the arrow says whether it went up or down since the last reading.
+- Otherwise it says "Ready", "Working · 1 in background" (a command or a subagent still runs) or "Open in VS Code".
 - Otherwise it shows the folder ("Home folder" for yours), how long ago the session was active, and how many lines it added and removed.
 - A session started as an agent other than the usual one (its project's own agent for a session in a project that has one, General for every other session) starts its second line with that agent's icon and name: "Planner · web-agent · 5d" when idle, "Researcher · Working · 2m 10s" while it works.
   - The usual agent, sessions started outside Hydor and an agent you have deleted since are not named, so most rows look as before.
@@ -283,6 +291,7 @@ The status dot says how a session is doing:
 | --- | --- |
 | Blue, breathing | Working: a turn is running, or background tasks or jobs it started are |
 | Amber | Needs you: an approval, a question or a form is waiting |
+| Amber, breathing | Working, but a command may be stuck (it has gone quiet or keeps failing) |
 | Green | Ready: the agent is running and waits for your next message |
 | Grey | Open in VS Code or a terminal, and idle there |
 | No dot | Stopped: the agent is not running; your next message starts it again |
@@ -686,6 +695,7 @@ After the tour, tips point out the rest of the app, one part at a time, the firs
 ## Ask an agent
 
 - "Which of my sessions are waiting on me right now, and what does each one need?"
+- "What is each of my running sessions doing right now?"
 - "Start a Codex session in ~/code/shop that makes the checkout tests pass."
 - "Find the session where we planned the Lisbon trip and pin it."
 - "Why is a session waiting for its usage reset still in Active?"
