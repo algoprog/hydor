@@ -111,8 +111,9 @@ test('the parts of the Done line', () => {
   assert.deepEqual(receiptParts({ at: 1, made: 0, changed: 0, checks: [] }), []);
   assert.deepEqual(
     receiptParts({ at: 1, made: 1, changed: 2, checks: [{ kind: 'tests', ok: true }], git: { uncommitted: 3, commits: 0 } }).map((p) => p.text),
-    ['3 files', 'checks pass', 'not committed'],
+    ['checks pass', 'not committed'],
   );
+  assert.deepEqual(receiptParts({ at: 1, made: 0, changed: 2, checks: [{ kind: 'tests', ok: true }] }).map((p) => p.text), ['2 files', 'checks pass']);
   assert.deepEqual(receiptParts({ at: 1, made: 1, changed: 0, checks: [], stale: true }).map((p) => p.text), ['1 file', 'checks not re-run']);
 });
 

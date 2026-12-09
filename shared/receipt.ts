@@ -112,8 +112,13 @@ export function filesPhrase(r: Pick<TurnReceipt, 'made' | 'changed'>): Phrase | 
   return n > 0 ? { text: plural(n, 'file'), tone: 'ok' } : null;
 }
 
-/** The parts of the sidebar's "Done" line after the word, in order, each only when known: files, checks, git. */
+/**
+ * The parts of the sidebar's "Done" line after the word, in order, each only when known: files, checks, git. With both
+ * checks and git known the files' count is left out, so what matters most fits a sidebar's width.
+ */
 export function receiptParts(r: TurnReceipt | undefined): Phrase[] {
   if (!r) return [];
-  return [filesPhrase(r), checksPhrase(r.checks, r.stale), gitPhrase(r.git)].filter((p): p is Phrase => !!p);
+  const rest = [checksPhrase(r.checks, r.stale), gitPhrase(r.git)].filter((p): p is Phrase => !!p);
+  const files = filesPhrase(r);
+  return rest.length >= 2 || !files ? rest : [files, ...rest];
 }

@@ -268,7 +268,7 @@ Each row shows the agent's icon with a status dot, the session's title, and a se
 
 Small marks can follow the title:
 
-- a dot in the accent colour: it finished since you last looked; opening it marks it read on every device. Its second line reads "Done" and what its last turn left, each part only when it is known: the files it changed, what its checks came to, and where its changes stand in git ("Done · 3 files · checks pass · not committed", "Done · 1 file · checks not re-run · 2 commits · not pushed", "2 tests failing" in the warning colour). When there is nothing to tell it reads "Done · 5m ago", and with parts the time since is on hover;
+- a dot in the accent colour: it finished since you last looked; opening it marks it read on every device. Its second line reads "Done" and what its last turn left, each part only when it is known: what its checks came to and where its changes stand in git, or the files it changed when one of those is not known ("Done · checks pass · not committed", "Done · checks not re-run · 2 commits · not pushed", "Done · 3 files · checks pass", "2 tests failing" in the warning colour). When there is nothing to tell it reads "Done · 5m ago", and with parts the time since is on hover;
 - a pull request badge with its state;
 - a target: the session has a goal;
 - a pin: it is pinned (in the **Pinned** group, which says so, there is none).
