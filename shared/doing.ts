@@ -1,6 +1,7 @@
 // What a session is doing right now, as one of a fixed list of kinds worked out from its running step (no model, no
 // tokens, never stale), with a few of the agent's own words as detail. The sidebar shows it as "Testing · npm test · 2m".
 // Pure: the server works it out from a session's live steps (server/doing/), the page words it (web/src/lib/activity.ts).
+import { checkKindOf } from './checks.ts';
 import type { ApprovalRequest, ToolInfo } from './types.ts';
 
 export type DoingKind =
@@ -530,8 +531,12 @@ export function doingOfCommand(text: string, label?: string): { kind: DoingKind;
   const own = label ? shorten(label, 80) : '';
   const detail = h?.detail ?? (own || shorten(commandText(text), 60));
   // A job's own name is the best words for it; otherwise the agent's description; else the command.
-  return { kind: h?.kind ?? 'running', ...(detail ? { detail } : {}) };
+  // A command the checks know (shared/checks.ts, whose results show on its row) is never only "Running" here.
+  const kind = h?.kind ?? 'running';
+  return { kind: kind === 'running' ? (CHECK_DOING[checkKindOf(text) ?? ''] ?? kind) : kind, ...(detail ? { detail } : {}) };
 }
+
+const CHECK_DOING: Record<string, DoingKind> = { tests: 'testing', types: 'checking', lint: 'checking', build: 'building' };
 
 /** The command with its spaces and quotes made alike, to tell whether the agent runs the same one again. */
 export function commandKey(text: string): string {

@@ -28,6 +28,8 @@ const COMMANDS: [string, string | undefined, DoingKind, string | undefined][] = 
   ['cd /tmp/hydor-ux-status && npm run check', undefined, 'testing', 'npm run check'],
   ['mkdir -p /tmp/h/home /tmp/h/tmp && HOME=/tmp/h/home TMPDIR=/tmp/h/tmp CUDA_VISIBLE_DEVICES= npm run check', 'Run the checks', 'testing', 'Run the checks'],
   ['npm test', undefined, 'testing', 'npm test'],
+  // What shared/checks.ts knows as a check is never only "Running".
+  ['node --test', undefined, 'testing', 'node --test'],
   ['pnpm test -- --watch=false', undefined, 'testing', undefined],
   ['yarn test:unit', undefined, 'testing', undefined],
   ['node scripts/test.mjs memory guide/', undefined, 'testing', undefined],
