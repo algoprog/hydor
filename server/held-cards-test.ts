@@ -57,6 +57,7 @@ function manager() {
     lives: new Map([['claude:held1', { key: 'claude:held1', adapter, agent: 'claude', cwd: tmp }]]),
     statuses: new Map(),
     endedTurns: new Map(),
+    turnHeads: new Map(),
     heldDone: new Map(),
     limitHits: new Set(),
     signedOutHits: new Set(),

@@ -143,6 +143,7 @@ function manager(o: { run?: string; fresh?: boolean; agent?: Agent; key?: string
     timelines: new Map(),
     liveTimers: new Map(),
     endedTurns: new Map(),
+    turnHeads: new Map(),
     timeline: async () => {},
     liveSnapshot: () => ({}),
     queueSummary: () => {},

@@ -67,6 +67,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
     lives: new Map([[KEY, { adapter }]]),
     statuses: new Map(),
     endedTurns: new Map(),
+    turnHeads: new Map(),
     limitHits: new Set<string>(),
     limitEnds: new Map(),
     signedOutHits: new Set<string>(),

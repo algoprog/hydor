@@ -1,4 +1,5 @@
 // Types shared by the server and the web client.
+import type { CheckKind } from './checks.ts';
 import type { SessionExtra, SessionNote } from './features.ts';
 import type { ApprovalForm } from './forms.ts';
 import type { GoalStatus } from './goals.ts';
@@ -563,6 +564,42 @@ export interface SessionSummary {
   subagentType?: string;
   /** How many subagents of its program's own the session ran (as indexed so far): they fold under it in the sidebar. */
   programSubagents?: number;
+  /** What its latest turn left: files changed, checks run, where they stand in git (server/receipt). */
+  receipt?: TurnReceipt;
+}
+
+/** What a check that ran in a turn said, as the receipt keeps it (shared/checks.ts has the whole result, with what failed). */
+export interface CheckLite {
+  kind: CheckKind;
+  ok: boolean;
+  passed?: number;
+  failed?: number;
+  errors?: number;
+}
+
+/**
+ * What the session's latest turn left, read from what ran and from git, kept when the turn ends (server/receipt): the
+ * files it changed, the last result of each check it ran after its last edit, and where its changes stand in git. The
+ * sidebar tells it under "Done", and the conversation under the turn's reply.
+ */
+export interface TurnReceipt {
+  /** When the turn ended. */
+  at: number;
+  /** New files it made, and files it changed that were there before. */
+  made: number;
+  changed: number;
+  checks: CheckLite[];
+  /** It edited files after the last check it ran (or after every one of them): no result is for what it left. */
+  stale?: boolean;
+  /** Only for a session in a git work tree whose turn changed files or ran `git commit`. */
+  git?: {
+    /** Of the files the turn changed, how many git still shows as changed. */
+    uncommitted: number;
+    /** Commits made while the turn ran. */
+    commits: number;
+    /** HEAD is on its upstream; unset when the branch has none (or git could not say). */
+    pushed?: boolean;
+  };
 }
 
 export interface WorktreeInfo {

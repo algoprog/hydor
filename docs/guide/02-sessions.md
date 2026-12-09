@@ -328,6 +328,7 @@ The conversation reads like a chat. Each turn is your message, the agent's work,
   - Steps taken before the agent's first note make a part named for what they did ("Ran 3 commands, read 2 files").
   - A long turn shows its latest parts; **Show 12 earlier parts** shows the rest.
 - **Steps** are named in plain words: "Run the tests", "Read index.ts", "Searched the web", with the command itself in quieter type. Click one to see what it did.
+  - A command that checks the work says how it went on its own line, read from what it printed, at no cost in tokens: "214 passed" or "2 failed · 212 passed" for tests, "No errors" or "3 errors" for a type check or a linter, "Built" or "Build failed" for a build. It reads the output of node's test runner, Hydor's own `npm test` and `npm run check`, vitest, jest, pytest, cargo, go, tsc, eslint, ruff, mypy, pyright, clippy, vite and webpack, and any other check by its exit code. On a phone only the first count shows.
   - Claude Code runs a command, or another step that changes things, on its own. The steps of Hydor's own that the agent asked for after it in the same message (web searches, page reads…) wait until it ends.
   - Such a step shows **Waiting** in place of its clock, quietly, until it really starts; then its clock counts from that moment, and a finished step shows the time it really took.
   - The outline's line for the step under way names the step really running.
@@ -343,6 +344,9 @@ The conversation reads like a chat. Each turn is your message, the agent's work,
   - Click it for the list, then a file for its diff (with one file, its diff opens at once); **Open file** opens it.
   - More than five fold behind "Show 3 more files".
   - The turn's commit and memory chips sit on the same line beside it, and each opens below that line.
+- **Checks and git**: next to it, a chip says what the turn's checks (tests, type check, lint, build) came to, counting only those that ran after its last edit: **Checks pass**, "2 tests failing", "3 type errors", or **Not re-run after the last edit** when it changed files after its last check.
+  - Click it to go to that command: the work opens, and the step with it, on the one that failed first.
+  - On the session's latest turn a second chip says where the changes stand in git, asked of git when the turn ended and only about the files the turn changed (another session may work in the same repository): **Not committed**, "2 commits · not pushed", **Committed** or **Pushed**. It shows when the session is in a git repository and the turn changed files or made a commit.
 - **Documents made**: under the reply, the documents the agent made or changed in the turn (PDF, Word, Excel, PowerPoint, LaTeX, notebooks, Markdown and more) show as cards marked **New** or **Updated**, whether or not it handed them over.
   - File names and paths in the reply are links that open the file in a window over the conversation ([Documents it made or changed](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - On a wide screen, when the turn made or changed just one, it also opens beside the conversation.
@@ -535,6 +539,7 @@ Pictures already open large when you click them.
 Click any step to open it. What you see depends on the step:
 
 - **A command**: the command, the folder it ran in, its exit code and how long it took, a copy button, and its output (**Load full output** when it was cut short).
+  - A check that failed lists what failed first, up to eight and then "3 more" (tests by name, type and lint errors by file and line). Click one to scroll the output to its line and mark it for a moment.
 - **A file edit**: the diff (**Load the full diff** when it was cut short).
 - **A file read**: a link to the file and what was read.
 - **A web page**: its address and what was read from it.

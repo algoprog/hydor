@@ -51,6 +51,9 @@ import { Button, cx, useConfirm } from '../../components/ui';
 import { StepClock } from '../../components/StepClock';
 import { allAnswered, answerOf, QuestionForm, type Picks } from './QuestionForm';
 import { ToolDisclosure } from './ToolDisclosure';
+import { CheckChip, CheckFailures } from './CheckChip';
+import { useReveal } from './reveal';
+import { checkOfTool } from '@shared/receipt';
 import { openLightbox } from '../../components/Lightbox';
 import { commandLabel, commandLine } from '../../lib/commands';
 import { failedWords, toolView } from '../registry';
@@ -183,15 +186,51 @@ function PathLink({ path, className }: { path: string; className?: string }) {
   );
 }
 
-function OutputBlock({ text, live, truncated, onFull, className }: { text?: string; live?: boolean; truncated?: boolean; onFull?: () => void; className?: string }) {
+/** A line of an output to bring into view and mark (`n` counts the requests, so the same line can be asked for again). */
+interface OutputJump {
+  line: number;
+  n: number;
+}
+
+function OutputBlock({ text, live, truncated, onFull, className, jump }: { text?: string; live?: boolean; truncated?: boolean; onFull?: () => void; className?: string; jump?: OutputJump | null }) {
   const clean = useMemo(() => stripAnsi(text ?? ''), [text]);
+  const box = useRef<HTMLDivElement>(null);
+  const pre = useRef<HTMLPreElement>(null);
+  // A line asked for scrolls the output to it and marks it for a moment (the output's own text is one text node: a range on it
+  // finds where the line is, wrapped or not).
+  useEffect(() => {
+    const el = pre.current;
+    const node = el?.firstChild;
+    if (!jump || !el || !node || node.nodeType !== Node.TEXT_NODE) return;
+    const lines = clean.split('\n');
+    let at = 0;
+    for (let i = 0; i < jump.line && i < lines.length; i++) at += lines[i].length + 1;
+    const len = Math.max(1, lines[jump.line]?.length ?? 1);
+    const size = (node as Text).length;
+    if (at >= size) return;
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, Math.min(size, at + len));
+    const r = range.getBoundingClientRect();
+    el.scrollTop += r.top - el.getBoundingClientRect().top - el.clientHeight / 3;
+    box.current?.scrollIntoView({ block: 'nearest' });
+    const H = (window as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
+    const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
+    if (!H || !reg) return;
+    reg.set('check-line', new H(range));
+    const t = setTimeout(() => reg.delete('check-line'), 2200);
+    return () => {
+      clearTimeout(t);
+      reg.delete('check-line');
+    };
+  }, [jump?.n]);
   if (!clean && !live) return null;
   return (
-    <div className={cx('relative overflow-hidden rounded-lg border border-line', className)}>
+    <div ref={box} className={cx('relative overflow-hidden rounded-lg border border-line', className)}>
       <div className="absolute top-1 right-1 z-[1] opacity-0 transition-opacity group-hover/out:opacity-100">
         <CopyButton text={clean} />
       </div>
-      <pre className="term-out group/out max-h-[360px] overflow-auto px-3 py-2">
+      <pre ref={pre} className="term-out group/out max-h-[360px] overflow-auto px-3 py-2">
         {clean}
         {live && <span className="caret" />}
       </pre>
@@ -329,6 +368,9 @@ export function ToolDetail({ t, item, sessionKey }: { t: ToolInfo; item: ToolIte
     } catch {}
   };
   const input = tool.input as Record<string, any> | undefined;
+  // What a check command printed, read: the names of what failed come first, each a way to its line in the output.
+  const check = useMemo(() => checkOfTool(tool), [tool]);
+  const [jump, setJump] = useState<OutputJump | null>(null);
   return (
     <div className="space-y-2 pt-1.5 pb-2 pl-7">
       {tool.auto && <div className="text-[12px] text-fg-3">{tool.auto}</div>}
@@ -348,7 +390,8 @@ export function ToolDetail({ t, item, sessionKey }: { t: ToolInfo; item: ToolIte
             </pre>
           </div>
           {tool.subtitle && <div className="text-[12px] text-fg-3">{tool.subtitle}</div>}
-          <OutputBlock text={tool.liveOutput && !tool.output ? tool.liveOutput : tool.output} live={tool.status === 'running' && !!tool.liveOutput} truncated={tool.truncated && !full} onFull={loadFull} />
+          {!!check?.failures?.length && <CheckFailures failures={check.failures} onJump={(line) => setJump((j) => ({ line, n: (j?.n ?? 0) + 1 }))} />}
+          <OutputBlock text={tool.liveOutput && !tool.output ? tool.liveOutput : tool.output} live={tool.status === 'running' && !!tool.liveOutput} truncated={tool.truncated && !full} onFull={loadFull} jump={jump} />
           {tool.files && <FileChanges files={tool.files} />}
         </>
       )}
@@ -424,6 +467,8 @@ export function ToolLine({ item }: { item: ToolItem }) {
   // A command reads by what it is for ("Run the tests"); the command itself follows, quieter.
   const cmd = t.category === 'command';
   const line = useMemo(() => (cmd ? commandLine(t.title) : ''), [cmd, t.title]);
+  // A check (tests, types, lint, build) that has ended says how it went, read from its output.
+  const check = useMemo(() => (cmd ? checkOfTool(t) : null), [cmd, t.title, t.output, t.liveOutput, t.status, t.exitCode, t.truncated, t.background]);
   const label = useMemo(() => (cmd ? t.label || (v ? commandLabel(t.title) : undefined) : undefined), [cmd, t.label, t.title, v]);
   return (
     <>
@@ -452,6 +497,7 @@ export function ToolLine({ item }: { item: ToolItem }) {
           </span>
         )}
         <DiffStat added={added} removed={removed} />
+        {check && <CheckChip result={check} />}
         {t.exitCode != null && t.exitCode !== 0 && <span className="shrink-0 font-mono text-[11px] text-err">exit {t.exitCode}</span>}
         {running ? (
           <StepClock t={t} since={item.ts} />
@@ -501,6 +547,11 @@ export const ToolRow = memo(function ToolRow({
 }) {
   const t = item.tool;
   const [open, setOpen] = useState(false);
+  // A chip that points at this step (the checks under the reply) opens it.
+  useReveal(
+    (id) => id === item.id,
+    () => setOpen(true),
+  );
 
   // The app's own tools (show_html, web_search…) show as their capability draws them (registry.tsx).
   // A failed call reads as a step wherever it shows, with the reply too (Timeline.tsx): its answer is for the agent.
@@ -515,6 +566,7 @@ export const ToolRow = memo(function ToolRow({
       open={open}
       forceOpen={forceOpen}
       onOpenChange={setOpen}
+      toolId={item.id}
       line={
         <>
           <ToolLine item={item} />

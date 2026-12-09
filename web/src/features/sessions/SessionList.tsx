@@ -61,6 +61,7 @@ import { useFlip } from '../../lib/flip';
 import { tr } from '../../i18n/runtime';
 import { markTitle } from '../goal/words';
 import { useFoldMotion } from './foldMotion';
+import { DoneLine } from './DoneLine';
 
 /**
  * Active sessions keep their places: newest to become active on top, then fixed. Working,
@@ -505,7 +506,7 @@ const RowBody = memo(function RowBody({
           {agent && <AgentTag a={agent} />}
           <Swap id={unread && a && !isWorking(a) && !inBackground(a) ? 'done' : running ? (isWorking(a) ? 'working' : (a?.status ?? 'running')) : 'idle'}>
             {unread && a && !isWorking(a) && !inBackground(a) ? (
-              <span className="min-w-0 truncate text-ok">Done · {timeAgo(s.doneAt)}</span>
+              <DoneLine s={s} />
             ) : running ? (
               <ActivityText s={s} className="min-w-0" />
             ) : (

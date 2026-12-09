@@ -241,6 +241,8 @@ export function openDb(file = paths.db, o: { cacheMb?: number } = {}): DB {
     ['ended_at', 'integer'],
     ['end_line', 'text'],
     ['end_files', 'text'],
+    // What its latest turn left (files, checks, git: server/receipt), for the sidebar's Done line and the row under the reply.
+    ['receipt', 'text'],
   ]) {
     if (appCols.has(col)) continue;
     try {
