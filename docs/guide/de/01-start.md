@@ -257,7 +257,15 @@ Archivierte Sitzungen werden nicht aufgelistet, aber das Suchfeld (Ctrl+K) finde
 
 Jede Zeile zeigt das Symbol des Agents mit einem Statuspunkt, den Titel der Sitzung und eine zweite Zeile.
 
-- Solange der Agent läuft, sagt die zweite Zeile, was er gerade tut: „Arbeitet · 2m 10s“ (mit der gesamten Arbeitszeit nach früheren Zügen: „Arbeitet · 2m 10s (47m)“), „Braucht dich“, „Bereit“, „Arbeitet · 1 im Hintergrund“ oder „In VS Code öffnen“.
+- Solange der Agent läuft, sagt die zweite Zeile, was er gerade tut: als kleines Symbol, die Art der Arbeit in Fettschrift, ein paar eigene Worte des Agents dazu und wie lange der Zug schon läuft: „Testet · npm run check · 2m 10s“, „Bearbeitet · 3 Dateien · 40 s“, „Web wird durchsucht · bm25 variants · 12 s“. Nach früheren Zügen kommt dazu, wie lange die Sitzung insgesamt gearbeitet hat: „Testet · npm run check · 2m 10s (47m)“.
+  - Die Arten sind **Denkt nach**, **Schreibt**, **Liest**, **Durchsucht Code**, **Bearbeitet**, **Läuft**, **Testet**, **Wird geprüft** (Typprüfungen und Linter), **Wird erstellt**, **Installiert**, **Wird ausgeliefert** (ein Push, ein Deploy, ein Neustart, ein Release), **Web wird durchsucht**, **Liest Seiten**, **Liest Papers**, **Verwendet den Browser**, **Delegiert** (ein Subagent) und **Wartet**; ein Tool einer anderen verbundenen App steht als „Verwendet · generate image“. Hydor ermittelt die Art aus dem Schritt, der gerade läuft, deshalb kostet es nichts und ist nie veraltet. Eine Art bleibt einen Moment sichtbar, bevor die nächste sie ablöst, damit die Zeile nicht flackert, und Änderungen an mehreren Dateien kurz hintereinander erscheinen als eine einzige („Bearbeitet · 3 Dateien“).
+  - Die Worte nach der Art stammen vom Agent selbst: seine Beschreibung eines Befehls, wenn er eine angegeben hat, sonst der Befehl selbst, die Datei, die Suche oder die Website der Seite. In einer [vertraulichen Sitzung](/guide/sessions#keep-a-session-confidential) zeigt die Zeile nur die Art.
+  - Läufe von Experimenten und Jobs, die er gestartet hat, folgen nach der Zeit („· 2 Läufe“, „· 1 Job“), ebenso seine Subagenten („· 2 Subagenten“).
+  - Zeige auf die Zeile, um den Planschritt zu sehen, an dem er gerade ist („Schritt 3 von 5 · Wire the sidebar“), und alles, was er tut, ungekürzt.
+- Wenn die Sitzung auf dich wartet, sagt die Zeile, worauf: „Braucht dich · genehmigen git push origin main“, „Braucht dich · Antwort: Squash the 4 commits…?“, „Braucht dich · anmelden bei github.com“, „Braucht dich · Server details ausfüllen“, „Braucht dich · Ausgabenprüfung“, „Braucht dich · den Plan genehmigen“ oder „Braucht dich · Memory-Frage“.
+- Wenn ein Befehl möglicherweise hängt, wird die Zeile bernsteinfarben und ihr Punkt ebenfalls, pulsiert aber weiter, da die Sitzung noch arbeitet und nicht auf dich wartet: „Seit 7 Min. keine Ausgabe · npm run build“ (ein Befehl, der seine Ausgabe laufend zeigt und seit fünf Minuten nichts gesagt hat; nie ein Befehl, der nur wartet, wie `waitfor`, `job wait` oder `sleep`) oder „Schlägt erneut fehl · npm test · 3. Versuch“ (derselbe Befehl ist in diesem Zug dreimal in Folge fehlgeschlagen). In der Unterhaltung erscheint dann ein kleiner [Hinweis](/guide/sessions#when-a-turn-may-be-stuck).
+- Zwischen den Zügen, wenn nur noch Läufe oder Jobs übrig sind, sagt die Zeile, worauf sie wartet: „Wartet auf 3 Läufe · nDCG@10 0.412 ↑ · noch 38 Min.“ oder „Wartet auf 1 Job · Schritt 1200/5000 · noch 6 Min.“, mit einem dünnen Balken darunter, der zeigt, wie weit der letzte davon ist. Die Zahl eines Laufs ist die Metrik seiner Auswertung, wenn sein Experiment eine nennt, sonst eine validierungsähnliche Metrik, sonst sein Loss; der Pfeil zeigt, ob sie seit der letzten Messung gestiegen oder gesunken ist.
+- Sonst steht dort „Bereit“, „Arbeitet · 1 im Hintergrund“ (ein Befehl oder ein Subagent läuft noch) oder „In VS Code öffnen“.
 - Sonst zeigt sie den Ordner („Home-Ordner“ für deinen eigenen), wie lange die Sitzung zuletzt aktiv war und wie viele Zeilen hinzugefügt und entfernt wurden.
 - Eine Sitzung, die mit einem anderen als dem üblichen Agent gestartet wurde (dem eigenen Agent des Projekts bei einer Sitzung in einem Projekt, das einen hat, General bei allen anderen Sitzungen), beginnt ihre zweite Zeile mit dem Symbol und dem Namen dieses Agents: „Planer · web-agent · 5d“ im Leerlauf, „Forscher · Arbeitet · 2m 10s“, während sie arbeitet.
   - Der übliche Agent, außerhalb von Hydor gestartete Sitzungen und ein inzwischen gelöschter Agent werden nicht genannt, daher sehen die meisten Zeilen aus wie bisher.
@@ -268,7 +276,7 @@ Jede Zeile zeigt das Symbol des Agents mit einem Statuspunkt, den Titel der Sitz
 
 Kleine Zeichen können dem Titel folgen:
 
-- ein Punkt in der Akzentfarbe: Sie wurde fertig, seit du zuletzt nachgesehen hast (ihre zweite Zeile lautet „Fertig · vor 5m“); wenn du sie öffnest, gilt sie auf jedem Gerät als gelesen;
+- ein Punkt in der Akzentfarbe: Sie wurde fertig, seit du zuletzt nachgesehen hast; wenn du sie öffnest, gilt sie auf jedem Gerät als gelesen. Ihre zweite Zeile lautet „Fertig“ und dazu, was ihr letzter Zug hinterlassen hat, jeweils nur, wenn es bekannt ist: wie ihre Prüfungen ausgegangen sind und wo ihre Änderungen in git stehen, oder die geänderten Dateien, wenn eines davon nicht bekannt ist („Fertig · Prüfungen bestanden · nicht committet“, „Fertig · Prüfungen nicht erneut ausgeführt · 2 Commits · nicht gepusht“, „Fertig · 3 Dateien · Prüfungen bestanden“, „2 Tests schlagen fehl“ in der Warnfarbe). Gibt es nichts zu berichten, steht dort „Fertig · Vor 5m“, und bei Angaben erscheint die vergangene Zeit beim Daraufzeigen;
 - ein Pull-Request-Badge mit seinem Status;
 - eine Zielscheibe: Die Sitzung hat ein Ziel;
 - eine Nadel: Sie ist angeheftet (in der Gruppe **Angepinnt**, die das schon sagt, gibt es sie nicht).
@@ -283,6 +291,7 @@ Der Statuspunkt zeigt, wie es einer Sitzung geht:
 | --- | --- |
 | Blau, pulsierend | Arbeitet: Ein Zug läuft, oder Hintergrundaufgaben oder Jobs, die sie gestartet hat, laufen |
 | Gelb | Braucht dich: Eine Genehmigung, eine Frage oder ein Formular wartet |
+| Bernstein, pulsierend | Arbeitet, aber ein Befehl hängt möglicherweise (er ist still geworden oder schlägt immer wieder fehl) |
 | Grün | Bereit: Der Agent läuft und wartet auf deine nächste Nachricht |
 | Grau | In VS Code oder einem Terminal geöffnet und dort im Leerlauf |
 | Kein Punkt | Gestoppt: Der Agent läuft nicht; deine nächste Nachricht startet ihn wieder |
@@ -686,6 +695,7 @@ Nach der Tour weisen Tipps auf den Rest der App hin, jeweils einen Teil nach dem
 ## Agenten fragen
 
 - „Welche meiner Sitzungen warten gerade auf mich, und was braucht jede davon?“
+- „Was macht jede meiner laufenden Sitzungen gerade?“
 - „Starte eine Codex-Sitzung in ~/code/shop, die dafür sorgt, dass die Checkout-Tests bestehen.“
 - „Finde die Sitzung, in der wir die Lissabon-Reise geplant haben, und hefte sie an.“
 - „Warum steht eine Sitzung, die auf das Zurücksetzen der Nutzung wartet, noch unter Aktiv?“

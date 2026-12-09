@@ -328,6 +328,7 @@ La conversation se lit comme un chat. Chaque tour se compose de votre message, d
   - Les étapes franchies avant la première note de l’agent forment une partie nommée d’après ce qu’elles ont fait (« 3 commandes exécutées, 2 fichiers lus »).
   - Un tour long montre ses dernières parties ; **Afficher 12 parties précédentes** affiche le reste.
 - Les **étapes** sont nommées en mots simples : « Exécuter les tests », « Lecture de index.ts », « Recherche sur le web », avec la commande elle-même en caractères plus discrets. Cliquez sur l’une d’elles pour voir ce qu’elle a fait.
+  Une commande qui vérifie le travail indique son résultat sur une ligne à part, lu dans ce qu’elle a affiché, sans coût en tokens : « 214 réussies » ou « 2 en échec · 212 réussis » pour des tests, « Aucune erreur » ou « 3 erreurs » pour une vérification de typage ou un linter, « Compilé » ou « Échec de la construction » pour une construction. Hydor lit la sortie du lanceur de tests de node, de `npm test` et `npm run check` d’Hydor, de vitest, jest, pytest, cargo, go, tsc, eslint, ruff, mypy, pyright, clippy, vite et webpack, et toute autre vérification d’après son code de sortie. Sur un téléphone, seul le premier chiffre s’affiche.
   - Claude Code exécute de lui-même une commande, ou toute autre étape qui modifie des choses. Les étapes propres à Hydor que l’agent a demandées après celle-ci dans le même message (recherches sur le web, lectures de pages…) attendent qu’elle se termine.
   - Une telle étape affiche discrètement **En attente** à la place de son chronomètre, jusqu’à son démarrage réel ; son chronomètre compte alors à partir de ce moment, et une étape terminée affiche le temps qu’elle a vraiment pris.
   - La ligne du plan pour l’étape en cours nomme l’étape réellement en cours d’exécution.
@@ -343,6 +344,9 @@ La conversation se lit comme un chat. Chaque tour se compose de votre message, d
   - Cliquez dessus pour la liste, puis sur un fichier pour voir son diff (s’il n’y a qu’un fichier, son diff s’ouvre aussitôt) ; **Ouvrir le fichier** l’ouvre.
   - Au-delà de cinq, les fichiers se replient derrière « Afficher 3 fichiers de plus ».
   - Les pastilles du commit et de la mémoire du tour se placent sur la même ligne, à côté, et chacune s’ouvre sous cette ligne.
+- **Vérifications et git** : à côté, une pastille indique le résultat des vérifications du tour (tests, vérification de typage, lint, construction), en ne comptant que celles exécutées après sa dernière modification : **Vérifications réussies**, « 2 tests en échec », « 3 erreurs de typage », ou **Non relancé après la dernière modification** quand il a modifié des fichiers après sa dernière vérification.
+  - Cliquez dessus pour aller à cette commande : le travail s’ouvre, ainsi que l’étape, sur celle qui a échoué en premier.
+  - Sur le dernier tour de la session, une seconde pastille indique où en sont les changements dans git, d’après git à la fin du tour et uniquement pour les fichiers que le tour a modifiés (une autre session peut travailler dans le même dépôt) : **Non commité**, « 2 commits · non poussés », **Commit effectué** ou **Poussé**. Elle s’affiche quand la session se trouve dans un dépôt git et que le tour a modifié des fichiers ou fait un commit.
 - **Documents créés** : sous la réponse, les documents que l’agent a créés ou modifiés pendant le tour (PDF, Word, Excel, PowerPoint, LaTeX, notebooks, Markdown et bien d’autres) s’affichent sous forme de cartes marquées **Nouveau** ou **Mise à jour**, qu’il vous les ait remis ou non.
   - Les noms de fichiers et les chemins dans la réponse sont des liens qui ouvrent le fichier dans une fenêtre au-dessus de la conversation ([Documents créés ou modifiés](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - Sur un grand écran, quand le tour n’en a créé ou modifié qu’un seul, il s’ouvre aussi à côté de la conversation.
@@ -535,6 +539,7 @@ Les images s’ouvrent déjà en grand quand vous cliquez dessus.
 Cliquez sur une étape pour l’ouvrir. Ce que vous voyez dépend de l’étape :
 
 - **Une commande** : la commande, le dossier dans lequel elle s’est exécutée, son code de sortie et sa durée, un bouton de copie, et sa sortie (**Charger toute la sortie** quand elle a été tronquée).
+  - Une vérification en échec liste d’abord ce qui a échoué, huit éléments au maximum, puis « 3 de plus » (les tests par nom, les erreurs de typage et de lint par fichier et ligne). Cliquez sur l’un d’eux pour faire défiler la sortie jusqu’à sa ligne et la mettre en évidence un instant.
 - **Une modification de fichier** : le diff (**Charger le diff complet** quand il a été tronqué).
 - **Une lecture de fichier** : un lien vers le fichier et ce qui a été lu.
 - **Une page web** : son adresse et ce qui en a été lu.
@@ -713,6 +718,21 @@ Lorsqu’un service que vous avez connecté a besoin de quelque chose de votre p
 
 Les serveurs d’outils propres à Codex demandent de la même manière. Voir [Apps connectées, clés et outils](/guide/connections).
 
+## Quand un tour est peut-être bloqué
+
+La barre latérale indique ce que fait chaque session en cours (voir [Ce que montre une ligne](/guide/start#what-a-row-shows)) : « Test en cours · npm run check · 2m 10s ». Deux situations colorent la ligne en orange et ajoutent une petite alerte à la fin du tour en cours dans la conversation :
+
+- **Aucune sortie** : une commande qui affiche sa sortie au fil de l’exécution (c’est le cas de celles de Codex) n’a rien dit de nouveau depuis cinq minutes : « Aucune sortie de npm run build depuis 7 min ». Les commandes qui ne font qu’attendre (`waitfor`, `job wait`, `sleep`) ne comptent jamais, pas plus qu’un programme qui n’affiche rien avant la fin.
+- **Nouvel échec** : la même commande s’est terminée par une erreur trois fois de suite dans ce tour : « npm test a échoué 3 fois de suite ». L’avertissement reste tant qu’elle s’exécute de nouveau ou que sa dernière exécution est celle qui a échoué.
+
+L’alerte n’est pas un arrêt. La session travaille toujours, elle n’attend pas votre intervention, son point continue de pulser (orange) et rien n’est envoyé sur votre téléphone ou votre ordinateur. Elle comporte trois boutons :
+
+- **Envoyer un indice** place le curseur dans la zone de message : un message envoyé réoriente le tour en cours (voir [Écrire à l’agent pendant qu’il travaille](#message-the-agent-while-it-works)).
+- **Arrêter** arrête le tour, comme Arrêter dans l’en-tête.
+- **Continuer** masque l’alerte pour cette commande dans ce tour. Elle revient pour une autre commande, et au tour suivant.
+
+L’alerte disparaît d’elle-même quand la commande se termine bien, ou quand le tour se termine.
+
 ## Écrire à l’agent pendant qu’il travaille
 
 Vous pouvez écrire pendant qu’un tour est en cours. Ce que fait alors Entrée dépend du réglage **Envoi pendant qu’un agent travaille** dans [Paramètres → App → Général](/settings?s=general&find=Sending%20while%20an%20agent%20works), pour chaque navigateur :
@@ -835,7 +855,7 @@ Une fois le tour terminé, le bouton Arrêter reste affiché, avec son anneau, t
 Pointez Arrêter pour voir ce qu’il arrête : « Arrête ce tour, 2 sous-agents et 1 tâche en arrière-plan », ou « Arrête 2 sous-agents ». Il arrête tout cela d’un coup : le tour, chaque sous-agent en cours et chaque tâche en arrière-plan en cours, ainsi que ceux qu’ils ont eux-mêmes lancés.
 
 - Un sous-agent Hydor arrêté de cette façon ne fait pas de rapport à son parent, et un rapport déjà en route attend dans la file en pause du parent au lieu de le réveiller ; cliquez sur **Reprendre** pour libérer la file.
-- Les jobs lancés par la session (avec la commande `job`, ou les exécutions d’Expériences) et le travail que son agent a laissé tourner de lui-même (Hydor le repère tout seul) maintiennent son état sur « En cours · 1 en arrière-plan » jusqu’à leur fin. Arrêter ne les arrête pas, donc le bouton ne s’affiche pas pour eux seuls : arrêtez-les dans **Jobs**.
+- Les jobs lancés par la session (avec la commande `job`, ou les exécutions d’Expériences) et le travail que son agent a laissé tourner de lui-même (Hydor le repère tout seul) la gardent au travail jusqu’à leur fin : sa ligne dans la barre latérale indique « En attente de 2 jobs · étape 1200/5000 · 6 min restantes » (ou « En attente de 3 exécutions · nDCG@10 0.412 ↑ · 38 min restantes »), et « En cours · 1 en arrière-plan » quand une commande à elle tourne aussi. Arrêter ne les arrête pas, donc le bouton ne s’affiche pas pour eux seuls : arrêtez-les dans **Jobs**.
 
 Ce que vous pouvez faire :
 
@@ -1209,6 +1229,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Déplace cette session dans mon projet Thèse, et archive les sessions qu’elle a démarrées une fois qu’elles sont terminées. »
 - « Mets le graphique des ventes et les chiffres clés que tu viens de me montrer sur mon tableau de bord Boutique. »
 - « Crée une branche à partir de la session des notes de version et essaie une version plus courte. »
+- « Que fait chacune de mes sessions en cours en ce moment, et laquelle semble bloquée ? »
 - « Fais un plan pour ce refactoring, et coche chaque étape quand tu l’as terminée. »
 - « Que reste-t-il dans le plan de cette session, et quelle étape a besoin de moi ? »
 - « Montre les versions précédentes du plan de cette session et reviens à celle d’avant ma dernière modification. »

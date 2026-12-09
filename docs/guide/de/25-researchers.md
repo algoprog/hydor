@@ -390,6 +390,7 @@ Die Prüfung liest jede Tabelle des Papers, Zahl für Zahl:
   - Die Prüfung berechnet sie aus ihren Läufen in ihrem heutigen Stand neu und meldet jede Zahl, die sich seitdem geändert hat, sowie Signifikanzmarkierungen, die hinzugekommen oder weggefallen sind.
   - **Tabelle aktualisieren** fügt die neue ein.
 - **Die übrigen Tabellen.** Ihre Zahlen werden in den abgeschlossenen Läufen des Projekts des Papers (oder seines Ordners) gesucht, so gerundet, wie die Tabelle rundet, und als Prozentwerte. Wie viele gefunden wurden, wird zu deiner Information gesagt, nie als Problem: Eine Zahl kann aus einem anderen Paper stammen oder aus einem Lauf, der anderswo gemacht wurde.
+- **In den Antworten eines Agenten.** Die Zahlen, die ein Agent zu deinen Läufen nennt, werden genauso geprüft, wie du sie liest: Jede Zahl, die er aus dem Eintrag eines Laufs oder eines Scores gelesen hat, ist unterstrichen und verlinkt auf diesen Lauf, und eine Dezimalzahl, die in keinem Eintrag steht, wird neben einer Metrik, die einen hat, mit einem blassen **?** markiert. Wie das funktioniert, steht im Thema Experimente.
 
 ### Das arXiv-Paket
 

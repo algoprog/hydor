@@ -484,6 +484,15 @@ O passo vem de `step`, `global_step`, `iter` ou `epoch`. Para cada métrica, ela
 
 Uma métrica impressa várias vezes é uma curva. Um número impresso uma só vez é um valor (seus hiperparâmetros no início, seus resultados no fim). Ela guarda até 100 métricas: quando uma execução imprime mais, as curvas são mantidas antes dos números impressos uma só vez.
 
+**Números nas respostas de um agente.** Um agente é orientado a informar apenas números que ele leu no registro de uma execução ou de uma pontuação. Nas respostas de uma sessão você pode ver quais foram:
+
+- Um número que o agente leu do registro (com `experiment_get`, `experiment_list`, `experiment_table`, `evaluation_score`, `evaluation_get` ou `experiment_try`) recebe um **sublinhado pontilhado**, em uma frase ou em uma célula de tabela. Aponte para ele (ou toque nele) para ver "nDCG@10 de execução bm25-base · exp-1": de quem ele é, com link para a página dessa execução, a pontuação de uma avaliação ou a tabela de resultados.
+  - Ele conta quando é o mesmo valor na precisão que a resposta usa: o 0,41234 do registro é o 0,41, o 0,412 e o 0,4123 da resposta, e 41,2% é 0,412. Uma única casa decimal (0,4) corresponde apenas a um registro que seja exatamente esse valor.
+  - Números inteiros só contam quando o registro tem o mesmo número inteiro com o nome de uma métrica, portanto não valem uma contagem de execuções, uma etapa, uma seed ou um ano.
+  - Os últimos e os melhores valores de uma execução, a média, a dispersão e as seeds de uma pontuação, as médias e dispersões de uma tabela, e um ganho sobre o pai e sobre a linha de base contam todos. Só conta o que a sessão tinha lido antes daquela resposta.
+- Em uma rodada que leu registros, um decimal ou porcentagem que **nenhum registro tem**, na mesma frase ou linha de tabela que uma métrica que os registros têm, recebe um pequeno **?** discreto. O cartão dele diz "Não encontrado nas execuções que esta sessão leu": pode ser um número calculado a partir de outros, ou um que o agente não leu. Versões, datas, valores em dinheiro, tamanhos, horários, variações ("+0,031", "improved por 12%"), configurações (uma taxa de aprendizado, p = 0,03), números de seção e números inteiros nunca são marcados.
+- Números em código, links, fórmulas e cartões de resposta ficam como estão.
+
 ### Código
 
 Neste computador (e em suas outras máquinas), o código é lido **quando a execução entra na fila**, e é esse o código que ela executa, mesmo que a pasta mude enquanto ela espera (veja [O código que ela executa](#the-code-it-runs), abaixo). A execução em um cluster, um trial e uma execução que pontua uma avaliação o leem quando começam.

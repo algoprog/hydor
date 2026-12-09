@@ -257,7 +257,15 @@ Les sessions archivées ne sont pas listées, mais la zone de recherche (Ctrl+K)
 
 Chaque ligne montre l’icône de l’agent avec un point d’état, le titre de la session et une deuxième ligne.
 
-- Tant que l’agent s’exécute, la deuxième ligne indique ce qu’il fait : « Working · 2m 10s » (avec la durée totale de travail en comptant les tours précédents, « Working · 2m 10s (47m) »), « Needs you », « Ready », « Working · 1 in background » ou « Open in VS Code ».
+- Tant que l’agent s’exécute, la deuxième ligne indique ce qu’il fait, avec une petite icône, le type de travail en gras, quelques mots de l’agent lui-même à ce sujet et la durée du tour en cours : « Test en cours · npm run check · 2m 10s », « Édition · 3 fichiers · 40 s », « Recherche sur le web · bm25 variants · 12 s ». Après des tours précédents, elle ajoute la durée totale de travail de la session : « Test en cours · npm run check · 2m 10s (47m) ».
+  - Les types sont **Réflexion**, **Écriture**, **Lecture**, **Recherche dans le code**, **Édition**, **En cours d’exécution**, **Test en cours**, **Vérification** (vérifications de types et linters), **Construction**, **Installation**, **Livraison** (un push, un déploiement, un redémarrage, une version), **Recherche sur le web**, **Lecture des pages**, **Lecture des articles**, **Utilisation du navigateur**, **Délégation** (un sous-agent) et **En attente** ; un outil d’une autre app connectée s’affiche « Utilisation · generate image ». Hydor déduit le type de l’étape en cours d’exécution, donc cela ne coûte rien et n’est jamais périmé. Un type reste affiché un instant avant que le suivant ne le remplace, pour que la ligne ne clignote pas, et des modifications de plusieurs fichiers rapprochées dans le temps s’affichent comme une seule (« Édition · 3 fichiers »).
+  - Les mots après le type sont ceux de l’agent : sa description d’une commande quand il en a donné une, sinon la commande elle-même, le fichier, la recherche ou le site de la page. Dans une [session confidentielle](/guide/sessions#keep-a-session-confidential), la ligne n’affiche que le type.
+  - Les exécutions d’Expériences et les jobs qu’il a lancés suivent après la durée (« · 2 exécutions », « · 1 job »), ainsi que ses sous-agents (« · 2 sous-agents »).
+  - Pointez la ligne pour voir l’étape du plan en cours (« Étape 3 sur 5 · Wire the sidebar ») et l’intégralité de ce qu’il fait, sans abréviation.
+- Quand la session attend votre intervention, la ligne indique pourquoi : « Votre intervention est requise · approuver git push origin main », « Votre intervention est requise · réponse : Squash the 4 commits…? », « Votre intervention est requise · se connecter sur github.com », « Votre intervention est requise · renseigner Server details », « Votre intervention est requise · vérification des dépenses », « Votre intervention est requise · approuver le plan » ou « Votre intervention est requise · question de mémoire ».
+- Quand une commande est peut-être bloquée, la ligne devient ambre et son point devient ambre mais continue de respirer, puisque la session travaille toujours et n’attend pas votre intervention : « Aucune sortie depuis 7 min · npm run build » (une commande qui affiche sa sortie au fur et à mesure et qui n’a rien dit depuis cinq minutes ; jamais une commande qui ne fait qu’attendre, comme `waitfor`, `job wait` ou `sleep`) ou « Nouvel échec · npm test · essai n° 3 » (la même commande a échoué trois fois de suite pendant ce tour). La conversation affiche alors un petit [avis](/guide/sessions#when-a-turn-may-be-stuck).
+- Entre deux tours, quand il ne reste que des exécutions ou des jobs, la ligne indique ce qu’elle attend : « En attente de 3 exécutions · nDCG@10 0.412 ↑ · 38 min restantes » ou « En attente d’1 job · étape 1200/5000 · 6 min restantes », avec une fine barre en dessous montrant l’avancement du dernier d’entre eux. Le chiffre d’une exécution est la métrique de son évaluation quand son expérience en nomme une, sinon une métrique de type validation, sinon sa perte ; la flèche indique si elle a monté ou baissé depuis la dernière lecture.
+- Sinon, elle indique « Prêt », « En cours · 1 en arrière-plan » (une commande ou un sous-agent tourne encore) ou « Ouvrir dans VS Code ».
 - Sinon, elle montre le dossier (« Home folder » pour le vôtre), depuis combien de temps la session a été active, et combien de lignes elle a ajoutées et supprimées.
 - Une session démarrée avec un agent autre que l’agent habituel (l’agent propre à son projet pour une session dans un projet qui en a un, Général pour toutes les autres sessions) commence sa deuxième ligne par l’icône et le nom de cet agent : « Planificateur · web-agent · 5d » à l’arrêt, « Chercheur · Working · 2m 10s » pendant qu’elle travaille.
   - L’agent habituel, les sessions démarrées hors de Hydor et un agent que vous avez supprimé depuis ne sont pas nommés ; la plupart des lignes ressemblent donc à ce qu’elles étaient avant.
@@ -268,7 +276,7 @@ Chaque ligne montre l’icône de l’agent avec un point d’état, le titre de
 
 De petites marques peuvent suivre le titre :
 
-- un point de la couleur d’accent : la session s’est terminée depuis votre dernier coup d’œil (sa deuxième ligne indique « Done · 5m ago ») ; l’ouvrir la marque comme lue sur tous les appareils ;
+- un point de la couleur d’accent : la session s’est terminée depuis votre dernier coup d’œil ; l’ouvrir la marque comme lue sur tous les appareils. Sa deuxième ligne indique « Terminé » et ce que son dernier tour a laissé, chaque élément seulement quand il est connu : le résultat des vérifications et l’état de ses modifications dans git, ou les fichiers modifiés quand l’un des deux n’est pas connu (« Terminé · vérifications réussies · non commité », « Terminé · vérifications non relancées · 2 commits · non poussés », « Terminé · 3 fichiers · vérifications réussies », « 2 tests en échec » dans la couleur d’avertissement). Quand il n’y a rien à signaler, elle indique « Terminé · il y a 5m », et avec des éléments, le temps écoulé s’affiche au survol ;
 - un badge de pull request avec son état ;
 - une cible : la session a un objectif ;
 - une épingle : elle est épinglée (dans le groupe **Épinglées**, qui l’indique déjà, il n’y en a pas).
@@ -283,6 +291,7 @@ Le point d’état indique où en est une session :
 | --- | --- |
 | Bleu, qui respire | Au travail : un tour est en cours, ou des tâches ou travaux d’arrière-plan qu’elle a lancés le sont |
 | Ambre | A besoin de vous : une approbation, une question ou un formulaire attend |
+| Ambre, qui respire | Au travail, mais une commande est peut-être bloquée (elle ne dit plus rien ou échoue sans cesse) |
 | Vert | Prête : l’agent s’exécute et attend votre prochain message |
 | Gris | Ouverte dans VS Code ou un terminal, et inactive là-bas |
 | Aucun point | Arrêtée : l’agent ne s’exécute pas ; votre prochain message le redémarre |
@@ -686,6 +695,7 @@ Après la visite, des astuces signalent le reste de l’app, une partie à la fo
 ## Demander à un agent
 
 - « Lesquelles de mes sessions attendent quelque chose de moi en ce moment, et que faut-il à chacune ? »
+- « Que fait chacune de mes sessions en cours en ce moment ? »
 - « Démarre une session Codex dans ~/code/shop qui fait passer les tests du paiement. »
 - « Retrouve la session où nous avons préparé le voyage à Lisbonne et épingle-la. »
 - « Pourquoi une session qui attend la réinitialisation de son utilisation est-elle toujours dans Actives ? »

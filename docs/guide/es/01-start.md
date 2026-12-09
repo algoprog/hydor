@@ -257,7 +257,15 @@ Las sesiones archivadas no aparecen en la lista, pero el cuadro de búsqueda (Ct
 
 Cada fila muestra el icono del agente con un punto de estado, el título de la sesión y una segunda línea.
 
-- Mientras el agente se ejecuta, la segunda línea dice qué está haciendo: “Trabajando · 2m 10s” (con el tiempo total que ha trabajado tras turnos anteriores, “Trabajando · 2m 10s (47m)”), “Te necesita”, “Listo”, “Trabajando · 1 en segundo plano” o “Abierta en VS Code”.
+- Mientras el agente se ejecuta, la segunda línea dice qué está haciendo, con un pequeño icono, el tipo de trabajo en negrita, unas pocas palabras del propio agente sobre ello y cuánto lleva el turno en marcha: “Probando · npm run check · 2m 10s”, “Editando · 3 archivos · 40 s”, “Buscando en la web · bm25 variants · 12 s”. Después de turnos anteriores añade cuánto ha trabajado la sesión en total, “Probando · npm run check · 2m 10s (47m)”.
+  - Los tipos son **Pensando**, **Escribiendo**, **Leyendo**, **Buscando en el código**, **Editando**, **En ejecución**, **Probando**, **Revisando** (comprobaciones de tipos y linters), **Compilando**, **Instalando**, **Publicando** (un push, un despliegue, un reinicio, una versión), **Buscando en la web**, **Leyendo páginas**, **Leyendo artículos**, **Usando el navegador**, **Delegando** (un subagente) y **Esperando**; una herramienta de otra app conectada aparece como “Usando · generate image”. Hydor deduce el tipo a partir del paso que se ejecuta en ese momento, así que no cuesta nada y nunca está desactualizado. Un tipo se queda visible un instante antes de que el siguiente lo reemplace, para que la línea no parpadee, y las ediciones de varios archivos muy seguidas se leen como una sola (“Editando · 3 archivos”).
+  - Las palabras que siguen al tipo son del propio agente: su descripción de un comando cuando la dio; si no, el comando mismo, el archivo, la búsqueda o el sitio de la página. En una [sesión confidencial](/guide/sessions#keep-a-session-confidential) la línea muestra solo el tipo.
+  - Las ejecuciones de Experimentos y los jobs que inició van después del tiempo (“· 2 ejecuciones”, “· 1 job”), y también sus subagentes (“· 2 subagentes”).
+  - Apunta con el cursor a la línea para ver el paso del plan en que está (“Paso 3 de 5 · Wire the sidebar”) y todo lo que hace, sin abreviar.
+- Cuando la sesión te espera, la línea dice para qué: “Te necesita · aprobar git push origin main”, “Te necesita · respuesta: Squash the 4 commits…?”, “Te necesita · iniciar sesión en github.com”, “Te necesita · rellenar Server details”, “Te necesita · comprobación de gasto”, “Te necesita · aprobar el plan” o “Te necesita · pregunta de memoria”.
+- Cuando un comando puede estar atascado, la línea se vuelve ámbar y su punto también, pero sigue respirando, porque la sesión sigue trabajando, no esperándote: “Sin salida desde hace 7 min · npm run build” (un comando que muestra su salida sobre la marcha y lleva cinco minutos sin decir nada; nunca un comando que solo espera, como `waitfor`, `job wait` o `sleep`) o “Fallando otra vez · npm test · 3.º intento” (el mismo comando falló tres veces seguidas en este turno). La conversación muestra entonces un pequeño [aviso](/guide/sessions#when-a-turn-may-be-stuck).
+- Entre turnos, cuando solo quedan ejecuciones o jobs, la línea dice qué espera: “Esperando 3 ejecuciones · nDCG@10 0.412 ↑ · Faltan 38 min” o “Esperando 1 job · paso 1200/5000 · Faltan 6 min”, con una barra fina debajo que muestra cuánto avanzó el último de ellos. El número de una ejecución es la métrica de su evaluación cuando su experimento la indica; si no, una métrica similar a la de validación; si no, su pérdida; la flecha indica si subió o bajó desde la última lectura.
+- Si no, dice “Listo”, “Trabajando · 1 en segundo plano” (un comando o un subagente sigue en marcha) o “Abrir en VS Code”.
 - En caso contrario, muestra la carpeta (“Carpeta de inicio” para la tuya), hace cuánto estuvo activa la sesión y cuántas líneas se añadieron y se quitaron.
 - Una sesión empezada con un agente distinto del habitual (el agente propio de su proyecto para una sesión en un proyecto que lo tiene, General para todas las demás sesiones) empieza su segunda línea con el icono y el nombre de ese agente: “Planificador · web-agent · 5d” cuando está inactiva, “Investigador · Trabajando · 2m 10s” mientras trabaja.
   - El agente habitual, las sesiones empezadas fuera de Hydor y un agente que has eliminado desde entonces no se nombran, así que la mayoría de las filas se ven como antes.
@@ -268,7 +276,7 @@ Cada fila muestra el icono del agente con un punto de estado, el título de la s
 
 Pequeñas marcas pueden seguir al título:
 
-- un punto del color de acento: terminó desde la última vez que miraste (su segunda línea dice “Terminada · hace 5m”); al abrirla se marca como leída en todos los dispositivos;
+- un punto del color de acento: terminó desde la última vez que miraste; al abrirla se marca como leída en todos los dispositivos. Su segunda línea dice “Hecho” y lo que dejó su último turno, cada parte solo cuando se conoce: en qué quedaron sus comprobaciones y en qué punto están sus cambios en git, o los archivos que cambió cuando alguno de esos datos no se conoce (“Hecho · las comprobaciones pasan · sin hacer commit”, “Hecho · comprobaciones sin volver a ejecutar · 2 commits · sin enviar”, “Hecho · 3 archivos · las comprobaciones pasan”, “2 pruebas fallando” en el color de advertencia). Cuando no hay nada que contar dice “Hecho · hace 5m”, y si hay partes, el tiempo transcurrido aparece al pasar el cursor;
 - una insignia de pull request con su estado;
 - una diana: la sesión tiene un objetivo;
 - una chincheta: está fijada (en el grupo **Fijadas**, que ya lo indica, no aparece).
@@ -283,6 +291,7 @@ El punto de estado indica cómo va una sesión:
 | --- | --- |
 | Azul, parpadeando | Trabajando: se está ejecutando un turno, o tareas o trabajos en segundo plano que inició |
 | Ámbar | Te necesita: hay una aprobación, una pregunta o un formulario esperando |
+| Ámbar, respirando | Trabajando, pero un comando puede estar atascado (se quedó en silencio o falla una y otra vez) |
 | Verde | Lista: el agente se está ejecutando y espera tu próximo mensaje |
 | Gris | Abierta en VS Code o en una terminal, e inactiva allí |
 | Sin punto | Detenida: el agente no se está ejecutando; tu próximo mensaje lo vuelve a iniciar |
@@ -686,6 +695,7 @@ Después del recorrido, unos consejos señalan el resto de la app, una parte cad
 ## Preguntar a un agente
 
 - “¿Cuáles de mis sesiones están esperando algo de mí ahora mismo y qué necesita cada una?”
+- “¿Qué está haciendo ahora cada una de mis sesiones en ejecución?”
 - “Empieza una sesión de Codex en ~/code/shop que haga pasar las pruebas del pago.”
 - “Busca la sesión en la que planificamos el viaje a Lisboa y fíjala.”
 - “¿Por qué una sesión que espera el reinicio de su uso sigue en Activas?”

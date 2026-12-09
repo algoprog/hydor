@@ -328,6 +328,7 @@ Die Unterhaltung liest sich wie ein Chat. Jeder Durchgang besteht aus deiner Nac
   - Schritte vor der ersten Notiz des Agenten bilden einen Abschnitt, der nach dem benannt ist, was sie getan haben („3 Befehle ausgeführt, 2 Dateien gelesen“).
   - Ein langer Durchgang zeigt seine neuesten Abschnitte; **12 frühere Abschnitte anzeigen** zeigt den Rest.
 - **Schritte** werden in einfachen Worten benannt: „Die Tests ausführen“, „index.ts lesen“, „Im Web gesucht“, mit dem Befehl selbst in dezenterer Schrift. Klicke auf einen, um zu sehen, was er getan hat.
+  - Ein Befehl, der die Arbeit prüft, zeigt in einer eigenen Zeile, wie es ausgegangen ist. Die Zeile wird aus dem gelesen, was er ausgegeben hat, und kostet keine Tokens: „214 bestanden“ oder „2 fehlgeschlagen · 212 bestanden“ bei Tests, „Keine Fehler“ oder „3 Fehler“ bei einer Typprüfung oder einem Linter, „Erstellt“ oder „Build fehlgeschlagen“ bei einem Build. Gelesen wird die Ausgabe des Test-Runners von node, von Hydors eigenem `npm test` und `npm run check`, von vitest, jest, pytest, cargo, go, tsc, eslint, ruff, mypy, pyright, clippy, vite und webpack; jede andere Prüfung wird an ihrem Exit-Code erkannt. Auf einem Smartphone wird nur die erste Zahl angezeigt.
   - Claude Code führt einen Befehl oder einen anderen Schritt, der etwas verändert, selbst aus. Die Schritte von Hydor selbst, die der Agent in derselben Nachricht danach angefordert hat (Websuchen, Seiten lesen …), warten, bis er fertig ist.
   - Ein solcher Schritt zeigt dezent **Warten** anstelle seiner Uhr, bis er wirklich beginnt; dann läuft seine Uhr ab diesem Moment, und ein abgeschlossener Schritt zeigt die Zeit, die er wirklich gebraucht hat.
   - Die Zeile der Gliederung für den laufenden Schritt nennt den Schritt, der wirklich gerade läuft.
@@ -343,6 +344,9 @@ Die Unterhaltung liest sich wie ein Chat. Jeder Durchgang besteht aus deiner Nac
   - Klicke darauf für die Liste, dann auf eine Datei für ihren Diff (bei nur einer Datei öffnet sich ihr Diff sofort); **Datei öffnen** öffnet sie.
   - Mehr als fünf werden hinter „3 weitere Dateien anzeigen“ eingeklappt.
   - Die Chips für den Commit und das Memory des Durchgangs stehen in derselben Zeile daneben, und jeder öffnet sich unterhalb dieser Zeile.
+- **Prüfungen und git**: daneben zeigt ein Chip, wie die Prüfungen des Durchgangs (Tests, Typprüfung, Lint, Build) ausgegangen sind. Gezählt werden nur die, die nach der letzten Bearbeitung liefen: **Prüfungen bestanden**, „2 Tests schlagen fehl“, „3 Typfehler“ oder **Nach der letzten Bearbeitung nicht erneut ausgeführt**, wenn der Agent nach seiner letzten Prüfung noch Dateien geändert hat.
+  - Klicke ihn an, um zu diesem Befehl zu springen: Die Arbeit öffnet sich, und der Schritt dazu, bei dem, der als Erstes fehlgeschlagen ist.
+  - Beim letzten Durchgang der Sitzung zeigt ein zweiter Chip, wo die Änderungen in git stehen. Das wird bei git erfragt, wenn der Durchgang endet, und nur für die Dateien, die der Durchgang geändert hat (eine andere Sitzung kann im selben Repository arbeiten): **Nicht committet**, „2 Commits · nicht gepusht“, **Commit erstellt** oder **Gepusht**. Er erscheint, wenn die Sitzung in einem git-Repository liegt und der Durchgang Dateien geändert oder einen Commit erstellt hat.
 - **Erstellte Dokumente**: Unter der Antwort erscheinen die Dokumente, die der Agent im Durchgang erstellt oder geändert hat (PDF, Word, Excel, PowerPoint, LaTeX, Notebooks, Markdown und mehr), als Karten mit der Markierung **Neu** oder **Aktualisiert**, egal ob er sie übergeben hat oder nicht.
   - Dateinamen und Pfade in der Antwort sind Links, die die Datei in einem Fenster über der Unterhaltung öffnen ([Dokumente, die er erstellt oder geändert hat](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - Auf einem breiten Bildschirm öffnet sich außerdem neben der Unterhaltung das Dokument, wenn der Durchgang nur eines erstellt oder geändert hat.
@@ -535,6 +539,7 @@ Bilder öffnen sich schon beim Anklicken groß.
 Klicke auf einen beliebigen Schritt, um ihn zu öffnen. Was du siehst, hängt vom Schritt ab:
 
 - **Ein Befehl**: der Befehl, der Ordner, in dem er lief, sein Exit-Code und wie lange er gedauert hat, eine Kopieren-Schaltfläche und seine Ausgabe (**Vollständige Ausgabe laden**, wenn sie gekürzt wurde).
+  - Eine fehlgeschlagene Prüfung listet zuerst auf, was fehlgeschlagen ist, bis zu acht Einträge und dann „3 mehr“ (Tests nach Namen, Typ- und Lint-Fehler nach Datei und Zeile). Klicke einen an, um die Ausgabe zu seiner Zeile zu scrollen und sie kurz zu markieren.
 - **Eine Dateiänderung**: der Diff (**Vollständigen Diff laden**, wenn er gekürzt wurde).
 - **Eine gelesene Datei**: ein Link zur Datei und das, was gelesen wurde.
 - **Eine Webseite**: ihre Adresse und das, was von ihr gelesen wurde.
@@ -713,6 +718,21 @@ Wenn ein verbundener Dienst mitten in einer Aufgabe etwas von dir braucht (ein D
 
 Die eigenen Tool-Server von Codex fragen auf dieselbe Weise. Siehe [Verbundene Apps, Keys und Tools](/guide/connections).
 
+## Wenn ein Durchgang hängen könnte
+
+Die Seitenleiste zeigt, was jede laufende Sitzung gerade tut (siehe [Was eine Zeile zeigt](/guide/start#what-a-row-shows)): „Testet · npm run check · 2m 10s“. Zwei Dinge färben die Zeile bernsteinfarben und setzen einen kleinen Hinweis ans Ende des laufenden Durchgangs in der Unterhaltung:
+
+- **Keine Ausgabe**: Ein Befehl, der seine Ausgabe während des Laufs zeigt (bei Codex ist das so), hat fünf Minuten lang nichts Neues gemeldet: „Seit 7 Min. keine Ausgabe von npm run build“. Befehle, die nur warten (`waitfor`, `job wait`, `sleep`), zählen nie, ebenso wenig ein Programm, das erst am Ende etwas ausgibt.
+- **Schlägt erneut fehl**: Derselbe Befehl ist in diesem Durchgang dreimal hintereinander mit einem Fehler beendet worden: „npm test ist 3-mal in Folge fehlgeschlagen“. Die Warnung bleibt, solange er erneut läuft oder solange sein letzter Lauf der fehlgeschlagene ist.
+
+Der Hinweis ist kein Stopp. Die Sitzung arbeitet weiter, wartet nicht auf dich, ihr Punkt pulsiert weiter (bernsteinfarben), und an dein Smartphone oder deinen Desktop wird nichts gesendet. Er hat drei Schaltflächen:
+
+- **Hinweis senden** setzt den Cursor ins Nachrichtenfeld: Eine Nachricht, die du sendest, lenkt den laufenden Durchgang (siehe [Dem Agenten schreiben, während er arbeitet](#message-the-agent-while-it-works)).
+- **Stoppen** stoppt den Durchgang, wie „Stoppen“ in der Kopfzeile.
+- **Weiterlaufen** blendet den Hinweis für diesen Befehl in diesem Durchgang aus. Er kommt bei einem anderen Befehl und im nächsten Durchgang wieder.
+
+Der Hinweis verschwindet von selbst, sobald der Befehl erfolgreich endet oder der Durchgang zu Ende ist.
+
 ## Dem Agenten schreiben, während er arbeitet
 
 Du kannst tippen, während ein Durchlauf läuft. Was die Eingabetaste dann bewirkt, legt **Senden, während ein Agent arbeitet** in [Einstellungen → App → Allgemein](/settings?s=general&find=Sending%20while%20an%20agent%20works) fest, und zwar für jeden Browser:
@@ -835,7 +855,7 @@ Nachdem der Turn vorbei ist, bleibt die Schaltfläche „Stoppen“ mit ihrem Ri
 Zeige auf „Stoppen“, um zu sehen, was es stoppt: „Stoppt diesen Turn, 2 Subagents und 1 Hintergrundaufgabe“ oder „Stoppt 2 Subagents“. Es stoppt all das auf einmal: den Turn, jeden laufenden Subagent und jede laufende Hintergrundaufgabe sowie die, die diese wiederum gestartet haben.
 
 - Ein auf diese Weise gestoppter Hydor-Subagent meldet sich nicht bei seinem übergeordneten Agenten zurück, und ein Bericht, der schon unterwegs war, wartet in der pausierten Warteschlange des übergeordneten Agenten, statt ihn aufzuwecken; drücke **Fortsetzen**, um die Warteschlange freizugeben.
-- Jobs, die die Sitzung gestartet hat (mit dem Befehl `job` oder durch Läufe von Experimenten), und Arbeit, die ihr Agent von selbst weiterlaufen ließ (Hydor findet sie selbst), halten ihren Status bei „Arbeitet · 1 im Hintergrund“, bis sie enden. „Stoppen“ stoppt sie nicht und erscheint deshalb für sie allein nicht: Stoppe sie unter **Jobs**.
+- Jobs, die die Sitzung gestartet hat (mit dem Befehl `job` oder durch Läufe von Experimenten), und Arbeit, die ihr Agent von selbst weiterlaufen ließ (Hydor findet sie selbst), halten sie bei der Arbeit, bis sie enden: Ihre Zeile in der Seitenleiste lautet „Wartet auf 2 Jobs · Schritt 1200/5000 · noch 6 Min.“ (oder „Wartet auf 3 Läufe · nDCG@10 0.412 ↑ · noch 38 Min.“) und „Arbeitet · 1 im Hintergrund“, wenn auch ein eigener Befehl läuft. „Stoppen“ stoppt sie nicht und erscheint deshalb für sie allein nicht: Stoppe sie unter **Jobs**.
 
 Was du tun kannst:
 
@@ -1209,6 +1229,7 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Verschiebe diese Sitzung in mein Projekt Abschlussarbeit und archiviere die Sitzungen, die sie gestartet hat, sobald sie fertig sind."
 - „Setze das Umsatzdiagramm und die Kennzahlen, die du mir gerade gezeigt hast, auf mein Board Shop."
 - „Forke die Sitzung mit den Release Notes und probiere eine kürzere Version aus."
+- „Was macht jede meiner laufenden Sitzungen gerade, und welche sieht aus, als hänge sie fest?“
 - „Erstelle einen Plan für dieses Refactoring und hake jeden Schritt ab, sobald du ihn erledigt hast."
 - „Was ist im Plan dieser Sitzung noch offen, und welcher Schritt braucht mich?"
 - „Zeig mir die früheren Versionen des Plans dieser Sitzung und geh zu der Version vor meiner letzten Änderung zurück."

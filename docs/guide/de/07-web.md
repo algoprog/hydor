@@ -167,7 +167,14 @@ Wenn ein Agent die Seiten zitiert, die er genutzt hat, zeigt seine Antwort sie a
   - Auf einem Smartphone tippst du darauf, um sie zu sehen, und tippst dann auf eine, um sie zu öffnen.
 - **Unter der Antwort**: eine Zeile **Quellen** mit den Symbolen der ersten Websites und der Zahl der Seiten, die die Antwort zitiert. Klicke darauf, um für jede Seite eine Karte zu öffnen: ihr Titel, ihre Website und ein Link.
 
-Nur die Seiten, die die Antwort zitiert, werden angezeigt, nach den Nummern, die der Agent ihnen gegeben hat, nicht jede Suche, die er ausgeführt hat: Was er gesucht und gelesen hat, steht in seinen Schritten (öffne **Worked for…** über der Antwort).
+Die Karten sind die Seiten, die die Antwort zitiert, nach den Nummern, die der Agent ihnen gegeben hat, nicht jede Suche, die er ausgeführt hat: Was er gesucht hat, steht in seinen Schritten (öffne **Worked for…** über der Antwort).
+
+**Gelesene, aber nicht zitierte Seiten.** Die Seiten und Dokumente, die der Agent in diesem Durchgang gelesen hat (mit seinen Werkzeugen zum Lesen von Seiten und Dokumenten und mit dem Browser) und die die Antwort nicht zitiert, werden neben den Quellen angezeigt, damit du erkennst, was er gelesen hat und worauf er sich stützt:
+
+- **· 8 weitere gelesen** am Ende der Zeile **Quellen**. Klicke auf die Zeile, um die Karten zu öffnen: zuerst die zitierten, dann **Gelesen, nicht zitiert**, jeweils im gleichen Stil mit der Markierung **nicht zitiert**, mit Titel und Website (oder dem Dateinamen und Ordner des Dokuments).
+- Wenn die Antwort keine Seite zitiert und der Agent drei oder mehr gelesen hat, steht in der Zeile **9 Seiten gelesen · keine zitiert** (**5 Seiten und Dokumente gelesen** oder **4 Dokumente gelesen**, wenn er solche gelesen hat) und sie öffnet sich zu den Karten.
+- Jede Adresse und jeder Pfad zählt einmal, egal wie oft sie gelesen wurden. Ein Dokument gilt als zitiert, wenn die Antwort seinen Pfad oder seinen Dateinamen nennt. Ein fehlgeschlagenes Lesen zählt nicht.
+- Ein Durchgang, der nichts gelesen hat, zeigt nichts Neues an, und die Anzeige erscheint nur unter der letzten Antwort des Durchgangs.
 
 - **Nachricht kopieren** (unter der Antwort) kopiert sie so, wie der Agent sie geschrieben hat, mit ihrer Liste der Quellen; beim Vorlesen entfallen die Zahlen und die Liste.
 - Das Symbol einer Website kommt beim ersten Anzeigen von der Website selbst und wird gespeichert; eine Website ohne Symbol zeigt ihren ersten Buchstaben.
@@ -1995,6 +2002,7 @@ Das Stoppen beendet, was der Agent gerade tut, und nimmt die Erlaubnis jeder Sit
 ## Einen Agenten fragen
 
 - „Schalte SearXNG unter https://searx.example.org ein, setze es an die erste Stelle der Suchanbieter und teste es.“
+- „Welche Seiten hast du für diese Antwort gelesen, aber nicht zitiert?“ (die Zeile **Quellen** zeigt es: **· 8 weitere gelesen** oder **9 Seiten gelesen · keine zitiert**)
 - „Schalte DuckDuckGo für die Websuche aus.“
 - „Gib Agenten standardmäßig 50 Suchergebnisse.“
 - „Erlaube dem Browser nie, facebook.com oder tiktok.com zu öffnen.“

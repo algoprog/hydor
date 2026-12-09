@@ -390,6 +390,7 @@ La comprobación lee todas las tablas del artículo, número por número:
   - La comprobación la recalcula a partir de sus ejecuciones tal como están ahora, y señala cada número que ha cambiado desde entonces y las marcas de significancia que han aparecido o desaparecido.
   - **Actualizar la tabla** pone la nueva.
 - **Las demás tablas.** Sus números se buscan en las ejecuciones terminadas del proyecto del artículo (o de su carpeta), redondeados como los redondea la tabla y también como porcentajes. Cuántos se encontraron se indica como información, nunca como un problema: un número puede venir de otro artículo o de una ejecución hecha en otro lugar.
+**En las respuestas de un agente.** Los números que un agente indica sobre tus ejecuciones se comprueban igual que los lees tú: cada uno que leyó del registro de una ejecución o de una puntuación aparece subrayado y enlaza con esa ejecución, y un decimal que ningún registro tiene, junto a una métrica que sí lo tiene, se marca con un **?** atenuado. El tema Experimentos explica cómo.
 
 ### El paquete de arXiv
 

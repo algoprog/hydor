@@ -167,7 +167,14 @@ Quand un agent cite les pages qu’il a utilisées, sa réponse les affiche à d
   - Sur un téléphone, touchez-la pour les voir, puis touchez-en une pour l’ouvrir.
 - **Sous la réponse** : une ligne **Sources** avec les icônes des premiers sites et le nombre de pages que la réponse cite. Cliquez dessus pour ouvrir une carte par page : son titre, son site et un lien.
 
-Seules les pages que la réponse cite s’affichent, d’après les numéros que l’agent leur a donnés, et non toutes les recherches qu’il a lancées : ce qu’il a cherché et lu figure dans ses étapes (ouvrez **Worked for…** au-dessus de la réponse).
+Les cartes sont les pages que la réponse cite, d’après les numéros que l’agent leur a donnés, et non toutes les recherches qu’il a lancées : ce qu’il a cherché figure dans ses étapes (ouvrez **Worked for…** au-dessus de la réponse).
+
+**Pages lues mais non citées.** Les pages et documents que l’agent a lus pendant ce tour (avec ses outils de lecture de pages, de lecture de documents et de navigateur) et que la réponse ne cite pas s’affichent à côté des sources, pour que vous distinguiez ce qu’il a lu de ce sur quoi il s’appuie :
+
+- **· 8 lus en plus** à la fin de la ligne **Sources**. Cliquez sur la ligne pour ouvrir les cartes : d’abord les cartes citées, puis **Lu, non cité**, chacune dans le même style avec une mention **non cité**, son titre et son site (ou le nom de fichier et le dossier du document).
+- Quand la réponse n’en cite aucune et que l’agent en a lu au moins trois, la ligne indique **9 pages lues · aucun cité** (**pages et documents** ou **documents** lorsqu’il a lu ceux-ci) et s’ouvre sur les cartes.
+- Chaque adresse ou chemin compte une seule fois, même s’il a été lu plusieurs fois. Un document compte comme cité quand la réponse mentionne son chemin ou son nom de fichier. Une lecture qui a échoué ne compte pas.
+- Un tour qui n’a rien lu n’affiche rien de plus, et l’affichage n’apparaît que sous la dernière réponse du tour.
 
 - **Copier le message** (sous la réponse) la copie telle que l’agent l’a écrite, avec sa liste de sources ; la lecture à voix haute laisse de côté les numéros et la liste.
 - L’icône d’un site provient du site lui-même la première fois qu’il s’affiche, et elle est conservée ; un site qui n’en a pas affiche sa première lettre.
@@ -1995,6 +2002,7 @@ Arrêter met fin à ce que fait l’agent et retire l’autorisation de chaque s
 ## Demander à un agent
 
 - « Active SearXNG sur https://searx.example.org, place-le en premier parmi les moteurs de recherche, et teste-le. »
+- « Quelles pages as-tu lues pour cette réponse sans les citer ? » (la ligne **Sources** l’indique : **· 8 lus en plus**, ou **9 pages lues · aucun cité**)
 - « Désactive DuckDuckGo pour la recherche web. »
 - « Donne 50 résultats de recherche par défaut aux agents. »
 - « Ne laisse jamais le navigateur ouvrir facebook.com ou tiktok.com. »

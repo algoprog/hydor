@@ -328,6 +328,7 @@ A conversa se lê como um chat. Cada turno é a sua mensagem, o trabalho do agen
   - Os passos dados antes da primeira nota do agente formam uma parte com o nome do que fizeram (“Executou 3 comandos, leu 2 arquivos”).
   - Um turno longo mostra as partes mais recentes; **Mostrar 12 partes anteriores** exibe o restante.
 - Os **Passos** têm nomes em linguagem simples: “Executar os testes”, “Ler index.ts”, “Pesquisou na web”, com o próprio comando em letra mais discreta. Clique em um para ver o que ele fez.
+  - Um comando que verifica o trabalho informa como foi em uma linha própria, lida do que ele imprimiu, sem custo em tokens: “214 passaram” ou “2 com falha · 212 aprovados” para testes, “Sem erros” ou “3 erros” para uma verificação de tipos ou um linter, “Compilado” ou “Falha na montagem” para uma compilação. Ele lê a saída do test runner do node, de `npm test` e `npm run check` do próprio Hydor, vitest, jest, pytest, cargo, go, tsc, eslint, ruff, mypy, pyright, clippy, vite e webpack, e qualquer outra verificação pelo código de saída. No celular, só a primeira contagem aparece.
   - O Claude Code executa por conta própria um comando, ou outro passo que altera algo. Os passos do próprio Hydor que o agente pediu depois dele, na mesma mensagem (pesquisas na web, leitura de páginas…), esperam até que ele termine.
   - Um passo assim mostra **Aguardando** no lugar do relógio, discretamente, até começar de fato; então o relógio conta a partir desse momento, e um passo concluído mostra o tempo que realmente levou.
   - A linha do resumo para o passo em andamento nomeia o passo que está realmente em execução.
@@ -343,6 +344,9 @@ A conversa se lê como um chat. Cada turno é a sua mensagem, o trabalho do agen
   - Clique nele para ver a lista e depois em um arquivo para ver seu diff (com um só arquivo, o diff abre direto); **Abrir arquivo** o abre.
   - Mais de cinco ficam recolhidos em “Mostrar mais 3 arquivos”.
   - Os botões de commit e de memória do turno ficam na mesma linha, ao lado, e cada um abre abaixo dessa linha.
+- **Verificações e git**: ao lado, um chip diz no que deram as verificações do turno (testes, verificação de tipos, lint, compilação), contando apenas as que rodaram depois da última edição: **Verificações aprovadas**, “2 testes com falha”, “3 erros de tipo” ou **Não executado de novo após a última edição** quando ele alterou arquivos depois da última verificação.
+  - Clique nele para ir até esse comando: o trabalho se abre, e o passo com ele, no que falhou primeiro.
+  - No último turno da sessão, um segundo chip mostra em que pé estão as alterações no git, consultado ao git quando o turno terminou e apenas sobre os arquivos que o turno alterou (outra sessão pode trabalhar no mesmo repositório): **Sem commit**, “2 commits · não enviados”, **Commit feito** ou **Enviado**. Ele aparece quando a sessão está em um repositório git e o turno alterou arquivos ou fez um commit.
 - **Documentos criados**: sob a resposta, os documentos que o agente criou ou alterou no turno (PDF, Word, Excel, PowerPoint, LaTeX, notebooks, Markdown e outros) aparecem como cartões marcados como **Nova** ou **Atualizado**, quer o agente os tenha entregado, quer não.
   - Nomes de arquivos e caminhos na resposta são links que abrem o arquivo em uma janela sobre a conversa ([Documentos que ele criou ou alterou](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - Em uma tela larga, quando o turno criou ou alterou apenas um, ele também abre ao lado da conversa.
@@ -535,6 +539,7 @@ As imagens já abrem em tamanho grande quando você clica nelas.
 Clique em qualquer etapa para abri-la. O que você vê depende da etapa:
 
 - **Um comando**: o comando, a pasta em que foi executado, seu código de saída e quanto tempo levou, um botão de copiar e a saída (**Carregar saída completa** quando ela foi cortada).
+  - Uma verificação que falhou lista primeiro o que falhou, até oito e depois “mais 3” (testes pelo nome, erros de tipo e de lint por arquivo e linha). Clique em um para rolar a saída até a linha dele e marcá-la por um instante.
 - **Uma edição de arquivo**: o diff (**Carregar o diff completo** quando ele foi cortado).
 - **Uma leitura de arquivo**: um link para o arquivo e o que foi lido.
 - **Uma página da web**: seu endereço e o que foi lido dela.
@@ -713,6 +718,21 @@ Quando um serviço que você conectou precisa de algo de você no meio de uma ta
 
 Os servidores de ferramentas do próprio Codex perguntam do mesmo jeito. Veja [Apps conectados, chaves e ferramentas](/guide/connections).
 
+## Quando um turno pode estar travado
+
+A barra lateral mostra o que cada sessão em execução está fazendo (veja [O que uma linha mostra](/guide/start#what-a-row-shows)): “Testando · npm run check · 2m 10s”. Duas situações deixam a linha âmbar e colocam um pequeno aviso no fim do turno em andamento, na conversa:
+
+- **Sem saída**: um comando que mostra a saída enquanto roda (os comandos do Codex fazem isso) não disse nada de novo por cinco minutos: “Sem saída de npm run build há 7 min”. Comandos que só esperam (`waitfor`, `job wait`, `sleep`) nunca contam, nem um programa que não mostra saída até terminar.
+- **Falhando de novo**: o mesmo comando terminou com erro três vezes seguidas neste turno: “npm test falhou 3 vezes seguidas”. O aviso permanece enquanto ele roda de novo ou enquanto a última execução é a que falhou.
+
+O aviso não é uma parada. A sessão continua trabalhando, não está esperando por você, seu ponto continua pulsando (âmbar), e nada é enviado ao seu celular ou computador. Ele tem três botões:
+
+- **Enviar uma dica** coloca o cursor na caixa de mensagem: uma mensagem que você enviar orienta o turno em andamento (veja [Enviar mensagens ao agente enquanto ele trabalha](#message-the-agent-while-it-works)).
+- **Parar** interrompe o turno, como Parar no cabeçalho.
+- **Continuar** guarda o aviso para esse comando neste turno. Ele volta para outro comando e no próximo turno.
+
+O aviso some sozinho quando o comando termina bem ou o turno termina.
+
 ## Enviar mensagens ao agente enquanto ele trabalha
 
 Você pode digitar enquanto um turno está em andamento. O que a tecla Enter faz então é definido por **Enviar enquanto um agente trabalha** em [Configurações → App → Geral](/settings?s=general&find=Sending%20while%20an%20agent%20works), para cada navegador:
@@ -835,7 +855,7 @@ Quando o turno termina, o botão Parar continua aparecendo, com o anel, enquanto
 Aponte para Parar para ver o que ele interrompe: “Interrompe este turno, 2 subagentes e 1 tarefa em segundo plano” ou “Interrompe 2 subagentes”. Ele interrompe tudo isso de uma vez: o turno, cada subagente em execução e cada tarefa em segundo plano em execução, além das que essas iniciaram.
 
 - Um subagente do Hydor interrompido dessa forma não reporta ao agente pai, e um relatório que já estava a caminho espera na fila pausada do pai em vez de acordá-lo; pressione **Retomar** para liberar a fila.
-- Os Jobs que a sessão iniciou (com o comando `job` ou por execuções de Experimentos) e o trabalho que o agente deixou rodando por conta própria (o Hydor o encontra sozinho) mantêm o status em “Trabalhando · 1 em segundo plano” até terminarem. Parar não os interrompe, então o botão não aparece só por causa deles: interrompa-os em **Jobs**.
+- Os Jobs que a sessão iniciou (com o comando `job` ou por execuções de Experimentos) e o trabalho que o agente deixou rodando por conta própria (o Hydor o encontra sozinho) mantêm a sessão trabalhando até terminarem: a linha dela na barra lateral mostra “Aguardando 2 jobs · etapa 1200/5000 · faltam 6 min” (ou “Aguardando 3 execuções · nDCG@10 0.412 ↑ · faltam 38 min”) e “Trabalhando · 1 em segundo plano” quando um comando próprio também está rodando. Parar não os interrompe, então o botão não aparece só por causa deles: interrompa-os em **Jobs**.
 
 O que você pode fazer:
 
@@ -1209,6 +1229,7 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Mova esta sessão para o meu projeto Tese e arquive as sessões que ela começou quando terminarem."
 - "Coloque o gráfico de vendas e os números principais que você acabou de me mostrar no meu painel Loja."
 - "Faça um fork da sessão release-notes e tente uma versão mais curta."
+- "O que cada uma das minhas sessões em execução está fazendo agora, e qual delas parece travada?"
 - "Faça um plano para esta refatoração e marque cada etapa quando terminar."
 - "O que falta no plano desta sessão, e qual etapa precisa de mim?"
 - "Mostre as versões anteriores do plano desta sessão e volte para a anterior à minha última mudança."

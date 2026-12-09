@@ -390,6 +390,7 @@ A verificação lê todas as tabelas do artigo, número por número:
   - A verificação a recalcula a partir das execuções como estão agora e aponta cada número que mudou desde então, além das marcas de significância que apareceram ou sumiram.
   - **Atualizar a tabela** coloca a nova.
 - **As outras tabelas.** Seus números são buscados nas execuções concluídas do projeto do artigo (ou da pasta dele), arredondados como a tabela os arredonda e também como porcentagens. Quantos foram encontrados é informado apenas para sua informação, nunca como um problema: um número pode vir de outro artigo ou de uma execução feita em outro lugar.
+- **Nas respostas de um agente.** Os números que um agente informa sobre suas execuções são verificados do mesmo jeito que você os lê: cada um que ele leu no registro de uma execução ou de uma pontuação aparece sublinhado e leva a essa execução, e um decimal que nenhum registro tem, ao lado de uma métrica que tem, é marcado com um **?** discreto. O tópico Experimentos explica como.
 
 ### O pacote do arXiv
 

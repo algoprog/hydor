@@ -484,6 +484,15 @@ L’étape provient de `step`, `global_step`, `iter` ou `epoch`. Pour chaque mé
 
 Une métrique affichée de nombreuses fois forme une courbe. Un nombre affiché une seule fois est une valeur (ses hyperparamètres au début, ses résultats à la fin). L’app garde jusqu’à 100 métriques : lorsqu’une exécution en affiche davantage, ses courbes sont gardées avant les nombres affichés une seule fois.
 
+**Nombres dans les réponses d’un agent.** Un agent a pour consigne de ne rapporter que des nombres qu’il a lus dans l’enregistrement d’une exécution ou d’un score. Dans les réponses d’une session, vous pouvez voir lesquels il a lus :
+
+- Un nombre que l’agent a lu dans l’enregistrement (avec `experiment_get`, `experiment_list`, `experiment_table`, `evaluation_score`, `evaluation_get` ou `experiment_try`) est affiché avec un **soulignement en pointillés**, dans une phrase ou dans une cellule de tableau. Pointez-le (ou touchez-le) pour afficher « nDCG@10 sur exécution bm25-base · exp-1 » : à qui il appartient, avec un lien vers la page de cette exécution, le score d’une évaluation ou le tableau des résultats.
+  - Il est pris en compte lorsque c’est la même valeur à la précision donnée par la réponse : le 0.41234 de l’enregistrement correspond à 0.41, 0.412 et 0.4123 dans la réponse, et 41.2 % correspond à 0.412. Une seule décimale (0.4) ne correspond qu’à un enregistrement qui vaut exactement cela.
+  - Les nombres entiers ne sont pris en compte que si l’enregistrement contient le même nombre entier sous le nom d’une métrique ; ni un nombre d’exécutions, ni une étape, ni une graine (seed), ni une année ne comptent donc.
+  - La dernière valeur et la meilleure valeur d’une exécution, la moyenne, la dispersion et les graines d’un score, les moyennes et dispersions d’un tableau, ainsi que le gain par rapport au parent et à la référence sont tous pris en compte. Seul compte ce que la session avait lu avant cette réponse.
+- Dans un tour où des enregistrements ont été lus, une valeur décimale ou un pourcentage qu’**aucun enregistrement ne contient**, dans la même phrase ou la même ligne de tableau qu’une métrique que les enregistrements contiennent, reçoit un petit **?** discret. Sa carte indique « Introuvable dans les exécutions lues par cette session » : il peut s’agir d’un nombre calculé à partir d’autres, ou d’un nombre que l’agent n’a pas lu. Les versions, les dates, les sommes d’argent, les tailles, les durées, les variations (« +0.031 », « improved par 12% »), les réglages (un taux d’apprentissage, p = 0.03), les numéros de section et les nombres entiers ne sont jamais marqués.
+- Les nombres dans le code, les liens, les formules mathématiques et les cartes de réponse restent tels quels.
+
 ### Son code
 
 Sur cet ordinateur (et sur vos autres machines), le code est lu **lorsque l’exécution est mise en file d’attente**, et c’est ce code qui s’exécute, même si le dossier change pendant l’attente (voir [Le code exécuté](#the-code-it-runs), plus bas). Pour une exécution sur un **cluster**, un essai ou une exécution qui évalue un score, le code est lu au démarrage.

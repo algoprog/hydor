@@ -167,7 +167,14 @@ Quando um agente cita as páginas que usou, a resposta dele as mostra em dois lu
   - No celular, toque nele para vê-las e depois toque em uma para abrir.
 - **Abaixo da resposta**: uma linha de **Fontes** com os ícones dos primeiros sites e quantas páginas a resposta cita. Clique nela para abrir um cartão para cada página: seu título, seu site e um link.
 
-Só aparecem as páginas que a resposta cita, pelos números que o agente deu a elas, não todas as pesquisas que ele fez: o que ele pesquisou e leu está nos passos dele (abra **Trabalhou por…** acima da resposta).
+Os cards são as páginas que a resposta cita, pelos números que o agente deu a elas, não todas as pesquisas que ele fez: o que ele pesquisou está nos passos dele (abra **Trabalhou por…** acima da resposta).
+
+**Páginas lidas, mas não citadas.** As páginas e os documentos que o agente leu naquela vez (com suas ferramentas de leitura de páginas, de leitura de documentos e do navegador) e que a resposta não cita aparecem ao lado das fontes, para você distinguir o que ele leu daquilo em que ele se apoia:
+
+- **· mais 8 lidos** no fim da linha **Fontes**. Clique na linha para abrir os cards: primeiro os citados, depois **Lidos, não citados**, cada um no mesmo estilo, com a marca **não citados**, o título e o site (ou o nome do arquivo do documento e a pasta).
+- Quando a resposta não cita nenhuma e o agente leu três ou mais, a linha diz **Leu 9 páginas · nenhum citado** (**páginas e documentos** ou **documentos** quando ele leu esses) e abre nos cards.
+- Cada endereço ou caminho conta uma vez, não importa quantas vezes foi lido. Um documento conta como citado quando a resposta menciona o caminho ou o nome do arquivo dele. Uma leitura que falhou não conta.
+- Uma vez que não leu nada não mostra nada de novo, e isso aparece apenas sob a última resposta da vez.
 
 - **Copiar mensagem** (abaixo da resposta) a copia como o agente a escreveu, com a lista de fontes; ao ler em voz alta, os números e a lista ficam de fora.
 - O ícone de um site vem do próprio site na primeira vez que ele aparece, e é guardado; um site sem ícone mostra a primeira letra.
@@ -1995,6 +2002,7 @@ Parar encerra o que o agente está fazendo e retira a permissão de todas as ses
 ## Pedir a um agente
 
 - "Ative o SearXNG em https://searx.example.org, coloque-o em primeiro entre os provedores de pesquisa e teste."
+- “Quais páginas você leu para essa resposta, mas não citou?” (a linha **Fontes** mostra: **· mais 8 lidos**, ou **Leu 9 páginas · nenhum citado**)
 - "Desative o DuckDuckGo na pesquisa na web."
 - "Dê aos agentes 50 resultados de pesquisa por padrão."
 - "Nunca deixe o navegador abrir facebook.com ou tiktok.com."

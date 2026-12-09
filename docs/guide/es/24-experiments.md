@@ -484,6 +484,15 @@ El paso viene de `step`, `global_step`, `iter` o `epoch`. De cada métrica conse
 
 Una métrica que se imprime una y otra vez es una curva. Un número que se imprime una sola vez es un valor (sus hiperparámetros al empezar, sus resultados al final). Conserva hasta 100 métricas: cuando una ejecución imprime más, se conservan sus curvas antes que los números impresos una sola vez.
 
+**Números en las respuestas de un agente.** A un agente se le indica que informe solo de números que leyó en el registro de una ejecución o de una puntuación. En las respuestas de una sesión puedes ver cuáles leyó:
+
+- Un número que el agente leyó del registro (con `experiment_get`, `experiment_list`, `experiment_table`, `evaluation_score`, `evaluation_get` o `experiment_try`) lleva un **subrayado punteado**, en una frase o en una celda de tabla. Apunta con el cursor hacia él (o tócalo) para ver “nDCG@10 de ejecución bm25-base · exp-1”: de quién es, con un enlace a la página de esa ejecución, a la puntuación de una evaluación o a la tabla de resultados.
+  - Cuenta si es el mismo valor con la precisión que da la respuesta: el 0,41234 del registro es el 0,41, el 0,412 y el 0,4123 de la respuesta, y 41,2 % es 0,412. Un solo decimal (0,4) coincide solo con un registro que sea exactamente ese.
+  - Los números enteros cuentan solo cuando el registro tiene el mismo número entero bajo el nombre de una métrica, así que no cuentan un recuento de ejecuciones, un paso, una semilla ni un año.
+  - Cuentan los últimos y los mejores valores de una ejecución, la media, la dispersión y las semillas de una puntuación, las medias y dispersiones de una tabla, y una mejora respecto al padre y a la referencia. Solo cuenta lo que la sesión había leído antes de esa respuesta.
+- En un turno que leyó registros, un decimal o porcentaje que **ningún registro tiene**, en la misma frase o fila de tabla que una métrica que los registros sí tienen, lleva un pequeño **?** atenuado. Su tarjeta dice “No se encontró en las ejecuciones que leyó esta sesión”: puede ser un número calculado a partir de otros, o uno que el agente no leyó. Las versiones, fechas, dinero, tamaños, tiempos, cambios (“+0,031”, “mejorado en 12 %”), ajustes (una tasa de aprendizaje, p = 0,03), números de sección y números enteros nunca se marcan.
+- Los números en código, enlaces, fórmulas matemáticas y tarjetas de respuesta se dejan como están.
+
 ### Su código
 
 En esta computadora (y en tus otras máquinas) el código se lee **cuando la ejecución entra en la cola**, y ese es el código que ejecuta, aunque la carpeta cambie mientras espera (consulta [El código que ejecuta](#the-code-it-runs), más abajo). La ejecución de un **clúster**, un trial y una ejecución que puntúa una evaluación lo leen cuando empiezan.

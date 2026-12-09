@@ -167,7 +167,14 @@ Cuando un agente cita las páginas que usó, su respuesta las muestra en dos lug
   - En un teléfono, tócalo para verlas y luego toca una para abrirla.
 - **Bajo la respuesta**: una línea de **Fuentes** con los iconos de los primeros sitios y cuántas páginas cita la respuesta. Haz clic para abrir una tarjeta por cada página: su título, su sitio y un enlace.
 
-Solo se muestran las páginas que cita la respuesta, según los números que les dio el agente, no todas las búsquedas que hizo: lo que buscó y leyó está en sus pasos (abre **Trabajó durante…** sobre la respuesta).
+Las tarjetas son las páginas que cita la respuesta, según los números que les dio el agente, no todas las búsquedas que hizo: lo que buscó está en sus pasos (abre **Trabajó durante…** sobre la respuesta).
+
+**Páginas leídas pero no citadas.** Las páginas y documentos que el agente leyó en ese turno (con sus herramientas para leer páginas, leer documentos y el navegador) y que la respuesta no cita aparecen junto a las fuentes, para que distingas lo que leyó de aquello en lo que se apoya:
+
+- **· 8 más leídas** al final de la línea **Fuentes**. Haz clic en la línea para abrir las tarjetas: primero las citadas, luego **Leídas, no citadas**, cada una con el mismo estilo y una marca **no citadas**, su título y su sitio (o el nombre de archivo del documento y su carpeta).
+- Cuando la respuesta no cita ninguna y el agente leyó tres o más, la línea dice **Se leyeron 9 páginas · ninguna citada** (**páginas y documentos** o **documentos** cuando leyó de esos) y se abre con las tarjetas.
+- Cada dirección o ruta cuenta una sola vez, sin importar cuántas veces se leyó. Un documento cuenta como citado cuando la respuesta nombra su ruta o su nombre de archivo. Una lectura que falló no cuenta.
+- Un turno que no leyó nada no muestra nada nuevo, y esto aparece solo bajo la última respuesta del turno.
 
 - **Copiar mensaje** (bajo la respuesta) la copia tal como la escribió el agente, con su lista de fuentes; al leerla en voz alta se omiten los números y la lista.
 - El icono de un sitio proviene del propio sitio la primera vez que se muestra y se conserva; un sitio sin icono muestra su primera letra.
@@ -1995,6 +2002,7 @@ Detenerlo termina lo que el agente está haciendo y retira el permiso de todas l
 ## Pregunta a un agente
 
 - “Activa SearXNG en https://searx.example.org, ponlo el primero entre los proveedores de búsqueda y pruébalo.”
+- “¿Qué páginas leíste para esa respuesta pero no citaste?” (la línea **Fuentes** lo indica: **· 8 más leídas**, o **Se leyeron 9 páginas · ninguna citada**)
 - “Desactiva DuckDuckGo en la búsqueda web.”
 - “Da a los agentes 50 resultados de búsqueda por defecto.”
 - “Que el navegador no abra nunca facebook.com ni tiktok.com.”

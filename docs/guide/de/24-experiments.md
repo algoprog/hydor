@@ -484,6 +484,15 @@ Der Schritt stammt aus `step`, `global_step`, `iter` oder `epoch`. Für jede Met
 
 Eine Metrik, die immer wieder ausgegeben wird, ist eine Kurve. Eine Zahl, die einmal ausgegeben wird, ist ein Wert (seine Hyperparameter am Anfang, seine Ergebnisse am Ende). Es werden bis zu 100 Metriken behalten: Gibt ein Lauf mehr aus, werden seine Kurven vor den Zahlen behalten, die nur einmal ausgegeben wurden.
 
+**Zahlen in den Antworten eines Agenten.** Ein Agent soll nur Zahlen nennen, die er aus dem Eintrag eines Laufs oder einer Bewertung gelesen hat. In den Antworten einer Sitzung siehst du, welche das waren:
+
+- Eine Zahl, die der Agent aus dem Eintrag gelesen hat (mit `experiment_get`, `experiment_list`, `experiment_table`, `evaluation_score`, `evaluation_get` oder `experiment_try`), bekommt eine **gepunktete Unterstreichung**, in einem Satz oder in einer Tabellenzelle. Zeige darauf (oder tippe darauf) und du siehst „nDCG@10 von Lauf bm25-base · exp-1“: zu wem sie gehört, verlinkt mit der Seite dieses Laufs, der Bewertung eines Scores oder der Ergebnistabelle.
+  - Sie zählt, wenn es mit der Genauigkeit, die die Antwort angibt, derselbe Wert ist: Aus 0,41234 im Eintrag werden in der Antwort 0,41, 0,412 und 0,4123, und 41,2 % ist 0,412. Eine einzelne Dezimalstelle (0,4) passt nur zu einem Eintrag, der genau diesen Wert hat.
+  - Ganze Zahlen zählen nur, wenn der Eintrag unter dem Namen einer Metrik dieselbe ganze Zahl hat, also nicht die Anzahl von Läufen, ein Schritt, ein Seed oder ein Jahr.
+  - Der letzte und der beste Wert eines Laufs, Mittelwert, Streuung und Seeds eines Scores, Mittelwerte und Streuungen einer Tabelle, ein Zugewinn gegenüber dem übergeordneten Lauf und der Baseline zählen alle. Es zählt nur, was die Sitzung vor dieser Antwort gelesen hatte.
+- In einer Runde, in der Einträge gelesen wurden, bekommt eine Dezimalzahl oder Prozentangabe, die **kein Eintrag hat**, im selben Satz oder in derselben Tabellenzeile wie eine Metrik, die die Einträge haben, ein kleines, gedämpftes **?**. Seine Karte sagt „In den Läufen, die diese Sitzung gelesen hat, nicht gefunden“: Es kann eine aus anderen berechnete Zahl sein oder eine, die der Agent nicht gelesen hat. Versionen, Datumsangaben, Geldbeträge, Größen, Zeiten, Änderungen („+0,031“, „improved by 12%“), Einstellungen (eine Lernrate, p = 0,03), Abschnittsnummern und ganze Zahlen werden nie markiert.
+- Zahlen in Code, Links, Formeln und Antwortkarten bleiben unverändert.
+
 ### Sein Code
 
 Auf diesem Computer (und auf deinen anderen Computern) wird der Code gelesen, **wenn der Lauf in die Warteschlange kommt**, und dieser Code wird ausgeführt, auch wenn sich der Ordner ändert, während der Lauf wartet (siehe [Der Code, den er ausführt](#the-code-it-runs) weiter unten). Der Lauf auf einem Cluster, ein Trial und ein Lauf, der eine Auswertung bewertet, lesen ihn, wenn sie starten.

@@ -390,6 +390,7 @@ La vérification lit chaque tableau de l’article, nombre par nombre :
   - La vérification le recalcule à partir de ses exécutions telles qu’elles sont maintenant, et signale chaque nombre qui a changé depuis, ainsi que les marques de significativité apparues ou disparues.
   - **Mettre à jour le tableau** insère le nouveau.
 - **Les autres tableaux.** Leurs nombres sont recherchés dans les exécutions terminées du projet de l’article (ou de son dossier), arrondis comme le tableau les arrondit, et en pourcentages. Le nombre de ceux qui ont été trouvés est donné à titre d’information, jamais comme un problème : un nombre peut venir d’un autre article, ou d’une exécution faite ailleurs.
+- **Dans les réponses d’un agent.** Les chiffres qu’un agent rapporte sur vos exécutions sont vérifiés de la même manière que vous les lisez : chacun de ceux qu’il a lus dans l’enregistrement d’une exécution ou d’un score est souligné et renvoie vers cette exécution, et une valeur décimale absente de tout enregistrement, à côté d’une métrique qui en a, est signalée par un **?** estompé. La rubrique Expériences explique comment.
 
 ### Le paquet arXiv
 
