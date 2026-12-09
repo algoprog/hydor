@@ -169,6 +169,5 @@ export function readsLine(split: ReadSplit, listed: number): ReadsLine {
 
 /** "Read 9 pages", "Read 4 documents", "Read 5 pages and documents". */
 export function readWords(l: Extract<ReadsLine, { kind: 'none' }>): string {
-  const what = l.documents === 0 ? 'pages' : l.pages === 0 ? 'documents' : 'pages and documents';
-  return `Read ${l.count} ${what}`;
+  return l.documents === 0 ? `Read ${l.count} pages` : l.pages === 0 ? `Read ${l.count} documents` : `Read ${l.count} pages and documents`;
 }

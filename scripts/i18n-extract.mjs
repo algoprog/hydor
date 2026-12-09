@@ -168,6 +168,9 @@ const QUIET_IN = {
   'shared/diagram-palette.ts': ['text', 'rows'],
   // The ad blocker's filter lists keep the names their makers give them ("EasyList Germany", "AdGuard Japanese").
   'shared/browser.ts': ['listName'],
+  // What a check's failure with no name is called (TAP output), and what a number from a record is called when it names nothing.
+  'shared/checks.ts': ['unnamed'],
+  'shared/run-numbers.ts': ['row', 'evaluation', 'trial'],
 };
 /**
  * Keys quiet in every file of a folder: the answer UIs' catalog (shared/answer-ui), whose types, examples and search words
@@ -371,6 +374,10 @@ for (const f of [...files(path.join(ROOT, 'web/src'), /\.(tsx|ts)$/), ...files(p
     if (m[4]) for (const w of [m[2], m[4]]) add(`{0} ${w}`, where, true);
     else add(`{0} ${m[2]}{1}`, where, true);
   }
+  // The status line's words (tr('answer:')) and the receipt's phrases ({ text: 'pushed', tone: 'ok' }), which the pages show
+  // as they come: words even when single and in small letters.
+  if (rel === 'web/src/lib/activity.ts') for (const m of js.matchAll(/\btr\(((["'])(?:(?!\2)[^\\]|\\.)*\2)\)/g)) add(literals(m[1])[0], where, true);
+  if (rel === 'shared/receipt.ts') for (const m of js.matchAll(/\btext: ((["'])(?:(?!\2)[^\\]|\\.)*\2)(?=,\s*tone:)/g)) add(literals(m[1])[0], where, true);
   // An element's only text ("utilization", "now"), and words pushed onto a list the page joins: words even when single.
   for (const m of js.matchAll(/children: ((["'])(?:(?!\2)[^\\]|\\.)*\2)(?=\s*[,}])|\.push\(((["'])(?:(?!\4)[^\\]|\\.)*\4)\)/g)) add(literals(m[1] ?? m[3])[0], where, true);
   quietHere = QUIET;

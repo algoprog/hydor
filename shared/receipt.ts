@@ -73,7 +73,7 @@ export interface Phrase {
   tone: Tone;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+const num = (n: number) => n.toLocaleString('en');
 
 /** How bad each kind of failure is, the worst first: the one a line of words names. */
 const WORST: CheckKind[] = ['tests', 'build', 'types', 'lint'];
@@ -89,9 +89,10 @@ export function checksPhrase(checks: CheckLite[] | undefined, stale?: boolean): 
   if (!bad.length) return { text: 'checks pass', tone: 'ok' };
   const c = [...bad].sort((a, b) => WORST.indexOf(a.kind) - WORST.indexOf(b.kind))[0];
   const n = c.kind === 'tests' ? c.failed || c.errors : c.errors;
-  if (c.kind === 'tests') return { text: n ? `${plural(n, 'test')} failing` : 'tests failing', tone: 'warn' };
-  if (c.kind === 'types') return { text: n ? `${plural(n, 'type error')}` : 'type errors', tone: 'warn' };
-  if (c.kind === 'lint') return { text: n ? `${plural(n, 'lint error')}` : 'lint errors', tone: 'warn' };
+  // Each count is a whole phrase, so a translation has the whole of it (the page translates the text it shows).
+  if (c.kind === 'tests') return { text: !n ? 'tests failing' : n === 1 ? '1 test failing' : `${num(n)} tests failing`, tone: 'warn' };
+  if (c.kind === 'types') return { text: !n ? 'type errors' : n === 1 ? '1 type error' : `${num(n)} type errors`, tone: 'warn' };
+  if (c.kind === 'lint') return { text: !n ? 'lint errors' : n === 1 ? '1 lint error' : `${num(n)} lint errors`, tone: 'warn' };
   return { text: 'build failing', tone: 'warn' };
 }
 
@@ -100,8 +101,8 @@ export function gitPhrase(git: TurnReceipt['git']): Phrase | null {
   if (!git) return null;
   if (git.uncommitted > 0) return { text: 'not committed', tone: 'warn' };
   if (git.commits > 0) {
-    if (git.pushed === false) return { text: `${plural(git.commits, 'commit')} · not pushed`, tone: 'warn' };
-    return { text: git.pushed ? 'pushed' : 'committed', tone: 'ok' };
+    if (git.pushed === false) return { text: git.commits === 1 ? '1 commit · not pushed' : `${num(git.commits)} commits · not pushed`, tone: 'warn' };
+    return git.pushed ? { text: 'pushed', tone: 'ok' } : { text: 'committed', tone: 'ok' };
   }
   return null;
 }
@@ -109,7 +110,7 @@ export function gitPhrase(git: TurnReceipt['git']): Phrase | null {
 /** "1 file", "3 files" for what the turn changed; null when it changed none. */
 export function filesPhrase(r: Pick<TurnReceipt, 'made' | 'changed'>): Phrase | null {
   const n = r.made + r.changed;
-  return n > 0 ? { text: plural(n, 'file'), tone: 'ok' } : null;
+  return n > 0 ? { text: n === 1 ? '1 file' : `${num(n)} files`, tone: 'ok' } : null;
 }
 
 /**

@@ -386,7 +386,7 @@ const nodeTap: Parser = (lines) => {
       return;
     }
     if ((m = /^\s*not ok\s+\d+\s*-?\s*(.*?)(?:\s+#\s*(?:SKIP|TODO).*)?$/.exec(l))) {
-      if (!/#\s*(SKIP|TODO)/i.test(l)) add(failures, seen, m[1] || 'not ok', i);
+      if (!/#\s*(SKIP|TODO)/i.test(l)) add(failures, seen, m[1] || TAP.unnamed, i);
       return;
     }
     if ((m = /^\s*(?:✖|✗|✘)\s+(.+?)(?:\s+\([\d.]+m?s\))?\s*$/.exec(l)) && !/^failing tests:?$/i.test(m[1])) add(failures, seen, m[1], i);
@@ -396,6 +396,9 @@ const nodeTap: Parser = (lines) => {
   // Suites that fail because a test in them did are listed too: the tests come first, so a parent's name is left out.
   return { passed, failed: failed ?? (tap ? undefined : failures.length), skipped, failures, bad: failures.length > 0 || (failed ?? 0) > 0, good: tap && !failures.length && failed === 0, derived: failed === undefined && !tap };
 };
+
+/** What a TAP failure with no name is called (output text, not words the app shows: scripts/i18n-extract.mjs keeps `unnamed` out of the translations). */
+const TAP = { unnamed: 'not ok' };
 
 /** Hydor's `npm run check` (scripts/check.mjs): `check ok: types ok (3.1 s) · 4 tests ok …`, `check failed: types, 2 tests`. */
 const hydorCheck: Parser = (lines) => {
@@ -412,7 +415,7 @@ const hydorCheck: Parser = (lines) => {
     else if ((m = /^FAIL (\S+) \(/.exec(x))) add(failures, seen, m[1], i);
     else if ((m = /^(.+?)\((\d+),(\d+)\): (TS\d+) (.*)$/.exec(x))) add(failures, seen, `${m[1]}(${m[2]},${m[3]}): ${m[4]} ${m[5]}`, i);
   });
-  if (l.startsWith('check ok:')) {
+  if (/^check ok:/.test(l)) {
     const t = /(\d[\d,]*) tests? ok/.exec(l);
     return { passed: num(t?.[1]), failed: 0, errors: 0, good: true };
   }
@@ -751,17 +754,20 @@ function settle(r: Read, exitCode: number | null | undefined, cut?: boolean): Ch
 
 // ---- how a result reads ------------------------------------------------------------------------------------------------
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+const count = (n: number) => n.toLocaleString('en');
+
+/** "1 error", "3 errors": each count is a whole phrase, so a translation has the whole of it (the page translates the text it shows). */
+const errorsText = (n: number) => (n === 1 ? '1 error' : `${count(n)} errors`);
 
 /** A result as the chip on its command's row says it, and how it reads (its tone). */
 export function checkChip(r: CheckResult): { text: string; tone: 'ok' | 'error' } {
   if (r.kind === 'tests') {
-    if (r.ok) return { text: r.passed !== undefined ? `${r.passed.toLocaleString('en')} passed` : 'Tests passed', tone: 'ok' };
-    if (r.failed) return { text: `${r.failed.toLocaleString('en')} failed${r.passed ? ` · ${r.passed.toLocaleString('en')} passed` : ''}`, tone: 'error' };
-    if (r.errors) return { text: plural(r.errors, 'error'), tone: 'error' };
+    if (r.ok) return { text: r.passed !== undefined ? `${count(r.passed)} passed` : 'Tests passed', tone: 'ok' };
+    if (r.failed) return { text: r.passed ? `${count(r.failed)} failed · ${count(r.passed)} passed` : `${count(r.failed)} failed`, tone: 'error' };
+    if (r.errors) return { text: errorsText(r.errors), tone: 'error' };
     return { text: 'Tests failed', tone: 'error' };
   }
   if (r.kind === 'build') return r.ok ? { text: 'Built', tone: 'ok' } : { text: 'Build failed', tone: 'error' };
   if (r.ok) return { text: 'No errors', tone: 'ok' };
-  return { text: r.errors ? plural(r.errors, 'error') : 'Failed', tone: 'error' };
+  return { text: r.errors ? errorsText(r.errors) : 'Failed', tone: 'error' };
 }

@@ -41,6 +41,9 @@ export interface RunValue {
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** What a value is called when its record names nothing (a name in the card, kept as it is; scripts/i18n-extract.mjs keeps these keys out of the translations). */
+const NAMELESS = { row: 'a row', evaluation: 'an evaluation', trial: 'the trial' };
+
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 /** The JSON a result holds: as it is, or inside the content blocks a program wraps it in; undefined when it is none. */
@@ -115,7 +118,7 @@ function fromTable(t: Record<string, any>, at: number, out: RunValue[]) {
   const href = text(t.page) ?? (id ? `/experiments?table=${encodeURIComponent(id)}` : '/experiments');
   for (const row of Array.isArray(t.rows) ? t.rows : []) {
     if (!isObj(row) || !Array.isArray(row.cells)) continue;
-    const label = text(row.label) ?? text(row.key) ?? 'a row';
+    const label = text(row.label) ?? text(row.key) ?? NAMELESS.row;
     row.cells.forEach((c: unknown, i: number) => {
       const col = cols[i];
       if (!isObj(c) || !isObj(col) || !text(col.metric)) return;
@@ -131,7 +134,7 @@ function fromTable(t: Record<string, any>, at: number, out: RunValue[]) {
 function fromScore(s: Record<string, any>, ev: { id?: string; name?: string; metric?: string }, at: number, out: RunValue[]) {
   const evId = ev.id ?? text(s.evaluation);
   const metric = ev.metric ?? 'score';
-  const label = ev.name ?? evId ?? 'an evaluation';
+  const label = ev.name ?? evId ?? NAMELESS.evaluation;
   const sid = text(s.id);
   const href = text(s.page) ?? (evId ? `/experiments?evaluation=${encodeURIComponent(evId)}${sid ? `&score=${encodeURIComponent(sid)}` : ''}` : '/experiments');
   const base = { kind: 'evaluation' as const, label, ...(evId ? { id: evId } : {}), metric, href, at };
@@ -153,7 +156,7 @@ function fromEvaluation(e: Record<string, any>, at: number, out: RunValue[]) {
   const ev = { id: text(e.id), name: text(e.name), metric: text(e.metric) };
   if (isObj(e.baseline)) {
     const href = text(e.page) ?? `/experiments?evaluation=${encodeURIComponent(ev.id ?? '')}`;
-    const base = { kind: 'evaluation' as const, label: ev.name ?? ev.id ?? 'an evaluation', ...(ev.id ? { id: ev.id } : {}), metric: ev.metric ?? 'score', href, at };
+    const base = { kind: 'evaluation' as const, label: ev.name ?? ev.id ?? NAMELESS.evaluation, ...(ev.id ? { id: ev.id } : {}), metric: ev.metric ?? 'score', href, at };
     add(out, { ...base, value: e.baseline.mean, part: 'baseline' });
     add(out, { ...base, value: e.baseline.std, part: 'std' });
   }
@@ -163,7 +166,7 @@ function fromEvaluation(e: Record<string, any>, at: number, out: RunValue[]) {
 /** A trial run: the numbers it measured (hours, memory), not a result of a run. */
 function fromTrial(t: Record<string, any>, at: number, out: RunValue[]) {
   const take = (o: Record<string, any>) => {
-    for (const [k, v] of Object.entries(o)) if (num(v) && !Number.isInteger(v)) add(out, { kind: 'trial', label: 'the trial', metric: k, value: v, href: '/experiments', at });
+    for (const [k, v] of Object.entries(o)) if (num(v) && !Number.isInteger(v)) add(out, { kind: 'trial', label: NAMELESS.trial, metric: k, value: v, href: '/experiments', at });
   };
   take(t);
   if (isObj(t.ask)) take(t.ask);
@@ -203,7 +206,7 @@ function fromLines(output: string, at: number, out: RunValue[]) {
       add(out, { kind: 'run', label: name ?? id, id, ...(group ? { group } : {}), metric: m[1], value, part: block, href: `/experiments/${encodeURIComponent(id)}`, at });
     } else if ((m[1] === 'mean' || m[1] === 'std') && (metric || evaluation)) {
       const evId = evaluation ?? id;
-      add(out, { kind: 'evaluation', label: name ?? evId ?? 'an evaluation', ...(evId ? { id: evId } : {}), metric: metric ?? 'score', value, part: m[1], href: `/experiments${evId ? `?evaluation=${encodeURIComponent(evId)}` : ''}`, at });
+      add(out, { kind: 'evaluation', label: name ?? evId ?? NAMELESS.evaluation, ...(evId ? { id: evId } : {}), metric: metric ?? 'score', value, part: m[1], href: `/experiments${evId ? `?evaluation=${encodeURIComponent(evId)}` : ''}`, at });
     }
   }
 }
@@ -250,12 +253,19 @@ export function runValues(steps: Iterable<{ tool: ToolInfo; at: number }>): RunV
 }
 
 /** What a value is, in words: "nDCG@10 of run A · exp-1", "best val_loss of run B", "std of nDCG@10 of evaluation Main". */
-export function valueWords(v: RunValue): string {
-  const of = v.kind === 'run' ? `run ${v.label}${v.group ? ` · ${v.group}` : ''}` : v.kind === 'evaluation' ? `evaluation ${v.label}` : v.kind === 'table' ? `${v.label} · results table` : v.label;
-  const lead = v.part === 'best' ? 'best ' : v.part === 'baseline' ? 'baseline ' : v.part === 'std' ? 'std of ' : v.part === 'difference' ? 'difference in ' : v.part === 'seed' ? 'one seed’s ' : '';
-  const tail = v.part === 'reference' ? ' (the parent’s reference run)' : '';
-  return `${lead}${v.metric} of ${of}${tail}`;
+export function valueWords(v: RunValue, say: Say = plainSay): string {
+  const of = v.kind === 'run' ? (v.group ? say('run {0} · {1}', v.label, v.group) : say('run {0}', v.label)) : v.kind === 'evaluation' ? say('evaluation {0}', v.label) : v.kind === 'table' ? say('{0} · results table', v.label) : v.label;
+  const what = v.part === 'best' ? say('best {0}', v.metric) : v.part === 'baseline' ? say('baseline {0}', v.metric) : v.part === 'std' ? say('std of {0}', v.metric) : v.part === 'difference' ? say('difference in {0}', v.metric) : v.part === 'seed' ? say('one seed’s {0}', v.metric) : v.metric;
+  const whole = say('{0} of {1}', what, of);
+  return v.part === 'reference' ? say('{0} (the parent’s reference run)', whole) : whole;
 }
+
+/**
+ * Says a phrase with its values in it ("run {0}"): a page gives one that translates the phrase first, so the words of
+ * another language go around names that are not its own (a metric, a run).
+ */
+export type Say = (phrase: string, ...values: string[]) => string;
+const plainSay: Say = (phrase, ...values) => phrase.replace(/\{(\d)\}/g, (_, i) => values[Number(i)] ?? '');
 
 // ---- finding them in a reply -----------------------------------------------------------------------------------
 

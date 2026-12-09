@@ -9,7 +9,7 @@ function detail(r: CheckResult): string {
   if (r.passed !== undefined) bits.push(`${r.passed.toLocaleString()} passed`);
   if (r.failed) bits.push(`${r.failed.toLocaleString()} failed`);
   if (r.skipped) bits.push(`${r.skipped.toLocaleString()} skipped`);
-  if (r.errors) bits.push(`${r.errors.toLocaleString()} ${r.errors === 1 ? 'error' : 'errors'}`);
+  if (r.errors) bits.push(r.errors === 1 ? '1 error' : `${r.errors.toLocaleString()} errors`);
   return bits.join(' · ');
 }
 

@@ -7,6 +7,7 @@ import type { Components } from 'react-markdown';
 import { runValues, isRecordTool, valueWords, type RunValue } from '@shared/run-numbers';
 import { MISS, remarkRunNumbers, type NumbersFor } from './run-numbers-remark';
 import type { TimelineItem } from '@shared/types';
+import { trWith } from '../i18n/runtime';
 import { goApp } from '../lib/nav';
 import { machineBase } from '../lib/machine';
 import { cx, Popover, useMediaQuery } from './ui';
@@ -95,7 +96,7 @@ function FromRun({ values, children }: { values: RunValue[]; children?: ReactNod
   const c = useCard();
   return (
     <>
-      <span ref={c.ref} role="button" tabIndex={0} {...c.anchor} aria-label={`From the records: ${valueWords(values[0])}`} className="cursor-pointer underline decoration-fg-3/70 decoration-dotted underline-offset-[3px] hover:decoration-fg-2">
+      <span ref={c.ref} role="button" tabIndex={0} {...c.anchor} aria-label={trWith('From the records: {0}', valueWords(values[0], trWith))} className="cursor-pointer underline decoration-fg-3/70 decoration-dotted underline-offset-[3px] hover:decoration-fg-2">
         {children}
       </span>
       <Popover anchor={c.ref} open={c.open} onClose={c.close} width={300} prefer="above">
@@ -113,7 +114,7 @@ function FromRun({ values, children }: { values: RunValue[]; children?: ReactNod
               className="group/n block rounded-lg px-2.5 py-1.5 transition-colors hover:bg-bg-2"
             >
               <span translate="no" className="block text-[13px] leading-snug text-fg group-hover/n:text-accent">
-                {valueWords(v)}
+                {valueWords(v, trWith)}
               </span>
               <span translate="no" className="block text-[11.5px] text-fg-3">
                 {v.text}

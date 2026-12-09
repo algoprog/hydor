@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import type { DoingAlert } from '@shared/doing';
+import { trWith } from '../../i18n/runtime';
 import { enc, post } from '../../lib/api';
 import { composeInsert } from '../../lib/featureEvents';
 import { stopSession, toastError } from '../../lib/store';
@@ -8,8 +9,9 @@ import { Button } from '../../components/ui';
 
 /** What the notice says, in a sentence: "npm test failed 3 times in a row", "No output from npm run build for 7 min". */
 export function stuckWords(a: DoingAlert, now = Date.now()): string {
-  if (a.kind === 'retrying') return `${a.detail} failed ${a.count ?? 3} times in a row`;
-  return `No output from ${a.detail} for ${Math.max(1, Math.round((now - a.since) / 60_000))} min`;
+  // The command goes into the sentence after it is translated: it is never one of the app's words.
+  if (a.kind === 'retrying') return trWith('{0} failed {1} times in a row', a.detail, a.count ?? 3);
+  return trWith('No output from {0} for {1} min', a.detail, Math.max(1, Math.round((now - a.since) / 60_000)));
 }
 
 /**

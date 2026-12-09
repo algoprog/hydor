@@ -1,6 +1,6 @@
 import type { DoingKind, Need } from '@shared/doing';
 import type { SessionSummary } from '@shared/types';
-import { tr } from '../i18n/runtime';
+import { tr, trIn } from '../i18n/runtime';
 
 export interface Activity {
   /** app: run by this console; external: VS Code or a terminal. */
@@ -130,13 +130,13 @@ export function doingLabel(kind: DoingKind): string {
     case 'thinking':
       return tr('Thinking');
     case 'writing':
-      return tr('Writing');
+      return trIn('status', 'Writing');
     case 'reading':
-      return tr('Reading');
+      return trIn('status', 'Reading');
     case 'searching-code':
       return tr('Searching code');
     case 'editing':
-      return tr('Editing');
+      return trIn('status', 'Editing');
     case 'running':
       return tr('Running');
     case 'testing':
@@ -144,7 +144,7 @@ export function doingLabel(kind: DoingKind): string {
     case 'checking':
       return tr('Checking');
     case 'building':
-      return tr('Building');
+      return trIn('status', 'Building');
     case 'installing':
       return tr('Installing');
     case 'shipping':
@@ -160,7 +160,7 @@ export function doingLabel(kind: DoingKind): string {
     case 'delegating':
       return tr('Delegating');
     case 'waiting':
-      return tr('Waiting');
+      return trIn('status', 'Waiting');
     default:
       return tr('Using');
   }
@@ -193,6 +193,22 @@ export function ordinal(n: number): string {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 }
 
+/** "3rd try": each English ending is a whole phrase, so another language writes its own ordinal ("3. Versuch"). */
+export function tryWords(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return tr(`${n}th try`);
+  switch (n % 10) {
+    case 1:
+      return tr(`${n}st try`);
+    case 2:
+      return tr(`${n}nd try`);
+    case 3:
+      return tr(`${n}rd try`);
+    default:
+      return tr(`${n}th try`);
+  }
+}
+
 /** A metric's value in a few digits: 0.412, 12.5, 1234. */
 export function metricValue(v: number): string {
   if (!Number.isFinite(v)) return String(v);
@@ -205,9 +221,8 @@ export function metricValue(v: number): string {
 export function leftWords(ms: number): string {
   const m = Math.round(ms / 60_000);
   if (m < 1) return tr('under a minute left');
-  if (m < 60) return `${m} ${tr('min left')}`;
-  const h = Math.floor(m / 60);
-  return `${h}h ${m % 60}m ${tr('left')}`;
+  if (m < 60) return tr(`${m} min left`);
+  return tr(`${Math.floor(m / 60)}h ${m % 60}m left`);
 }
 
 /**
@@ -238,7 +253,9 @@ function workCount(s: SessionSummary): string | null {
   const w = s.work;
   const n = w ? w.running + w.queued : (s.jobs ?? 0);
   if (!n) return null;
-  return w?.runs ? `${n} ${n === 1 ? tr('run') : tr('runs')}` : `${n} ${n === 1 ? tr('job') : tr('jobs')}`;
+  if (w?.runs) return n === 1 ? tr('1 run') : tr(`${n} runs`);
+  // "{0} jobs" is the dictionary's for job postings; a background job's word is the status part's own.
+  return n === 1 ? tr('1 job') : `${n} ${trIn('status', 'jobs')}`;
 }
 
 /**
@@ -251,9 +268,9 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
   const a = activityOf(s);
   if (!a) return null;
   const hide = !!o.confidential;
-  const where = a.kind === 'external' ? ` in ${a.client}` : '';
+  const client = a.kind === 'external' ? a.client : '';
   const l = s.live;
-  const step = !hide && s.step ? `${tr('Step')} ${s.step.n} ${tr('of')} ${s.step.of} · ${s.step.text}` : '';
+  const step = !hide && s.step ? `${tr(`Step ${s.step.n} of ${s.step.of}`)} · ${s.step.text}` : '';
   const hover = (...lines: (string | undefined | false)[]) => lines.filter(Boolean).join('\n') || undefined;
 
   if (isBusy(a)) {
@@ -262,14 +279,14 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
     const runs = workCount(s);
     if (runs) tail.push({ k: 'plain', text: runs, sep: true, weak: true });
     const subs = a.helpers + a.agents;
-    if (subs) tail.push({ k: 'plain', text: `${subs} ${subs === 1 ? tr('subagent') : tr('subagents')}`, sep: true, weak: true });
+    if (subs) tail.push({ k: 'plain', text: subs === 1 ? tr('1 subagent') : tr(`${subs} subagents`), sep: true, weak: true });
     const alert = a.kind === 'app' ? l?.alert : undefined;
     if (alert && !a.memory) {
       const mins = Math.max(1, Math.round((Date.now() - alert.since) / 60_000));
-      const head = alert.kind === 'quiet' ? `${tr('No output for')} ${mins} ${tr('min')}` : tr('Failing again');
+      const head = alert.kind === 'quiet' ? tr(`No output for ${mins} min`) : tr('Failing again');
       const pieces: LinePiece[] = [{ k: 'strong', text: head }];
       if (!hide) pieces.push({ k: 'own', text: alert.detail, sep: true });
-      if (alert.kind === 'retrying' && alert.count) pieces.push({ k: 'plain', text: tr(`${ordinal(alert.count + (alert.running ? 1 : 0))} try`), sep: true });
+      if (alert.kind === 'retrying' && alert.count) pieces.push({ k: 'plain', text: tryWords(alert.count + (alert.running ? 1 : 0)), sep: true });
       return { tone: 'warn', icon: 'alert', pieces, title: hover(head + (hide ? '' : ` · ${alert.detail}`), step), id: `alert:${alert.kind}` };
     }
     const d = a.kind === 'app' && !a.memory ? l?.doing : undefined;
@@ -280,19 +297,19 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
       pieces.push({ k: 'time', since, before: s.stats?.workMs }, ...tail);
       return { tone: 'busy', icon: d.kind, pieces, title: hover(step, d.detail && !hide ? `${label} · ${d.detail}` : label), id: `doing:${d.kind}` };
     }
-    const label = a.memory ? tr('Building memory') : a.status === 'starting' ? tr('Starting') : `${tr('Working')}${where}`;
+    const label = a.memory ? tr('Building memory') : a.status === 'starting' ? tr('Starting') : client ? tr(`Working in ${client}`) : tr('Working');
     return { tone: 'busy', pieces: [{ k: 'strong', text: label }, { k: 'time', since, before: s.stats?.workMs }, ...tail], title: hover(step), id: 'working' };
   }
   if (a.status === 'waiting') {
     const n = a.kind === 'app' ? l?.need : undefined;
-    const pieces: LinePiece[] = [{ k: 'strong', text: `${tr('Needs you')}${where}` }];
+    const pieces: LinePiece[] = [{ k: 'strong', text: client ? tr(`Needs you in ${client}`) : tr('Needs you') }];
     let full = '';
     if (n) {
       pieces.push({ k: 'plain', text: needWords(n), sep: true });
       if (n.detail && !hide) pieces.push({ k: 'own', text: n.detail });
       full = `${needWords(n)}${n.detail && !hide ? ` ${n.detail}` : ''}`;
     }
-    return { tone: 'warn', icon: 'needs', pieces, title: hover(step, full && `${tr('Needs you')} · ${full}`), id: 'waiting' };
+    return { tone: 'warn', icon: 'needs', pieces, title: hover(step, full && `${client ? tr(`Needs you in ${client}`) : tr('Needs you')} · ${full}`), id: 'waiting' };
   }
   if (a.status === 'stopping') return { tone: 'muted', pieces: [{ k: 'plain', text: tr('Stopping…') }], id: 'stopping' };
   if (inBackground(a)) {
@@ -301,15 +318,15 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
     if (a.kind === 'app' && !subs && (s.jobs ?? 0) > 0 && a.background - (s.jobs ?? 0) <= 0) {
       const w = s.work;
       const n = w ? w.running + w.queued : (s.jobs ?? 0);
-      const word = w?.runs ? (n === 1 ? tr('run') : tr('runs')) : n === 1 ? tr('job') : tr('jobs');
-      const pieces: LinePiece[] = [{ k: 'strong', text: `${tr('Waiting on')} ${n} ${word}` }];
+      const waiting = w?.runs ? (n === 1 ? tr('Waiting on 1 run') : tr(`Waiting on ${n} runs`)) : n === 1 ? tr('Waiting on 1 job') : tr(`Waiting on ${n} jobs`);
+      const pieces: LinePiece[] = [{ k: 'strong', text: waiting }];
       if (w?.metric && !hide) pieces.push({ k: 'own', text: `${w.metric.name} ${metricValue(w.metric.value)}${w.metric.trend === 'up' ? ' ↑' : w.metric.trend === 'down' ? ' ↓' : ''}`, sep: true, weak: true });
-      else if (w?.text && !hide) pieces.push({ k: 'own', text: /^\d+\/\d+$/.test(w.text) ? `${tr('step')} ${w.text}` : w.text, sep: true, weak: true });
+      else if (w?.text && !hide) pieces.push({ k: 'own', text: /^\d+\/\d+$/.test(w.text) ? tr(`step ${w.text}`) : w.text, sep: true, weak: true });
       else if (w?.pct !== undefined) pieces.push({ k: 'own', text: `${w.pct}%`, sep: true, weak: true });
       if (w?.endsAt) pieces.push({ k: 'left', endsAt: w.endsAt, sep: true });
       return { tone: 'busy', icon: 'clock', pieces, ...(w?.pct !== undefined ? { bar: w.pct } : {}), id: 'background:work' };
     }
     return { tone: 'busy', pieces: [{ k: 'strong', text: backgroundLine(a) }], id: 'background' };
   }
-  return { tone: 'muted', pieces: [{ k: 'plain', text: a.kind === 'external' ? `${tr('Open')}${where}` : tr('Ready') }], id: 'ready' };
+  return { tone: 'muted', pieces: [{ k: 'plain', text: a.kind === 'external' ? client ? tr(`Open in ${client}`) : tr('Open') : tr('Ready') }], id: 'ready' };
 }
