@@ -36283,5 +36283,13 @@
   "{0}: the value is longer than {1} characters": "{0}：值的长度超过了 {1} 个字符",
   "{0}: the value must be text": "{0}：值必须是文本",
   "· via a proxy": "· 通过代理",
-  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "“{0}” 不是有效的变量名（只能包含字母、数字和 _，且不能以数字开头）"
+  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "“{0}” 不是有效的变量名（只能包含字母、数字和 _，且不能以数字开头）",
+  "Behind a proxy?": "在代理后面吗？",
+  "Behind a proxy? Set it in Environment variables below.": "在代理后面吗？请在下方的“环境变量”中设置。",
+  "Can’t reach the network. Behind a proxy? Set it in Environment variables below.": "无法连接到网络。在代理后面吗？请在下方的“环境变量”中设置。",
+  "Can’t reach the network. If this computer needs a proxy, set it under Behind a proxy? and try again.": "无法连接到网络。如果这台电脑需要代理，请在“在代理后面吗？”中设置，然后重试。",
+  "Checking the sign-in…": "正在检查登录状态…",
+  "Could not read Claude Code sign-in status": "无法读取 Claude Code 的登录状态",
+  "Saved. The sign-in uses it from now on.": "已保存。登录从现在起会使用它。",
+  "Set http_proxy, https_proxy and all_proxy here if this computer reaches the internet only through a proxy.": "如果这台电脑只能通过代理访问互联网，请在此设置 http_proxy、https_proxy 和 all_proxy。"
 }

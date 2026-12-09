@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { accountEnvVars, accountUserEnv, parseAccountEnv, setAccountUserEnv, REFUSED_NO_PLAN_RETRY_MS, REFUSED_RETRY_MS, accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearRefused, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, removeAccount, shareTrust, subscriptionRefused } from './accounts.ts';
+import { accountEnvVars, accountList, accountUserEnv, parseAccountEnv, setAccountUserEnv, REFUSED_NO_PLAN_RETRY_MS, REFUSED_RETRY_MS, accountById, accountEnv, accountPool, addAccount, claudeTranscriptOf, clearRefused, clearWay, grokHome, grokHomeOf, grokSessionMove, historyMoves, moveAcross, noteRefused, ownMcpServers, removeAccount, shareTrust, subscriptionRefused } from './accounts.ts';
 import { HttpError } from './auth.ts';
 import { config } from './config.ts';
 import { kvGet, kvSet, openDb } from './db.ts';
@@ -591,6 +591,39 @@ removeAccount(db, work.id, true);
     else process.env[k] = saved[k];
   }
   console.log('account environment passed');
+}
+
+// The fast list of Settings → Agents → Accounts: the rows and their variables from the database alone, so it answers at once
+// while the sign-in statuses are still being read. No agent program may run for it: they are replaced by scripts that leave a mark.
+{
+  const marks = path.join(tmp, 'list-marks');
+  const probe = path.join(tmp, 'probe.sh');
+  fs.writeFileSync(probe, `#!/bin/sh\necho "$0 $@" >> "${marks}"\nsleep 30\n`, { mode: 0o755 });
+  const bins = { claudeBin: config.claudeBin, codexBin: config.codexBin };
+  config.claudeBin = probe;
+  config.codexBin = probe;
+  try {
+    const work = addAccount(db, 'claude', 'Work');
+    const codex = addAccount(db, 'codex', 'Second');
+    setAccountUserEnv(db, 'codex', OWN_ACCOUNT, { https_proxy: 'http://127.0.0.1:9' });
+    setAccountUserEnv(db, 'claude', work.id, { ALL_PROXY: 'socks5://127.0.0.1:9' });
+    const t0 = Date.now();
+    const l = accountList(db);
+    assert.ok(Date.now() - t0 < 1000, 'answers at once');
+    assert.deepEqual(l.extra, [work, codex].map((a) => ({ id: a.id, agent: a.agent, name: a.name })), 'the added accounts, in order, each with its id, agent and name');
+    assert.ok(l.extra.every((a) => !('status' in a)), 'no sign-in status: nothing was asked');
+    assert.deepEqual(Object.keys(l.apiKeys).sort(), [OWN_ACCOUNT, work.id].sort(), 'an API-key flag for the own sign-in and each Claude account');
+    assert.equal(l.apiKeys[OWN_ACCOUNT], false);
+    assert.deepEqual(l.env, { 'codex:own': { https_proxy: 'http://127.0.0.1:9' }, [`claude:${work.id}`]: { ALL_PROXY: 'socks5://127.0.0.1:9' } }, 'every account’s variables, by agent and own or id');
+    assert.ok(!fs.existsSync(marks), 'no agent program was started');
+    removeAccount(db, work.id, true);
+    removeAccount(db, codex.id, true);
+    setAccountUserEnv(db, 'codex', OWN_ACCOUNT, {});
+    assert.deepEqual(accountList(db), { extra: [], apiKeys: { [OWN_ACCOUNT]: false }, env: {} }, 'nothing added, nothing set');
+  } finally {
+    Object.assign(config, bins);
+  }
+  console.log('account list passed');
 }
 
 function kvSetRaw(d: typeof db, v: unknown) {

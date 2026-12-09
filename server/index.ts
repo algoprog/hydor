@@ -61,7 +61,7 @@ import { MODES as CONSOLE_MODES } from './agent/prompt.ts';
 import { describeAsk, imageSize } from './agent/media.ts';
 import { createGuestLink, guestItem, guestLinks, openGuestLink, revokeGuestLink } from './guests.ts';
 import { checkUpdates, installUpdateNow, laterUpdate, noteUserMessage, setAutoUpdate, startUpdate, updateState, watchUpdates } from './updates.ts';
-import { accountById, accountEnv, accountEnvVars, accountPool, addAccount, addedAccounts, setAccountUserEnv, apiCreditOn, autoSwitchOn, clearRefused, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
+import { accountById, accountEnv, accountList, accountEnvVars, accountPool, addAccount, addedAccounts, setAccountUserEnv, apiCreditOn, autoSwitchOn, clearRefused, hasApiKey, setApiKey, removeAccount as removeAgentAccount, renameAccount, syncRoots } from './accounts.ts';
 import { grokFlows } from './agents/grok.ts';
 import { antigravityControl, antigravityFlows } from './agents/antigravity.ts';
 import { acpControl, dropAcpControls, type AcpAccountAgent, type AcpAccountControl } from './agents/acp-accounts.ts';
@@ -1480,6 +1480,9 @@ app.post('/api/usage/:agent/reset', async (req) => {
   return { ok: r.outcome === 'reset', ...r, usage } satisfies LimitResetResult;
 });
 
+/** The accounts without their sign-in status: answers at once, starting no program, so the page can draw its rows and the Environment variables boxes while the statuses (GET /api/accounts) are read. */
+app.get('/api/accounts/list', async () => accountList(db));
+
 app.get('/api/accounts', async () => {
   const added = addedAccounts(db);
   // Grok Build and Antigravity CLI are always there: one that is not set up yet says so without starting its program, and signing in sets it up.
@@ -1489,9 +1492,7 @@ app.get('/api/accounts', async () => {
     Promise.all((['grok', 'antigravity'] as const).map(async (a) => [a, await acpStatus(db, a)] as const)),
     Promise.all(added.map(async (a) => ({ ...a, status: await accountStatus(a.agent, a.id) }))),
   ]);
-  // Which Claude accounts have an API key for API credit (OWN_ACCOUNT: Claude Code's own sign-in).
-  const apiKeys: Record<string, boolean> = { [OWN_ACCOUNT]: hasApiKey(db, undefined) };
-  for (const a of extra) if (a.agent === 'claude') apiKeys[a.id] = hasApiKey(db, a.id);
+  const { apiKeys } = accountList(db);
   notePrograms({ claude: [c, ...extra.filter((a) => a.agent === 'claude').map((a) => a.status)], codex: [x, ...extra.filter((a) => a.agent === 'codex').map((a) => a.status)] });
   // The environment variables set for each account, by `<agent>:own` or `<agent>:<id>` (Settings → Agents → Accounts).
   return { claude: c, codex: x, ...Object.fromEntries(acp), extra, apiKeys, env: accountEnvVars(db) };

@@ -34457,5 +34457,13 @@
   "{0}: the value is longer than {1} characters": "{0}：値が{1}文字を超えています",
   "{0}: the value must be text": "{0}：値はテキストにしてください",
   "· via a proxy": "· プロキシ経由",
-  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "「{0}」は変数名として使えません（英字、数字、_のみ。先頭に数字は使えません）"
+  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "「{0}」は変数名として使えません（英字、数字、_のみ。先頭に数字は使えません）",
+  "Behind a proxy?": "プロキシの内側ですか？",
+  "Behind a proxy? Set it in Environment variables below.": "プロキシの内側ですか？ 下の「環境変数」で設定してください。",
+  "Can’t reach the network. Behind a proxy? Set it in Environment variables below.": "ネットワークに接続できません。プロキシの内側ですか？ 下の「環境変数」で設定してください。",
+  "Can’t reach the network. If this computer needs a proxy, set it under Behind a proxy? and try again.": "ネットワークに接続できません。このコンピューターでプロキシが必要な場合は、「プロキシの内側ですか？」で設定してから、もう一度お試しください。",
+  "Checking the sign-in…": "サインインを確認中…",
+  "Could not read Claude Code sign-in status": "Claude Codeのサインイン状態を読み取れませんでした",
+  "Saved. The sign-in uses it from now on.": "保存しました。サインインではこれから使われます。",
+  "Set http_proxy, https_proxy and all_proxy here if this computer reaches the internet only through a proxy.": "このコンピューターがプロキシ経由でしかインターネットに接続できない場合は、ここに http_proxy、https_proxy、all_proxy を設定してください。"
 }

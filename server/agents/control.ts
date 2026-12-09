@@ -19,10 +19,10 @@ type Json = Record<string, any>;
 
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
 
-function execJson(cmd: string, args: string[], env: Record<string, string>, timeoutMs = 20_000): Promise<{ out: string; code: number }> {
+function execJson(cmd: string, args: string[], env: Record<string, string>, timeoutMs = 20_000): Promise<{ out: string; code: number; timedOut: boolean }> {
   return new Promise((resolve) => {
     execProgram(cmd, args, { env, cwd: paths.probe, timeout: timeoutMs, maxBuffer: 4 << 20 }, (err, stdout) => {
-      resolve({ out: stdout, code: err ? ((err as any).code ?? 1) : 0 });
+      resolve({ out: stdout, code: err ? ((err as any).code ?? 1) : 0, timedOut: !!(err && (err as any).killed) });
     });
   });
 }
@@ -157,6 +157,8 @@ export class CodexControl extends EventEmitter {
       proc.stdin.on('error', () => {});
       proc.on('exit', () => {
         rpc.failAll('codex app-server exited');
+        // Only if it is still the current one: a restart has already put a new start in its place.
+        if (this.proc !== proc) return;
         this.proc = null;
         this.rpc = null;
         this.ready = null;
@@ -169,7 +171,7 @@ export class CodexControl extends EventEmitter {
           resolve();
         })
         .catch((e) => {
-          this.ready = null;
+          if (this.proc === proc) this.ready = null;
           proc.kill();
           reject(e);
         });
@@ -342,7 +344,16 @@ export class CodexControl extends EventEmitter {
   /** A new Codex: the next call starts it (not while a sign-in waits on this one). */
   restart() {
     this.modelsCache = null;
-    if (![...this.flows.values()].some((f) => f.state === 'waiting' || f.state === 'verifying')) this.shutdown();
+    if ([...this.flows.values()].some((f) => f.state === 'waiting' || f.state === 'verifying')) return;
+    // Let go of the old one at once, not when it has exited: a status read right after this (the Accounts page reads it
+    // again as soon as the variables are saved) starts a new one with the new environment, and a status read still waiting
+    // on the old one (a proxy it could not reach, up to a minute) ends now instead of holding it up.
+    const { proc, rpc } = this;
+    this.proc = null;
+    this.rpc = null;
+    this.ready = null;
+    rpc?.failAll('codex app-server restarted');
+    proc?.kill();
   }
 }
 
@@ -690,7 +701,9 @@ export class ClaudeControl extends EventEmitter {
   }
 
   async account(): Promise<AccountStatus> {
-    const { out } = await execJson(config.claudeBin, ['auth', 'status'], this.env());
+    const { out, timedOut } = await execJson(config.claudeBin, ['auth', 'status'], this.env());
+    // No answer in 20 seconds is what a computer that reaches the internet only through a proxy gets from it.
+    if (timedOut && !out.trim()) return { agent: 'claude', loggedIn: false, error: 'Claude Code did not answer in time (timed out)' };
     try {
       const j = JSON.parse(out);
       this.emit('signin', !!j.loggedIn, j.email ?? undefined);

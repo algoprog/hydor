@@ -35082,5 +35082,13 @@
   "{0}: the value is longer than {1} characters": "{0}: Der Wert ist länger als {1} Zeichen",
   "{0}: the value must be text": "{0}: Der Wert muss Text sein",
   "· via a proxy": "· über einen Proxy",
-  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "„{0}“ ist kein gültiger Variablenname (Buchstaben, Ziffern und _, darf nicht mit einer Ziffer beginnen)"
+  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "„{0}“ ist kein gültiger Variablenname (Buchstaben, Ziffern und _, darf nicht mit einer Ziffer beginnen)",
+  "Behind a proxy?": "Hinter einem Proxy?",
+  "Behind a proxy? Set it in Environment variables below.": "Hinter einem Proxy? Stelle ihn unten unter „Umgebungsvariablen“ ein.",
+  "Can’t reach the network. Behind a proxy? Set it in Environment variables below.": "Das Netzwerk ist nicht erreichbar. Hinter einem Proxy? Stelle ihn unten unter „Umgebungsvariablen“ ein.",
+  "Can’t reach the network. If this computer needs a proxy, set it under Behind a proxy? and try again.": "Das Netzwerk ist nicht erreichbar. Wenn dieser Computer einen Proxy braucht, stelle ihn unter „Hinter einem Proxy?“ ein und versuche es erneut.",
+  "Checking the sign-in…": "Anmeldung wird geprüft …",
+  "Could not read Claude Code sign-in status": "Der Anmeldestatus von Claude Code konnte nicht gelesen werden",
+  "Saved. The sign-in uses it from now on.": "Gespeichert. Die Anmeldung verwendet es ab jetzt.",
+  "Set http_proxy, https_proxy and all_proxy here if this computer reaches the internet only through a proxy.": "Setze hier http_proxy, https_proxy und all_proxy, wenn dieser Computer das Internet nur über einen Proxy erreicht."
 }

@@ -36286,5 +36286,13 @@
   "{0}: the value is longer than {1} characters": "{0}: η τιμή είναι μεγαλύτερη από {1} χαρακτήρες",
   "{0}: the value must be text": "{0}: η τιμή πρέπει να είναι κείμενο",
   "· via a proxy": "· μέσω διακομιστή μεσολάβησης",
-  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "Το «{0}» δεν είναι έγκυρο όνομα μεταβλητής (γράμματα, ψηφία και _, χωρίς να ξεκινά με ψηφίο)"
+  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "Το «{0}» δεν είναι έγκυρο όνομα μεταβλητής (γράμματα, ψηφία και _, χωρίς να ξεκινά με ψηφίο)",
+  "Behind a proxy?": "Πίσω από proxy;",
+  "Behind a proxy? Set it in Environment variables below.": "Πίσω από proxy; Ορίστε το παρακάτω, στις Μεταβλητές περιβάλλοντος.",
+  "Can’t reach the network. Behind a proxy? Set it in Environment variables below.": "Δεν είναι δυνατή η πρόσβαση στο δίκτυο. Πίσω από proxy; Ορίστε το παρακάτω, στις Μεταβλητές περιβάλλοντος.",
+  "Can’t reach the network. If this computer needs a proxy, set it under Behind a proxy? and try again.": "Δεν είναι δυνατή η πρόσβαση στο δίκτυο. Αν αυτός ο υπολογιστής χρειάζεται proxy, ορίστε το στο «Πίσω από proxy;» και δοκιμάστε ξανά.",
+  "Checking the sign-in…": "Έλεγχος της σύνδεσης…",
+  "Could not read Claude Code sign-in status": "Δεν ήταν δυνατή η ανάγνωση της κατάστασης σύνδεσης του Claude Code",
+  "Saved. The sign-in uses it from now on.": "Αποθηκεύτηκε. Η σύνδεση το χρησιμοποιεί από τώρα και στο εξής.",
+  "Set http_proxy, https_proxy and all_proxy here if this computer reaches the internet only through a proxy.": "Ορίστε εδώ τα http_proxy, https_proxy και all_proxy αν αυτός ο υπολογιστής έχει πρόσβαση στο διαδίκτυο μόνο μέσω proxy."
 }

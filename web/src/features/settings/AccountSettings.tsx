@@ -1,6 +1,6 @@
 // Settings → Accounts: the Claude Code, Codex, Grok Build and Antigravity CLI sign-ins every session uses, switching accounts and API credit at a
 // limit, and the agents’ programs on this machine.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall } from '@shared/types';
 import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, takesAddedAccounts } from '@shared/account-agents';
@@ -11,6 +11,7 @@ import { AgentIcon } from '../../components/AgentIcon';
 import { CopyButton } from '../../components/Markdown';
 import { Badge, Button, cx, Dialog, MenuItem, MenuSep, Throbber, inputCls, Segmented, Switch, useConfirm } from '../../components/ui';
 import { parseEnvLines } from './env-lines';
+import { networkHint } from './network-error';
 import { Group, MoreMenu, Row, Stack } from './kit';
 
 /** An account program's name, as the app shows it. */
@@ -30,13 +31,26 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
   const flow = useLogins((s) => (flowId ? s.flows[flowId] : undefined));
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  // The variables set for this account already (a proxy, say), read when the dialog opens, and the error of a sign-in that did not work.
+  const [env, setEnv] = useState<Record<string, string> | undefined>();
+  const [lastError, setLastError] = useState<string | undefined>();
 
   useEffect(() => {
     if (!open) {
       setFlowId(null);
       setInput('');
+      setLastError(undefined);
+      return;
     }
-  }, [open]);
+    let live = true;
+    api<{ env?: Record<string, Record<string, string>> }>('/api/accounts/list').then(
+      (l) => live && setEnv(l.env?.[`${agent}:${account ? account.id : OWN_ACCOUNT}`] ?? {}),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, agent, account?.id]);
 
   useEffect(() => {
     if (flow?.state === 'done') {
@@ -108,6 +122,15 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
                   ? 'You get a link and a one-time code. Open the link on any device, sign in to ChatGPT, and enter the code. This page notices when you are done.'
                   : 'You get a sign-in link. After you sign in, your browser tries to open a localhost page and fails: copy that address and paste it here.'}
           </p>
+          <AccountEnv
+            agent={agent}
+            id={account ? account.id : OWN_ACCOUNT}
+            env={env}
+            title="Behind a proxy?"
+            intro="Set http_proxy, https_proxy and all_proxy here if this computer reaches the internet only through a proxy."
+            savedText="Saved. The sign-in uses it from now on."
+            open={!!networkHint(lastError)}
+          />
           {install && (
             <p className="text-[12.5px] leading-snug text-fg-3">
               Antigravity CLI is not installed yet: getting the link installs it first, with Google’s own installer.{' '}
@@ -191,9 +214,16 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
           {flow.state === 'failed' && (
             <div className="rounded-lg border border-err/30 bg-err/5 px-3 py-2 text-[12.5px] text-err">
               Sign-in failed{flow.error ? `: ${flow.error}` : ''}.
-              <button className="ml-2 underline" onClick={() => setFlowId(null)}>
+              <button
+                className="ml-2 underline"
+                onClick={() => {
+                  setLastError(flow.error);
+                  setFlowId(null);
+                }}
+              >
                 Try again
               </button>
+              {networkHint(flow.error) && <p className="mt-1 text-fg-2">Can’t reach the network. If this computer needs a proxy, set it under Behind a proxy? and try again.</p>}
             </div>
           )}
           {flow.state === 'failed' && flow.installing && install && (
@@ -222,18 +252,42 @@ const envText = (env: Record<string, string> | undefined) =>
 /**
  * An account's environment variables: what its programs start with besides your login shell's environment (a proxy for
  * Codex behind one, say). A small disclosure under the row, with the variables as NAME=value lines. `id` is "own" for the
- * program's own sign-in.
+ * program's own sign-in. `open`: opened when it becomes true (a sign-in check that failed like a missing proxy), until the
+ * person closes it. `title`, `intro` and `savedText`: the sign-in dialog calls it "Behind a proxy?".
  */
-function AccountEnv({ agent, id, env, onSaved }: { agent: AccountAgent; id: string; env?: Record<string, string>; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+function AccountEnv({
+  agent,
+  id,
+  env,
+  onSaved,
+  open: openWhen,
+  title = 'Environment variables',
+  intro,
+  savedText = 'Saved. Applies to sessions started from now on.',
+}: {
+  agent: AccountAgent;
+  id: string;
+  env?: Record<string, string>;
+  onSaved?: () => void;
+  open?: boolean;
+  title?: string;
+  intro?: string;
+  savedText?: string;
+}) {
+  const [open, setOpen] = useState(!!openWhen);
+  // What is in the box: null until the person types, so it follows what the server has until then.
+  const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const count = Object.keys(env ?? {}).length;
+  const text = typed ?? envText(env);
+  useEffect(() => {
+    if (openWhen) setOpen(true);
+  }, [openWhen]);
   const show = () => {
     if (!open) {
-      setText(envText(env));
+      setTyped(null);
       setError('');
       setSaved(false);
     }
@@ -251,9 +305,9 @@ function AccountEnv({ agent, id, env, onSaved }: { agent: AccountAgent; id: stri
     setBusy(true);
     try {
       await put(`/api/accounts/${agent}/env/${encodeURIComponent(id)}`, { env: vars });
-      setText(envText(vars));
+      setTyped(envText(vars));
       setSaved(true);
-      onSaved();
+      onSaved?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -264,16 +318,17 @@ function AccountEnv({ agent, id, env, onSaved }: { agent: AccountAgent; id: stri
     <div className="mt-1.5">
       <button type="button" onClick={show} aria-expanded={open} className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[12.5px] text-fg-3 transition-colors hover:text-fg">
         <ChevronRight size={13} className={cx('transition-transform', open && 'rotate-90')} />
-        Environment variables
+        {title}
         {count > 0 && <Badge>{count}</Badge>}
       </button>
       {open && (
         <div className="mt-2 space-y-2">
+          {intro && <p className="text-[12.5px] leading-snug text-fg-3">{intro}</p>}
           <textarea
             translate="no"
             value={text}
             onChange={(e) => {
-              setText(e.target.value);
+              setTyped(e.target.value);
               setSaved(false);
             }}
             rows={4}
@@ -293,7 +348,7 @@ function AccountEnv({ agent, id, env, onSaved }: { agent: AccountAgent; id: stri
             <Button size="sm" variant="primary" disabled={busy} onClick={save}>
               {busy ? 'Saving…' : 'Save'}
             </Button>
-            <span className="min-w-0 flex-1 text-[12px] leading-snug text-fg-3">{saved ? 'Saved. Applies to sessions started from now on.' : 'One NAME=value per line. Applies to sessions started after you save.'}</span>
+            <span className="min-w-0 flex-1 text-[12px] leading-snug text-fg-3">{saved ? savedText : 'One NAME=value per line. Applies to sessions started after you save.'}</span>
           </div>
         </div>
       )}
@@ -317,9 +372,11 @@ function AccountRow({
   spare,
 }: {
   agent: AccountAgent;
+  /** Its sign-in status; null while it is being read (the row is there at once, with its Environment variables box). */
   a: AccountStatus | null;
   account?: AgentAccount;
-  onChange: () => void;
+  /** Reads the accounts again; `recheck` names this row (by agent, or the added account's id) to show it reading its status again. */
+  onChange: (recheck?: string) => void;
   actions?: RowAction[];
   apiKey?: boolean;
   /** The environment variables set for this account (none: empty). */
@@ -349,7 +406,6 @@ function AccountRow({
       )}
     </>
   );
-  if (!a) return <Row icon={icon} label={label} control={<Throbber className="text-fg-3" />} />;
   const signOut = async () => {
     if (
       !(await confirm({
@@ -370,18 +426,22 @@ function AccountRow({
     close();
     fn();
   };
-  const hasMenu = !a.notSetUp && (rest.length > 0 || danger.length > 0 || a.loggedIn);
+  const hasMenu = !!a && !a.notSetUp && (rest.length > 0 || danger.length > 0 || a.loggedIn);
   // Grok Build and Antigravity CLI's own sign-in says whose plan it takes until it is signed in; red is for what is wrong
   // (not for a program that people install themselves, and the installer is the next step).
   const planHint = !account ? PLAN_HINT[agent] : undefined;
-  const plain = !!planHint && (a.notSetUp || !a.error || !!a.install);
+  const plain = !!a && !!planHint && (a.notSetUp || !a.error || !!a.install);
+  // An error that reads like no way out to the internet (a proxy is missing, say): said under it, with the box to set one open.
+  const net = networkHint(a?.error);
   return (
     <>
       <Row
         icon={icon}
         label={label}
         hint={
-          a.loggedIn ? (
+          !a ? (
+            <span>Checking the sign-in…</span>
+          ) : a.loggedIn ? (
             <span title={[a.email, a.plan, a.method].filter(Boolean).join(' · ')}>
               <span translate="no">{a.email ?? 'Signed in'}</span>
               {a.plan ? ` · ${a.plan}` : ''}
@@ -396,6 +456,9 @@ function AccountRow({
           )
         }
         control={
+          !a ? (
+            <Throbber className="text-fg-3" />
+          ) : (
           <>
             <Button size="sm" variant={a.loggedIn || a.notSetUp || spare ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(true)}>
               {a.loggedIn ? 'Switch account' : 'Sign in'}
@@ -425,20 +488,22 @@ function AccountRow({
               </MoreMenu>
             )}
           </>
+          )
         }
       >
         {note && <p className="text-[12px] leading-snug text-fg-3">{note}</p>}
-        {!a.notSetUp && <AccountEnv agent={agent} id={account ? account.id : OWN_ACCOUNT} env={env} onSaved={onChange} />}
+        {net && <p className="text-[12.5px] leading-snug text-fg-2">{net === 'network' ? 'Can’t reach the network. Behind a proxy? Set it in Environment variables below.' : 'Behind a proxy? Set it in Environment variables below.'}</p>}
+        <AccountEnv agent={agent} id={account ? account.id : OWN_ACCOUNT} env={env} open={!!net} onSaved={() => onChange(account ? account.id : agent)} />
       </Row>
       <LoginDialog
         agent={agent}
         account={account}
-        install={a.install}
+        install={a?.install}
         open={login}
         onClose={() => {
           setLogin(false);
           // Its program may be installed meanwhile: the row reads it again.
-          if (a.install) onChange();
+          if (a?.install) onChange();
         }}
         onDone={onChange}
       />
@@ -554,14 +619,49 @@ function ApiKeyDialog({ target, onClose, onDone }: { target: { id: string; name:
   );
 }
 
-type AccountsInfo = { claude: AccountStatus; codex: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status: AccountStatus })[]; apiKeys?: Record<string, boolean>; env?: Record<string, Record<string, string>> };
+/** GET /api/accounts/list: the rows, answered at once (no program is asked). */
+type AccountList = { extra: AgentAccount[]; apiKeys: Record<string, boolean>; env: Record<string, Record<string, string>> };
+/** GET /api/accounts: the same with every sign-in status, which can take a while (each is read from its program). */
+type AccountsFull = { claude: AccountStatus; codex: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status: AccountStatus })[]; apiKeys?: Record<string, boolean>; env?: Record<string, Record<string, string>> };
+/** What the page holds: the rows from the list, and the statuses it has read so far (none yet, or a row's while it is read again: undefined). */
+type AccountsInfo = { claude?: AccountStatus; codex?: AccountStatus; grok?: AccountStatus; antigravity?: AccountStatus; extra: (AgentAccount & { status?: AccountStatus })[]; apiKeys?: Record<string, boolean>; env?: Record<string, Record<string, string>> };
 
 export function AccountSettings() {
   const [accounts, setAccounts] = useState<AccountsInfo | null>(null);
   const [adding, setAdding] = useState(false);
   const [keyFor, setKeyFor] = useState<{ id: string; name: string } | null>(null);
   const [confirm, confirmNode] = useConfirm();
-  const load = () => api<AccountsInfo>('/api/accounts').then(setAccounts).catch(toastError);
+  // The rows come first (GET /api/accounts/list answers at once, so each row and its Environment variables box are there while
+  // the programs are asked for their sign-ins), then the statuses (GET /api/accounts, up to a minute behind a proxy).
+  // `recheck`: a row (an agent, or an added account's id) shows as reading again until its status is back. A reading that a
+  // later one has passed is dropped.
+  const seq = useRef(0);
+  const load = (recheck?: string) => {
+    const n = ++seq.current;
+    if (recheck)
+      setAccounts((prev) =>
+        prev && {
+          ...prev,
+          ...(recheck === 'claude' || recheck === 'codex' || recheck === 'grok' || recheck === 'antigravity' ? { [recheck]: undefined } : {}),
+          extra: prev.extra.map((x) => (x.id === recheck ? { ...x, status: undefined } : x)),
+        },
+      );
+    api<AccountList>('/api/accounts/list').then(
+      (l) =>
+        n === seq.current &&
+        setAccounts((prev) => ({
+          ...prev,
+          extra: l.extra.map((x) => ({ ...x, status: prev?.extra.find((y) => y.id === x.id)?.status })),
+          apiKeys: l.apiKeys,
+          env: l.env,
+        })),
+      (e) => n === seq.current && toastError(e),
+    );
+    api<AccountsFull>('/api/accounts').then(
+      (full) => n === seq.current && setAccounts(full),
+      (e) => n === seq.current && toastError(e),
+    );
+  };
   useEffect(() => {
     load();
   }, []);
@@ -602,7 +702,7 @@ export function AccountSettings() {
             run: () =>
               void del(`/api/accounts/claude/api-keys/${encodeURIComponent(id)}`)
                 .catch(toastError)
-                .then(load),
+                .then(() => load()),
           },
         ]
       : []),
@@ -611,33 +711,31 @@ export function AccountSettings() {
   const rows = (agent: AccountAgent, own: AccountStatus | undefined) => {
     const added = (accounts?.extra ?? []).filter((x) => x.agent === agent);
     const list: { signedIn: boolean; node: ReactNode }[] = [];
-    // Grok Build's and Antigravity CLI's own rows are always there, set up or not: a server of an older version does not send
-    // them, and then there is no row for them.
-    if (own || (agent !== 'grok' && agent !== 'antigravity'))
-      list.push({
-        signedIn: !!own?.loggedIn,
-        node: (
-          <AccountRow
-            key={agent}
-            agent={agent}
-            note={agent === 'antigravity' && own && !own.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.' : undefined}
-            a={own ?? null}
-            onChange={load}
-            spare={!!own && !own.loggedIn && added.some((x) => x.status.loggedIn)}
-            apiKey={agent === 'claude' && !!accounts?.apiKeys?.[OWN_ACCOUNT]}
-            env={accounts?.env?.[`${agent}:${OWN_ACCOUNT}`]}
-            actions={agent === 'claude' ? keyActions(OWN_ACCOUNT, 'Claude Code') : []}
-          />
-        ),
-      });
+    // Every program's own row is there at once, its status still being read or not (Grok Build and Antigravity CLI: set up or not).
+    list.push({
+      signedIn: !!own?.loggedIn,
+      node: (
+        <AccountRow
+          key={agent}
+          agent={agent}
+          note={agent === 'antigravity' && own && !own.notSetUp ? 'Google allows Antigravity CLI in other apps’ sessions and as a subagent. Hydor keeps it to sessions you start and their subagents, on one sign-in: no schedules, nothing else that starts by itself.' : undefined}
+          a={own ?? null}
+          onChange={load}
+          spare={!!own && !own.loggedIn && added.some((x) => x.status?.loggedIn)}
+          apiKey={agent === 'claude' && !!accounts?.apiKeys?.[OWN_ACCOUNT]}
+          env={accounts?.env?.[`${agent}:${OWN_ACCOUNT}`]}
+          actions={agent === 'claude' ? keyActions(OWN_ACCOUNT, 'Claude Code') : []}
+        />
+      ),
+    });
     for (const x of added)
       list.push({
-        signedIn: x.status.loggedIn,
+        signedIn: !!x.status?.loggedIn,
         node: (
           <AccountRow
             key={x.id}
             agent={x.agent}
-            a={x.status}
+            a={x.status ?? null}
             account={x}
             onChange={load}
             apiKey={x.agent === 'claude' && !!accounts?.apiKeys?.[x.id]}
@@ -653,7 +751,7 @@ export function AccountSettings() {
     return [...list.filter((e) => e.signedIn), ...list.filter((e) => !e.signedIn)].map((e) => e.node);
   };
   const switchable = !!accounts?.extra.length;
-  const limits = switchable || !!accounts?.claude.loggedIn || !!accounts?.extra.some((x) => x.agent === 'claude');
+  const limits = switchable || !!accounts?.claude?.loggedIn || !!accounts?.extra.some((x) => x.agent === 'claude');
   return (
     <Stack>
       <Group
@@ -673,7 +771,7 @@ export function AccountSettings() {
       {limits && (
         <Group title="At a usage limit">
           {switchable && <AutoSwitchSetting />}
-          {(accounts?.claude.loggedIn || accounts?.extra.some((x) => x.agent === 'claude')) && <ApiCreditSetting />}
+          {(accounts?.claude?.loggedIn || accounts?.extra.some((x) => x.agent === 'claude')) && <ApiCreditSetting />}
         </Group>
       )}
       <AgentPrograms />

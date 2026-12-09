@@ -102,6 +102,26 @@ export function addedAccounts(db: DB): AgentAccount[] {
   return stored(db).map(({ id, agent, name }) => ({ id, agent, name }));
 }
 
+/**
+ * What the Accounts page can draw at once, before any program is asked for its sign-in: the added accounts without a status,
+ * which of the Claude Code accounts hold an API key, and every account's environment variables. It reads the database and
+ * the vault only: no control process is started and no agent program runs (they do for the sign-in status, which can take a
+ * minute behind a proxy), so a proxy can be set before anything has connected.
+ */
+export interface AccountList {
+  extra: AgentAccount[];
+  apiKeys: Record<string, boolean>;
+  env: Record<string, Record<string, string>>;
+}
+
+export function accountList(db: DB): AccountList {
+  const extra = addedAccounts(db);
+  // Which Claude accounts have an API key for API credit (OWN_ACCOUNT: Claude Code's own sign-in).
+  const apiKeys: Record<string, boolean> = { [OWN_ACCOUNT]: hasApiKey(db, undefined) };
+  for (const a of extra) if (a.agent === 'claude') apiKeys[a.id] = hasApiKey(db, a.id);
+  return { extra, apiKeys, env: accountEnvVars(db) };
+}
+
 export function accountById(db: DB, id: string | null | undefined): Stored | null {
   return id ? (stored(db).find((a) => a.id === id) ?? null) : null;
 }

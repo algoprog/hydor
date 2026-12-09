@@ -353,13 +353,15 @@ To move a session to another account yourself, click the session's own **Account
 An agent program starts with the environment of your login shell, which Hydor reads once with `bash -lic`. Some setups need more: Codex behind a local proxy needs `https_proxy`, `http_proxy` and `all_proxy` set, as you would `export` them in a terminal before running `codex`. Give the account those variables:
 
 1. Open [Settings → Agents → Accounts](/settings?s=accounts&find=Accounts).
-2. Under the account's row, click **Environment variables**. Every account has one: the program's own sign-in and each added account.
+2. Under the account's row, click **Environment variables**. Every account has one: the program's own sign-in and each added account. The box is there as soon as the page opens, while the rows still show a spinner for their sign-in check, so you can set a proxy before that check ends (behind a proxy it can take up to a minute).
 3. Type one `NAME=value` per line, like `https_proxy=http://localhost:7890`. Blank lines and lines that start with `#` are ignored, and `export ` in front of a line or quotes round a value are fine.
 4. Click **Save**. A line that isn't `NAME=value`, or a name Hydor refuses, shows its message under the box.
 
 What to know:
 
-- **They apply to sessions started after you save.** A session that is running keeps the environment it began with. The account's idle program (the one that reads its models and usage) starts again with them.
+- **They apply to sessions started after you save.** A session that is running keeps the environment it began with. The account's idle program (the one that reads its models and usage) starts again with them, and the row's sign-in is checked again at once (a spinner shows on the row while it is).
+- **A network error opens the box for you.** When a row's sign-in check fails like a missing proxy (a timeout, a refused connection, a name that can't be resolved), the row says "Can't reach the network. Behind a proxy? Set it in Environment variables below." and its box is open. Claude Code's "Could not read Claude Code sign-in status" doesn't say why it failed, so there the line only asks "Behind a proxy?".
+- **Before the first sign-in** the same box is in the sign-in dialog (**Sign in**, or **Add an account**): a folded **Behind a proxy?** section that saves the same variables for that account, before you ask for the sign-in link.
 - **They come after your login shell's environment**, so a variable here wins over the same one there. The account's own folder variables (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GROK_HOME`) are never changed.
 - **Limits.** At most 50 variables per account, names of letters, digits and `_` (not starting with a digit), values up to 4,096 characters without a line break. Names Hydor sets itself are refused: `PATH`, `HOME`, `USER`, `SHELL`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `ANTHROPIC_API_KEY` (Hydor uses it for API credit) and anything starting with `HYDOR_`.
 - **A proxy keeps this computer out of it.** When `http_proxy`, `https_proxy` or `all_proxy` (in lower or upper case) ends up set for an account, Hydor adds `localhost`, `127.0.0.1` and `::1` to `no_proxy` and `NO_PROXY` (after what you wrote, none twice), so the agent still reaches Hydor's own tools.

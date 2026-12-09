@@ -34456,5 +34456,13 @@
   "{0}: the value is longer than {1} characters": "{0}: el valor supera los {1} caracteres",
   "{0}: the value must be text": "{0}: el valor debe ser texto",
   "· via a proxy": "· mediante un proxy",
-  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "“{0}” no es un nombre de variable válido (letras, dígitos y _, sin empezar por un dígito)"
+  "“{0}” is not a variable name (letters, digits and _, not starting with a digit)": "“{0}” no es un nombre de variable válido (letras, dígitos y _, sin empezar por un dígito)",
+  "Behind a proxy?": "¿Detrás de un proxy?",
+  "Behind a proxy? Set it in Environment variables below.": "¿Detrás de un proxy? Configúralo abajo, en Variables de entorno.",
+  "Can’t reach the network. Behind a proxy? Set it in Environment variables below.": "No se puede acceder a la red. ¿Detrás de un proxy? Configúralo abajo, en Variables de entorno.",
+  "Can’t reach the network. If this computer needs a proxy, set it under Behind a proxy? and try again.": "No se puede acceder a la red. Si esta computadora necesita un proxy, configúralo en «¿Detrás de un proxy?» y vuelve a intentarlo.",
+  "Checking the sign-in…": "Comprobando el inicio de sesión…",
+  "Could not read Claude Code sign-in status": "No se pudo leer el estado de inicio de sesión de Claude Code",
+  "Saved. The sign-in uses it from now on.": "Guardado. El inicio de sesión lo usa a partir de ahora.",
+  "Set http_proxy, https_proxy and all_proxy here if this computer reaches the internet only through a proxy.": "Define aquí http_proxy, https_proxy y all_proxy si esta computadora solo llega a internet a través de un proxy."
 }
