@@ -3,6 +3,14 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.150.1 · 9 December 2026
+
+Three fixes to how lists and cards look.
+
+- **No white square in the sidebar.** The sessions list (and the other column lists) no longer shows a white square at its bottom right now and then: the lists never scroll sideways, and where two scroll bars meet the corner stays clear.
+- **Status lines keep their time in view.** A working session's line puts how long it has run right after what it is doing (Testing · 2m 10s · npm run check), so a long command never pushes the time out of sight.
+- **Long texts fold again.** Scheduled task cards fold a long prompt to four lines again, and other texts that should fold do.
+
 ## 0.150.0 · 9 December 2026
 
 The sidebar says what each session is doing, why it needs you and how its work ended; test results are read from what ran; research replies show what they read and where their numbers came from; and accounts can be set up behind a proxy before the first sign-in check.
