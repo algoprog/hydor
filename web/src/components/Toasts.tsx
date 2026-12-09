@@ -110,7 +110,7 @@ export function Toasts({ shell = false }: { shell?: boolean }) {
               <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', t.level === 'error' ? 'bg-err' : t.level === 'ok' ? 'bg-ok' : 'bg-info')} />
               <span className="min-w-0 flex-1 break-words">
                 {t.text}
-                {t.detail && <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-fg-3">{t.detail}</span>}
+                {t.detail && <span className="mt-0.5 line-clamp-2 text-[12.5px] text-fg-3">{t.detail}</span>}
               </span>
               {t.action && (
                 <button

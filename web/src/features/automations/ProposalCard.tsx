@@ -56,7 +56,8 @@ function Prompt({ text }: { text: string }) {
   const long = text.length > 220 || text.split('\n').length > 4;
   return (
     <>
-      <span className={cx('block whitespace-pre-wrap', !all && 'line-clamp-4')}>{text}</span>
+      {/* line-clamp sets display:-webkit-box; `block` is later in the CSS and would undo it */}
+      <span className={cx('whitespace-pre-wrap', all ? 'block' : 'line-clamp-4')}>{text}</span>
       {long && (
         <button type="button" onClick={() => setAll((a) => !a)} className="mt-0.5 text-[12px] text-accent hover:underline">
           {all ? 'Less' : 'All of it'}

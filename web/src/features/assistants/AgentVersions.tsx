@@ -88,7 +88,7 @@ export function VersionsDialog({ a, all, open, onClose }: { a: Assistant; all: A
                   >
                     <span className="w-8 shrink-0 pt-px font-mono text-[12px] text-fg-3">{`v${v.n}`}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-3 block text-[13px] break-words" translate="no">
+                      <span className="line-clamp-3 text-[13px] break-words" translate="no">
                         {v.line}
                       </span>
                       <span className="flex flex-wrap gap-x-2 text-[12px] text-fg-3">

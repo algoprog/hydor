@@ -90,7 +90,7 @@ export function StartWith({ templates }: { templates: ReadyApp[] }) {
         <button key={t.id} type="button" onClick={() => go(appPath(`tpl:${t.id}`))} className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-panel p-3.5 text-left transition-colors hover:border-line-2 hover:bg-bg-1">
           <AppIcon icon={t.icon} color={t.color} size={40} />
           <span className="block w-full min-w-0">
-            <span className="line-clamp-2 block text-[14.5px] leading-snug font-semibold tracking-tight">{t.name}</span>
+            <span className="line-clamp-2 text-[14.5px] leading-snug font-semibold tracking-tight">{t.name}</span>
             <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-fg-3">{t.description}</span>
           </span>
         </button>

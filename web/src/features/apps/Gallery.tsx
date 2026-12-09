@@ -916,7 +916,7 @@ export function GalleryPage({ tab = 'agent' }: { tab?: 'agent' | 'connected' }) 
                             <span className="block truncate text-[13.5px] font-medium" translate={b.own ? 'no' : undefined}>
                               {b.name}
                             </span>
-                            <span className="line-clamp-2 block text-[12.5px] leading-snug text-fg-3" translate={b.own ? 'no' : undefined}>
+                            <span className="line-clamp-2 text-[12.5px] leading-snug text-fg-3" translate={b.own ? 'no' : undefined}>
                               {b.description}
                             </span>
                           </span>

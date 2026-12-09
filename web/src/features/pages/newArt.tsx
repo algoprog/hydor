@@ -50,7 +50,7 @@ export function Tile({
         <span className="min-w-0 truncate">{label}</span>
         {extra}
       </span>
-      {hint && <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-[15px] text-fg-3">{hint}</span>}
+      {hint && <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-[15px] text-fg-3">{hint}</span>}
     </button>
   );
 }
@@ -83,7 +83,7 @@ export function OpenTile({ label, hint, onClick, disabled, ratio = '4 / 3' }: { 
         </span>
       </span>
       <span className="mt-2 block text-[13px] leading-[17px] font-medium text-fg-2 group-hover:text-fg">{label}</span>
-      {hint && <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-[15px] text-fg-3">{hint}</span>}
+      {hint && <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-[15px] text-fg-3">{hint}</span>}
     </button>
   );
 }
