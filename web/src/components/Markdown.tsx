@@ -20,6 +20,7 @@ import { filePath, goApp, openFile } from '../lib/nav';
 import { joinPath } from '../lib/format';
 import { useApp } from '../lib/store';
 import { fileLinkRef, filePathsIn, fileRef, resolveFile } from './file-refs';
+import { runsInPlace } from './live-html';
 import { machineBase, mu } from '../lib/machine';
 import { tr } from '../i18n/runtime';
 import { CopyMark } from './CopyMark';
@@ -357,9 +358,6 @@ const MermaidBlock = lazy(() => import('./MermaidBlock'));
 const HtmlBlock = lazy(() => import('./HtmlBlock'));
 const AnswerUi = lazy(() => import('./answer/AnswerUi'));
 
-/** The word after ```html that runs the block in place: ```html live (or render, preview…). Plain ```html stays code. */
-const LIVE = /^(live|render|preview|show|run|widget|demo|interactive|figure|app)$/i;
-
 /** Whether a fenced block is closed already: while a reply comes, its last block may still be arriving. */
 function fenceClosed(src: string, pos: any): boolean {
   const a = pos?.start?.offset;
@@ -379,7 +377,7 @@ function fenceClosed(src: string, pos: any): boolean {
 
 /**
  * A fenced block: a ```mermaid diagram drawn, and in a reply a ```ui <name> block drawn as that answer UI (its data as
- * JSON: components/answer) and a ```html live block run in place; otherwise code.
+ * JSON: components/answer) and a ```html live block run in place (or one in the app's colours: live-html.ts); otherwise code.
  */
 function Pre({ node }: { node?: any }) {
   const md = useContext(MdCtx);
@@ -397,7 +395,7 @@ function Pre({ node }: { node?: any }) {
       </Suspense>
     );
   }
-  if (kind === 'mermaid' || (md.rich && !md.offline && kind === 'html' && String(code?.data?.meta ?? '').split(/\s+/).some((w) => LIVE.test(w)))) {
+  if (kind === 'mermaid' || (md.rich && !md.offline && kind === 'html' && runsInPlace(String(code?.data?.meta ?? ''), text))) {
     const done = !md.streaming || fenceClosed(md.src, node?.position);
     return <Suspense fallback={<CodeBlock code={text} lang={lang} />}>{kind === 'mermaid' ? <MermaidBlock code={text} done={done} /> : <HtmlBlock code={text} done={done} />}</Suspense>;
   }
