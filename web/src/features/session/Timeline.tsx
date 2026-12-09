@@ -1,6 +1,7 @@
 import { createContext, Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { ArrowDown, Check, ChevronRight, FileDiff, FilePen, FilePlus2, FileText, FileX, Info, X } from 'lucide-react';
-import type { Agent, ApprovalRequest, ExternalState, FileChange, LiveOverlay, LiveState, SystemItem, TimelineItem, ToolItem, TurnItem, UserItem } from '@shared/types';
+import { ArrowDown, Check, ChevronRight, CircleAlert, CircleCheck, FileDiff, FilePen, FilePlus2, FileText, FileX, GitCommitHorizontal, Info, X } from 'lucide-react';
+import type { Agent, ApprovalRequest, ExternalState, FileChange, LiveOverlay, LiveState, SystemItem, TimelineItem, ToolItem, TurnItem, TurnReceipt, UserItem } from '@shared/types';
+import { checkLite, checksPhrase, gitPhrase, turnChecks, type TurnChecks } from '@shared/receipt';
 import { api, enc } from '../../lib/api';
 import { sentPicturesOf, useSentPictures, type SentPictures } from '../../lib/attachments';
 import { copiesInConversation, onItsWay, sendingItems, sentShown, settlesAt, useOutgoing } from '../../lib/outgoing';
@@ -26,6 +27,7 @@ import { joinedNews } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
 import { ChildReplyRows, ProgramReplyRow } from '../children/ChildReply';
 import { TurnCost } from './TurnCost';
+import { revealStep, useReveal } from './reveal';
 import type { SessionNote } from '@shared/features';
 import { runEndedNotice } from '@shared/apps';
 import { LOCALE } from '../../i18n/locale';
@@ -593,6 +595,17 @@ function Outline({
   // a part that comes while it is open rises in.
   const there = useRef<Set<string> | null>(null);
   there.current ??= new Set(parts.map((p) => p.id));
+  // A chip under the reply that points at one of its steps (the checks): its part shows, open.
+  useReveal(
+    (id) => parts.some((p) => p.items.some((i) => i.id === id)),
+    (id) => {
+      const p = parts.find((x) => x.items.some((i) => i.id === id));
+      if (!p) return;
+      for (const q of parts) there.current!.add(q.id);
+      setAll(true);
+      setOpened((o) => (o.has(p.id) ? o : new Set(o).add(p.id)));
+    },
+  );
   const keep = live ? PARTS_LIVE : PARTS_DONE;
   const from = useRef<number | null>(null);
   if (from.current === null) from.current = Math.max(0, parts.length - keep);
@@ -755,12 +768,48 @@ function TurnChanges({ files, sessionKey }: { files: FileEntry[]; sessionKey: st
   );
 }
 
-/** The row under a turn's reply: the chip of the files it changed, then those of its notes (its commits, its memory). */
-function TurnFoot({ files, chips, sessionKey }: { files?: FileEntry[]; chips: NoteGroup[]; sessionKey: string }) {
-  if (!files?.length && !chips.length) return null;
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** What the turn's checks came to ("Checks pass", "2 tests failing", "Not re-run after the last edit"); a click shows the command. */
+function ChecksChip({ run }: { run: TurnChecks }) {
+  const p = checksPhrase(run.checks.map(checkLite), run.stale);
+  if (!p) return null;
+  const Icon = p.tone === 'ok' ? CircleCheck : CircleAlert;
+  const text = run.stale ? 'Not re-run after the last edit' : capital(p.text);
+  return (
+    <button
+      type="button"
+      onClick={() => run.target && revealStep(run.target)}
+      title={run.stale ? 'Files were edited after the last check ran: show that command' : 'Show the command'}
+      className={replyChip()}
+    >
+      <Icon size={13} className={cx('shrink-0', p.tone === 'ok' ? 'text-ok' : 'text-warn')} />
+      <span className="truncate">{text}</span>
+    </button>
+  );
+}
+
+/** Where the turn's changes stand in git, from what the server read when it ended: "Not committed", "2 commits · not pushed", "Pushed". */
+function GitChip({ git }: { git: TurnReceipt['git'] }) {
+  const p = gitPhrase(git);
+  if (!p) return null;
+  return (
+    <span className={cx(replyChip(), 'cursor-default hover:bg-panel hover:text-fg-2')}>
+      <GitCommitHorizontal size={13} className={cx('shrink-0', p.tone === 'ok' ? 'text-ok' : 'text-warn')} />
+      <span className="truncate">{capital(p.text)}</span>
+    </span>
+  );
+}
+
+/** The row under a turn's reply: the chip of the files it changed, what its checks came to, where its changes stand in git (the session's latest turn), then those of its notes (its commits, its memory). */
+function TurnFoot({ files, checks, git, chips, sessionKey }: { files?: FileEntry[]; checks?: TurnChecks; git?: TurnReceipt['git']; chips: NoteGroup[]; sessionKey: string }) {
+  const hasChecks = !!checks && (checks.checks.length > 0 || checks.stale);
+  if (!files?.length && !hasChecks && !gitPhrase(git) && !chips.length) return null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       {!!files?.length && <TurnChanges files={files} sessionKey={sessionKey} />}
+      {hasChecks && <ChecksChip run={checks} />}
+      {git && <GitChip git={git} />}
       <NoteChips groups={chips} sessionKey={sessionKey} />
     </div>
   );
@@ -907,6 +956,7 @@ const SegmentView = memo(function SegmentView({
   notes,
   sent,
   docs,
+  receipt,
 }: {
   seg: Segment;
   sessionKey: string;
@@ -920,6 +970,8 @@ const SegmentView = memo(function SegmentView({
   sent?: SentPictures;
   /** The documents the turn made or changed, once it has finished: cards under its reply. */
   docs?: Card[];
+  /** What the session's latest turn left, for the latest turn's row (the git chip). */
+  receipt?: TurnReceipt;
 }) {
   // Each stretch of the work folds on its own line (by its first item's id), open while the turn runs.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -960,6 +1012,16 @@ const SegmentView = memo(function SegmentView({
     }));
   }, [work, !!live, seg.id]);
   const toggle = useCallback((id: string, open: boolean) => setOpened((o) => ({ ...o, [id]: open })), []);
+  // A chip under the reply that points at one of the turn's steps (the checks) opens the stretch of work that holds it.
+  useReveal(
+    (id) => runs.some((r) => r.kind === 'work' && r.items.some((i) => i.id === id)),
+    (id) => {
+      const r = runs.find((x) => x.kind === 'work' && x.items.some((i) => i.id === id));
+      if (r) toggle(r.id, true);
+    },
+  );
+  // What the turn's checks came to, once it has ended (read from the commands that ran, in the order they ran).
+  const checks = useMemo(() => (live ? undefined : turnChecks([...seg.work, ...seg.attention, ...seg.answer].sort((a, b) => a.seq - b.seq))), [seg.work, seg.attention, seg.answer, !!live]);
   const answer = useMemo(() => together(replyItems, seg.same), [replyItems, seg.same]);
   const first = seg.prompt?.ts ?? seg.notice?.ts ?? seg.work[0]?.ts;
   const lastItem = [...seg.work, ...seg.answer].reverse().find((i) => i.ts);
@@ -1065,7 +1127,7 @@ const SegmentView = memo(function SegmentView({
       {/* The subagents of the program's own this turn started: one group, like Hydor subagents have. */}
       {!quiet && subCalls.length > 0 && <ProgramCards items={subCalls} sessionKey={sessionKey} />}
       {notes.length > 0 && <TurnNotes notes={notes} ids={segIds(seg)} sessionKey={sessionKey} />}
-      <TurnFoot files={!quiet && !live && stats.files.size > 0 ? [...stats.files.values()] : undefined} chips={notes.length > 0 ? turnChips(notes, segIds(seg)) : []} sessionKey={sessionKey} />
+      <TurnFoot files={!quiet && !live && stats.files.size > 0 ? [...stats.files.values()] : undefined} checks={!quiet && !live ? checks : undefined} git={!quiet && !live && seg.end ? receipt?.git : undefined} chips={notes.length > 0 ? turnChips(notes, segIds(seg)) : []} sessionKey={sessionKey} />
       {notes.length > 0 && <TurnNotes notes={notes} ids={segIds(seg)} sessionKey={sessionKey} after />}
     </section>
   );
@@ -1093,6 +1155,7 @@ export function Timeline({
 }) {
   const tl = useTimeline((s) => s.byKey[sessionKey]);
   const worked = useSessions((s) => s.byKey[sessionKey]?.stats?.workMs);
+  const receipt = useSessions((s) => s.byKey[sessionKey]?.receipt);
   const loadEarlier = useTimeline((s) => s.loadEarlier);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -1725,6 +1788,7 @@ export function Timeline({
                       notes={notes}
                       sent={seg.prompt && sent.get(seg.prompt.id)}
                       docs={isLast && liveInfo ? undefined : filesOf(seg, i).docs}
+                      receipt={isLast ? receipt : undefined}
                     />
                   </div>
                 </Fragment>

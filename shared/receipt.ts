@@ -17,6 +17,8 @@ export interface TurnChecks {
   checks: TurnCheck[];
   /** The turn edited files after the last check it ran: none of the results is for what it left. */
   stale: boolean;
+  /** The command step to show for them: the first check that failed, else the last that ran (when stale, the last one that did). */
+  target?: string;
 }
 
 /** The result of a command step that has ended, null for any other step (or one that only started a background task). */
@@ -47,10 +49,11 @@ export function turnChecks(items: TimelineItem[]): TurnChecks {
     results.push({ at: i, check: { ...r, id: it.id, seq: it.seq } });
   });
   if (lastCheck < 0) return { checks: [], stale: false };
-  if (lastEdit > lastCheck) return { checks: [], stale: true };
+  if (lastEdit > lastCheck) return { checks: [], stale: true, target: results[results.length - 1].check.id };
   const last = new Map<CheckKind, { at: number; check: TurnCheck }>();
   for (const r of results) if (r.at > lastEdit) last.set(r.check.kind, r);
-  return { checks: [...last.values()].sort((a, b) => a.at - b.at).map((r) => r.check), stale: false };
+  const checks = [...last.values()].sort((a, b) => a.at - b.at).map((r) => r.check);
+  return { checks, stale: false, target: (checks.find((c) => !c.ok) ?? checks[checks.length - 1]).id };
 }
 
 /** A result as the receipt keeps it: no list of failures. */

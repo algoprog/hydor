@@ -30,6 +30,7 @@ const TSC_FAIL = "a.ts(1,1): error TS2304: Cannot find name 'q'.\nFound 1 error 
 
 test('a turn that ran nothing has no checks', () => {
   assert.deepEqual(turnChecks([edit(), cmd('ls', 'a\n')]), { checks: [], stale: false });
+  assert.equal(turnChecks([edit(), cmd('ls', 'a\n')]).target, undefined);
 });
 test('checks after the last edit are the result', () => {
   const t = [edit(), cmd('npm test', FAIL, 1), edit(), cmd('node dist/dev/x-test.js', PASS)];
@@ -50,10 +51,13 @@ test('the last result of each kind, in the order they ran', () => {
       ['tests', true],
     ],
   );
+  // it points at the one that failed
+  assert.equal(r.target, t[2].id);
 });
 test('edits after the last check make it stale', () => {
-  const r = turnChecks([cmd('npm test', PASS), edit()]);
-  assert.deepEqual(r, { checks: [], stale: true });
+  const first = cmd('npm test', PASS);
+  const r = turnChecks([first, edit()]);
+  assert.deepEqual(r, { checks: [], stale: true, target: first.id });
   // a failed or declined edit changed nothing
   const t = tool({ name: 'Edit', category: 'edit', title: 'a.ts', status: 'error', files: [{ path: 'a.ts', op: 'edit', added: 1, removed: 0 }] });
   assert.equal(turnChecks([cmd('npm test', PASS), t]).stale, false);

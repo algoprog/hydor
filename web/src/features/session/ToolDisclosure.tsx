@@ -2,15 +2,18 @@ import { useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNo
 import { ChevronRight } from 'lucide-react';
 import { cx } from '../../components/ui';
 import { motionFull } from '../../lib/motion';
+import { TOOL_ATTR } from './reveal';
 import './tool-disclosure.css';
 
 /** A tool's line stays in place while its result unfolds below. Keep the result mounted through a collapse. */
-export function ToolDisclosure({ open, forceOpen = false, onOpenChange, line, children }: {
+export function ToolDisclosure({ open, forceOpen = false, onOpenChange, line, children, toolId }: {
   open: boolean;
   forceOpen?: boolean;
   onOpenChange: (open: boolean) => void;
   line: ReactNode;
   children: () => ReactNode;
+  /** The step's id, for the page to find it (a chip that points at the step scrolls to it). */
+  toolId?: string;
 }) {
   const expanded = open || forceOpen;
   const id = useId();
@@ -53,7 +56,7 @@ export function ToolDisclosure({ open, forceOpen = false, onOpenChange, line, ch
   };
 
   return (
-    <div className="tl-item tool-disclosure" data-moving={moving || undefined}>
+    <div className="tl-item tool-disclosure" data-moving={moving || undefined} {...{ [TOOL_ATTR]: toolId }}>
       <button
         type="button"
         onClick={toggle}
