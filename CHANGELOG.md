@@ -3,6 +3,14 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.149.0 · 9 December 2026
+
+Naget Search goes through Naget's single search API.
+
+- **One search API.** Naget Search sends its searches to Naget's `POST /v1/search`, the same API every other Naget search uses. Results usually come back in one request; a search that runs long is followed until it finishes, within the same time limit as before.
+- **Works with Naget servers that have not updated yet.** When a server does not offer the new API, the app searches it the earlier way and tries the new API again an hour later.
+- **Free searches without a key are unchanged.** Searches without a key still draw on the free daily allowance, and a key from naget.com still gives more.
+
 ## 0.148.0 · 8 December 2026
 
 Agents that work behind a proxy: environment variables for each account, a proxy for each endpoint, and one for the whole app; and a wiki that gives up less often on a source.
