@@ -23,6 +23,8 @@ const test = (name: string, fn: () => void) => {
 // ---- which command is a check ------------------------------------------------------------------------------------------
 
 const KINDS: [string, CheckKind | null][] = [
+  ['cat <<EOF > a.sh\nnpm test\nEOF', null],
+  ["cat <<'X' > run.sh\npytest -q\nX\nbash run.sh", null],
   ['npm test', 'tests'],
   ['npm run test', 'tests'],
   ['npm run check', 'tests'],

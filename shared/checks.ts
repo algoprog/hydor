@@ -318,10 +318,13 @@ export function checkKindOf(command: string): CheckKind | null {
   return kinds.length ? kinds[kinds.length - 1] : null;
 }
 
+/** A here-document's lines are a file's text, not commands (`cat <<EOF > a.sh⏎npm test⏎EOF` runs no test). */
+const noHeredocs = (s: string) => s.replace(/(<<-?\s*(['"]?)(\w+)\2)([^\n]*)\n[\s\S]*?\n[ \t]*\3[ \t]*(?=\n|$)/g, '$1$4');
+
 /** The kinds of every simple command in it that is a check, in order. */
 function kindsOf(command: string): CheckKind[] {
   const out: CheckKind[] = [];
-  for (const words of commandsOf(command)) {
+  for (const words of commandsOf(noHeredocs(command))) {
     const k = kindOfCommand(words);
     if (k) out.push(k);
   }
