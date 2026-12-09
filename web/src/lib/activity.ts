@@ -1,3 +1,4 @@
+import type { DoingKind, Need } from '@shared/doing';
 import type { SessionSummary } from '@shared/types';
 import { tr } from '../i18n/runtime';
 
@@ -119,4 +120,193 @@ export function takeoverDialog(s: SessionSummary) {
     body: `This ends the session in ${e.client} (process ${e.pid})${e.status === 'working' ? ', stopping what it is doing right now,' : ''} and resumes it here with its full history. ${e.client} will show it as ended; you can reopen it there later.`,
     confirm: 'Continue here',
   };
+}
+
+// ---- the sidebar's status line -------------------------------------------------------------------------------------
+
+/** The words for what a session is doing (shared/doing.ts has the kinds). */
+export function doingLabel(kind: DoingKind): string {
+  switch (kind) {
+    case 'thinking':
+      return tr('Thinking');
+    case 'writing':
+      return tr('Writing');
+    case 'reading':
+      return tr('Reading');
+    case 'searching-code':
+      return tr('Searching code');
+    case 'editing':
+      return tr('Editing');
+    case 'running':
+      return tr('Running');
+    case 'testing':
+      return tr('Testing');
+    case 'checking':
+      return tr('Checking');
+    case 'building':
+      return tr('Building');
+    case 'installing':
+      return tr('Installing');
+    case 'shipping':
+      return tr('Shipping');
+    case 'web-search':
+      return tr('Searching the web');
+    case 'reading-pages':
+      return tr('Reading pages');
+    case 'reading-papers':
+      return tr('Reading papers');
+    case 'browser':
+      return tr('Using the browser');
+    case 'delegating':
+      return tr('Delegating');
+    case 'waiting':
+      return tr('Waiting');
+    default:
+      return tr('Using');
+  }
+}
+
+/** What a waiting session needs, as words that go after "Needs you · ": "approve", then the command. */
+function needWords(n: Need): string {
+  switch (n.kind) {
+    case 'approve':
+      return tr('approve');
+    case 'answer':
+      return tr('answer:');
+    case 'plan':
+      return tr('approve the plan');
+    case 'form':
+      return tr('fill in');
+    case 'sign-in':
+      return n.detail ? tr('sign in on') : tr('sign in');
+    case 'spending':
+      return tr('spending check');
+    default:
+      return tr('memory question');
+  }
+}
+
+/** "1st", "2nd", "3rd", "4th"… */
+export function ordinal(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}
+
+/** A metric's value in a few digits: 0.412, 12.5, 1234. */
+export function metricValue(v: number): string {
+  if (!Number.isFinite(v)) return String(v);
+  if (Math.abs(v) >= 1000) return String(Math.round(v));
+  if (Math.abs(v) >= 100) return String(Math.round(v * 10) / 10);
+  return String(Number(v.toPrecision(3)));
+}
+
+/** How long is left, in the words a line has room for: "38 min left", "2h 5m left", "under a minute left". */
+export function leftWords(ms: number): string {
+  const m = Math.round(ms / 60_000);
+  if (m < 1) return tr('under a minute left');
+  if (m < 60) return `${m} ${tr('min left')}`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${m % 60}m ${tr('left')}`;
+}
+
+/** One piece of a status line. `own`: words an agent or a person wrote (never translated, shortened by the width); `strong`: the kind. */
+export type LinePiece =
+  | { k: 'strong' | 'plain' | 'own'; text: string; sep?: boolean }
+  | { k: 'time'; since?: number; before?: number }
+  | { k: 'left'; endsAt: number; sep?: boolean };
+
+export type LineIcon = DoingKind | 'needs' | 'alert' | 'clock';
+
+export interface StatusLine {
+  tone: 'busy' | 'warn' | 'muted';
+  icon?: LineIcon;
+  pieces: LinePiece[];
+  /** Between turns with runs or jobs left: how far the last one is (a whole percent), for a 2-px bar under the line. */
+  bar?: number;
+  /** The hover: the plan step it is on and the whole of what it does. */
+  title?: string;
+  /** Changes when the line's kind does, so the line cross-fades then and not when its words change. */
+  id: string;
+}
+
+/** The count of runs or jobs a session has going, in words: "2 runs", "1 job". */
+function workCount(s: SessionSummary): string | null {
+  const w = s.work;
+  const n = w ? w.running + w.queued : (s.jobs ?? 0);
+  if (!n) return null;
+  return w?.runs ? `${n} ${n === 1 ? tr('run') : tr('runs')}` : `${n} ${n === 1 ? tr('job') : tr('jobs')}`;
+}
+
+/**
+ * What the sidebar says under a session's title while it is at work: what it is doing (testing, reading…) with a few of
+ * the agent's own words, how long the turn has run, the runs, jobs and subagents it has going; what it needs from you;
+ * a warning; or, between turns with only runs or jobs left, what it waits for. `confidential`: the kind only, none of
+ * the words an agent wrote. Null when nothing is at work.
+ */
+export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}): StatusLine | null {
+  const a = activityOf(s);
+  if (!a) return null;
+  const hide = !!o.confidential;
+  const where = a.kind === 'external' ? ` in ${a.client}` : '';
+  const l = s.live;
+  const step = !hide && s.step ? `${tr('Step')} ${s.step.n} ${tr('of')} ${s.step.of} · ${s.step.text}` : '';
+  const hover = (...lines: (string | undefined | false)[]) => lines.filter(Boolean).join('\n') || undefined;
+
+  if (isBusy(a)) {
+    const since = a.kind === 'external' ? s.external?.since : l?.turnStartedAt;
+    const tail: LinePiece[] = [];
+    const runs = workCount(s);
+    if (runs) tail.push({ k: 'plain', text: runs, sep: true });
+    const subs = a.helpers + a.agents;
+    if (subs) tail.push({ k: 'plain', text: `${subs} ${subs === 1 ? tr('subagent') : tr('subagents')}`, sep: true });
+    const alert = a.kind === 'app' ? l?.alert : undefined;
+    if (alert && !a.memory) {
+      const mins = Math.max(1, Math.round((Date.now() - alert.since) / 60_000));
+      const head = alert.kind === 'quiet' ? `${tr('No output for')} ${mins} ${tr('min')}` : tr('Failing again');
+      const pieces: LinePiece[] = [{ k: 'strong', text: head }];
+      if (!hide) pieces.push({ k: 'own', text: alert.detail, sep: true });
+      if (alert.kind === 'retrying' && alert.count) pieces.push({ k: 'plain', text: tr(`${ordinal(alert.count + (alert.running ? 1 : 0))} try`), sep: true });
+      return { tone: 'warn', icon: 'alert', pieces, title: hover(head + (hide ? '' : ` · ${alert.detail}`), step), id: `alert:${alert.kind}` };
+    }
+    const d = a.kind === 'app' && !a.memory ? l?.doing : undefined;
+    if (d && a.status === 'working') {
+      const label = doingLabel(d.kind);
+      const pieces: LinePiece[] = [{ k: 'strong', text: label }];
+      if (d.detail && !hide) pieces.push({ k: 'own', text: d.detail, sep: true });
+      pieces.push({ k: 'time', since, before: s.stats?.workMs }, ...tail);
+      return { tone: 'busy', icon: d.kind, pieces, title: hover(step, d.detail && !hide ? `${label} · ${d.detail}` : label), id: `doing:${d.kind}` };
+    }
+    const label = a.memory ? tr('Building memory') : a.status === 'starting' ? tr('Starting') : `${tr('Working')}${where}`;
+    return { tone: 'busy', pieces: [{ k: 'strong', text: label }, { k: 'time', since, before: s.stats?.workMs }, ...tail], title: hover(step), id: 'working' };
+  }
+  if (a.status === 'waiting') {
+    const n = a.kind === 'app' ? l?.need : undefined;
+    const pieces: LinePiece[] = [{ k: 'strong', text: `${tr('Needs you')}${where}` }];
+    let full = '';
+    if (n) {
+      pieces.push({ k: 'plain', text: needWords(n), sep: true });
+      if (n.detail && !hide) pieces.push({ k: 'own', text: n.detail });
+      full = `${needWords(n)}${n.detail && !hide ? ` ${n.detail}` : ''}`;
+    }
+    return { tone: 'warn', icon: 'needs', pieces, title: hover(step, full && `${tr('Needs you')} · ${full}`), id: 'waiting' };
+  }
+  if (a.status === 'stopping') return { tone: 'muted', pieces: [{ k: 'plain', text: tr('Stopping…') }], id: 'stopping' };
+  if (inBackground(a)) {
+    const { subs } = counts(a);
+    // Only runs or jobs are left (no subagent, no command of its own): what they are at, and how long they have.
+    if (a.kind === 'app' && !subs && (s.jobs ?? 0) > 0 && a.background - (s.jobs ?? 0) <= 0) {
+      const w = s.work;
+      const n = w ? w.running + w.queued : (s.jobs ?? 0);
+      const word = w?.runs ? (n === 1 ? tr('run') : tr('runs')) : n === 1 ? tr('job') : tr('jobs');
+      const pieces: LinePiece[] = [{ k: 'strong', text: `${tr('Waiting on')} ${n} ${word}` }];
+      if (w?.metric && !hide) pieces.push({ k: 'own', text: `${w.metric.name} ${metricValue(w.metric.value)}${w.metric.trend === 'up' ? ' ↑' : w.metric.trend === 'down' ? ' ↓' : ''}`, sep: true });
+      else if (w?.text && !hide) pieces.push({ k: 'own', text: /^\d+\/\d+$/.test(w.text) ? `${tr('step')} ${w.text}` : w.text, sep: true });
+      else if (w?.pct !== undefined) pieces.push({ k: 'plain', text: `${w.pct}%`, sep: true });
+      if (w?.endsAt) pieces.push({ k: 'left', endsAt: w.endsAt, sep: true });
+      return { tone: 'busy', icon: 'clock', pieces, ...(w?.pct !== undefined ? { bar: w.pct } : {}), id: 'background:work' };
+    }
+    return { tone: 'busy', pieces: [{ k: 'strong', text: backgroundLine(a) }], id: 'background' };
+  }
+  return { tone: 'muted', pieces: [{ k: 'plain', text: a.kind === 'external' ? `${tr('Open')}${where}` : tr('Ready') }], id: 'ready' };
 }

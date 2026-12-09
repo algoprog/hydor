@@ -13,6 +13,7 @@ import { stoppedTurn } from '../../lib/stopping';
 import { DiffStat, DiffView } from '../../components/DiffView';
 import { Button, cx, replyChip, replyChipPanel, Throbber } from '../../components/ui';
 import { ApprovalCard } from './Approval';
+import { StuckNotice } from './StuckNotice';
 import { AgentIcon } from '../../components/AgentIcon';
 import { QuoteSelection } from './QuoteSelection';
 import { ConvZoomCtx, zoomOf } from '../../lib/convZoom';
@@ -1497,7 +1498,7 @@ export function Timeline({
     if (stick.current) follow(came);
     else restore();
     fadeBelow();
-  }, [merged, overlay?.approvals, working, tl?.start, tl?.loading]);
+  }, [merged, overlay?.approvals, working, tl?.start, tl?.loading, !!live?.alert]);
 
   // Opening a session lands at its end, once; a reload after a reconnect keeps your place.
   useEffect(() => {
@@ -1744,6 +1745,8 @@ export function Timeline({
                 ))}
               </div>
             )}
+            {/* A command that went quiet or keeps failing: a notice at the end of the turn, which goes on meanwhile. */}
+            {live?.alert && live.status === 'working' && <StuckNotice sessionKey={sessionKey} alert={live.alert} />}
           </div>
         </FollowCtx.Provider>
         </ConvZoomCtx.Provider>

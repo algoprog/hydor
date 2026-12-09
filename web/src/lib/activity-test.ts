@@ -3,7 +3,7 @@
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/lib/activity-test.ts && node dist/dev/activity-test.js
 import assert from 'node:assert/strict';
 import type { SessionSummary } from '@shared/types';
-import { activityLabel, activityOf, backgroundLine, inBackground, isBusy, isWorking } from './activity';
+import { activityLabel, activityOf, backgroundLine, doingLabel, inBackground, isBusy, isWorking, leftWords, metricValue, ordinal, statusLine, type LinePiece } from './activity';
 
 let n = 0;
 const ses = (more: Partial<SessionSummary> = {}): SessionSummary => ({ key: `claude:${++n}`, agent: 'claude', id: String(n), title: 'S', stats: {} as SessionSummary['stats'], ...more });
@@ -128,6 +128,103 @@ test('jobs it started that wait or run (the `job` command, runs of Experiments) 
   // None left: Ready again.
   assert.equal(activityOf(ses({ live: null, jobs: 0 })), null);
   assert.equal(isWorking(activityOf(ses({ live: live('idle'), jobs: 0 }))), false);
+});
+
+// ---- the status line
+
+const words = (pieces: LinePiece[]) => pieces.map((p) => ('text' in p ? p.text : p.k === 'time' ? '<time>' : '<left>')).join(' | ');
+const doing = (kind: string, detail?: string) => ({ kind, detail, since: 1 });
+
+test('a running turn says what it does: the kind, a few of its own words, the time', () => {
+  const l = statusLine(ses({ live: live('working', { turnStartedAt: 5, doing: doing('testing', 'npm run check') }) }))!;
+  assert.equal(words(l.pieces), 'Testing | npm run check | <time>');
+  assert.equal(l.icon, 'testing');
+  assert.equal(l.tone, 'busy');
+  assert.equal(l.id, 'doing:testing');
+  assert.equal(l.title, 'Testing · npm run check');
+  // The detail is the agent's: kept out of translation, and gone in a confidential session.
+  assert.deepEqual(l.pieces.find((p) => p.k === 'own'), { k: 'own', text: 'npm run check', sep: true });
+  const c = statusLine(ses({ live: live('working', { turnStartedAt: 5, doing: doing('testing', 'npm run check') }) }), { confidential: true })!;
+  assert.equal(words(c.pieces), 'Testing | <time>');
+  assert.equal(c.title, 'Testing');
+});
+
+test('without a doing it still says Working, as before; runs and subagents follow', () => {
+  assert.equal(words(statusLine(ses({ live: live('working', { turnStartedAt: 5 }) }))!.pieces), 'Working | <time>');
+  const l = statusLine(ses({ live: live('working', { turnStartedAt: 5, doing: doing('editing', '3 files') }), work: { running: 2, queued: 0, runs: true }, helpers: 2 }))!;
+  assert.equal(words(l.pieces), 'Editing | 3 files | <time> | 2 runs | 2 subagents');
+  assert.equal(words(statusLine(ses({ live: live('working', { doing: doing('running') }), jobs: 1 }))!.pieces), 'Running | <time> | 1 job');
+  assert.equal(words(statusLine(ses({ live: live('starting') }))!.pieces), 'Starting | <time>');
+  assert.equal(words(statusLine(ses({ live: live('working', { memory: 'building', doing: doing('testing') }) }))!.pieces), 'Building memory | <time>');
+});
+
+test('the hover names the plan step', () => {
+  const l = statusLine(ses({ live: live('working', { doing: doing('building', 'the web app') }), step: { n: 3, of: 5, text: 'Wire the sidebar' } }))!;
+  assert.equal(l.title, 'Step 3 of 5 · Wire the sidebar\nBuilding · the web app');
+  assert.equal(statusLine(ses({ live: live('working', { doing: doing('building', 'x') }), step: { n: 1, of: 2, text: 'secret' } }), { confidential: true })!.title, 'Building');
+});
+
+test('waiting says what it needs', () => {
+  const line = (need?: unknown) => words(statusLine(ses({ live: live('waiting', { need }) }))!.pieces);
+  assert.equal(line({ kind: 'approve', detail: 'git push origin main' }), 'Needs you | approve | git push origin main');
+  assert.equal(line({ kind: 'answer', detail: 'Squash the 4 commits…?' }), 'Needs you | answer: | Squash the 4 commits…?');
+  assert.equal(line({ kind: 'sign-in', detail: 'github.com' }), 'Needs you | sign in on | github.com');
+  assert.equal(line({ kind: 'sign-in' }), 'Needs you | sign in');
+  assert.equal(line({ kind: 'spending' }), 'Needs you | spending check');
+  assert.equal(line({ kind: 'plan' }), 'Needs you | approve the plan');
+  assert.equal(line({ kind: 'form', detail: 'Server details' }), 'Needs you | fill in | Server details');
+  assert.equal(line({ kind: 'memory' }), 'Needs you | memory question');
+  assert.equal(line(), 'Needs you');
+  assert.equal(statusLine(ses({ live: live('waiting', { need: { kind: 'approve', detail: 'rm -rf x' } }) }), { confidential: true })!.pieces.some((p) => p.k === 'own'), false);
+  assert.equal(statusLine(ses({ live: live('waiting') }))!.tone, 'warn');
+  assert.equal(words(statusLine(ses({ external: { status: 'waiting', client: 'VS Code' } as SessionSummary['external'] }))!.pieces), 'Needs you in VS Code');
+});
+
+test('a warning is amber and says what is wrong', () => {
+  const quiet = statusLine(ses({ live: live('working', { alert: { kind: 'quiet', detail: 'npm run build', since: Date.now() - 7 * 60_000 }, doing: doing('building') }) }))!;
+  assert.equal(words(quiet.pieces), 'No output for 7 min | npm run build');
+  assert.equal(quiet.tone, 'warn');
+  assert.equal(quiet.id, 'alert:quiet');
+  const retry = statusLine(ses({ live: live('working', { alert: { kind: 'retrying', detail: 'npm test', count: 3, since: 1 } }) }))!;
+  assert.equal(words(retry.pieces), 'Failing again | npm test | 3rd try');
+  assert.equal(words(statusLine(ses({ live: live('working', { alert: { kind: 'retrying', detail: 'npm test', count: 3, running: true, since: 1 } }) }))!.pieces), 'Failing again | npm test | 4th try');
+});
+
+test('between turns with only runs or jobs left it says what it waits for', () => {
+  const w = { running: 2, queued: 1, runs: true, pct: 62, endsAt: Date.now() + 38 * 60_000, metric: { name: 'nDCG@10', value: 0.41234, trend: 'up' as const } };
+  const l = statusLine(ses({ live: live('idle'), jobs: 3, work: w }))!;
+  assert.equal(words(l.pieces), 'Waiting on 3 runs | nDCG@10 0.412 ↑ | <left>');
+  assert.equal(l.icon, 'clock');
+  assert.equal(l.bar, 62);
+  assert.equal(l.id, 'background:work');
+  const job = statusLine(ses({ live: live('idle'), jobs: 1, work: { running: 1, queued: 0, runs: false, text: '1200/5000', pct: 24 } }))!;
+  assert.equal(words(job.pieces), 'Waiting on 1 job | step 1200/5000');
+  assert.equal(job.bar, 24);
+  // Without the server's word on them it still counts them; no bar.
+  const bare = statusLine(ses({ live: live('idle'), jobs: 2 }))!;
+  assert.equal(words(bare.pieces), 'Waiting on 2 jobs');
+  assert.equal(bare.bar, undefined);
+  // Confidential: counts only. Subagents too: the older line, as before.
+  assert.equal(words(statusLine(ses({ live: live('idle'), jobs: 3, work: w }), { confidential: true })!.pieces), 'Waiting on 3 runs | 62% | <left>');
+  assert.equal(words(statusLine(ses({ live: live('idle'), jobs: 1, helpers: 1 }))!.pieces), 'Working · 1 subagent, 1 in background');
+});
+
+test('ready, open elsewhere, stopping and nothing', () => {
+  assert.equal(words(statusLine(ses({ live: live('idle') }))!.pieces), 'Ready');
+  assert.equal(statusLine(ses({ live: null })), null);
+  assert.equal(words(statusLine(ses({ live: live('stopping') }))!.pieces), 'Stopping…');
+  assert.equal(words(statusLine(ses({ external: { status: 'idle', client: 'VS Code' } as SessionSummary['external'] }))!.pieces), 'Open in VS Code');
+});
+
+test('words: kinds, ordinals, metrics, time left', () => {
+  assert.equal(doingLabel('searching-code'), 'Searching code');
+  assert.equal(doingLabel('web-search'), 'Searching the web');
+  assert.equal(doingLabel('tool'), 'Using');
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
+  assert.deepEqual([0.4123, 12.345, 123.456, 12345.6, 1e-4].map(metricValue), ['0.412', '12.3', '123.5', '12346', '0.0001']);
+  assert.equal(leftWords(38 * 60_000), '38 min left');
+  assert.equal(leftWords(125 * 60_000), '2h 5m left');
+  assert.equal(leftWords(10_000), 'under a minute left');
 });
 
 console.log(`${passed}/${total} passed`);
