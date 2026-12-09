@@ -115,15 +115,23 @@ function TimeLeft({ endsAt }: { endsAt: number }) {
   return <span className="tnum shrink-0">{leftWords(Math.max(0, endsAt - Date.now()))}</span>;
 }
 
-const Dot = () => (
-  <span className="shrink-0" aria-hidden>
+const Dot = ({ className }: { className?: string }) => (
+  <span className={cx('shrink-0', className)} aria-hidden>
     ·
   </span>
 );
 
-function Piece({ p, warn }: { p: LinePiece; warn: boolean }) {
-  if (p.k === 'time') return <WorkTime since={p.since} before={p.before} />;
-  const sep = p.sep ? <Dot /> : null;
+/**
+ * In a sidebar row (`row`) the time in all and the runs and subagents after the turn's time need room: they show only when the
+ * row is wide enough (the row is a container, see RowBody), so the words on what it does keep theirs on a narrow sidebar or a phone.
+ */
+const TOTAL_ROOM = 'hidden shrink-0 @min-[19rem]/row:inline';
+const WEAK_ROOM = 'hidden @min-[23rem]/row:inline';
+
+function Piece({ p, warn, row }: { p: LinePiece; warn: boolean; row: boolean }) {
+  if (p.k === 'time') return <WorkTime since={p.since} before={p.before} totalClass={row ? TOTAL_ROOM : undefined} />;
+  const hide = 'weak' in p && p.weak && row ? (p.k === 'plain' ? WEAK_ROOM : TOTAL_ROOM) : undefined;
+  const sep = p.sep ? <Dot className={hide} /> : null;
   if (p.k === 'left') return (
     <>
       {sep}
@@ -136,7 +144,7 @@ function Piece({ p, warn }: { p: LinePiece; warn: boolean }) {
     return (
       <>
         {sep}
-        <span className={cx('min-w-0 truncate', !warn && 'text-fg-3')} translate="no">
+        <span className={cx('min-w-0 truncate', !warn && 'text-fg-3', hide)} translate="no">
           {p.text}
         </span>
       </>
@@ -144,19 +152,19 @@ function Piece({ p, warn }: { p: LinePiece; warn: boolean }) {
   return (
     <>
       {sep}
-      <span className="min-w-0 truncate">{p.text}</span>
+      <span className={cx('shrink-0 whitespace-nowrap', hide)}>{p.text}</span>
     </>
   );
 }
 
 /** A status line drawn: a mark, the kind in bold, a few words on it, the time. */
-function LineView({ line, className }: { line: StatusLine; className?: string }) {
+function LineView({ line, className, row }: { line: StatusLine; className?: string; row: boolean }) {
   const Icon = line.icon ? LINE_ICON[line.icon] : null;
   return (
     <span className={cx('flex min-w-0 items-center gap-1 overflow-hidden', line.tone === 'busy' ? 'text-busy' : line.tone === 'warn' ? 'text-warn' : 'text-fg-3', className)} title={line.title}>
       {Icon && <Icon size={12} className="shrink-0" aria-hidden />}
       {line.pieces.map((p, i) => (
-        <Piece key={i} p={p} warn={line.tone === 'warn'} />
+        <Piece key={i} p={p} warn={line.tone === 'warn'} row={row} />
       ))}
     </span>
   );
@@ -166,9 +174,9 @@ function LineView({ line, className }: { line: StatusLine; className?: string })
  * One line on what a session is doing: "Testing · npm test · 2m 10s", "Needs you · approve git push origin main",
  * "Waiting on 3 runs · nDCG@10 0.412 ↑ · 38 min left", "Ready", "Open in VS Code" (lib/activity.ts statusLine words it).
  */
-export function ActivityText({ s, className }: { s: SessionSummary; className?: string }) {
+export function ActivityText({ s, className, row }: { s: SessionSummary; className?: string; row?: boolean }) {
   const line = statusLine(s, { confidential: isConfidential(s.extra) });
-  return line ? <LineView line={line} className={className} /> : null;
+  return line ? <LineView line={line} className={className} row={!!row} /> : null;
 }
 
 /** A coloured dot for sessions that are running: blue working, amber waiting, green ready. */
@@ -569,7 +577,7 @@ const RowBody = memo(function RowBody({
   return (
     <span className={cx(row, 'items-start py-[7px]')}>
       {icon}
-      <span className={cx('min-w-0 flex-1', fade)}>
+      <span className={cx('@container/row min-w-0 flex-1', fade)}>
         <span className="flex items-center gap-1.5">
           {title}
           {marks}
@@ -581,7 +589,7 @@ const RowBody = memo(function RowBody({
             {unread && a && !isWorking(a) && !inBackground(a) ? (
               <span className="min-w-0 truncate text-ok">Done · {timeAgo(s.doneAt)}</span>
             ) : running ? (
-              <ActivityText s={s} className="min-w-0" />
+              <ActivityText s={s} className="min-w-0" row />
             ) : (
               <>
                 {/* In a project's or a folder's group, which names the folder: a worktree's branch, if any, in its place. */}

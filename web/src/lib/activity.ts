@@ -210,9 +210,12 @@ export function leftWords(ms: number): string {
   return `${h}h ${m % 60}m ${tr('left')}`;
 }
 
-/** One piece of a status line. `own`: words an agent or a person wrote (never translated, shortened by the width); `strong`: the kind. */
+/**
+ * One piece of a status line. `own`: words an agent or a person wrote (never translated, shortened by the width); `strong`:
+ * the kind; `weak`: said only when there is room (the runs and subagents after the time).
+ */
 export type LinePiece =
-  | { k: 'strong' | 'plain' | 'own'; text: string; sep?: boolean }
+  | { k: 'strong' | 'plain' | 'own'; text: string; sep?: boolean; weak?: boolean }
   | { k: 'time'; since?: number; before?: number }
   | { k: 'left'; endsAt: number; sep?: boolean };
 
@@ -257,9 +260,9 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
     const since = a.kind === 'external' ? s.external?.since : l?.turnStartedAt;
     const tail: LinePiece[] = [];
     const runs = workCount(s);
-    if (runs) tail.push({ k: 'plain', text: runs, sep: true });
+    if (runs) tail.push({ k: 'plain', text: runs, sep: true, weak: true });
     const subs = a.helpers + a.agents;
-    if (subs) tail.push({ k: 'plain', text: `${subs} ${subs === 1 ? tr('subagent') : tr('subagents')}`, sep: true });
+    if (subs) tail.push({ k: 'plain', text: `${subs} ${subs === 1 ? tr('subagent') : tr('subagents')}`, sep: true, weak: true });
     const alert = a.kind === 'app' ? l?.alert : undefined;
     if (alert && !a.memory) {
       const mins = Math.max(1, Math.round((Date.now() - alert.since) / 60_000));
@@ -300,9 +303,9 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
       const n = w ? w.running + w.queued : (s.jobs ?? 0);
       const word = w?.runs ? (n === 1 ? tr('run') : tr('runs')) : n === 1 ? tr('job') : tr('jobs');
       const pieces: LinePiece[] = [{ k: 'strong', text: `${tr('Waiting on')} ${n} ${word}` }];
-      if (w?.metric && !hide) pieces.push({ k: 'own', text: `${w.metric.name} ${metricValue(w.metric.value)}${w.metric.trend === 'up' ? ' ↑' : w.metric.trend === 'down' ? ' ↓' : ''}`, sep: true });
-      else if (w?.text && !hide) pieces.push({ k: 'own', text: /^\d+\/\d+$/.test(w.text) ? `${tr('step')} ${w.text}` : w.text, sep: true });
-      else if (w?.pct !== undefined) pieces.push({ k: 'plain', text: `${w.pct}%`, sep: true });
+      if (w?.metric && !hide) pieces.push({ k: 'own', text: `${w.metric.name} ${metricValue(w.metric.value)}${w.metric.trend === 'up' ? ' ↑' : w.metric.trend === 'down' ? ' ↓' : ''}`, sep: true, weak: true });
+      else if (w?.text && !hide) pieces.push({ k: 'own', text: /^\d+\/\d+$/.test(w.text) ? `${tr('step')} ${w.text}` : w.text, sep: true, weak: true });
+      else if (w?.pct !== undefined) pieces.push({ k: 'own', text: `${w.pct}%`, sep: true, weak: true });
       if (w?.endsAt) pieces.push({ k: 'left', endsAt: w.endsAt, sep: true });
       return { tone: 'busy', icon: 'clock', pieces, ...(w?.pct !== undefined ? { bar: w.pct } : {}), id: 'background:work' };
     }
