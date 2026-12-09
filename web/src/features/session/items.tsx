@@ -42,7 +42,8 @@ import { basename, clockTime, compact, duration, stripAnsi, tildify } from '../.
 import { langFromPath } from '../../lib/highlight';
 import { openFile, openSession } from '../../lib/nav';
 import { toastError, useApp, useLive, useSessions } from '../../lib/store';
-import { CodeBlock, CopyButton, Markdown, ReplyMarkdown, useSmoothText } from '../../components/Markdown';
+import { CodeBlock, CopyButton, Markdown, ReplyMarkdown, useSmoothText, type TurnReads } from '../../components/Markdown';
+import { RunNumbersCtx } from '../../components/RunNumbers';
 import { spokenReply } from '@shared/citations';
 import { AgentIcon, agentName } from '../../components/AgentIcon';
 import { DiffStat, DiffView } from '../../components/DiffView';
@@ -1098,6 +1099,8 @@ export const AssistantBlock = memo(function AssistantBlock({
   quiet,
   allowFork = true,
   again,
+  reads,
+  records,
 }: {
   item: Extract<TimelineItem, { kind: 'assistant' }>;
   note?: boolean;
@@ -1105,6 +1108,10 @@ export const AssistantBlock = memo(function AssistantBlock({
   allowFork?: boolean;
   /** The last reply of a turn in which the agent used a tool or showed a card: Do this again…, with what the turn asked. */
   again?: { request?: string };
+  /** The last reply of a turn that read pages or documents: what it read, for the Sources line to say what the reply does not cite. */
+  reads?: TurnReads;
+  /** The reply's turn read a run's or a score's record: its numbers that no record has may be marked. */
+  records?: boolean;
 }) {
   const { text, revealing } = useSmoothText(item.text, !!item.streaming);
   const { fork, sessionKey, cwd } = useContext(SessionCtx);
@@ -1113,6 +1120,12 @@ export const AssistantBlock = memo(function AssistantBlock({
   // Its answer cards pinned to a board say where they came from: this reply, in this session.
   const pinFrom = useMemo(() => (sessionKey ? { session: sessionKey, at: item.seq, ...(cwd ? { cwd } : {}) } : undefined), [sessionKey, item.seq, cwd]);
   const question = item.numberedQuestion;
+  // Its numbers that came from the runs and scores the session read before it (nothing is done where it read none).
+  const read = useContext(RunNumbersCtx);
+  const numbers = useMemo(() => {
+    const values = read && !quiet && !note ? read.filter((v) => v.at <= item.seq) : [];
+    return values.length ? { values, strict: !!records } : undefined;
+  }, [read, quiet, note, item.seq, records]);
   return (
     <div data-seq={item.seq} data-text={quiet ? undefined : item.id} data-quote className="tl-item group relative">
       {question && sessionKey ? (
@@ -1130,6 +1143,8 @@ export const AssistantBlock = memo(function AssistantBlock({
           cwd={cwd}
           offline={confidential}
           pinFrom={pinFrom}
+          reads={reads}
+          numbers={numbers}
           className={cx(quiet ? '!text-[13.5px] !leading-[1.55] !text-fg-2' : !note && item.phase === 'commentary' && '!text-fg-2')}
         />
       )}

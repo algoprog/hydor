@@ -30,6 +30,9 @@ import type { SessionNote } from '@shared/features';
 import { runEndedNotice } from '@shared/apps';
 import { LOCALE } from '../../i18n/locale';
 import { ReplyFilesCtx } from '../../components/Markdown';
+import { RunNumbersCtx, useRunValues, usedRecords } from '../../components/RunNumbers';
+import { citedReply } from '@shared/citations';
+import { readSources } from '@shared/turn-reads';
 import type { Card } from '../documents/FileCards';
 import { OFFER_MS, SLACK, startOf, turnDocFiles, TurnDocs, turnFiles, useMadeFiles, type DocFile } from './TurnDocs';
 import { fileDoc, offerBeside } from '../pages/Canvas';
@@ -989,6 +992,21 @@ const SegmentView = memo(function SegmentView({
         : undefined,
     [lastReply, seg.work, seg.answer, seg.prompt],
   );
+  // What the turn read (pages and documents), for the Sources line under its last reply to say what that reply does not cite,
+  // and whether it read a run's or a score's record, for its numbers (RunNumbers.tsx).
+  const turn = useMemo(() => {
+    const all = [...seg.work, ...seg.answer];
+    return { tools: all.filter((i): i is ToolItem => i.kind === 'tool'), said: all.filter((i): i is Extract<TimelineItem, { kind: 'assistant' }> => i.kind === 'assistant') };
+  }, [seg.work, seg.answer]);
+  const records = useMemo(() => usedRecords(turn.tools), [turn]);
+  const turnReads = useMemo(() => {
+    if (!lastReply) return undefined;
+    const items = readSources(turn.tools.map((t) => t.tool));
+    if (!items.length) return undefined;
+    // What its other texts cite (a note between steps) is cited too.
+    const alsoCited = turn.said.filter((a) => a.id !== lastReply && !a.streaming).flatMap((a) => citedReply(a.text).sources.map((c) => c.url));
+    return { items, alsoCited };
+  }, [lastReply, turn]);
 
   return (
     <section className={cx('tl-seg space-y-2', isNew && !seg.prompt && 'anim-in')}>
@@ -1008,7 +1026,7 @@ const SegmentView = memo(function SegmentView({
           if (r.kind === 'said') {
             return (
               <div key={`text:${r.id}`} className={cx(fresh(r.id) && 'anim-in')}>
-                <AssistantBlock item={r.item} allowFork={agent === 'claude'} />
+                <AssistantBlock item={r.item} allowFork={agent === 'claude'} records={records} />
               </div>
             );
           }
@@ -1056,7 +1074,7 @@ const SegmentView = memo(function SegmentView({
         )),
         ...answer.map(({ key, item: a, more }) => (
           <div key={a.kind === 'assistant' ? `text:${a.id}` : `reply:${key}`} className={cx(fresh(key) && 'anim-in')}>
-            {a.kind === 'assistant' && <AssistantBlock item={a} allowFork={agent === 'claude' || (!live && !!seg.end && a.id === [...answer].reverse().find((x) => x.item.kind === 'assistant')?.item.id)} again={a.id === lastReply ? again : undefined} />}
+            {a.kind === 'assistant' && <AssistantBlock item={a} allowFork={agent === 'claude' || (!live && !!seg.end && a.id === [...answer].reverse().find((x) => x.item.kind === 'assistant')?.item.id)} again={a.id === lastReply ? again : undefined} reads={a.id === lastReply ? turnReads : undefined} records={records} />}
             {a.kind === 'tool' && <ToolRow item={a} sessionKey={sessionKey} more={more} />}
           </div>
         )),
@@ -1322,6 +1340,8 @@ export function Timeline({
     const ids = [...copies.keys()].filter((id) => !outgoing?.find((o) => o.id === id)?.shown);
     if (ids.length) sentShown(sessionKey, ids);
   }, [copies, outgoing, sessionKey]);
+  // The numbers the session's steps read from runs' and scores' records, for the replies to link theirs to (RunNumbers.tsx).
+  const runValues = useRunValues(merged);
   const lastSegs = useRef<Segment[] | null>(null);
   const segs = useMemo(() => (lastSegs.current = keepUnchanged(lastSegs.current, segment(merged))), [merged]);
   // Pictures sent from this page, in their messages until those show their own (lib/attachments.ts).
@@ -1701,6 +1721,7 @@ export function Timeline({
             )}
             {tl.error && <div className="text-[13px] text-err">{tl.error}</div>}
             {!merged.length && !working && <div className="py-20 text-center text-[14px] text-fg-3">No messages yet. Say what you want done below.</div>}
+            <RunNumbersCtx.Provider value={runValues}>
             <ReplyFilesCtx.Provider value={replyFiles}>
             {segs.map((seg, i) => {
               const ts = seg.prompt?.ts ?? seg.notice?.ts ?? seg.work[0]?.ts ?? seg.answer[0]?.ts;
@@ -1731,6 +1752,7 @@ export function Timeline({
               );
             })}
             </ReplyFilesCtx.Provider>
+            </RunNumbersCtx.Provider>
             {notes.length > 0 && <LooseNotes notes={notes} known={noteIds} sessionKey={sessionKey} complete={tl.start === 0} />}
             {working && !segs.length && (
               <div className="flex items-center gap-2.5 px-2 text-[13.5px] text-busy">

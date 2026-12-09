@@ -390,6 +390,7 @@ The check reads every table of the paper, number by number:
   - The check works it out again from its runs as they are now, and flags every number that changed since, and significance marks that came or went.
   - **Update the table** puts in the new one.
 - **The other tables.** Their numbers are looked for in the finished runs of the paper's project (or its folder), rounded as the table rounds them, and as percentages. How many were found is said for your information, never as a problem: a number may come from another paper, or a run made elsewhere.
+- **In an agent's replies.** The numbers an agent reports about your runs are checked the same way as you read them: each one it read from a run's or a score's record is underlined and links to that run, and a decimal no record has, beside a metric they do, is marked with a muted **?**. The Experiments topic says how.
 
 ### The arXiv package
 

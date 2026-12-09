@@ -167,7 +167,14 @@ When an agent cites the pages it used, its reply shows them in two places, inste
   - On a phone, tap it to see them, then tap one to open it.
 - **Under the reply**: a **Sources** line with the first sites' icons and how many pages the reply cites. Click it to open a card for each page: its title, its site and a link.
 
-Only the pages the reply cites show, by the numbers the agent gave them, not every search it ran: what it searched and read is in its steps (open **Worked for…** above the reply).
+The cards are the pages the reply cites, by the numbers the agent gave them, not every search it ran: what it searched is in its steps (open **Worked for…** above the reply).
+
+**Pages read but not cited.** The pages and documents the agent read in that turn (with its page-reading, document-reading and browser tools) that the reply does not cite show beside the sources, so you can tell what it read from what it leans on:
+
+- **· 8 more read** at the end of the **Sources** line. Click the line to open the cards: the cited ones first, then **Read, not cited**, each in the same style with a **not cited** mark, its title and site (or the document's file name and folder).
+- When the reply cites none and the agent read three or more, the line says **Read 9 pages · none cited** (**pages and documents** or **documents** when it read those) and opens to the cards.
+- Each address or path counts once, however often it was read. A document counts as cited when the reply names its path or its file name. A read that failed does not count.
+- A turn that read nothing shows nothing new, and it shows under the turn's last reply only.
 
 - **Copy message** (under the reply) copies it as the agent wrote it, with its list of sources; reading it aloud leaves the numbers and the list out.
 - A site's icon comes from the site itself the first time it shows, and is kept; a site without one shows its first letter.
@@ -1996,6 +2003,7 @@ Stopping ends what the agent is doing and takes back every session's allowance: 
 ## Ask an agent
 
 - "Turn on SearXNG at https://searx.example.org, put it first among the search providers, and test it."
+- "Which pages did you read for that answer but not cite?" (the **Sources** line says it: **· 8 more read**, or **Read 9 pages · none cited**)
 - "Turn DuckDuckGo off for web search."
 - "Give agents 50 search results by default."
 - "Never let the browser open facebook.com or tiktok.com."

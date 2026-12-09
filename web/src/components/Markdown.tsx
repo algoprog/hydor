@@ -13,6 +13,8 @@ import type { CardSource } from '@shared/boards';
 import { CITE_RUN, citedReply, citeNumbers, type Cited } from '@shared/citations';
 import { codexCitations, FILE_CITATION } from '@shared/file-citations';
 import { CiteChip, SourcesRow } from './Citations';
+import { useNumbers, type NumbersFor } from './RunNumbers';
+import { readsLine, splitReads, type ReadSource } from '@shared/turn-reads';
 import { openLightbox, type LightboxImage } from './Lightbox';
 import { cx } from './ui';
 import { ZoomOverlay } from './ZoomPan';
@@ -798,6 +800,7 @@ export const Markdown = memo(function Markdown({
   app,
   headingIds,
   cites,
+  numbers,
   rich,
   sessionKey,
   cwd,
@@ -821,6 +824,8 @@ export const Markdown = memo(function Markdown({
   headingIds?: string[];
   /** A reply's sources by the numbers it cites them by: each citing number shows as a chip that links to its page. */
   cites?: Map<number, Cited>;
+  /** A reply's numbers that came from the runs and scores its session read (shared/run-numbers.ts): underlined, linked to the run. */
+  numbers?: NumbersFor;
   /** An agent's reply: ```html live blocks run in place, and its pictures show (from the web, through this server). */
   rich?: boolean;
   /** The reply's session: a live block's choices go to its message box. */
@@ -844,9 +849,11 @@ export const Markdown = memo(function Markdown({
   const info = useMemo<MdInfo>(() => ({ ...base, src }), [base, src]);
   // While it comes, block by block (a document's headings are numbered across the whole of it: it is read whole).
   const blocks = useMemo(() => (streaming && !baseDir && !app ? streamBlocks(src) : null), [src, streaming, baseDir, app]);
+  const nums = useNumbers(numbers, streaming);
   const comps = useMemo<Components>(() => {
     const base: Components = {
       ...components,
+      ...(nums ? nums.components : {}),
       a: rich ? (ReplyLink as Components['a']) : makeLink(baseDir, app),
       ...(rich ? { code: ReplyCode as Components['code'] } : {}),
       ...(cites ? citeComponents(cites, rich ? (ReplyLink as Components['a']) : makeLink(baseDir, app)) : {}),
@@ -868,11 +875,12 @@ export const Markdown = memo(function Markdown({
         },
       };
     return rich ? { ...base, img: ReplyPicture as Components['img'] } : base;
-  }, [resolveImage, renderImage, baseDir, app, cites, rich]);
+  }, [resolveImage, renderImage, baseDir, app, cites, rich, nums]);
   const remark = useMemo(() => {
     const list = [...(breaks ? remarkBreaks : remarkPlugins), ...(rich ? [remarkFilePaths] : [])];
-    return cites?.size ? [...list, [remarkCites, { known: new Set(cites.keys()) }]] : list;
-  }, [breaks, cites, rich]);
+    const withCites = cites?.size ? [...list, [remarkCites, { known: new Set(cites.keys()) }]] : list;
+    return nums ? [...withCites, nums.remark] : withCites;
+  }, [breaks, cites, rich, nums]);
   // Pictures one after another are one grid, in an agent's reply (finished or streaming alike).
   const rehype = useMemo(
     () => [...(rehypeExtra ?? []), ...(rich && !resolveImage ? [groupPictures] : []), ...(streaming ? rehypeStreaming : rehypePlugins), ...(baseDir || app ? [[rehypeHeadingIds, { ids: headingIds }]] : [])],
@@ -900,15 +908,28 @@ export const Markdown = memo(function Markdown({
  * An agent's reply: the sources it cites as chips in its text and one Sources line under it, instead of the list it
  * ends with (shared/citations.ts). While it is still coming (`streaming`), the line waits for its end.
  */
-export function ReplyMarkdown({ text, streaming, rich = true, ...rest }: Omit<Parameters<typeof Markdown>[0], 'cites'>) {
+export function ReplyMarkdown({ text, streaming, rich = true, reads, ...rest }: Omit<Parameters<typeof Markdown>[0], 'cites'> & { reads?: TurnReads }) {
   const cited = useMemo(() => citedReply(text, { streaming }), [text, streaming]);
   const cites = useMemo(() => (cited.sources.length ? new Map(cited.sources.map((s) => [s.n, s])) : undefined), [cited]);
+  // What the turn read and this reply does not cite (the turn's last reply only: SegmentView gives `reads` to that one).
+  const unread = useMemo(() => {
+    if (streaming || !reads?.items.length) return undefined;
+    const split = splitReads(reads.items, { urls: [...cited.sources.map((s) => s.url), ...(reads.alsoCited ?? [])], text });
+    const line = readsLine(split, cited.sources.length);
+    return line ? { line, uncited: split.uncited } : undefined;
+  }, [streaming, reads, cited, text]);
   return (
     <>
       <Markdown text={cited.body} cites={cites} streaming={streaming} rich={rich} {...rest} />
-      {!streaming && cited.sources.length > 0 && <SourcesRow sources={cited.sources} />}
+      {!streaming && (cited.sources.length > 0 || unread) && <SourcesRow sources={cited.sources} reads={unread} />}
     </>
   );
+}
+
+/** The pages and documents a turn read (shared/turn-reads.ts), and the addresses its other texts cite. */
+export interface TurnReads {
+  items: ReadSource[];
+  alsoCited?: string[];
 }
 
 /**
