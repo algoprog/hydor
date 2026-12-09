@@ -76,6 +76,7 @@ import { noteModels } from './assistants/tiers.ts';
 import { CALL_TOOL, CALL_TOOL_NOTE } from './mcp-fit.ts';
 import { AUTO_MODEL, tierProgram, type Tier, type TierNote, type TierPick } from '../shared/tiers.ts';
 import { opensTurn } from './opinion/turns.ts';
+import { gitReceipt, headOf, lastTurn, parseReceipt, ranCommit, receiptOf, recordReceipt } from './receipt/index.ts';
 import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
 import { ancestorsOf, archiveCascade, childKeys, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
@@ -188,6 +189,7 @@ interface Row {
   done_at: number | null;
   seen_at: number | null;
   ended_at: number | null;
+  receipt: string | null;
   fork_from: string | null;
   snooze_until: number | null;
   worktree: string | null;
@@ -205,7 +207,7 @@ const SELECT = `
     s.lines_added, s.lines_removed, s.turns, s.tokens_in, s.tokens_out, s.tokens_cached, s.cost_usd, s.gen_ms, s.work_ms, s.bg_tasks, s.parent_key, s.hidden,
     a.title as app_title, a.cwd as app_cwd, a.agent as app_agent, a.first_prompt as app_first_prompt, a.archived, a.pinned,
     a.created_by_app, a.model as pref_model, a.effort as pref_effort, a.mode as pref_mode, a.created_at as app_created,
-    a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
+    a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.receipt, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
   from sessions s left join app_sessions a on a.key = s.key`;
 
 const SELECT_APP_ONLY = `
@@ -215,7 +217,7 @@ const SELECT_APP_ONLY = `
     0 as lines_added, 0 as lines_removed, 0 as turns, 0 as tokens_in, 0 as tokens_out, 0 as tokens_cached, null as cost_usd,
     0 as gen_ms, 0 as work_ms, null as bg_tasks, null as parent_key, 0 as hidden, a.title as app_title, a.cwd as app_cwd, a.agent as app_agent, a.first_prompt as app_first_prompt, a.archived, a.pinned,
     a.created_by_app, a.model as pref_model, a.effort as pref_effort, a.mode as pref_mode, a.created_at as app_created,
-    a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
+    a.updated_at as app_updated, a.sort_order, a.handoff_from, a.handoff_to, a.done_at, a.seen_at, a.ended_at, a.receipt, a.fork_from, a.snooze_until, a.worktree, a.pr, a.account, a.acp_agent, a.extra
   from app_sessions a where not exists (select 1 from sessions s where s.key = a.key)`;
 
 const indexedRow = (db: DB, key: string) => db.prepare(`${SELECT} where s.key = ?`).get(key) as Row | undefined;
@@ -811,6 +813,7 @@ export class SessionManager extends EventEmitter {
       doneAt: r.done_at ?? undefined,
       seenAt: r.seen_at ?? undefined,
       endedAt: r.ended_at ?? undefined,
+      receipt: parseReceipt(r.receipt),
       snoozedUntil: r.snooze_until && r.snooze_until > Date.now() ? r.snooze_until : undefined,
       notify: r.extra ? notifyOfExtra(this.db, parseExtra(r.extra)) : undefined,
       worktree: parseJson<WorktreeInfo>(r.worktree),
@@ -1015,6 +1018,8 @@ export class SessionManager extends EventEmitter {
   private statuses = new Map<string, { status: Phase; turnStart: number }>();
   /** Turns of sessions run here that ended since their status was last looked at, by when each began. */
   private endedTurns = new Map<string, number>();
+  /** The commit each running turn's folder was at when it began (server/receipt), asked for when it began. */
+  private turnHeads = new Map<string, Promise<string | undefined>>();
   /**
    * "Finished" notices held back because the session was still at work when its turn ended (stillAtWork), by key: when
    * the first turn held ended. Each goes out once that work is over: at the end of the next turn, however short (the
@@ -1042,7 +1047,7 @@ export class SessionManager extends EventEmitter {
         if (ended !== undefined && (st === 'idle' || st === 'error')) {
           const t = { key: s.key, agent: s.agent, cwd: s.cwd, status: st, startedAt: ended, endedAt: now, external: false };
           setTimeout(() => turnEnded(t), 1500), setTimeout(() => this.chargeOwner(s.key, true), 2500);
-          setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
+          setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error, { startedAt: ended, cwd: s.cwd }), 2000);
           setTimeout(() => void this.retitle(s.key).catch(() => {}), 2000);
           const hit = this.limitHits.delete(s.key);
           if (hit) this.limitEnds.set(s.key, now);
@@ -1110,7 +1115,7 @@ export class SessionManager extends EventEmitter {
         const t = { key: s.key, agent: s.agent, cwd: s.cwd, status: st, startedAt: prev.turnStart, endedAt: now, external: !!s.external };
         setTimeout(() => turnEnded(t), 1500), setTimeout(() => this.chargeOwner(s.key, true), 2500);
         // How it ended, for the start page's "While you were away", once its last lines are in too.
-        setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error), 2000);
+        setTimeout(() => this.keepEnding(s.key, s.agent, st, now, s.live?.error, { startedAt: prev.turnStart, cwd: s.cwd }), 2000);
         setTimeout(() => void this.retitle(s.key).catch(() => {}), 2000);
       }
       if (st === 'idle' && busy(prev.status) && now - prev.turnStart >= 10_000) {
@@ -1465,7 +1470,7 @@ export class SessionManager extends EventEmitter {
    * its timeline (in memory for the sessions the app runs; one running elsewhere may not have it: its status says),
    * with the start of its last reply, or what went wrong, and the files it made.
    */
-  private keepEnding(key: string, agent: Agent, st: Phase, at: number, error?: string) {
+  private keepEnding(key: string, agent: Agent, st: Phase, at: number, error?: string, turn?: { startedAt?: number; cwd?: string }) {
     if (!this.exists(key)) return;
     const items = this.timelines.get(key)?.parser.items ?? [];
     const end = items.length ? sessionEnd(items) : null;
@@ -1487,6 +1492,32 @@ export class SessionManager extends EventEmitter {
       return;
     }
     this.queueSummary(key);
+    void this.keepReceipt(key, agent, items, at, turn);
+  }
+
+  /**
+   * Keeps what the turn that ended at `at` left (server/receipt): its files, the last result of each check it ran after its
+   * last edit, and where its changes stand in git. Git is asked after, asynchronously, and a failed question leaves its part out.
+   */
+  private async keepReceipt(key: string, agent: Agent, items: TimelineItem[], at: number, turn?: { startedAt?: number; cwd?: string }) {
+    const head = this.turnHeads.get(key);
+    this.turnHeads.delete(key);
+    // A session whose conversation is not here (one running in another program) has nothing to read.
+    if (!items.length) return;
+    try {
+      const items1 = lastTurn(items);
+      const { receipt, files } = receiptOf(items1, at);
+      const cwd = turn?.cwd ?? this.lives.get(key)?.cwd;
+      if (cwd && (files.length || ranCommit(items1))) {
+        const g = await gitReceipt(cwd, files, { head: await head, since: turn?.startedAt ?? at, committed: ranCommit(items1) });
+        if (g) receipt.git = g;
+      }
+      if (!this.exists(key)) return;
+      recordReceipt(this.db, key, agent, receipt);
+      this.queueSummary(key);
+    } catch (e) {
+      console.warn(`[receipt] could not keep what ${key}'s turn left: ${(e as Error).message}`);
+    }
   }
 
   /** The last thing the agent wrote in a session, whole ('' when it has written nothing): a Codex subagent's reply, which its lead's transcript does not carry. */
@@ -1806,7 +1837,11 @@ export class SessionManager extends EventEmitter {
         this.queueAncestors(key);
         // Noted for watchStatus, which looks only now and then and could miss a quick turn.
         const busy = (x: string) => x === 'working' || x === 'waiting';
-        if (busy(lastStatus) && !busy(was)) turnBegan = Date.now();
+        if (busy(lastStatus) && !busy(was)) {
+          turnBegan = Date.now();
+          // Where git stood when it began, for the commits it makes (server/receipt).
+          this.turnHeads.set(key, headOf(l.cwd));
+        }
         if ((lastStatus === 'idle' || lastStatus === 'error') && busy(was)) this.endedTurns.set(key, turnBegan || Date.now());
         // A turn ended: the next queued message goes out.
         if (adapter.state.status === 'idle' && (was === 'working' || was === 'waiting')) setTimeout(() => this.dispatchQueued(key), 300);
