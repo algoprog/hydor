@@ -484,6 +484,15 @@ The step comes from `step`, `global_step`, `iter` or `epoch`. For each metric it
 
 A metric it prints again and again is a curve. A number it prints once is a value (its hyperparameters at the start, its results at the end). It keeps up to 100 metrics: when a run prints more, its curves are kept before numbers it printed once.
 
+**Numbers in an agent's replies.** An agent is told to report only numbers it read from a run's or a score's record. In a session's replies you can see which ones it did:
+
+- A number the agent read from the record (with `experiment_get`, `experiment_list`, `experiment_table`, `evaluation_score`, `evaluation_get` or `experiment_try`) gets a **dotted underline**, in a sentence or a table cell. Point at it (or tap it) for "nDCG@10 of run bm25-base · exp-1": whose it is, linked to that run's page, an evaluation's score or the results table.
+  - It counts when it is the same value at the precision the reply gives: the record's 0.41234 is the reply's 0.41, 0.412 and 0.4123, and 41.2% is 0.412. A single decimal (0.4) matches only a record that is exactly that.
+  - Whole numbers count only when the record has the same whole number under a metric's name, so not a count of runs, a step, a seed or a year.
+  - A run's last and best values, a score's mean, spread and seeds, a table's means and spreads, a gain over the parent and the baseline all count. Only what the session had read before that reply counts.
+- In a turn that read records, a decimal or percentage that **no record has**, in the same sentence or table row as a metric the records do have, gets a small muted **?**. Its card says "Not found in the runs this session read": it may be a number worked out from others, or one the agent did not read. Versions, dates, money, sizes, times, changes ("+0.031", "improved by 12%"), settings (a learning rate, p = 0.03), section numbers and whole numbers are never marked.
+- Numbers in code, links, maths and answer cards are left as they are.
+
 ### Its code
 
 On this computer (and on your other machines) the code is read **when the run is queued**, and that is the code it runs, even if the folder changes while it waits (see [The code it runs](#the-code-it-runs), below). A cluster's run, a trial and a run that scores an evaluation read it when they start.

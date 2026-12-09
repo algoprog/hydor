@@ -513,7 +513,10 @@ Search, reading pages and sources that agents use, and the browser they drive.
   - find_media finds a picture and a video of each of a list of things: a Wikipedia article's lead picture, else what the pages about it show when shared, and a YouTube video whose title names it.
 - **Sources**: each search shows its results, and each reply the sources it cites.
   - A chip with the site's icon and name where it cites a page (a card of its pages on hover or tap).
-  - A Sources line under it opens to a card for each page, only those cited, by the numbers the agent gave them. The list of sources is no longer repeated in the text.
+  - A Sources line under it opens to a card for each page it cites, by the numbers the agent gave them. The list of sources is no longer repeated in the text.
+  - **Read but not cited.** The pages and documents the turn read (read_page, WebFetch, read_document, knowledge_read, browser_read, wiki_read, matched by name for Claude Code, Codex and ACP agents) that the reply does not cite show as **· 8 more read** at the end of the line, and open as cards marked **not cited** (a document by its file name and folder).
+    - Each address or path counts once; a failed read does not count; a document counts as cited when the reply names its path or file name.
+    - A reply that cites none after three or more pages read says **Read 9 pages · none cited**. A turn that read nothing changes nothing.
 
 ### A browser for agents
 
@@ -2673,6 +2676,9 @@ flowchart TD
 - **A run's page** has **Overview** (key metrics with their curves, hyperparameters, values, details, code, command, environment and what happened), **Charts** and **Log**.
   - Runs on this computer record what they used over time (GPU memory and use, processor and memory, under **System** on Charts) and the most of it.
 - **Try it first** (in New run, or experiment_try for agents) runs a command for 90 seconds and says whether it runs, what memory it used and how long the whole run should take. The memory is remembered for the same command.
+- **Numbers in an agent's replies, linked to their runs.** A number in a reply (in a sentence or a table cell) that is a value the session read from a run's or a score's record (experiment_get, experiment_list, experiment_table, evaluation_score, evaluation_get, experiment_try) has a dotted underline and a card on hover or tap: "nDCG@10 of run bm25-base · exp-1", linked to that run's page, the evaluation's score or the table.
+  - It is the same value at the reply's precision (0.41234 is 0.41, 0.412 and 0.4123; 41.2% is 0.412; a single decimal needs an exact value); whole numbers only under a metric's name, never counts, steps, seeds or years. Only records read before the reply count.
+  - In a turn that read records, a decimal or percentage no record has, in a sentence or table row that names a metric they do have, gets a small muted **?** ("Not found in the runs this session read"). Versions, dates, money, sizes, times, changes, settings, p-values and section numbers are never marked, nor anything in code, links, maths or answer cards.
 - **A failed run** shows where it first went wrong, with a link to that line of the log. It says it ran out of memory only when it did (with what the GPU held). **Ask an agent why** looks into it, changing nothing.
 - **Compare** puts the picked runs' metrics, hyperparameters (**Only what differs**) and charts side by side.
 - **Being told.** An agent on call wakes on NaN, out of memory, a stall, a crash or divergence, and tells you or acts within your rules.
