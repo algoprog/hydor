@@ -822,7 +822,7 @@ export class SessionManager extends EventEmitter {
       helpers: helpers.get(r.key)?.size || undefined,
       jobs: this.jobsAtWork?.(r.key) || undefined,
       work: this.workAt?.(r.key),
-      step: live ? this.planStepOf(r.key) : undefined,
+      step: live ? this.planStepOf?.(r.key) : undefined,
       external: live ? null : this.externalState(active ?? r),
       archived: !!r.archived,
       pinned: !!r.pinned,
@@ -1806,7 +1806,7 @@ export class SessionManager extends EventEmitter {
     const asked = new Map<string, { at: number; kind: string }>();
     adapter.on('change', () => {
       emitLive();
-      this.doingTouch(key);
+      this.doingTouch?.(key);
       this.watchSubagents(l, subs);
       const now = Date.now();
       for (const [id, a] of adapter.approvals) if (!asked.has(id)) asked.set(id, { at: now, kind: a.kind });
@@ -1831,7 +1831,7 @@ export class SessionManager extends EventEmitter {
         this.queueAncestors(key);
         // Noted for watchStatus, which looks only now and then and could miss a quick turn.
         const busy = (x: string) => x === 'working' || x === 'waiting';
-        if (!busy(lastStatus)) this.doingForget(key);
+        if (!busy(lastStatus)) this.doingForget?.(key);
         if (busy(lastStatus) && !busy(was)) turnBegan = Date.now();
         if ((lastStatus === 'idle' || lastStatus === 'error') && busy(was)) this.endedTurns.set(key, turnBegan || Date.now());
         // A turn ended: the next queued message goes out.
@@ -4230,26 +4230,28 @@ export class SessionManager extends EventEmitter {
     return this.gates.get(key)?.state ?? null;
   }
 
-  /** What a session shows of the agent's state, with what it is doing now, what it needs from you, and any warning (server/doing). */
+  /**
+   * What a session shows of the agent's state: while it waits for the memory question it needs you (asking, failed) or is
+   * building. While a turn runs it also says what it is doing now, what it needs from you and any warning (server/doing).
+   */
   private liveState(key: string): LiveState | null {
-    const s = this.liveStateOf(key);
-    return s && (s.status === 'working' || s.status === 'waiting') && !s.memory ? this.withDoing(key, s) : s;
-  }
-
-  /** What a session shows of the agent's state: while it waits for the memory question it needs you (asking, failed) or is building. */
-  private liveStateOf(key: string): LiveState | null {
-    const l = this.lives.get(key);
-    const g = this.gates.get(key);
-    if (!g) {
-      // A card the app holds itself (a spending checkpoint) waits on you as an approval does.
-      const held = heldCards(key).length;
-      if (!held) return l ? { ...l.adapter.state } : null;
-      const own: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: Date.now(), pendingApprovals: 0 };
-      return own.status === 'working' ? own : { ...own, status: 'waiting', pendingApprovals: own.pendingApprovals + held };
-    }
-    const base: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: g.at, pendingApprovals: 0 };
-    if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building' };
-    return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state };
+    const state = (): LiveState | null => {
+      const l = this.lives.get(key);
+      const g = this.gates.get(key);
+      if (!g) {
+        // A card the app holds itself (a spending checkpoint) waits on you as an approval does.
+        const held = heldCards(key).length;
+        if (!held) return l ? { ...l.adapter.state } : null;
+        const own: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: Date.now(), pendingApprovals: 0 };
+        return own.status === 'working' ? own : { ...own, status: 'waiting', pendingApprovals: own.pendingApprovals + held };
+      }
+      const base: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: g.at, pendingApprovals: 0 };
+      if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building' };
+      return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state };
+    };
+    const s = state();
+    if (s?.status === 'waiting' && s.memory && s.memory !== 'building') return { ...s, need: { kind: 'memory' } };
+    return s && (s.status === 'working' || s.status === 'waiting') && !s.memory ? (this.withDoing?.(key, s) ?? s) : s;
   }
 
   // ---- what a session is doing (server/doing) -----------------------------------------------------------------
@@ -4259,13 +4261,14 @@ export class SessionManager extends EventEmitter {
     const l = this.lives.get(key);
     const tail = this.timelines.get(key)?.parser.items;
     const items = tail ? tail.slice(-150) : [];
-    if (l) items.push(...l.adapter.overlayItems.values());
-    return { items, patches: l && l.adapter.patches.size ? Object.fromEntries(l.adapter.patches) : {} };
+    if (l?.adapter.overlayItems) items.push(...l.adapter.overlayItems.values());
+    return { items, patches: l?.adapter.patches?.size ? Object.fromEntries(l.adapter.patches) : {} };
   }
 
   private doingState(key: string): DoingState {
-    let st = this.doings.get(key);
-    if (!st) this.doings.set(key, (st = { tracker: new DoingTracker(), at: 0, out: {}, sig: '', sentAt: 0 }));
+    const all = (this.doings ??= new Map());
+    let st = all.get(key);
+    if (!st) all.set(key, (st = { tracker: new DoingTracker(), at: 0, out: {}, sig: '', sentAt: 0 }));
     return st;
   }
 
@@ -4289,8 +4292,6 @@ export class SessionManager extends EventEmitter {
 
   /** Why a waiting session needs you: the first open card. */
   private needOf(key: string, items: TimelineItem[]): Need | undefined {
-    const g = this.gates.get(key);
-    if (g && g.state !== 'building') return { kind: 'memory' };
     const l = this.lives.get(key);
     const toolOf = (id?: string) => {
       const it = id ? items.find((x) => x.id === id) : undefined;
@@ -4304,7 +4305,7 @@ export class SessionManager extends EventEmitter {
       }
       return { name: t.name, title: t.title, input: t.input };
     };
-    for (const a of l?.adapter.approvals.values() ?? []) return needOfCard(a, toolOf(a.itemId));
+    for (const a of l?.adapter.approvals?.values() ?? []) return needOfCard(a, toolOf(a.itemId));
     const standing = standingForms(this.db, key)[0];
     if (standing) return needOfCard(standing);
     if (heldCards(key).length) return { kind: 'spending' };
@@ -4340,7 +4341,7 @@ export class SessionManager extends EventEmitter {
 
   /** Works it out again now; the list hears of a change, at most about once a second for this alone. */
   private doingRefresh(key: string) {
-    const st = this.doings.get(key);
+    const st = this.doings?.get(key);
     if (!st) return;
     const before = st.sig;
     const alertBefore = st.out.alert ? `${st.out.alert.kind}|${st.out.alert.detail}|${st.out.alert.count}` : '';
@@ -4371,7 +4372,7 @@ export class SessionManager extends EventEmitter {
 
   /** A session is no longer at work: what was held of it goes. */
   private doingForget(key: string) {
-    const st = this.doings.get(key);
+    const st = this.doings?.get(key);
     if (!st) return;
     for (const t of [st.touch, st.recheck, st.sendTimer]) if (t) clearTimeout(t);
     st.tracker.reset();
@@ -4380,7 +4381,7 @@ export class SessionManager extends EventEmitter {
 
   /** "Keep going": the warning on a turn stays away for that command (POST /api/sessions/:key/alert/dismiss). */
   dismissAlert(key: string): boolean {
-    const st = this.doings.get(key);
+    const st = this.doings?.get(key);
     if (!st?.tracker.dismiss()) return false;
     st.at = 0;
     this.doingRefresh(key);
