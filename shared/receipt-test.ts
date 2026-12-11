@@ -62,6 +62,14 @@ test('edits after the last check make it stale', () => {
   const t = tool({ name: 'Edit', category: 'edit', title: 'a.ts', status: 'error', files: [{ path: 'a.ts', op: 'edit', added: 1, removed: 0 }] });
   assert.equal(turnChecks([cmd('npm test', PASS), t]).stale, false);
 });
+test('a check that also changed files counts, and the turn does not crash', () => {
+  // a command that wrote files and ran the tests (the edit and the check are the same step)
+  const both = tool({ title: 'npm run format && npm test', output: PASS, exitCode: 0, files: [{ path: 'a.ts', op: 'edit', added: 1, removed: 1 }] });
+  const r = turnChecks([edit(), both]);
+  assert.equal(r.stale, false);
+  assert.deepEqual(r.checks.map((c) => [c.kind, c.ok]), [['tests', true]]);
+  assert.equal(r.target, both.id);
+});
 test('a turn that edited nothing keeps all its checks', () => {
   const r = turnChecks([cmd('npm test', FAIL, 1), cmd('npm run lint', '', 0)]);
   assert.deepEqual(

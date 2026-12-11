@@ -51,7 +51,8 @@ export function turnChecks(items: TimelineItem[]): TurnChecks {
   if (lastCheck < 0) return { checks: [], stale: false };
   if (lastEdit > lastCheck) return { checks: [], stale: true, target: results[results.length - 1].check.id };
   const last = new Map<CheckKind, { at: number; check: TurnCheck }>();
-  for (const r of results) if (r.at > lastEdit) last.set(r.check.kind, r);
+  // A check that is itself the last edit (a command that changed files and ran the tests) counts: it ran on what it changed.
+  for (const r of results) if (r.at >= lastEdit) last.set(r.check.kind, r);
   const checks = [...last.values()].sort((a, b) => a.at - b.at).map((r) => r.check);
   return { checks, stale: false, target: (checks.find((c) => !c.ok) ?? checks[checks.length - 1]).id };
 }
