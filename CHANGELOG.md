@@ -3,6 +3,12 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.150.2 · 11 December 2026
+
+One fix: a session no longer crashes its page.
+
+- **Sessions open again.** A session whose last check was a command that also changed files (formatting the code and running the tests in one go) stopped its page with "This page stopped working". That check now counts as having run on what it changed, and the reply shows its result as usual.
+
 ## 0.150.1 · 9 December 2026
 
 Three fixes to how lists and cards look.
