@@ -3,6 +3,12 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.151.1 · 11 December 2026
+
+One fix: agents hear only of the sessions that really bear on their work.
+
+- **Fewer, better-chosen sessions in an agent's briefing.** A long message, such as a subagent's report, could make sessions in other projects look like the same work because they shared a few words, so an agent was told of sessions that had nothing to do with it. Word matches now count by how much of what was asked a session covers, a notice that a task ended brings no briefing, and a session in another project is named only when its work is clearly the same.
+
 ## 0.151.0 · 11 December 2026
 
 Agents know what your other sessions are doing, so they don't clash or redo each other's work, and your profile changes only with your OK.
