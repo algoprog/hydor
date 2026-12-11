@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.150.3 · 11 December 2026
+
+Sessions keep showing their work while a job runs, and agents' browsers close once they are done.
+
+- **A session waiting on a job says so.** When an agent started a long job (a training run, say) from one of its background commands, the session could show **Ready**, and even send its "Finished" notice, the moment that command ended. It now shows **Waiting on 1 job** with the time left, from that moment on.
+- **Agents' browsers close when they are done with them.** A session's browser now closes five minutes after its agent ends a turn without using it again, instead of after 15 minutes. It stays open while it waits for you, while you drive it or while you watch it.
+
 ## 0.150.2 · 11 December 2026
 
 One fix: a session no longer crashes its page.
