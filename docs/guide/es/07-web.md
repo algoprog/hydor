@@ -365,7 +365,7 @@ Un agente solo puede adjuntar archivos al campo de subida de una página desde l
 El navegador de una sesión se cierra solo:
 
 - cuando nadie lo ha usado ni mirado durante 15 minutos, o durante dos horas mientras espera por ti o tú lo estás manejando;
-- dos minutos después de que su agente termine un turno sin volver a usarlo, salvo que espere por ti, tú lo estés manejando o lo estés mirando;
+- cinco minutos después de que su agente termine un turno sin volver a usarlo, salvo que espere por ti, tú lo estés manejando o lo estés mirando;
 - cuando se cierra su última pestaña;
 - cuando el agente de la sesión deja de ejecutarse, o se elimina la sesión;
 - cuando eliges otro perfil para él, o eliminas el perfil que usa.

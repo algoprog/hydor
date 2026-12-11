@@ -365,7 +365,7 @@ Um agente só pode anexar arquivos ao campo de upload de uma página a partir da
 O navegador de uma sessão fecha sozinho:
 
 - quando ninguém o usa nem o observa por 15 minutos, ou por duas horas enquanto ele espera por você ou você está no controle;
-- dois minutos depois que o agente termina um turno sem voltar a usá-lo, a menos que ele espere por você, você esteja no controle ou o esteja observando;
+- cinco minutos depois que o agente termina um turno sem voltar a usá-lo, a menos que ele espere por você, você esteja no controle ou o esteja observando;
 - quando a última aba é fechada;
 - quando o agente da sessão para de executar, ou a sessão é excluída;
 - quando você escolhe outro perfil para ele, ou exclui o perfil que ele usa.

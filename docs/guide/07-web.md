@@ -365,7 +365,7 @@ An agent can attach files to a page's upload field only from the session's folde
 A session's browser closes by itself:
 
 - when nobody has used or watched it for 15 minutes, or for two hours while it waits for you or you are driving;
-- two minutes after its agent ends a turn without using it again, unless it waits for you, you are driving or you are watching it;
+- five minutes after its agent ends a turn without using it again, unless it waits for you, you are driving or you are watching it;
 - when its last tab closes;
 - when the session's agent stops running, or the session is deleted;
 - when you pick another profile for it, or delete the profile it uses.

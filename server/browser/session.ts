@@ -47,7 +47,7 @@ const IDLE_MS = 15 * 60_000;
 /** ...unless it waits for the user, then this long. */
 const ASK_IDLE_MS = 2 * 3600_000;
 /** A browser whose agent ended its turn and has not used it since: the agent is done with it, and it closes this long after. */
-const AFTER_TURN_MS = 2 * 60_000;
+const AFTER_TURN_MS = 5 * 60_000;
 const STAGING = path.join(BROWSER_DIR, 'downloads');
 const PIDS = path.join(BROWSER_DIR, 'pids.json');
 

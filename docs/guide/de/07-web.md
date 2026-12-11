@@ -365,7 +365,7 @@ Ein Agent kann Dateien nur aus dem Ordner der Sitzung an das Upload-Feld einer S
 Der Browser einer Sitzung schließt sich von selbst:
 
 - wenn ihn 15 Minuten lang niemand benutzt oder beobachtet hat, oder nach zwei Stunden, während er auf dich wartet oder du ihn steuerst;
-- zwei Minuten, nachdem sein Agent eine Runde beendet hat, ohne ihn danach noch zu benutzen, außer er wartet auf dich, du steuerst ihn oder du schaust ihm zu;
+- fünf Minuten, nachdem sein Agent eine Runde beendet hat, ohne ihn danach noch zu benutzen, außer er wartet auf dich, du steuerst ihn oder du schaust ihm zu;
 - wenn sein letzter Tab geschlossen wird;
 - wenn der Agent der Sitzung nicht mehr läuft oder die Sitzung gelöscht wird;
 - wenn du ein anderes Profil für ihn wählst oder das Profil löschst, das er benutzt.
