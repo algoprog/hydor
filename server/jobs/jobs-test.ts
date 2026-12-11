@@ -102,6 +102,7 @@ const sessions = {
   liveRuns: () => liveRunners,
   queueSummary: (key: string) => void relisted.push(key),
   backgroundWork: () => [...work.values()],
+  runningTaskIds: (key: string) => new Set((work.get(key)?.running ?? []).filter((t) => t.status === 'running').map((t) => t.id)),
   summary(key: string) {
     const s = titles.get(key);
     return s ? { key, id: key.split(':')[1], agent: key.split(':')[0], title: s.title, cwd: tmp, extra: s.extra } : null;
@@ -529,6 +530,12 @@ test('a session is at work while its jobs and runs wait or run, its own `job run
   const third = await register('Train');
   jobs.tick();
   assert.equal(at(), 2);
+  // `setsid job run … & disown` in that task: the task ends and the job runs on. It counts at once, before the next
+  // look, so the summary the task's end brings never shows the session with nothing at work.
+  const task = w.running;
+  w.running = [];
+  assert.equal(at(), 3, 'the job counts as soon as the task that ran it ends');
+  w.running = task;
   // A run of Experiments it started, while it waits.
   insertRun(db, { id: 'r-mine', spec: { name: 'sweep', command: 'python sweep.py', cwd: tmp, gpus: 1 }, status: 'waiting', why: 'Waiting for a free GPU', info: { startedBy: { session: KEY } } });
   jobs.tick();

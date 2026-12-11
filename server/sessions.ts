@@ -5084,6 +5084,18 @@ export class SessionManager extends EventEmitter {
   resumeLookup?: (key: string) => number | undefined;
   /** Set by Jobs (server/jobs): how many jobs a session started wait or run beside its own background tasks (SessionSummary.jobs). */
   jobsAtWork?: (key: string) => number;
+  /** The ids of a session's background tasks running now (as backgroundWork counts them): Jobs asks, to count a job its own task runs once. */
+  runningTaskIds(key: string): Set<string> {
+    const l = this.lives.get(key);
+    if (l) {
+      const s = l.adapter.state;
+      if (l.adapter.exited || s.status === 'exited' || s.status === 'error') return new Set();
+      return new Set((s.backgroundTasks ?? []).filter((t) => t.status === 'running').map((t) => t.id));
+    }
+    const r = this.external.states.has(key) ? this.row(key) : undefined;
+    const e = r ? this.externalState(r) : null;
+    return new Set((e?.backgroundTasks ?? []).filter((t) => t.status === 'running').map((t) => t.id));
+  }
   /** Set by Jobs: the jobs and runs a session has going, for the list's line (SessionSummary.work). */
   workAt?: (key: string) => SessionWork | undefined;
   /** Set by Jobs: the sessions with such jobs, each at work for the session that started it (runningHelpers). */

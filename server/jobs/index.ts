@@ -90,8 +90,15 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   /** The `job` commands waiting to hear whether to start. */
   const waiters = new Map<string, Set<() => void>>();
   let counts: JobCounts = { running: 0, queued: 0 };
-  /** By session: its jobs and runs of Experiments that wait or run, beside its own background tasks (SessionSummary.jobs). */
+  /** By session: its jobs and runs of Experiments that wait or run (SessionSummary.jobs, less jobTasks still running). */
   let bySession = new Map<string, number>();
+  /**
+   * By session: its background tasks that run one of those jobs (`job run` as a command of its own), at the last look.
+   * Each counts among its background tasks while it runs, so its job is not counted twice; whether it still runs is
+   * asked as the summary is made, so a job counts from the moment its task ends, not from the next look (a moment
+   * between, with neither counted, showed the session as Ready and let its "Finished" notice go out).
+   */
+  let jobTasks = new Map<string, Set<string>>();
   /** By session: the jobs and runs at work for the list's line (SessionSummary.work), and each session's metric as last shown, for its trend. */
   let workBy = new Map<string, SessionWork>();
   const metricSeen = new Map<string, { name: string; value: number; trend?: 'up' | 'down' }>();
@@ -216,9 +223,9 @@ export function createJobs(o: JobsOptions = {}): Jobs {
   /**
    * What each session still has at work here that its own summary does not count: its registered jobs queued or running
    * (but servers, which run until they are stopped) and the runs of Experiments it started that wait or run, less its
-   * own background tasks that run one of those jobs (seen.hidden: those count among its background tasks already). A
-   * session whose count changed is listed again, and so shows Working, or its held "Finished" notice goes out, as its
-   * work ends.
+   * own background tasks that run one of those jobs while they run (jobTasks: those count among its background tasks
+   * already). A session whose count changed is listed again, and so shows Working, or its held "Finished" notice goes
+   * out, as its work ends.
    */
   function perSession(seen: Observed, jobs: Registered[]) {
     const next = new Map<string, number>();
@@ -227,11 +234,25 @@ export function createJobs(o: JobsOptions = {}): Jobs {
     };
     for (const j of jobs) if (!j.server) add(j.session, 1);
     for (const s of [...seen.running, ...seen.queued]) if (s.entry.kind === 'experiment') add(s.entry.session?.key, 1);
-    for (const w of seen.work) for (const t of w.running) if (seen.hidden.has(`task:${w.key}:${t.id}`) && next.has(w.key)) add(w.key, -1);
-    for (const [k, n] of next) if (n <= 0) next.delete(k);
-    const was = bySession;
+    const tasks = new Map<string, Set<string>>();
+    for (const w of seen.work)
+      for (const t of w.running)
+        if (seen.hidden.has(`task:${w.key}:${t.id}`) && next.has(w.key)) tasks.set(w.key, (tasks.get(w.key) ?? new Set()).add(t.id));
+    const was = new Map([...bySession.keys()].map((k) => [k, atWork(k)]));
     bySession = next;
-    for (const k of new Set([...was.keys(), ...next.keys()])) if (was.get(k) !== next.get(k)) relist(k);
+    jobTasks = tasks;
+    for (const k of new Set([...was.keys(), ...next.keys()])) if (was.get(k) !== atWork(k)) relist(k);
+  }
+
+  /** A session's jobs and runs at work beside its own background tasks: those its tasks run count while the tasks do. */
+  function atWork(key: string): number {
+    const n = bySession.get(key) ?? 0;
+    const own = jobTasks.get(key);
+    if (!n || !own?.size) return n;
+    const now = d.sessions.runningTaskIds?.(key);
+    let still = 0;
+    for (const id of own) if (!now || now.has(id)) still++;
+    return Math.max(0, n - still);
   }
 
   /**
@@ -796,9 +817,9 @@ export function createJobs(o: JobsOptions = {}): Jobs {
       helperTags = new HelperTags(d, o.tagWork ?? helperTagger(d.db), () => d.broadcast({ t: 'jobs', ...counts }));
       slurm = new SlurmJobs(() => d, o.slurm ?? {}, slurmChanged, relist);
       // A command that submits is at work while it is looked into, before it has become a job.
-      d.sessions.jobsAtWork = (key) => (bySession.get(key) ?? 0) + slurm.looking(key);
+      d.sessions.jobsAtWork = (key) => atWork(key) + slurm.looking(key);
       d.sessions.workAt = (key) => workBy.get(key);
-      d.sessions.jobSessions = () => [...new Set([...bySession.keys(), ...slurm.lookingSessions()])];
+      d.sessions.jobSessions = () => [...new Set([...[...bySession.keys()].filter((k) => atWork(k) > 0), ...slurm.lookingSessions()])];
       d.sessions.sweepDetached = () => sweepDetached(Date.now(), true);
       const idOf = (req: FastifyRequest) => (req.params as { id: string }).id;
       d.app.get('/api/jobs', async (req) => list(limitOf(req), Date.now(), projectOf(req), sessionQuery(req)));
