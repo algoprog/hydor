@@ -3,6 +3,14 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.151.0 · 11 December 2026
+
+Agents know what your other sessions are doing, so they don't clash or redo each other's work, and your profile changes only with your OK.
+
+- **Agents hear of the other sessions that bear on their work.** With a session's first message, its agent is told about the few of your other sessions (five at most) that matter to it, never all of them: those in the same checkout or project, with files they changed and haven't committed, at work now or with jobs running, or on a task like this one. Each comes with what it is doing, its plan step, its jobs and its uncommitted files. Later messages mention only what's new, and agents can ask for more at any time.
+- **A warning before two sessions clash over a file.** When an agent changes a file that another session at work changed and hasn't committed, it is told to keep that session's changes and to ask it first if the two would clash. The edit itself is never blocked.
+- **Your profile changes only with your OK.** An agent that wants to add to or change your profile now asks on a card (**Change your profile**) that shows each line and why, with **Allow** and **Don't**, in every permissions mode, Full access too.
+
 ## 0.150.3 · 11 December 2026
 
 Sessions keep showing their work while a job runs, and agents' browsers close once they are done.
