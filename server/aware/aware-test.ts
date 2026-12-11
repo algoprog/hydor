@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openDb } from '../db.ts';
-import { checkoutOf, filesChanged, forgetHeard, newsFor, overlapFor, placeOf, uncommitted } from './index.ts';
+import { checkoutOf, filesChanged, forgetHeard, newsFor, overlapFor, placeOf, uncommitted, wordMatch } from './index.ts';
 import { ADVICE, briefing, rank, scoreOf, update, type Facts, type Ranked } from './rank.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
@@ -72,6 +72,31 @@ function repo(name: string): string {
 const insertFile = (key: string, file: string, ts: number) => {
   db.prepare("insert into chunk_text (key, kind, ts, text) values (?, 'file', ?, ?)").run(key, ts, file);
 };
+
+// ---- words ---------------------------------------------------------------------------------------------------------------
+
+const sessionsForWords = [
+  { key: 'a', title: 'Grayling: resilient model downloads', firstPrompt: 'Make the grayling model download retry on a dropped connection' },
+  { key: 'b', title: 'Agent delegation design', firstPrompt: 'How should an agent hand work to another agent across sessions' },
+  { key: 'c', title: 'Sidebar search fix', firstPrompt: 'The sidebar search misses sessions renamed today' },
+  { key: 'd', title: 'Index refresh slice 1', firstPrompt: 'Build the source ledger for the index refresh' },
+];
+
+test('words: a request that says what a session does matches it, and not the others', () => {
+  const w = wordMatch(sessionsForWords, 'fix the grayling model download retries');
+  assert.ok((w.get('a') ?? 0) >= 0.5, `grayling ${w.get('a')}`);
+  assert.ok((w.get('c') ?? 0) < 0.3);
+});
+
+test('words: a short request sharing only common words ("agent", "sessions") is not alike', () => {
+  const w = wordMatch(sessionsForWords, 'update the memory blog post to mention agent awareness across sessions');
+  assert.ok((w.get('b') ?? 0) < 0.5, `delegation ${w.get('b')}`);
+});
+
+test('words: a long text that touches every session matches none of them strongly', () => {
+  const long = 'I translated the section, checked the sidebar search, the model download, the index refresh, the source ledger, the agent sessions and the grayling build; every heading lines up, the posts parse, and the phrases I was not sure of are listed with the number formats and the Greek jobs. '.repeat(3);
+  for (const [k, v] of wordMatch(sessionsForWords, long)) assert.ok(v < 0.5, `${k} ${v}`);
+});
 
 // ---- rank ----------------------------------------------------------------------------------------------------------------
 

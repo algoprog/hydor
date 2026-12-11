@@ -52,8 +52,10 @@ export const RANK = {
   min: 4,
   /** Meaning at or above this is a task alike enough to say so (and to count from another project). */
   alike: 0.6,
-  /** Words: a share of the query's words at or above this. */
+  /** Words: the share of what the query says that a session says too (its BM25 score over the query's most), at or above this. */
   alikeWords: 0.5,
+  /** The same, for a session in another project, where words alone are weak evidence of the same work. */
+  alikeWordsElsewhere: 0.8,
 };
 
 const BUSY = new Set(['working', 'waiting', 'starting']);
@@ -66,7 +68,8 @@ export function relevance(f: Pick<Facts, 'meaning' | 'words'>): number {
   return Math.min(1, Math.max(m, w * 0.8, (m + w) / 1.6));
 }
 
-const alike = (f: Facts) => (f.meaning ?? 0) >= RANK.alike || (f.words ?? 0) >= RANK.alikeWords;
+/** Alike enough to say so: by meaning, or by words, which from another project must match nearly all of what was asked. */
+const alike = (f: Facts) => (f.meaning ?? 0) >= RANK.alike || (f.words ?? 0) >= (f.place === 'other' ? RANK.alikeWordsElsewhere : RANK.alikeWords);
 
 /** A candidate's score, and why it counts. */
 export function scoreOf(f: Facts, now: number): { score: number; why: string[] } {

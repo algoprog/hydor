@@ -17,7 +17,7 @@ import { childKeys, parentOf } from '../children/family.ts';
 import { confidentialKey } from '../confidential/index.ts';
 import type { DB } from '../db.ts';
 import type { Deps, Feature, RunCtx, RunTool } from '../features/types.ts';
-import { Bm25 } from '../find/bm25.ts';
+import { Bm25, terms } from '../find/bm25.ts';
 import { vectorOfText } from '../find/index.ts';
 import { sessionItem } from '../find/sources.ts';
 import { git } from '../git.ts';
@@ -25,6 +25,7 @@ import { runOf } from '../mcp.ts';
 import { projectOfSession, targetsFor } from '../memory/across.ts';
 import { requestVector } from '../memory/embed.ts';
 import { repoRoot } from '../memory/store.ts';
+import { requestText } from '../memory/typed.ts';
 import { queryTable, scale, scoreAt } from '../memory/vectors.ts';
 import { getPlan } from '../plan/store.ts';
 import { getSessionOwner } from '../users/store.ts';
@@ -167,6 +168,28 @@ function jobsOf(s: SessionSummary, now: number): string | undefined {
   return parts + end;
 }
 
+// ---- how alike by words ------------------------------------------------------------------------------------------------
+
+/**
+ * How much of what the query says each session's title and requests say too, 0 to 1: its BM25 score over the most the
+ * query's words could score (the sum of their IDFs; a word no session has counts as the rarest), so a long text, which
+ * matches something everywhere, and a short one that shares only its common words ("agent", "session") do not make
+ * sessions look alike. Two words matched at least.
+ */
+export function wordMatch(list: Pick<SessionSummary, 'key' | 'title' | 'firstPrompt' | 'lastPrompt'>[], query: string): Map<string, number> {
+  const out = new Map<string, number>();
+  const docs = list.map((s) => ({ item: s.key, fields: [s.title ?? '', s.title ?? '', (s.firstPrompt ?? '').slice(0, 1500), (s.lastPrompt ?? '').slice(0, 1500)] }));
+  const q = [...new Set(terms(query.slice(0, 1500)))];
+  if (q.length < 2 || !docs.length) return out;
+  const df = new Map<string, number>();
+  for (const d of docs) for (const t of new Set(d.fields.flatMap((f) => terms(f)))) df.set(t, (df.get(t) ?? 0) + 1);
+  const n = docs.length;
+  const most = q.reduce((sum, t) => sum + Math.log(1 + (n - (df.get(t) ?? 0) + 0.5) / ((df.get(t) ?? 0) + 0.5)), 0);
+  if (most <= 0) return out;
+  for (const h of new Bm25(docs).searchTerms(q)) if (h.matched >= 2) out.set(h.item, Math.min(1, h.score / most));
+  return out;
+}
+
 // ---- who may be told of ------------------------------------------------------------------------------------------------
 
 /** Whether `s` may be told of to the session `me`: not itself, not confidential, the same person's, not archived, not inside another session. */
@@ -222,8 +245,7 @@ export async function gather(
         if (c) meaning.set(s.key, scoreAt(t, c, 0) * scale(c, 0));
       }
     }
-    const bm = new Bm25(list.map((s) => ({ item: s.key, fields: [s.title ?? '', s.title ?? '', (s.firstPrompt ?? '').slice(0, 1500), (s.lastPrompt ?? '').slice(0, 1500)] })));
-    for (const h of bm.search(query.slice(0, 600))) if (h.matched >= 2) words.set(h.item, Math.min(1, h.score / 12));
+    for (const [k, w] of wordMatch(list, query)) words.set(k, w);
   }
   // The files each changed lately, and which of them are not committed, for those in this checkout (or every one's own, with `all`).
   const files = filesChanged(db, [me.key, ...list.map((s) => s.key)], now - FILES_MS);
@@ -300,8 +322,11 @@ async function noteFor(d: Pick<Deps, 'db' | 'sessions'>, key: string, text: stri
   try {
     const s = d.sessions.summary(key);
     if (!s?.cwd || confidentialKey(d.db, key)) return '';
+    // What was asked: a subagent's reply without its head lines; a notice the app or a program sends (a task ended) asks nothing.
+    const asked = requestText(text);
+    if (!asked) return '';
     const first = !heard.has(key);
-    const g = await withTimeout(gather(d, { key, cwd: s.cwd, query: text }), 5000);
+    const g = await withTimeout(gather(d, { key, cwd: s.cwd, query: asked }), 5000);
     if (!g) return '';
     const news = newsFor(key, g.told);
     if (!news.length) return '';
