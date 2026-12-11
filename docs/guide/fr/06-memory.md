@@ -175,9 +175,10 @@ Les notes contiennent ce qui compte de temps en temps ; le profil contient ce qu
 
 ### Les agents le tiennent à jour
 
-Quand ce que vous dites révèle quelque chose de durable qui aidera chaque agent à mieux vous servir, comme votre travail, les outils que vous utilisez ou la façon dont vous aimez les réponses, l’agent réécrit le profil en conséquence. La plupart des messages ne changent rien.
+Quand ce que vous dites révèle quelque chose de durable qui aidera chaque agent à mieux vous servir, comme votre travail, les outils que vous utilisez ou la façon dont vous aimez les réponses, l’agent propose de réécrire le profil en conséquence. La plupart des messages ne changent rien.
 
-- La modification apparaît sous sa réponse sous la forme **Votre profil**, avec possibilité de l’annuler (voir [Voir ce qu’un agent a enregistré après une réponse](/guide/memory#see-what-an-agent-saved-after-a-reply)).
+- Rien ne change sans votre accord : une carte dans la conversation montre chaque ligne que la modification ajoute ou retire, et pourquoi, et vous l’autorisez ou la refusez. Elle demande dans tous les modes d’autorisation, accès complet compris, et de même quand un agent modifie le profil via les réglages de l’app. Une carte restée sans réponse pendant environ neuf minutes est retirée, et rien ne change.
+- Une modification autorisée apparaît sous sa réponse sous la forme **Votre profil**, avec possibilité de l’annuler (voir [Voir ce qu’un agent a enregistré après une réponse](/guide/memory#see-what-an-agent-saved-after-a-reply)).
 - Les agents n’y mettent jamais de secrets, ne peuvent pas l’effacer et ne peuvent pas écraser une modification faite depuis le début de leur session : on leur montre le profil tel qu’il est maintenant, et ils réessaient.
 - Tant qu’un agent a dans son contexte un contenu venu de l’extérieur (**After reading from outside**, plus haut), il ne modifie votre profil qu’en citant vos propres mots qui disent ce qu’il ajoute.
 

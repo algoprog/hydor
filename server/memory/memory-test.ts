@@ -143,7 +143,8 @@ const toolCtx = (key: string, cwd: string, events: unknown[] = []): RunCtx => ({
   agent: 'claude',
   cwd,
   // (A session whose timeline cannot be read counts as one that read outside data: provenance.ts.)
-  deps: { db, broadcast: (e: unknown) => events.push(e), sessions: { summary: () => null, timeline: async () => ({ parser: { items: [{ kind: 'user', id: 'u1', text: 'Please carry on with the task.' }] } }) } } as unknown as RunCtx['deps'],
+  // (The user allows a profile change on its card.)
+  deps: { db, broadcast: (e: unknown) => events.push(e), sessions: { summary: () => null, adapterByRun: () => ({ ask: async () => ({ decision: 'accept' }) }), timeline: async () => ({ parser: { items: [{ kind: 'user', id: 'u1', text: 'Please carry on with the task.' }] } }) } } as unknown as RunCtx['deps'],
 });
 
 // ---- the store ---------------------------------------------------------------------------------

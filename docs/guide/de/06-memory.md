@@ -175,9 +175,10 @@ Notizen enthalten, was gerade und dann wichtig ist; das Profil enthält, was jed
 
 ### Agenten halten es aktuell
 
-Wenn etwas, das du sagst, etwas Dauerhaftes zeigt, das jedem Agenten hilft, dir besser zu dienen, etwa deine Arbeit, die Werkzeuge, die du nutzt, oder wie du Antworten magst, schreibt der Agent das Profil damit neu. Die meisten Nachrichten ändern nichts.
+Wenn etwas, das du sagst, etwas Dauerhaftes zeigt, das jedem Agenten hilft, dir besser zu dienen, etwa deine Arbeit, die Werkzeuge, die du nutzt, oder wie du Antworten magst, bietet der Agent an, das Profil damit neu zu schreiben. Die meisten Nachrichten ändern nichts.
 
-- Die Änderung erscheint unter seiner Antwort als **Dein Profil**, mit Rückgängig-Option (siehe [Sieh, was ein Agent nach einer Antwort gespeichert hat](/guide/memory#see-what-an-agent-saved-after-a-reply)).
+- Ohne dein OK ändert sich nichts: Eine Karte in der Unterhaltung zeigt jede Zeile, die die Änderung hinzufügt oder herausnimmt, und warum, und du erlaubst sie oder lehnst ab. Sie fragt in jedem Berechtigungsmodus, auch bei vollem Zugriff, und ebenso, wenn ein Agent das Profil über die Einstellungen der App ändert. Eine Karte, die etwa neun Minuten unbeantwortet bleibt, wird zurückgezogen, und nichts ändert sich.
+- Eine erlaubte Änderung erscheint unter seiner Antwort als **Dein Profil**, mit Rückgängig-Option (siehe [Sieh, was ein Agent nach einer Antwort gespeichert hat](/guide/memory#see-what-an-agent-saved-after-a-reply)).
 - Agenten schreiben nie Geheimnisse hinein, können es nicht leeren und können keine Änderung überschreiben, die seit dem Start ihrer Sitzung gemacht wurde: Ihnen wird das Profil so gezeigt, wie es jetzt ist, und sie versuchen es erneut.
 - Solange ein Agent etwas von außen in seinem Kontext hat (**Nach dem Lesen von außen**, oben), ändert er dein Profil nur, indem er deine eigenen Worte zitiert, die sagen, was er hinzufügt.
 

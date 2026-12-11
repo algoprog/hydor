@@ -32,6 +32,7 @@ const YOUR_TOOLS = 'Use your own tools for that (files, commands, git): they ask
 const CAP = 'This changes a spending cap: how much may be spent before the work stops.';
 const PERMISSIONS = 'This changes what the agent may do without asking you.';
 const AGENT_HOURS = 'This changes the limit on the GPU hours agents’ runs may use in seven days.';
+const PROFILE = 'This changes your profile, which every agent here gets at the start of its session.';
 const TOOL_STATES = 'This changes which of a connected account’s tools agents may use, and which wait for your OK in the Outbox first.';
 const APP_MAIL = 'This lets a web app send mail from your account, in your name, to addresses the app chooses (or changes which account, how many a day, or whether it sends while it is being made, so that trying it out mails real people). A link in its mail opens only for someone who has opened the app from Hydor.';
 
@@ -219,6 +220,8 @@ function askedFor(path: string, body: Json): { level: Level; why: string } | nul
   if (s?.[1] === '/config' && body.mode !== undefined) return { level: 'ask', why: PERMISSIONS };
   if (s?.[1] === '/extra' && body.capUsd !== undefined) return { level: 'ask', why: CAP };
   if (path === '/api/experiments/settings' && body.agentGpuHours !== undefined) return { level: 'ask', why: AGENT_HOURS };
+  // The user's profile: what every agent is told about them is theirs to allow, on a card, every time.
+  if (path === '/api/memory/profile') return { level: 'ask', why: PROFILE };
   // A connected account's tools On, Ask first or Off: the user's say over what goes out without their OK.
   if (/^\/api\/connections\/[^/]+$/.test(path) && !/^\/api\/connections\/(catalog|secrets|requests|session|flows)$/.test(path) && body.tools !== undefined) return { level: 'ask', why: TOOL_STATES };
   // A web app's mail goes out in the user's name: allowing it, and which account and how many, is theirs to say, on a card, every time.

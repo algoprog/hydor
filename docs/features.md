@@ -954,7 +954,7 @@ Notes, a profile and a wiki that every agent shares. [How memory works](memory.m
   - A chip under the reply shows what changed (undo, edit, delete).
   - Claude Code's and Codex's own memories stay off in the app's sessions: these notes are the one memory every agent shares.
 - **A profile of you** (who you are, what you use, how you like answers) that every agent gets once, at the start of a session, after your guidelines.
-  - Agents add to it only when you say something lasting; you edit it in Settings.
+  - Agents add to it only when you say something lasting, and each change waits for your OK on a card that shows what it adds and takes out (in every permissions mode); you edit it in Settings.
   - Past its length (1,000 words unless changed) the helper model shortens it.
 - **Types**: each note has a type (preference, rule, decision, pitfall, fact or event; `remember` takes it).
   - An event is kept 14 days, then archived, not deleted: out of the way, not given unasked, restorable (Memory tab → Notes → Archived, **Restore**) and found by `recall`.

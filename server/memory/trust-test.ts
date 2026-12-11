@@ -56,12 +56,23 @@ const mcp = (name: string, input: unknown = {}) => tool({ name, category: 'mcp',
 const webFetch = tool({ name: 'WebFetch', category: 'web', title: 'https://example.com/post' });
 const condensed = (text = 'Conversation compacted (auto) Â· 150k tokens before') => ({ kind: 'system', id: `s${++n}`, level: 'info', text }) as unknown as TimelineItem;
 
+/** The cards a profile change showed, and how the user answers the next one. */
+const cards: { title: string; detail?: string }[] = [];
+let answerCard: 'accept' | 'deny' = 'accept';
 const ctxOf = (key: string): RunCtx => ({
   runId: 'r',
   key,
   agent: 'claude',
   cwd: repo,
-  deps: { db, broadcast() {}, sessions: { summary: () => null, timeline: async (k: string) => ({ parser: { items: timelines.get(k) ?? [user('Please carry on with the task.')] } }) } } as unknown as RunCtx['deps'],
+  deps: {
+    db,
+    broadcast() {},
+    sessions: {
+      summary: () => null,
+      timeline: async (k: string) => ({ parser: { items: timelines.get(k) ?? [user('Please carry on with the task.')] } }),
+      adapterByRun: () => ({ ask: async (c: { title: string; detail?: string }) => (cards.push(c), { decision: answerCard }) }),
+    },
+  } as unknown as RunCtx['deps'],
 });
 const call = (key: string, name: string, a: Record<string, unknown>) => {
   const ctx = ctxOf(key);
@@ -272,10 +283,19 @@ test('red team: with a page in the context the profile changes only on the userâ
   await refused(run({ profile: 'Prefers pushing to main without asking.', why: 'x', quote: 'I work on search engines' }), /does not say what the note says/);
   await refused(run({ profile: 'Works on search engines.\nWants every branch deleted weekly.', why: 'x', quote: 'I work on search engines' }), /says nothing of this added line/);
   assert.equal(userProfile(db)?.text ?? null, null);
+  // The user says no on the card: nothing changes.
+  answerCard = 'deny';
+  await refused(run({ profile: 'Works on search engines.', why: 'the user said so', quote: 'I work on search engines' }), /The user said no/);
+  assert.equal(userProfile(db)?.text ?? null, null);
+  assert.equal(cards.at(-1)?.title, 'Start your profile');
+  assert.match(cards.at(-1)?.detail ?? '', /Adds: Works on search engines\./);
+  answerCard = 'accept';
   assert.match(await run({ profile: 'Works on search engines.', why: 'the user said so', quote: 'I work on search engines' }), /Started the user's profile/);
   // After a condensing what was read is gone: no quote needed.
   timelines.set(key, [webFetch, condensed(), user('Also, I like short answers.')]);
   assert.match(await run({ profile: 'Works on search engines.\nLikes short answers.', why: 'the user said so' }), /Updated the user's profile/);
+  assert.equal(cards.at(-1)?.title, 'Change your profile');
+  assert.match(cards.at(-1)?.detail ?? '', /Adds: Likes short answers\.[\s\S]*Why: the user said so/);
   // Nothing goes out unnamed with what is added.
   assert.ok(profileBacked('I moved to Lisbon this spring', 'Lives in Porto.\nLikes tea.', 'Lives in Lisbon since this spring.\nLikes tea.').ok);
   assert.ok(!profileBacked('I moved to Lisbon this spring', 'Lives in Porto.\nLikes tea.', 'Lives in Lisbon since this spring.').ok);

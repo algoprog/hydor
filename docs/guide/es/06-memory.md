@@ -175,9 +175,10 @@ Las notas guardan lo que importa en cada momento; el perfil guarda lo que todo a
 
 ### Los agentes lo mantienen al día
 
-Cuando algo que dices muestra algo duradero que ayudará a todos los agentes a atenderte mejor, como tu trabajo, las herramientas que usas o cómo te gustan las respuestas, el agente reescribe el perfil con ello. La mayoría de los mensajes no cambian nada.
+Cuando algo que dices muestra algo duradero que ayudará a todos los agentes a atenderte mejor, como tu trabajo, las herramientas que usas o cómo te gustan las respuestas, el agente se ofrece a reescribir el perfil con ello. La mayoría de los mensajes no cambian nada.
 
-- El cambio aparece bajo su respuesta como **Tu perfil**, con opción de deshacer (consulta [Ver lo que guardó un agente tras una respuesta](/guide/memory#see-what-an-agent-saved-after-a-reply)).
+- Nada cambia sin tu visto bueno: una tarjeta en la conversación muestra cada línea que el cambio añade o quita, y por qué, y tú lo permites o lo rechazas. Pregunta en cualquier modo de permisos, también con acceso total, y lo mismo cuando un agente cambia el perfil desde los ajustes de la app. Una tarjeta sin respuesta durante unos nueve minutos se retira y nada cambia.
+- Un cambio permitido aparece bajo su respuesta como **Tu perfil**, con opción de deshacer (consulta [Ver lo que guardó un agente tras una respuesta](/guide/memory#see-what-an-agent-saved-after-a-reply)).
 - Los agentes nunca ponen secretos en él, no pueden borrarlo y no pueden sobrescribir un cambio hecho desde que empezó su sesión: se les muestra el perfil tal como está ahora, y lo intentan de nuevo.
 - Mientras un agente tiene algo de fuera en su contexto (**After reading from outside**, más arriba), solo cambia tu perfil citando tus propias palabras que dicen lo que añade.
 

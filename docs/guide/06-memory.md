@@ -175,9 +175,10 @@ Notes hold what matters now and then; the profile holds what every agent should 
 
 ### Agents keep it current
 
-When something you say shows something lasting that will help every agent serve you better, such as your work, the tools you use or how you like replies, the agent rewrites the profile with it. Most messages change nothing.
+When something you say shows something lasting that will help every agent serve you better, such as your work, the tools you use or how you like replies, the agent offers to rewrite the profile with it. Most messages change nothing.
 
-- The change shows under its reply as **Your profile**, with undo (see [See what an agent saved after a reply](/guide/memory#see-what-an-agent-saved-after-a-reply)).
+- Nothing changes without your OK: a card in the conversation, **Change your profile** (or **Start your profile**), shows each line the change adds or takes out and why, with **Allow** and **Don’t**. It asks in every permissions mode, Full access too, and the same goes for an agent that changes the profile through the app's settings. A card left unanswered for about nine minutes is withdrawn, and nothing changes.
+- An allowed change shows under its reply as **Your profile**, with undo (see [See what an agent saved after a reply](/guide/memory#see-what-an-agent-saved-after-a-reply)).
 - Agents never put secrets in it, can't clear it, and can't overwrite a change made since their session started: they are shown the profile as it is now, and try again.
 - While an agent has something from outside in its context (**After reading from outside**, above), it changes your profile only by quoting your own words that say what it adds.
 
