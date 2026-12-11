@@ -1,6 +1,6 @@
 ---
 title: How Hydor remembers: one memory for every agent
-description: Claude Code, Codex and every other agent in Hydor share one memory that you can see and undo. How it is kept, what each agent is given and when, how the right notes are found, how your words and outside text are told apart, how memory stays true, and what was measured.
+description: Claude Code, Codex and every other agent in Hydor share one memory that you can see and undo. How it is kept, what each agent is given and when, how the right notes are found, how your words and outside text are told apart, how memory stays true, how each agent hears what your other sessions are doing, and what was measured.
 date: 2026-10-31
 tags: Memory, Under the hood
 cover: /img/blog/how-hydor-remembers/cover.webp
@@ -150,6 +150,16 @@ Wiki memory is a folder of ordinary Markdown files: `wiki/` for the articles, `r
 An article names its sources, and it is revised, not only added to. When a new source contradicts or outdates a statement, the helper can replace it, but it must list each statement it drops with a reason. A rewrite that leaves out more than a fifth of the article is refused unless every drop has a reason, and one that keeps less than half is always refused. An article over 12,000 characters is split into a hub and parts that keep at least 90% of the text.
 
 Articles are tied to the code the way notes are: once a day, with no model, Hydor marks as stale any article whose files changed, and the helper revises up to five a day. From ten articles on they are grouped into **areas**, each with a **hub** of key facts, so an agent can read one hub instead of the whole index. An article merged into another stays as a redirect.
+
+## What the other sessions are doing
+
+Memory carries what was learned. It does not say what is happening right now: that another session is halfway through a refactor in the same folder, or already training the model you were about to ask for. So with your first message, an agent also hears about the few other sessions that bear on its work: those in the same checkout or project, those with files they changed and haven't committed, those at work now or with jobs running, and those on a task like this one. Each comes with what it is doing, the step of its plan it is on, its jobs and its uncommitted files. The agent is told to leave the other session's changes alone, and to ask it first, with a message from one session to the other, when their work would clash. Later messages mention only what is new.
+
+You may have hundreds of sessions, so they are never listed. Hydor scores the recent ones and passes on five at most; the rest are counted, and an agent can ask for more with the `sessions_at_work` tool (another query, every project, up to 48 hours back, or one session in detail).
+
+**A warning before a clash.** When an agent changes a file that another session at work changed and hasn't committed, it is told so: Claude Code just before the edit, through a `PreToolUse` hook; Custom with the edit tool's answer; Codex and ACP agents with their next call to Hydor or your next message. It comes once per file and session, and the edit is never blocked. Confidential sessions and other people's are never named.
+
+For engineers: the candidates are the 400 newest sessions, kept when they are at work, have jobs, or were active in the last 3 hours; a session's own Hydor subagents and its lead are left out, other subagents of the same lead are not. Each candidate gets 3 for the same working tree (the nearest folder with `.git`), 1.5 for the same repository in another worktree or the same project; 4, plus 0.5 a file up to five, for uncommitted files this session changed too, else 1.5 plus 0.1 a file; 2 for working now, 1.5 for waiting or for jobs, otherwise e<sup>−age/1 h</sup>; and up to 4 for how alike the task is, from the cosine between the message's vector and the session's (the quantized vectors the search box already keeps, from the same on-device model) and the BM25 match of the message's words against the session's title and requests, plus 1 when it is clearly alike (a cosine of 0.6 or more). Only sessions scoring 4 or more are told, so sharing a folder is not enough on its own. The files a session changed come from the transcripts the indexer already reads, and `git status --porcelain` says which are still uncommitted, cached for 10 seconds. On a copy of one installation's sessions, picking 2 of 13 candidates took 0.7 seconds.
 
 ## Small context windows
 
