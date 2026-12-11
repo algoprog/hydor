@@ -67,7 +67,7 @@ function others(ctx: RunCtx): string {
     .slice(0, 25);
   if (!list.length) return 'There are no other sessions you can write to.';
   return [
-    'Sessions you can write to, the latest first (message_session with a key and text writes to one; search_sessions finds older ones):',
+    'Sessions you can write to, the latest first (message_session with a key and text writes to one; sessions_at_work ranks those at work by how much they bear on yours; search_sessions finds older ones):',
     ...list.map((s) => `- ${s.key} · "${s.title}" · ${programOf(s)} · ${statusOf(s)} · last active ${ago(s.updatedAt)}${s.cwd ? ` · ${s.cwd}` : ''}`),
   ].join('\n');
 }

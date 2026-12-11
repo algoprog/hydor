@@ -1159,6 +1159,22 @@ Ein Agent kann in eine andere deiner Sitzungen schreiben, egal welcher Agent dor
 - **Nicht an Subagenten**: Ein Agent schreibt direkt an seine eigenen Hydor-Subagenten. Subagenten anderer Sitzungen, archivierte Sitzungen und Sitzungen, die in VS Code oder einem Terminal geöffnet sind, nehmen keine Nachrichten an. Ein Projekt, bei dem **Für andere Projekte durchsuchbar** aus ist, nimmt auch keine Nachrichten von Sitzungen anderer Projekte. Eine Antigravity-CLI-Sitzung zeigt dir die Nachricht, damit du sie selbst sendest.
 - Eine Sitzung kann höchstens 20 solche Nachrichten pro Stunde senden, damit sich zwei Agenten nicht endlos gegenseitig antworten.
 
+## Sitzungen, die voneinander wissen
+
+Wenn eine Sitzung startet und bei jeder weiteren Nachricht, informiert Hydor ihren Agenten über deine **anderen** Sitzungen, die für seine Arbeit relevant sind, damit nicht zwei dieselben Dateien bearbeiten oder dieselbe Aufgabe doppelt erledigen. Es listet nie alle Sitzungen auf: Es betrachtet die jüngsten (die gerade arbeiten, in denen Jobs laufen oder die in den letzten 3 Stunden aktiv waren) und ordnet sie nach:
+
+- **Wo sie arbeiten**: zuerst derselbe Checkout, dann dasselbe Repository in einem anderen Worktree, dann dasselbe Projekt.
+- **Was kollidieren könnte**: Dateien, die sie geändert und noch nicht committet haben, vor allem Dateien, die auch diese Sitzung geändert hat.
+- **Ob sie gerade arbeiten** oder ob Jobs oder Ausführungen laufen.
+- **Wie ähnlich ihre Aufgabe ist**, nach Bedeutung (mit den Sitzungsvektoren der Suche, wenn **Bedeutungssuche** in [Einstellungen → Memory](/settings?s=memory) aktiviert ist) und nach Wörtern.
+
+Nur die wenigen, die am höchsten eingestuft sind, werden gemeldet, höchstens fünf. Zu jeder gehört, was sie gerade tut, ihr Planschritt, ihre Jobs und ihre nicht committeten Dateien, und dem Agenten wird geraten, sich mit `message_session` abzustimmen und die Änderungen der anderen Sitzung in Ruhe zu lassen. Eine spätere Nachricht erwähnt nur, was neu ist. Eine Sitzung in einem anderen Projekt zählt nur, wenn ihre Aufgabe der dieser Sitzung sehr ähnlich ist (doppelte Arbeit).
+
+- **Jederzeit abrufbar**: Agenten haben außerdem ein Tool `sessions_at_work`, das auf Anfrage dieselbe Rangliste liefert. Es nimmt ein paar Suchwörter, alle Projekte statt nur dieses, wie viele Stunden zurückgeschaut werden soll (1 bis 48, standardmäßig 3), wie viele Sitzungen angezeigt werden sollen (standardmäßig 10, höchstens 25) oder eine einzelne Sitzung im Detail: ihren Plan, ihre Anfragen und die Dateien, die sie in den letzten 24 Stunden geändert hat.
+- **Eine Warnung vor einer Kollision**: Wenn ein Agent eine Datei ändert, die eine andere arbeitende Sitzung geändert und nicht committet hat, wird er gewarnt. Claude Code hört es direkt vor der Änderung, Custom mit der Antwort auf die Änderung, und Codex und andere Agenten mit ihrem nächsten Schritt, der Hydor aufruft, oder mit der nächsten Nachricht. Jede Datei und jede andere Sitzung wird nur einmal gemeldet, und die Änderung wird nie blockiert.
+- **Wer ausgelassen wird**: Von einer [vertraulichen Sitzung](#keep-a-session-confidential) erfährt nie jemand, und ebenso wenig von Sitzungen anderer Personen. Die eigenen Hydor-Subagenten einer Sitzung und ihr Leiter werden ausgelassen (ihre Subagenten deckt das Arbeits-Tray **Subagenten und Aufgaben** und `child_sessions` ab), aber andere Subagenten desselben Leiters sind enthalten, da sie einen Checkout teilen.
+- **Immer aktiv**: Dafür gibt es keine Einstellung.
+
 ## Alles im Menü der Sitzung
 
 Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Einträge erscheinen nur, wenn sie zutreffen. Das Menü einer [vertraulichen Sitzung](#keep-a-session-confidential) hat kein **Schreibgeschützten Link teilen**, **Pull-Request öffnen**, **Browser öffnen**, **Verbundene Konten**, **In Automatisierung umwandeln** und **Als App speichern**, und ihr Memory bleibt ausgeschaltet.
@@ -1242,6 +1258,8 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Was zählt die Arbeitsleiste **Subagenten und Aufgaben** über dem Nachrichtenfeld, und wie sind ihre Zeilen sortiert?"
 - „Welche dieser Subagenten hat Hydor gestartet, und welche Claude Code?"
 - „Öffne den Subagenten, der die Tests geschrieben hat."
+- „Arbeitet gerade eine andere Sitzung in diesem Repo, und ändert eine davon Dateien, die ich gleich bearbeiten will?“
+- „Welche meiner Sitzungen der letzten 24 Stunden hat die Dateien in `server/` angefasst? Zeig mir die, die dieser Aufgabe am meisten ähnelt.“
 - „Erkläre, wie eine Wärmepumpe funktioniert, mit einem Diagramm des Kreislaufs und einem Bild von einer."
 - „Vergleiche die drei E-Reader in einer Tabelle und such mir einen aus."
 - „Behalte unsere Unterhaltung über E-Bikes als Dokument in meinem Projekt Abschlussarbeit."

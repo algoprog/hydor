@@ -370,6 +370,11 @@ An agent hands parts of its work to others, and steps up when a reply fails a ch
 - **Steps up**: a Hydor subagent on a tier whose reply to its brief fails a quick check by the helper model (or that stops with an error) runs again a tier up, as far as Best, with the lead told why.
   - Its later replies, to messages, are not checked.
   - A scheduled run that fails goes again a tier up, unless the agent turns it off.
+- **Sessions that know about each other**: with a session's first message, and with later ones for what's new, its agent hears of the few (five at most) of your other sessions that bear on its work, never all of them: ranked by where they work (the same checkout, the same repository in another worktree, the same project), files they changed and haven't committed (above all ones this session changed too), being at work or having jobs going, and how alike their task is (by meaning and by words).
+  - Each comes with what it is doing, its plan step, its jobs and its uncommitted files, and the advice to coordinate with `message_session`; a session in another project counts only for a very alike task.
+  - Agents also get `sessions_at_work` for the same ranking on demand (a query, every project, hours 1 to 48, a limit up to 25, or one session in detail).
+  - An agent that changes a file another session at work changed and hasn't committed gets a warning once per file and session (Claude Code just before the edit, Custom with the edit's answer, Codex and other agents with their next step that calls Hydor); it never blocks the edit.
+  - Confidential sessions and other people's sessions are never told of; there is no setting.
 - **Sessions that write to each other**: an agent writes to another of your sessions on any program (Claude Code, Codex, Custom, other ACP agents) with `message_session`, to tell it of a change under its work or ask it something.
   - You allow each message on a card (Full access asks nothing); a session at work gets it when its turn ends.
   - It shows there as from the sending session ("From …", with Open it), its agent is told it is not from you, and its answer comes back as a message.

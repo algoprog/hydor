@@ -34,7 +34,7 @@ export const FIRST = [
   'browser_open', 'browser_act', 'browser_read', 'browser_tabs', 'browser_ask_user', 'browser_upload', 'computer_screenshot', 'computer_act',
   'find_ui', 'find_media', 'present_files', 'show_screenshots', 'read_document',
   'recall', 'remember', 'memory_search', 'knowledge_search', 'knowledge_read', 'wiki_search', 'wiki_read',
-  'app_guide', 'use_app', 'find_apps', 'list_connections', 'run_with_secrets', 'ask_form', 'notify_user', 'search_sessions', 'read_session', 'message_session',
+  'app_guide', 'use_app', 'find_apps', 'list_connections', 'run_with_secrets', 'ask_form', 'notify_user', 'search_sessions', 'read_session', 'message_session', 'sessions_at_work',
   'goal_report', 'goal_ask', 'goal_note',
   'plan_get', 'plan_set', 'plan_step', 'plan_note',
 ];

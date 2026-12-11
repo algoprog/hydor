@@ -1159,6 +1159,22 @@ An agent can write to another of your sessions, whatever agent runs there (Claud
 - **Not to subagents**: an agent writes to its own Hydor subagents directly. Another session's subagents, archived sessions and sessions open in VS Code or a terminal don't take messages, and a project whose **Searchable from other projects** is off takes none from other projects' sessions. An Antigravity CLI session shows the message for you to send.
 - A session can send at most 20 such messages an hour, so two agents can't keep answering each other.
 
+## Sessions that know about each other
+
+When a session starts, and with each later message, Hydor tells its agent about your **other** sessions that bear on its work, so two of them don't edit the same files or do the same job twice. It never lists every session: it looks at the recent ones (at work now, with jobs running, or active in the last 3 hours) and ranks them by:
+
+- **Where they work**: the same checkout first, then the same repository in another worktree, then the same project.
+- **What may clash**: files they changed and haven't committed, above all files this session changed too.
+- **Whether they're at work now**, or have jobs or runs going.
+- **How alike their task is**, by meaning (with the search box's session vectors, when **Search by meaning** is on in [Settings → Memory](/settings?s=memory)) and by words.
+
+Only the few that rank highest are told, five at most. Each comes with what it is doing now, its plan step, its jobs and its uncommitted files, and the agent is advised to coordinate with `message_session` and to leave the other session's changes alone. A later message only mentions what's new. A session in another project counts only when its task is very alike to this one's (repeated work).
+
+- **Ask for it any time**: agents also have a `sessions_at_work` tool that gives the same ranking on demand. It takes a few words to look for, every project instead of just this one, how many hours back to look (1 to 48, 3 by default), how many sessions to show (10 by default, 25 at most), or one session in detail: its plan, its requests and the files it changed in the last day.
+- **A warning before a clash**: when an agent changes a file that another session at work changed and hasn't committed, it is warned. Claude Code hears it just before the edit, Custom with the answer to the edit, and Codex and other agents with their next step that calls Hydor, or with the next message. Each file and other session is warned about once, and the edit is never blocked.
+- **Who is left out**: a [confidential session](#keep-a-session-confidential) is never told of, and neither are another person's sessions. A session's own Hydor subagents and its lead are left out (its subagents are covered by the **Subagents and tasks** tray and `child_sessions`), but other subagents of the same lead are included, since they share a checkout.
+- **Always on**: there is no setting for it.
+
 ## Everything in the session's menu
 
 The ⋯ button at the top right of a session opens its menu. Some items show only when they apply; a [confidential session](#keep-a-session-confidential)'s has no **Share a read-only link**, **Open a pull request**, **Open a browser**, **Connected accounts**, **Make this an automation** or **Save as an app**, and its memory stays off.
@@ -1242,6 +1258,8 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "What does the **Subagents and tasks** work tray above the message box count, and how are its rows ordered?"
 - "Which of these subagents did Hydor start, and which did Claude Code?"
 - "Open the subagent that wrote the tests."
+- "Is any other session working in this repo right now, and are any of them changing files I'm about to edit?"
+- "Which of my sessions in the last day touched the files in `server/`? Show me the one that looks most like this task."
 - "Explain how a heat pump works, with a diagram of the cycle and a picture of one."
 - "Compare the three e-readers in a table and pick one for me."
 - "Keep our conversation about e-bikes as a document in my Thesis project."

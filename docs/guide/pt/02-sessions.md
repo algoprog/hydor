@@ -1159,6 +1159,22 @@ Um agente pode escrever em outra das suas sessões, seja qual for o agente que r
 - **Não para subagentes**: um agente escreve diretamente aos próprios subagentes do Hydor. Subagentes de outra sessão, sessões arquivadas e sessões abertas no VS Code ou em um terminal não recebem mensagens, e um projeto com **Pesquisável a partir de outros projetos** desativado não recebe nenhuma das sessões de outros projetos. Uma sessão do Antigravity CLI mostra a mensagem para você enviar.
 - Uma sessão pode enviar no máximo 20 mensagens desse tipo por hora, para que dois agentes não fiquem respondendo um ao outro sem parar.
 
+## Sessões que sabem umas das outras
+
+Quando uma sessão começa, e a cada mensagem seguinte, o Hydor avisa o agente dela sobre as suas **outras** sessões que têm a ver com o trabalho dele, para que duas não editem os mesmos arquivos nem façam duas vezes a mesma tarefa. Ele nunca lista todas as sessões: olha as recentes (em andamento, com jobs rodando ou ativas nas últimas 3 horas) e as ordena por:
+
+- **Onde trabalham**: primeiro o mesmo checkout, depois o mesmo repositório em outro worktree, depois o mesmo projeto.
+- **O que pode entrar em conflito**: arquivos que elas alteraram e ainda não commitaram, principalmente arquivos que esta sessão também alterou.
+- **Se estão em andamento agora**, ou têm jobs ou execuções rodando.
+- **O quanto a tarefa delas se parece**, por significado (com os vetores de sessão da caixa de busca, quando a **Busca por significado** está ativada em [Configurações → Memória](/settings?s=memory)) e por palavras.
+
+Só as poucas que ficam mais no alto são avisadas, no máximo cinco. Cada uma vem com o que está fazendo agora, a etapa do plano, os jobs e os arquivos não commitados, e o agente é aconselhado a se coordenar com `message_session` e a deixar em paz as mudanças da outra sessão. Uma mensagem posterior só menciona o que é novo. Uma sessão de outro projeto só conta quando a tarefa dela é muito parecida com a desta (trabalho repetido).
+
+- **Peça quando quiser**: os agentes também têm uma ferramenta `sessions_at_work` que dá o mesmo ranking sob demanda. Ela aceita algumas palavras para buscar, todos os projetos em vez de só este, quantas horas olhar para trás (de 1 a 48, 3 por padrão), quantas sessões mostrar (10 por padrão, no máximo 25) ou uma sessão em detalhe: o plano dela, os pedidos e os arquivos que ela alterou nas últimas 24 horas.
+- **Um aviso antes de um conflito**: quando um agente altera um arquivo que outra sessão em andamento alterou e não commitou, ele é avisado. O Claude Code ouve o aviso logo antes da edição, o Custom junto com a resposta da edição, e o Codex e outros agentes na próxima etapa que chamar o Hydor, ou na próxima mensagem. Cada arquivo e cada outra sessão são avisados uma única vez, e a edição nunca é bloqueada.
+- **Quem fica de fora**: de uma [sessão confidencial](#keep-a-session-confidential) nunca se avisa, nem das sessões de outra pessoa. Os subagentes do Hydor da própria sessão e o agente principal dela ficam de fora (a bandeja **Subagentes e tarefas** e `child_sessions` cuidam deles), mas os outros subagentes do mesmo agente principal entram, porque compartilham um checkout.
+- **Sempre ativo**: não há configuração para isso.
+
 ## Tudo no menu da sessão
 
 O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns itens só aparecem quando se aplicam; o menu de uma [sessão confidencial](#keep-a-session-confidential) não tem **Compartilhar um link somente leitura**, **Abrir um pull request**, **Abrir um navegador**, **Contas conectadas**, **Transformar em automação** nem **Salvar como app**, e a memória dela fica desativada.
@@ -1242,6 +1258,8 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "O que a bandeja de trabalho **Subagentes e tarefas** acima da caixa de mensagem conta, e como as linhas são ordenadas?"
 - "Quais destes subagentes o Hydor começou, e quais o Claude Code começou?"
 - "Abra o subagente que escreveu os testes."
+- "Alguma outra sessão está trabalhando agora neste repositório, e alguma delas está alterando arquivos que estou prestes a editar?"
+- "Qual das minhas sessões das últimas 24 horas mexeu nos arquivos de `server/`? Mostre-me a que mais se parece com esta tarefa."
 - "Explique como funciona uma bomba de calor, com um diagrama do ciclo e uma imagem de uma."
 - "Compare os três e-readers em uma tabela e escolha um para mim."
 - "Guarde nossa conversa sobre bicicletas elétricas como um documento no meu projeto Tese."

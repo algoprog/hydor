@@ -67,6 +67,7 @@ export const CONFIDENTIAL_TOOLS = new Set([
   'reading_search',
   'findings',
   'search_sessions',
+  'sessions_at_work',
   'memory_search',
   'read_session',
   // A goal the app drives (server/goals): its checks run here, and its reviewer is a model on this computer.

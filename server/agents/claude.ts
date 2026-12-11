@@ -15,6 +15,7 @@ import type { GivenAdditions } from '../features/types.ts';
 import { PAGE_SERVER, runOf } from '../mcp.ts';
 import { wikiHookToken } from '../wiki/session/hook-auth.ts';
 import { memoryHookToken } from '../memory/hook-auth.ts';
+import { awareHookToken } from '../aware/hook-auth.ts';
 import { JsonFields } from '../pages/drafts.ts';
 import { signedOutText } from '../signin.ts';
 import { claudeCalls } from '../rules/calls.ts';
@@ -224,6 +225,16 @@ const MEMORY_ACT_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.st
 const MEMORY_ACT_TOOLS = 'Bash|mcp__.+';
 
 /**
+ * The hook before Claude Code edits or writes a file (server/aware): it sends the file's path (never its content) and prints
+ * the app's answer, a warning when another of the person's sessions at work changed that file and has not committed it,
+ * added to the call as context (never a refusal). Its bearer is inherited at runtime. Gives up after 4 s: the edit then
+ * goes on as it was. The http module, not fetch, which takes about 30 ms to load.
+ */
+const AWARE_EDIT_SCRIPT = `let b='';process.stdin.setEncoding('utf8');process.stdin.on('data',x=>{if(b.length<4194304)b+=x});process.stdin.on('end',()=>{try{const v=JSON.parse(b);const i=v.tool_input||{};const f=typeof i.file_path==='string'?i.file_path:typeof i.notebook_path==='string'?i.notebook_path:'';if(!f)return;const u=new URL(process.argv[1]);const d=JSON.stringify({session_id:v.session_id,file_path:f,cwd:typeof v.cwd==='string'?v.cwd:undefined});setTimeout(()=>process.exit(0),4500).unref();const q=require('http').request({host:u.hostname,port:u.port,path:u.pathname,method:'POST',timeout:4000,headers:{'content-type':'application/json','content-length':Buffer.byteLength(d),authorization:'Bearer '+process.env.HYDOR_AWARE_HOOK_TOKEN}},r=>{let o='';r.setEncoding('utf8');r.on('data',x=>o+=x);r.on('end',()=>{if(r.statusCode===200)process.stdout.write(o)})});q.on('error',()=>{});q.on('timeout',()=>q.destroy());q.end(d)}catch{}});`;
+/** The tools whose files the edit check hears of: those that change a file. */
+const AWARE_EDIT_TOOLS = 'Edit|MultiEdit|Write|NotebookEdit';
+
+/**
  * Memory's hook when Claude Code is about to stop (server/memory/end.ts): it sends the stop's own fields (`stop_hook_active`,
  * the last thing the agent said, the folder) and prints the app's answer: nothing, or a refusal to stop once with the rules
  * the turn left open (`{"decision":"block","reason":…}`). The same bearer as the other memory hooks, inherited at runtime.
@@ -277,6 +288,12 @@ export function claudeSpec(o: ClaudeOpts, env: Record<string, string>): RunSpec 
       const end = { type: 'command', command: process.execPath, args: ['-e', MEMORY_END_SCRIPT, `http://127.0.0.1:${config.port}/agent/claude/memory-end`], timeout: 8 };
       hooks.Stop = [{ hooks: [end] }];
     }
+  }
+  // Another session's uncommitted changes to a file Claude Code is about to change (server/aware): a warning with the call.
+  if (env.HYDOR_AWARE_HOOKS === '1' && runId && !claudeHooksOff(o, env)) {
+    env = { ...env, HYDOR_AWARE_HOOK_TOKEN: awareHookToken(runId) };
+    const hook = { type: 'command', command: process.execPath, args: ['-e', AWARE_EDIT_SCRIPT, `http://127.0.0.1:${config.port}/agent/claude/aware-edit`], timeout: 5 };
+    hooks.PreToolUse = [...(hooks.PreToolUse ?? []), { matcher: AWARE_EDIT_TOOLS, hooks: [hook] }];
   }
   // The person's rules (server/rules): every step is checked before it runs, and an Ask is held while a card asks them.
   // Hooks turned off in the user's settings leave Hydor only the steps Claude Code asks about (the session says so).

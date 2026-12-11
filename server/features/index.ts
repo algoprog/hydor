@@ -1,6 +1,7 @@
 // Every capability of the app, in the order they register.
 import { answers } from '../answers/index.ts';
 import { apps } from '../apps/index.ts';
+import { aware } from '../aware/index.ts';
 import { arena } from '../arena/index.ts';
 import { assistants } from '../assistants/index.ts';
 import { automations } from '../automations/index.ts';
@@ -90,4 +91,4 @@ import { slack } from '../chatapps/slack.ts';
 
 // The user's guidelines lead what an agent is told, their profile right after them, then what a confidential session
 // may not do; how to format replies follows the pages it may show instead.
-export const FEATURES: Feature[] = [guidelines, profile, confidential, browserHandoff, pages, myThemesFeature, slidesShow, formatting, answers, shots, search, browser, study, computer, memory, findings, knowledge, wikiSettingsFeature, wikiSession, wiki, wikiBrowse, wikiDigest, spaces, sharing, projectTransfer, projectHub, itemsEndpoint, itemsHub, children, swarm, goals, plan, research, lean, opinion, commits, budget, rules, cloud, agentChecks, documents, fileAsk, pdfNotes, images, plots, pictureTools, photos, write, media, mediaEdit, videoEdit, soundEdit, connections, mcpServersFeature, outbox, mail, signatures, automations, scheduleMove, experiments, jobs, voice, suggest, suggestions, assistants, apps, webapps, papers, plugins, skillpack, cleanup, shelltools, steps, custom, arena, language, guide, keep, find, releaseNotes, sidebar, sessionFoldersFeature, sessionBulkFeature, tips, telegram, discord, slack];
+export const FEATURES: Feature[] = [guidelines, profile, confidential, browserHandoff, pages, myThemesFeature, slidesShow, formatting, answers, shots, search, browser, study, computer, memory, findings, knowledge, wikiSettingsFeature, wikiSession, wiki, wikiBrowse, wikiDigest, spaces, sharing, projectTransfer, projectHub, itemsEndpoint, itemsHub, children, swarm, goals, plan, aware, research, lean, opinion, commits, budget, rules, cloud, agentChecks, documents, fileAsk, pdfNotes, images, plots, pictureTools, photos, write, media, mediaEdit, videoEdit, soundEdit, connections, mcpServersFeature, outbox, mail, signatures, automations, scheduleMove, experiments, jobs, voice, suggest, suggestions, assistants, apps, webapps, papers, plugins, skillpack, cleanup, shelltools, steps, custom, arena, language, guide, keep, find, releaseNotes, sidebar, sessionFoldersFeature, sessionBulkFeature, tips, telegram, discord, slack];

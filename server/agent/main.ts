@@ -601,6 +601,32 @@ async function memoryTouch(s: Session, p: Prepared, w: number, lean: boolean): P
   return out.length ? `\n${out.join('\n\n')}` : '';
 }
 
+/** The tools that change files, for the warning about another session's uncommitted changes to them. */
+const EDITS = new Set(['write_file', 'edit_file', 'multi_edit', 'apply_patch']);
+
+/**
+ * When a file a tool changed has uncommitted changes from another of the person's sessions at work (server/aware), the
+ * warning, to add to the tool's output ('' for most). Each file and other session is told once.
+ */
+async function awareEdit(s: Session, p: Prepared): Promise<string> {
+  if (!RUNTIME || PUBLIC_RUN || !p.tool || !p.args || !EDITS.has(p.tool.name)) return '';
+  let files: string[];
+  try {
+    files = p.tool.name === 'apply_patch' ? parsePatch(String(p.args.patch ?? '')).ops.map((o) => o.path) : [p.tool.path?.(p.args)].filter((f): f is string => !!f);
+  } catch {
+    return '';
+  }
+  const out: string[] = [];
+  for (const f of [...new Set(files)].slice(0, 5)) {
+    try {
+      const r = await fetch(`${RUNTIME}/aware-edit?path=${encodeURIComponent(path.resolve(s.cwd, f))}`, { signal: AbortSignal.timeout(3500) });
+      const d: any = r.ok ? await r.json() : {};
+      if (typeof d.text === 'string' && d.text.trim()) out.push(d.text.trim());
+    } catch {}
+  }
+  return out.length ? `\n\n${out.join('\n\n')}` : '';
+}
+
 /** Custom's own tools that only plan or load instructions: nothing a rule is about. */
 const UNRULED = new Set(['todo_write', 'skill', 'find_tools']);
 
@@ -932,7 +958,7 @@ async function turn(s: Session, blocks: any[]): Promise<string> {
           const act = await memoryAct(s, p, w, small);
           const r = await execute(s, act.deny ? { ...p, error: act.text } : p, guard, { ...ctxBase, catalog });
           // Memory's notes about the file it read or changed, and its rules about what it ran, not given yet, with what the tool returned.
-          if (r.ok) r.output += await memoryTouch(s, p, w, small);
+          if (r.ok) r.output += (await memoryTouch(s, p, w, small)) + (await awareEdit(s, p));
           if (!act.deny && act.text) r.output += `\n${act.text}`;
           results[i + k] = { id: p.c.id, name: p.tool?.name ?? p.c.name, ...r };
         }),

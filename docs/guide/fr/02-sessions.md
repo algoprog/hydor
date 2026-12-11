@@ -1159,6 +1159,22 @@ Un agent peut écrire dans une autre de vos sessions, quel que soit l’agent qu
 - **Pas aux sous-agents** : un agent écrit directement à ses propres sous-agents Hydor. Les sous-agents d’une autre session, les sessions archivées et les sessions ouvertes dans VS Code ou dans un terminal ne reçoivent pas de messages, et un projet dont **Consultable depuis d’autres projets** est désactivé n’en reçoit aucun des sessions d’autres projets. Une session Antigravity CLI affiche le message pour que vous l’envoyiez.
 - Une session peut envoyer au plus 20 messages de ce type par heure, pour que deux agents ne puissent pas se répondre sans fin.
 
+## Des sessions qui se connaissent
+
+Quand une session démarre, et à chaque message suivant, Hydor informe son agent de vos **autres** sessions qui touchent à son travail, pour que deux d’entre elles ne modifient pas les mêmes fichiers et ne fassent pas deux fois la même tâche. Il ne les liste jamais toutes : il regarde les récentes (celles qui travaillent en ce moment, qui ont des travaux en cours ou qui ont été actives dans les 3 dernières heures) et les classe selon :
+
+- **Où elles travaillent** : d’abord le même checkout, puis le même dépôt dans un autre worktree, puis le même projet.
+- **Ce qui peut entrer en conflit** : les fichiers qu’elles ont modifiés sans les avoir commités, surtout ceux que cette session a aussi modifiés.
+- **Si elles travaillent en ce moment**, ou ont des travaux ou des exécutions en cours.
+- **La ressemblance de leur tâche**, par le sens (avec les vecteurs de sessions de la zone de recherche, quand **Recherche par le sens** est activée dans [Paramètres → Mémoire](/settings?s=memory)) et par les mots.
+
+Seules les quelques sessions les mieux classées sont signalées, cinq au plus. Chacune vient avec ce qu’elle fait maintenant, son étape du plan, ses travaux et ses fichiers non commités, et l’agent est invité à se coordonner avec `message_session` et à laisser tranquilles les modifications de l’autre session. Un message ultérieur ne mentionne que ce qui est nouveau. Une session d’un autre projet ne compte que si sa tâche ressemble beaucoup à celle-ci (travail en double).
+
+- **À demander quand vous voulez** : les agents disposent aussi d’un outil `sessions_at_work` qui donne le même classement à la demande. Il accepte quelques mots à chercher, tous les projets au lieu du seul projet courant, le nombre d’heures à remonter (de 1 à 48, 3 par défaut), le nombre de sessions à montrer (10 par défaut, 25 au plus) ou une session en détail : son plan, ses demandes et les fichiers qu’elle a modifiés ces dernières 24 heures.
+- **Un avertissement avant un conflit** : quand un agent modifie un fichier qu’une autre session en cours de travail a modifié sans le commiter, il est averti. Claude Code l’entend juste avant la modification, Custom avec la réponse de la modification, et Codex et les autres agents avec leur prochaine étape qui appelle Hydor, ou avec le message suivant. Chaque fichier et chaque autre session ne sont signalés qu’une fois, et la modification n’est jamais bloquée.
+- **Qui est laissé de côté** : une [session confidentielle](#keep-a-session-confidential) n’est jamais signalée, pas plus que les sessions d’une autre personne. Les sous-agents Hydor d’une session et son responsable sont laissés de côté (le panneau **Sous-agents et tâches** et `child_sessions` s’en chargent), mais les autres sous-agents du même responsable sont inclus, car ils partagent un checkout.
+- **Toujours actif** : il n’y a aucun réglage pour cela.
+
 ## Tout ce que contient le menu de la session
 
 Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléments n’apparaissent que lorsqu’ils s’appliquent ; celui d’une [session confidentielle](#keep-a-session-confidential) n’a ni **Partager un lien en lecture seule**, ni **Ouvrir une pull request**, ni **Ouvrir un navigateur**, ni **Comptes connectés**, ni **En faire une automatisation**, ni **Enregistrer comme app**, et sa mémoire reste désactivée.
@@ -1242,6 +1258,8 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Que compte le panneau de travail **Sous-agents et tâches** au-dessus de la zone de message, et comment ses lignes sont-elles ordonnées ? »
 - « Parmi ces sous-agents, lesquels Hydor a-t-il démarrés, et lesquels Claude Code ? »
 - « Ouvre le sous-agent qui a écrit les tests. »
+- « Une autre session travaille-t-elle en ce moment dans ce dépôt, et l’une d’elles modifie-t-elle des fichiers que je m’apprête à éditer ? »
+- « Laquelle de mes sessions des dernières 24 heures a touché aux fichiers de `server/` ? Montre-moi celle qui ressemble le plus à cette tâche. »
 - « Explique comment fonctionne une pompe à chaleur, avec un diagramme du cycle et une image d’une pompe. »
 - « Compare les trois liseuses dans un tableau et choisis-en une pour moi. »
 - « Garde notre conversation sur les vélos électriques comme document dans mon projet Thèse. »

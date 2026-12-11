@@ -1159,6 +1159,22 @@ Un agente puede escribir en otra de tus sesiones, sea cual sea el agente que se 
 - **No a los subagentes**: un agente escribe directamente a sus propios subagentes de Hydor. Los subagentes de otra sesión, las sesiones archivadas y las sesiones abiertas en VS Code o en una terminal no reciben mensajes, y un proyecto con **Se puede buscar desde otros proyectos** desactivado no recibe ninguno de las sesiones de otros proyectos. Una sesión de Antigravity CLI muestra el mensaje para que lo envíes tú.
 - Una sesión puede enviar como máximo 20 de estos mensajes por hora, para que dos agentes no puedan responderse sin fin.
 
+## Sesiones que saben unas de otras
+
+Cuando una sesión empieza, y con cada mensaje posterior, Hydor informa a su agente de tus **otras** sesiones que tienen que ver con su trabajo, para que dos de ellas no editen los mismos archivos ni hagan dos veces la misma tarea. Nunca enumera todas las sesiones: mira las recientes (las que están en curso, con trabajos en ejecución o activas en las últimas 3 horas) y las ordena según:
+
+- **Dónde trabajan**: primero el mismo checkout, luego el mismo repositorio en otro worktree, luego el mismo proyecto.
+- **Lo que puede chocar**: archivos que cambiaron y no han confirmado (commit), sobre todo archivos que esta sesión también cambió.
+- **Si están en curso ahora**, o tienen trabajos o ejecuciones en marcha.
+- **Cuánto se parece su tarea**, por significado (con los vectores de sesión del cuadro de búsqueda, cuando **Búsqueda por significado** está activada en [Configuración → Memoria](/settings?s=memory)) y por palabras.
+
+Solo se informa de las pocas que quedan más arriba, cinco como máximo. Cada una viene con lo que está haciendo ahora, su paso del plan, sus trabajos y sus archivos sin confirmar, y se aconseja al agente que se coordine con `message_session` y deje en paz los cambios de la otra sesión. Un mensaje posterior solo menciona lo que es nuevo. Una sesión de otro proyecto cuenta solo cuando su tarea se parece mucho a la de esta (trabajo repetido).
+
+- **Pídelo cuando quieras**: los agentes también tienen una herramienta `sessions_at_work` que da la misma clasificación a petición. Admite unas palabras que buscar, todos los proyectos en lugar de solo este, cuántas horas atrás mirar (de 1 a 48, 3 por defecto), cuántas sesiones mostrar (10 por defecto, 25 como máximo) o una sesión en detalle: su plan, sus peticiones y los archivos que cambió en las últimas 24 horas.
+- **Un aviso antes de un choque**: cuando un agente cambia un archivo que otra sesión en curso cambió y no ha confirmado, recibe un aviso. Claude Code lo oye justo antes de la edición, Custom con la respuesta de la edición, y Codex y otros agentes con su siguiente paso que llame a Hydor, o con el siguiente mensaje. Se avisa una sola vez por archivo y por otra sesión, y la edición nunca se bloquea.
+- **Quién se deja fuera**: de una [sesión confidencial](#keep-a-session-confidential) nunca se informa, ni tampoco de las sesiones de otra persona. Los subagentes de Hydor propios de una sesión y su responsable se dejan fuera (de sus subagentes se ocupan la bandeja **Subagentes y tareas** y `child_sessions`), pero se incluyen otros subagentes del mismo responsable, porque comparten un checkout.
+- **Siempre activo**: no hay ningún ajuste para ello.
+
 ## Todo lo que hay en el menú de la sesión
 
 El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algunos elementos solo aparecen cuando corresponden; el menú de una [sesión confidencial](#keep-a-session-confidential) no tiene **Compartir un enlace de solo lectura**, **Abrir un pull request**, **Abrir un navegador**, **Cuentas conectadas**, **Convertir esto en una automatización** ni **Guardar como app**, y su memoria permanece desactivada.
@@ -1242,6 +1258,8 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “¿Qué cuenta la bandeja de trabajo **Subagentes y tareas** que está sobre el cuadro de mensaje y cómo se ordenan sus filas?”
 - “¿Cuáles de estos subagentes empezó Hydor y cuáles Claude Code?”
 - “Abre el subagente que escribió las pruebas.”
+- “¿Hay alguna otra sesión trabajando ahora en este repo, y alguna está cambiando archivos que estoy a punto de editar?”
+- “¿Cuál de mis sesiones de las últimas 24 horas tocó los archivos de `server/`? Muéstrame la que más se parece a esta tarea.”
 - “Explícame cómo funciona una bomba de calor, con un diagrama del ciclo y una imagen de una.”
 - “Compara los tres lectores de libros electrónicos en una tabla y elige uno por mí.”
 - “Guarda nuestra conversación sobre bicicletas eléctricas como un documento en mi proyecto Tesis.”
