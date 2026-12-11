@@ -18,7 +18,7 @@ import { overviewRoutes } from './overview.ts';
 import { shopCheckRoutes } from './product/routes.ts';
 import { startBrowserVectors } from './meaning.ts';
 import { browserRoutes } from './routes.ts';
-import { closeBrowser, killAll, openBrowsers, reapStale, setBrowserDeps, sweepIdle } from './session.ts';
+import { closeBrowser, killAll, openBrowsers, reapStale, setBrowserDeps, sweepIdle, turnEndedFor } from './session.ts';
 import { browserSettings } from './settings.ts';
 import { dropSteps, pruneSteps } from './steps.ts';
 import { BROWSER_INSTRUCTIONS, browserTools } from './tools.ts';
@@ -91,6 +91,8 @@ export const browser: Feature = {
         }));
       }),
   ],
+  // An agent's turn ended: its browser closes a little later unless it is used again, watched, or waits for you.
+  turnEnd: (t) => turnEndedFor(t.key, t.endedAt),
   start(d) {
     setBrowserDeps(d);
     // Your watches (Tell me when…) check pages on their schedule while the server runs.

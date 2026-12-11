@@ -365,6 +365,7 @@ Un agent ne peut joindre des fichiers au champ d’envoi d’une page que depuis
 Le navigateur d’une session se ferme tout seul :
 
 - quand personne ne l’a utilisé ni regardé pendant 15 minutes, ou pendant deux heures s’il attend votre action ou si vous le pilotez ;
+- deux minutes après que son agent a terminé un tour sans s’en resservir, sauf s’il attend votre action, si vous le pilotez ou si vous le regardez ;
 - quand son dernier onglet se ferme ;
 - quand l’agent de la session cesse de s’exécuter, ou que la session est supprimée ;
 - quand vous choisissez un autre profil pour lui, ou supprimez le profil qu’il utilise.

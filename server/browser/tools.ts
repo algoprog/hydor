@@ -183,4 +183,5 @@ export const BROWSER_INSTRUCTIONS = [
   'To sign in on a site, type a sign-in saved in the vault (browser_act, a type step with "secret": NAME; list_connections shows what is saved, including LOGIN_<SITE>_USERNAME and LOGIN_<SITE>_PASSWORD for a password the user saved in their own browser and let agents use); without one, hand the login to the user with browser_ask_user, or ask for the sign-in with request_secret when you will need to sign in again without them (a scheduled task).',
   'Hand captchas, codes sent to the user, payments and anything you are unsure about to the user with browser_ask_user, then end your turn and wait for their message.',
   'On a site you are signed in to (a profile that keeps sign-ins), sending, posting, publishing, deleting or transferring waits for the user’s OK: pressing such a button asks them instead, and you end your turn and wait; if they allow it you may press it then (once, within two minutes), and if not you leave it.',
+  'The browser closes by itself two minutes after your turn ends unless it waits for the user: in a later turn, open the page again with browser_open.',
 ].join(' ');

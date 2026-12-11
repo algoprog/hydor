@@ -46,6 +46,8 @@ const ownerOf = (t: Tab) => t.owner as SessionBrowser;
 const IDLE_MS = 15 * 60_000;
 /** ...unless it waits for the user, then this long. */
 const ASK_IDLE_MS = 2 * 3600_000;
+/** A browser whose agent ended its turn and has not used it since: the agent is done with it, and it closes this long after. */
+const AFTER_TURN_MS = 2 * 60_000;
 const STAGING = path.join(BROWSER_DIR, 'downloads');
 const PIDS = path.join(BROWSER_DIR, 'pids.json');
 
@@ -671,6 +673,8 @@ export class SessionBrowser implements TabOwner {
   refs = new Map<number, ElRef>();
   closed = false;
   lastUse = Date.now();
+  /** When its session's agent last ended a turn (0: not since it opened). */
+  turnEndedAt = 0;
   /** Someone watches the live view until then. */
   watchUntil = 0;
   /** Where the agent's pointer rests, as fractions of the page (null until it first points). */
@@ -1332,15 +1336,26 @@ export function viewOf(key: string): BrowserView {
   return b ? b.view() : { key, open: false, tabs: [], driver: 'agent', asks: [], viewport: DESKTOP, downloads: [] };
 }
 
-/** Closes browsers nobody has used or watched for a while (longer while one waits for the user). */
-export function sweepIdle() {
-  const now = Date.now();
+/** A session's agent ended its turn: its browser, if it has one, closes soon unless it is used, watched or waits for the user. */
+export function turnEndedFor(key: string, at = Date.now()) {
+  const b = browserOf(key);
+  if (b) b.turnEndedAt = at;
+}
+
+/**
+ * Closes browsers nobody has used or watched for a while (longer while one waits for the user), and soon after its
+ * agent's turn ended without using it since: the agent has finished with it.
+ */
+export function sweepIdle(now = Date.now()) {
   for (const b of openBrowsers()) {
     // Your own browsing stays open while the app runs, as a browser's window does.
     if (b.key === BROWSING_KEY) continue;
     // A preview has nothing to wait for: it closes like any browser nobody looks at.
-    const limit = b.key.startsWith('preview:') ? IDLE_MS : b.asks.length || b.driver === 'user' ? ASK_IDLE_MS : IDLE_MS;
-    if (now - Math.max(b.lastUse, b.watchUntil) > limit) void b.close('idle');
+    const waits = !b.key.startsWith('preview:') && (b.asks.length > 0 || b.driver === 'user');
+    const done = !waits && b.turnEndedAt > 0 && b.turnEndedAt >= b.lastUse;
+    const limit = waits ? ASK_IDLE_MS : done ? AFTER_TURN_MS : IDLE_MS;
+    const since = done ? Math.max(b.turnEndedAt, b.watchUntil) : Math.max(b.lastUse, b.watchUntil);
+    if (now - since > limit) void b.close(done ? 'the agent was done with it' : 'idle');
   }
 }
 
