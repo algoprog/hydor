@@ -12,7 +12,10 @@ import {
   PLAN_NOTES_KEPT,
   PLAN_STEP_CHARS,
   PLAN_VERSIONS_KEPT,
+  PIN_CHARS,
+  PINS_MAX,
   STEP_STATES,
+  type Pin,
   type Plan,
   type PlanBy,
   type PlanNote,
@@ -34,6 +37,10 @@ export interface PlanMeta {
   epoch?: number;
   /** The last to-do list of the agent that was mirrored (its words), so the same list again changes nothing. */
   mirrored?: string;
+  /** Pins the agent has not been told of yet (their ids): it hears of them with the next message. */
+  pinsNew: string[];
+  /** The conversation was compacted since the agent was last given the pins: it is given them again. */
+  pinsLost?: boolean;
 }
 
 interface Stored {
@@ -41,6 +48,8 @@ interface Stored {
   updated: number;
   steps: (PlanStep & { youAt?: number })[];
   notes: PlanNote[];
+  /** The messages the person pinned; they ride with the plan (a plan with no steps may hold only these). */
+  pins: Pin[];
   meta: PlanMeta;
 }
 
@@ -55,7 +64,7 @@ function table(db: DB) {
 
 const clip = (t: unknown, n: number) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const newId = () => crypto.randomBytes(4).toString('hex');
-const empty = (): Stored => ({ version: 0, updated: 0, steps: [], notes: [], meta: { seen: 0, dropped: [] } });
+const empty = (): Stored => ({ version: 0, updated: 0, steps: [], notes: [], pins: [], meta: { seen: 0, dropped: [], pinsNew: [] } });
 
 function read(db: DB, key: string): Stored | null {
   table(db);
@@ -65,8 +74,10 @@ function read(db: DB, key: string): Stored | null {
     const s = JSON.parse(r.data) as Stored;
     s.steps ??= [];
     s.notes ??= [];
-    s.meta ??= { seen: 0, dropped: [] };
+    s.pins ??= [];
+    s.meta ??= { seen: 0, dropped: [], pinsNew: [] };
     s.meta.dropped ??= [];
+    s.meta.pinsNew ??= [];
     return s;
   } catch {
     return null;
@@ -75,7 +86,7 @@ function read(db: DB, key: string): Stored | null {
 
 /** The plan as it leaves the server: its own bookkeeping is not in it. */
 function publicPlan(key: string, s: Stored): Plan {
-  return { key, version: s.version, updated: s.updated, steps: s.steps.map(({ youAt: _y, ...p }) => p), notes: s.notes, unseen: s.meta.seen < s.version };
+  return { key, version: s.version, updated: s.updated, steps: s.steps.map(({ youAt: _y, ...p }) => p), notes: s.notes, unseen: s.meta.seen < s.version, pins: s.pins };
 }
 
 export const hasPlan = (db: DB, key: string): boolean => !!read(db, key);
@@ -206,7 +217,7 @@ export function edit(db: DB, key: string, e: Edit, now = Date.now()): Plan {
   return r ?? getPlan(db, key) ?? emptyPlan(key);
 }
 
-const emptyPlan = (key: string): Plan => ({ key, version: 0, updated: 0, steps: [], notes: [], unseen: false });
+const emptyPlan = (key: string): Plan => ({ key, version: 0, updated: 0, steps: [], notes: [], unseen: false, pins: [] });
 
 /** Puts the plan as an earlier version had it, as a new version of the person's. */
 export function restore(db: DB, key: string, version: number, now = Date.now()): Plan {
@@ -228,8 +239,22 @@ export function restore(db: DB, key: string, version: number, now = Date.now()):
   return r ?? getPlan(db, key) ?? emptyPlan(key);
 }
 
-/** Takes the plan away, with its versions. */
+/** Takes the plan away, with its versions; the messages the person pinned stay (they are not the plan's). */
 export function clear(db: DB, key: string) {
+  table(db);
+  const s = read(db, key);
+  db.prepare('delete from session_plan_versions where key = ?').run(key);
+  if (s?.pins.length) {
+    const c = empty();
+    c.pins = s.pins;
+    c.meta.pinsNew = s.meta.pinsNew;
+    c.meta.pinsLost = s.meta.pinsLost;
+    db.prepare('update session_plans set data = ?, updated = ? where key = ?').run(JSON.stringify(c), Date.now(), key);
+  } else db.prepare('delete from session_plans where key = ?').run(key);
+}
+
+/** Takes everything the session has here away: its plan, its versions and its pins (the session is gone). */
+export function drop(db: DB, key: string) {
   table(db);
   db.prepare('delete from session_plans where key = ?').run(key);
   db.prepare('delete from session_plan_versions where key = ?').run(key);
@@ -415,11 +440,12 @@ export function markSeen(db: DB, key: string, o: { epoch?: number } = {}) {
   db.prepare('update session_plans set data = ? where key = ?').run(JSON.stringify(s), key);
 }
 
-/** The conversation was compacted: the agent is given the plan again, with its next message or its next call of the app's tools. */
+/** The conversation was compacted: the agent is given the plan (and the pins) again, with its next message or its next call of the app's tools. */
 export function markLost(db: DB, key: string) {
   const s = read(db, key);
-  if (!s || s.meta.lost) return;
+  if (!s || (s.meta.lost && (s.meta.pinsLost || !s.pins.length))) return;
   s.meta.lost = true;
+  if (s.pins.length) s.meta.pinsLost = true;
   db.prepare('update session_plans set data = ? where key = ?').run(JSON.stringify(s), key);
 }
 
@@ -428,7 +454,10 @@ export function seeEpoch(db: DB, key: string, epoch: number) {
   const s = read(db, key);
   if (!s) return;
   if (s.meta.epoch === epoch) return;
-  if (s.meta.epoch != null) s.meta.lost = true;
+  if (s.meta.epoch != null) {
+    s.meta.lost = true;
+    if (s.pins.length) s.meta.pinsLost = true;
+  }
   s.meta.epoch = epoch;
   db.prepare('update session_plans set data = ? where key = ?').run(JSON.stringify(s), key);
 }
@@ -446,7 +475,8 @@ export function copyPlan(db: DB, from: string, to: string) {
   table(db);
   const s = read(db, from);
   if (!s) return;
-  const c: Stored = { ...s, steps: s.steps.map((x) => ({ ...x })), notes: s.notes.map((x) => ({ ...x })), meta: { seen: 0, dropped: [] } };
+  const pins = s.pins.map((x) => ({ ...x }));
+  const c: Stored = { ...s, steps: s.steps.map((x) => ({ ...x })), notes: s.notes.map((x) => ({ ...x })), pins, meta: { seen: 0, dropped: [], pinsNew: pins.map((x) => x.id) } };
   db.prepare('insert or replace into session_plans (key, data, updated) values (?, ?, ?)').run(to, JSON.stringify(c), c.updated);
   const rows = db.prepare('select version, at, by, summary, data from session_plan_versions where key = ?').all(from) as { version: number; at: number; by: string; summary: string; data: string }[];
   const put = db.prepare('insert or replace into session_plan_versions (key, version, at, by, summary, data) values (?, ?, ?, ?, ?, ?)');
@@ -467,4 +497,67 @@ export function lastPlanOfTask(db: DB, taskId: string): { plan: Plan; key: strin
     if (p && (p.steps.length || p.notes.length)) return { plan: p, key: r.key };
   }
   return null;
+}
+
+// ---- pinned messages -----------------------------------------------------------------------------------------------
+// The person's, never the agent's. They ride in the plan's record (so a compaction, a restart and a fork treat them as they
+// treat the plan) but are not steps and have no versions.
+
+/** What pinning a message needs: which item, whose, its words (a snapshot) and its place in the conversation. */
+export interface PinIn {
+  itemId: string;
+  role: string;
+  text: string;
+  seq?: number;
+}
+
+/** Pins a message (the same item again changes nothing): the agent hears of it with its next message. Throws a message for what cannot be done. */
+export function addPin(db: DB, key: string, o: PinIn, now = Date.now()): Plan {
+  table(db);
+  const itemId = typeof o.itemId === 'string' ? o.itemId.trim().slice(0, 200) : '';
+  if (!itemId) throw new Error('Say which message to pin (itemId)');
+  const role = o.role === 'user' || o.role === 'assistant' ? o.role : null;
+  if (!role) throw new Error('Say whose message it is (role: user or assistant)');
+  const text = typeof o.text === 'string' ? o.text.trim().slice(0, PIN_CHARS).trimEnd() : '';
+  if (!text) throw new Error('A message with no text cannot be pinned');
+  const s = read(db, key) ?? empty();
+  if (!s.pins.some((p) => p.itemId === itemId)) {
+    if (s.pins.length >= PINS_MAX) throw new Error(`At most ${PINS_MAX} messages can be pinned in a session: unpin one first`);
+    const pin: Pin = { id: newId(), itemId, role, text, at: now };
+    if (typeof o.seq === 'number' && Number.isFinite(o.seq)) pin.seq = Math.max(0, Math.floor(o.seq));
+    s.pins.push(pin);
+    s.meta.pinsNew.push(pin.id);
+    write(db, key, s, now);
+  }
+  return publicPlan(key, s);
+}
+
+/** Unpins a message by its pin's id or its item's id; the plan, or null when there is nothing left of it. */
+export function removePin(db: DB, key: string, id: string): Plan | null {
+  const s = read(db, key);
+  if (!s) return null;
+  const hit = s.pins.find((p) => p.id === id || p.itemId === id);
+  if (!hit) throw new Error('No such pin');
+  s.pins = s.pins.filter((p) => p !== hit);
+  s.meta.pinsNew = s.meta.pinsNew.filter((x) => x !== hit.id);
+  if (!s.pins.length) s.meta.pinsLost = false;
+  if (!s.pins.length && !s.version && !s.steps.length && !s.notes.length) {
+    drop(db, key);
+    return null;
+  }
+  write(db, key, s, Date.now());
+  return publicPlan(key, s);
+}
+
+/** The agent has been given the pins (it was told, or read them with plan_get). */
+export function markPinsSeen(db: DB, key: string) {
+  const s = read(db, key);
+  if (!s || (!s.meta.pinsNew.length && !s.meta.pinsLost)) return;
+  s.meta.pinsNew = [];
+  s.meta.pinsLost = false;
+  db.prepare('update session_plans set data = ? where key = ?').run(JSON.stringify(s), key);
+}
+
+function write(db: DB, key: string, s: Stored, now: number) {
+  db.prepare('insert into session_plans (key, data, updated) values (?, ?, ?) on conflict(key) do update set data = excluded.data').run(key, JSON.stringify(s), s.updated || now);
 }

@@ -4,7 +4,9 @@
 // hears of that with their next message (beforeMessage). After a compaction, and when a session starts again, it is
 // given back to the agent in a short note; a fork copies it; a scheduled task's next run starts from the last run's plan
 // (scheduler.ts); a goal's rounds are among its steps. Changes go to the pages showing the session as the feature
-// event "plan" ({ plan }), and a session removed takes its plan along.
+// event "plan" ({ plan }), and a session removed takes its plan along. The messages the person pins ride with it (routes
+// below, store.ts): the same notes give them back after a compaction and when a session starts again, a pin made while the
+// agent works reaches it with its next message, plan_get lists them, and a fork copies them.
 import type { FastifyInstance } from 'fastify';
 import { planOpen, type Plan } from '../../shared/plan.ts';
 import type { ServerEvent, TimelineItem } from '../../shared/types.ts';
@@ -15,7 +17,7 @@ import type { Deps, Feature, ToolGuide } from '../features/types.ts';
 import { isCompaction } from '../memory/given.ts';
 import { roundSteps } from './goal.ts';
 import { resumeNote, takeNote } from './notes.ts';
-import { addNote, clear, copyPlan, edit, getPlan, markLost, mirror, restore, seeEpoch, setRounds, versionOf, versions, type Edit } from './store.ts';
+import { addNote, addPin, clear, copyPlan, drop, edit, getPlan, markLost, mirror, removePin, restore, seeEpoch, setRounds, versionOf, versions, type Edit } from './store.ts';
 import { PLAN_TOOLS, told } from './tools.ts';
 
 export { copyPlan, getPlan } from './store.ts';
@@ -26,7 +28,7 @@ const isCustom = (s: { agent?: string; acpAgent?: string } | null | undefined) =
 
 /** What every agent is told of the plan, with its tools. */
 export const PLAN_GUIDE =
-  'The app keeps a plan for this session, outside your conversation, and shows it to the user above it, where they can add, reword, reorder and remove steps. For work of several steps, make the plan before you start (your to-do list is mirrored into it by itself, or write it with plan_set), keep each step’s state current as you go (plan_step), and put what the next turn, the next run or the user needs to know in plan_note. When the user changes the plan, you hear it with their next message: work from their version. After your conversation is compacted or the session starts again, the app gives you the plan back; plan_get reads it any time.';
+  'The app keeps a plan for this session, outside your conversation, and shows it to the user above it, where they can add, reword, reorder and remove steps. For work of several steps, make the plan before you start (your to-do list is mirrored into it by itself, or write it with plan_set), keep each step’s state current as you go (plan_step), and put what the next turn, the next run or the user needs to know in plan_note. When the user changes the plan, you hear it with their next message: work from their version. After your conversation is compacted or the session starts again, the app gives you the plan back; plan_get reads it any time. The user can also pin messages (their own or your replies): the app keeps them with the plan, gives them back the same way under "Messages the user pinned in this session:", tells you when they pin one while you work, and plan_get lists them. They pinned them because they matter, so keep to what they say. You cannot pin.';
 
 const GUIDE: ToolGuide = { tools: PLAN_TOOLS.map((t) => t.name), text: PLAN_GUIDE };
 
@@ -128,8 +130,41 @@ function api(d: Deps, app: FastifyInstance) {
   app.delete('/api/sessions/:key/plan', async (req) => {
     known(key(req));
     clear(d.db, key(req));
-    push(d, key(req), null);
+    // The messages the person pinned stay: the plan the pages get is then one with only them.
+    push(d, key(req), getPlan(d.db, key(req)));
     return { ok: true };
+  });
+  // Pinned messages: the person's (an agent does not pin), kept with the plan.
+  const noPins = (k: string) => {
+    if (confidentialKey(d.db, k)) throw new HttpError(400, 'Nothing is kept of a confidential session, so its messages cannot be pinned');
+  };
+  app.get('/api/sessions/:key/pins', async (req) => {
+    known(key(req));
+    return { pins: getPlan(d.db, key(req))?.pins ?? [] };
+  });
+  app.post('/api/sessions/:key/pins', async (req) => {
+    const k = key(req);
+    known(k);
+    noPins(k);
+    const b = body(req);
+    try {
+      const plan = addPin(d.db, k, { itemId: String(b.itemId ?? ''), role: String(b.role ?? ''), text: String(b.text ?? ''), seq: typeof b.seq === 'number' ? b.seq : undefined });
+      push(d, k, plan);
+      return { pins: plan.pins };
+    } catch (err) {
+      throw new HttpError(400, (err as Error).message);
+    }
+  });
+  app.delete('/api/sessions/:key/pins/:id', async (req) => {
+    const k = key(req);
+    known(k);
+    try {
+      const plan = removePin(d.db, k, (req.params as { id: string }).id);
+      push(d, k, plan);
+      return { pins: plan?.pins ?? [] };
+    } catch (err) {
+      throw new HttpError(400, (err as Error).message);
+    }
   });
 }
 
@@ -176,7 +211,7 @@ export const plan: Feature = {
     // A goal changed: its rounds are steps of the plan.
     if (e.t === 'feature' && e.id === 'goal' && e.key) onGoal(d, e.key, (e.data as { goal?: Parameters<typeof roundSteps>[0] } | undefined)?.goal ?? null);
     // A session removed takes its plan along.
-    if (e.t === 'sessions' && e.remove?.length) for (const k of e.remove) if (!d.sessions.summary(k)) clear(d.db, k);
+    if (e.t === 'sessions' && e.remove?.length) for (const k of e.remove) if (!d.sessions.summary(k)) drop(d.db, k);
   },
 
   start(d) {

@@ -1,10 +1,10 @@
 // The agent's side of the session's plan, on every session's own server: plan_get, plan_set, plan_step and plan_note. The
 // plan is kept by the app (store.ts), shown above the conversation, and edited by the person too: what they change reaches
 // the agent with their next message, and an agent that writes from an older picture of the plan is shown theirs first.
-import { PLAN_MAX_STEPS, planCount, planText, STATE_LABEL, STEP_STATES, type StepState } from '../../shared/plan.ts';
+import { PLAN_MAX_STEPS, planCount, planText, pinsText, STATE_LABEL, STEP_STATES, type StepState } from '../../shared/plan.ts';
 import type { RunCtx, RunTool } from '../features/types.ts';
 import { PLAN_HOW } from './notes.ts';
-import { addNote, changeStep, changedSince, getPlan, markSeen, metaOf, setSteps, versions } from './store.ts';
+import { addNote, changeStep, changedSince, getPlan, markPinsSeen, markSeen, metaOf, setSteps, versions } from './store.ts';
 
 const STATE = { type: 'string', enum: [...STEP_STATES], description: 'todo, working (the one you are on), done, needs_you (waits for the user) or failed.' };
 
@@ -32,16 +32,25 @@ const summaryLine = (key: string, ctx: RunCtx) => {
 const GET: RunTool = {
   name: 'plan_get',
   description:
-    'Read this session’s plan: its steps with their states (to do, working, done, needs you, failed), their notes and the plan’s notes, as the app keeps them. The app keeps the plan outside your conversation, so it survives a compaction and a restart and is copied to a fork; the user sees it above the conversation and can add, reword, reorder and remove steps, and you hear of what they changed with their next message. Your own to-do list (Claude Code’s TodoWrite, Codex’s plan updates) is mirrored into it by itself, so you do not write it twice. With history: true, also the earlier versions (who changed what, when).',
+    'Read this session’s plan: its steps with their states (to do, working, done, needs you, failed), their notes and the plan’s notes, as the app keeps them. The app keeps the plan outside your conversation, so it survives a compaction and a restart and is copied to a fork; the user sees it above the conversation and can add, reword, reorder and remove steps, and you hear of what they changed with their next message. Your own to-do list (Claude Code’s TodoWrite, Codex’s plan updates) is mirrored into it by itself, so you do not write it twice. With history: true, also the earlier versions (who changed what, when). It also lists the messages the user pinned in this session (theirs or your replies), in full: the app keeps them with the plan, so they survive a compaction too; the user pinned them because they matter, so keep to them.',
   inputSchema: { type: 'object', properties: { history: { type: 'boolean', description: 'Also list the earlier versions of the plan, newest first.' } } },
   annotations: { readOnlyHint: true },
   async run(a, ctx) {
     const db = ctx.deps.db;
     const p = getPlan(db, ctx.key);
-    if (!p || (!p.steps.length && !p.notes.length)) return 'There is no plan yet. Make one with plan_set (or with your to-do list): the user sees it above the conversation.';
+    const pins = p?.pins ?? [];
+    if (!p || (!p.steps.length && !p.notes.length)) {
+      if (!pins.length) return 'There is no plan yet. Make one with plan_set (or with your to-do list): the user sees it above the conversation.';
+      markPinsSeen(db, ctx.key);
+      return ['There is no plan yet. Make one with plan_set (or with your to-do list): the user sees it above the conversation.', pinsText(pins, undefined, 4000)].join('\n\n');
+    }
     const out = [`The plan, version ${p.version}:`, planText(p)];
     const un = unseenLine(ctx);
     if (un) out.splice(1, 0, un);
+    if (pins.length) {
+      out.push('', pinsText(pins, undefined, 4000));
+      markPinsSeen(db, ctx.key);
+    }
     if (a.history) {
       const v = versions(db, ctx.key).slice(0, 12);
       out.push('Earlier versions:', ...v.map((x) => `- v${x.version} ${when(x.at)} by ${x.by === 'you' ? 'the user' : x.by === 'goal' ? 'the goal' : 'you'}: ${x.summary}`));

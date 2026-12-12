@@ -6,6 +6,7 @@ import type { SessionSummary } from '@shared/types';
 import { MenuItem } from '../../components/ui';
 import type { WebFeature } from '../registry';
 import { PlanDock } from './PlanDock';
+import { PinsDock } from './pins';
 import { usePlan, usePlanUi } from './state';
 
 function PlanMenuItem({ s, close }: { s: SessionSummary; close: () => void }) {
@@ -28,9 +29,19 @@ function PlanMenuItem({ s, close }: { s: SessionSummary; close: () => void }) {
   );
 }
 
+/** The plan and, under it, the Pinned line. */
+function PlanTop({ s }: { s: SessionSummary }) {
+  return (
+    <>
+      <PlanDock s={s} />
+      <PinsDock s={s} />
+    </>
+  );
+}
+
 export const planFeature: WebFeature = {
   id: 'plan',
-  SessionTop: PlanDock,
+  SessionTop: PlanTop,
   SessionMenu: PlanMenuItem,
   sessionMenuPart: 'main',
 };
