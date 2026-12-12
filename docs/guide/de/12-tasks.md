@@ -69,6 +69,7 @@ Unter [Einstellungen → Geplante Aufgaben](/settings?s=tasks) gibt es eine Grup
 - Wenn die Aufgabe sich selbst pausiert hat, den Grund, mit „Aktiviere sie, um es erneut zu versuchen.“
 - Punkte für ihre letzten Läufe (bis zu sechs, der älteste zuerst: grün für fertig, bernsteinfarben für teilweise erledigt oder blockiert, rot für fehlgeschlagen oder Fehler, grau für nichts Neues) mit **Verlauf** daneben; **Letzter Lauf vor 3 Std.** (in Rot, mit dem Grund, wenn der letzte Lauf nicht starten konnte); und **Öffnen**, das die Sitzung des letzten Laufs öffnet.
 - Bei einer Webhook-Aufgabe ihre Adresse mit einem Kopieren-Button und, bei einer aus einem Beispiel erstellten, wo du sie in dem Dienst einfügst, der sie aufruft.
+- Bei einer Nachricht, die du in einer Sitzung zum späteren Senden eingestellt hast, die Markierung **Nachricht**, ihr Text, der Zeitpunkt des Sendens und die Sitzung, in die sie geht ([Später gesendete Nachrichten](#messages-sent-later)).
 
 Rechts in jeder Zeile stehen ein Schalter, der die Aufgabe pausiert oder aktiviert, und das Menü der Aufgabe (⋯): **Jetzt ausführen**, **Ohne Versand testen**, **Bearbeiten**, **Verlauf**, **Duplizieren**, **Auf einen anderen Computer verschieben …** (nur wenn du einen anderen Computer hast, auf den du sie verschieben kannst, und nicht bei einer Aufgabe, die in eine Sitzung schreibt), **Neue Adresse** (nur bei Webhook-Aufgaben) und **Löschen**.
 
@@ -506,6 +507,14 @@ Einige Limits halten das im Rahmen:
 - Eine geplante Ausführung kann keine Aufgaben planen oder ändern; stattdessen soll sie in ihrer Zusammenfassung eine vorschlagen. Sie kann nur ihre eigene Aufgabe beenden, wenn ihre Arbeit erledigt ist.
 - Ein Beobachter, den ein Agent vorschlägt, erreicht nie Adressen auf deinem eigenen Computer oder in deinem Netzwerk.
 
+## Später gesendete Nachrichten
+
+Eine Nachricht, die du im Nachrichtenfeld einer Sitzung zum späteren Senden einstellst (der Pfeil neben „Senden“: [Später senden und wiederholen](/guide/sessions#send-later-and-repeat)), ist eine Aufgabe eigener Art. Jedes Mal, wenn sie ausgelöst wird, schickt sie deinen Text Wort für Wort als deine eigene Nachricht in diese Sitzung: Sie hat nichts von dem, was ein Lauf hinzufügt (keine Zeile „Geplante Aufgabe“, keine Bitte, zu berichten, wie es lief, keine Notizen) und keinen Verlauf. Der Agent, das Modell und die Berechtigungen der Sitzung gelten auch für sie. Ist die Sitzung gerade beschäftigt, kommt die Nachricht in ihre Warteschlange.
+
+In der Aufgabenliste steht sie mit der Markierung **Nachricht** vor ihrem Text, dem Zeitpunkt des Sendens, dem Namen ihrer Sitzung und, bei einer Wiederholung, „bis“ zu ihrem Enddatum. Mit ihrem Schalter pausierst du sie (eine pausierte Nachricht ist in der Sitzung nicht zu sehen, bis du sie wieder einschaltest); ihr Menü (⋯) enthält **Jetzt senden**, **Sitzung öffnen** und **Abbrechen**. Geändert wird sie in ihrer Sitzung, über dem Nachrichtenfeld, nicht im Aufgabenformular. Eine einmalige Nachricht löscht sich nach dem Senden selbst.
+
+Agenten unterscheiden diese in ihrer Aufgabenliste und können eine solche mit derselben Karte einrichten wie jede Aufgabe, wenn du sie bittest, später etwas in die Unterhaltung zu senden („Am Montag um 9 schick mir das hier“). Auf der Karte steht **Sendet**, wo bei einer Aufgabe **Aktion** steht.
+
 ## Eine Sitzung in eine Aufgabe umwandeln
 
 Wenn eine Sitzung etwas getan hat, das du wiederholt haben möchtest: Menü (⋯) der Sitzung → **Mehr** → **In Automatisierung umwandeln**. Das [Hilfsmodell](/settings?s=models&find=Helper%20model) liest die Unterhaltung und entwirft eine Aufgabe: einen Prompt, der von selbst wieder laufen kann (ohne die einmaligen Einzelheiten dieses Mals, mit eingearbeiteten Korrekturen von dir) und einen passenden Auslöser.
@@ -538,6 +547,8 @@ Die Auswahlmöglichkeiten unter **Wann** und die Arten eines Beobachters scrolle
 - „Starte eine Aufgabe, wenn in HubSpot ein neuer Deal hereinkommt: Recherchiere die Firma und entwirf eine erste Antwort an den Kontakt.“
 - „Gib mir dreißig Minuten vor jedem Kundentermin in meinem Google Calendar einen Überblick, wen ich treffe und worüber wir zuletzt gesprochen haben.“
 - „Welche meiner geplanten Aufgaben sind diese Woche fehlgeschlagen, und warum?“
+- „Schick mir in dieser Unterhaltung am Montag um 9 Uhr: Deployment prüfen.“
+- „Welche Nachrichten warten darauf, später gesendet zu werden, und in welche Sitzungen?“
 - „Was auf meinen Boards wird morgen früh aktualisiert, und was kosten diese Aktualisierungen im Monat?“
 - „Was läuft morgen von selbst, und um welche Uhrzeit?“
 - „Warum haben so viele meiner Aufgaben am Montag um 08:00 Uhr gestartet? Verteile sie.“

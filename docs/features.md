@@ -66,6 +66,9 @@ What you see while an agent works, and how you stop it, message it and answer it
   - Claude Code, Codex, Custom, Antigravity CLI, Grok Build and Hermes steer the running turn without cancelling it. Custom picks follow-ups up at the next model step after running tools finish, and an older Custom process kept across an app update queues the correction until the turn ends instead.
   - Other ACP agents that reject a second concurrent prompt cancel the current step and continue straight away with your message.
   - A queued message has **Send now**.
+- **Send later and repeat.** The arrow beside the send button (a long press on it on a phone) holds the message for **In an hour**, **This evening**, **Tomorrow morning**, **Next Monday morning**, a time you **Pick…**, or on a repeat: every day, every weekday, every week on a day or every month on a date, with an end date if you like.
+  - When the time comes it goes in as your own message, word for word, to the session's own agent, model and permissions, into the queue when the agent is at work. A one-time message deletes itself once sent.
+  - Each waits under the queue above the message box on every device, with **Send now**, **Edit** and **Cancel**, and is in Settings → Scheduled tasks with a **Message** mark. Attachments go only with **Send now**; agents can set one up with the card they use for any task.
 - **What a turn left, at no cost in tokens.** A command that checks the work (tests, type check, lint, build) shows how it went on its row, read from its output ("214 passed", "2 failed · 212 passed", "No errors", "3 errors", "Built"), and when opened lists what failed first, each a jump to its line in the output. Under the reply, a chip sums up the checks that ran after the turn's last edit ("Checks pass", "2 tests failing", "Not re-run after the last edit"; a click shows the command), and on the session's latest turn another says where its changes stand in git ("Not committed", "2 commits · not pushed", "Pushed"; asked of git when the turn ends, about the turn's own files only). In the sidebar an unread finished session reads "Done · checks pass · not committed" (or "Done · 3 files · checks pass" when git has nothing to say).
 - **Every file a turn changed**, with its diff, and the commits it made, each opening to its message and diff. Screenshots you attach show in the conversation and open full size.
 - **Fork, edit, compact, resume.** Fork a session from the button under a reply, or edit an earlier message and go on from there, with the files put back as they were. Compact a long session, stop a turn, resume an old one.
@@ -3326,6 +3329,7 @@ The places beside the conversation: files, Git, preview, terminals, scheduled ta
 
 Scheduled tasks are agent work, by any agent (Custom included), that starts on a trigger.
 
+- **Messages sent later.** A task of its own kind made from a session's **Send later**: it posts your words into that session, as your own message and word for word (no wrapper, no run history), once or on a repeat until an end date; it shows in the list with a **Message** mark and its session's name, and is changed in its session.
 - **Triggers.**
   - A time of day in your time zone, every few minutes, once, or a cron expression.
   - When a webhook is called.

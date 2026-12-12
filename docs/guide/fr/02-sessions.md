@@ -768,6 +768,33 @@ Les messages en file d’attente patientent au-dessus de la zone de message, num
   - Les messages que les agents s’envoient entre eux (les messages d’une session à ses sous-agents Hydor, et leurs réponses) ne se mettent pas en pause lors d’un redémarrage : si l’agent qu’ils attendent est encore au travail, une réponse entre dans son tour et les autres partent à la fin du tour.
   - Un plafond de dépenses atteint retient aussi la file d’attente ; relever le plafond lui permet de continuer.
 
+## Envoyer plus tard et répéter
+
+Pas maintenant, mais plus tard : la flèche à côté du bouton d’envoi (**Envoyer plus tard** ; sur téléphone, un appui long sur le bouton d’envoi l’ouvre aussi) garde ce que vous avez écrit et l’envoie à l’heure de votre choix. Le texte reste dans la zone de saisie tant que vous n’en avez pas choisi une.
+
+- **Dans une heure**, **Ce soir** (18:00), **Demain matin** (09:00) et **Lundi prochain au matin** (09:00). Une heure déjà passée (**Ce soir** à 20:00) n’est pas proposée.
+- **Choisir une heure…** : une date et une heure, dans votre fuseau horaire.
+- **Répéter…** : chaque jour, chaque jour ouvré, chaque semaine un jour de votre choix, ou chaque mois à une date donnée, à l’heure que vous fixez, avec une date **Se termine le** facultative. La boîte de dialogue indique quand part le premier envoi (« Premier envoi : lun. 09:00 »). Un mois qui n’a pas cette date (le 31) est ignoré.
+
+![Deux messages en attente d’envoi sous la file d’attente, au-dessus de la zone de message : l’un pour demain matin et l’autre répété chaque jour ouvré, chacun avec Envoyer maintenant, Modifier et Annuler](images/sessions-later.webp)
+
+Chaque message attend sous la file d’attente, au-dessus de la zone de message, sur tous les appareils que vous utilisez :
+
+- Son texte (deux lignes, puis **plus**) et le moment de son envoi : « Envoi lun. 09:00 », ou, pour une répétition, « Chaque jour ouvré à 09:00 · prochain lun. 09:00 · jusqu’au 21 janv. 2027 ».
+- **Envoyer maintenant** l’envoie aussitôt. Un message répété continue comme avant, et un message unique est terminé.
+- **Modifier** change son texte et son heure, ou transforme un message unique en répétition.
+- **Annuler** le retire.
+
+Quand l’heure arrive, le message entre dans la session comme votre propre message, mot pour mot : rien n’y est ajouté, et l’agent travaille avec le modèle et les autorisations de la session, comme pour n’importe quel message que vous envoyez. Si l’agent est au travail à ce moment-là, il va dans la file d’attente comme un message que vous y auriez placé. Un message unique disparaît une fois envoyé, et une répétition après sa date de fin. La session peut être arrêtée entre-temps : le message la réveille.
+
+Quelques limites gardent les choses simples :
+
+- Les pièces jointes ne partent qu’avec **Envoyer maintenant** : quand la zone contient des fichiers, le menu le signale.
+- Une session peut contenir jusqu’à 20 messages en attente.
+- Un message destiné à une session que vous supprimez est abandonné, avec un avertissement. Un message qui n’a pas pu être envoyé trois fois de suite s’arrête et affiche pourquoi ; **Modifier** le renvoie.
+
+Ces messages figurent aussi dans [Paramètres → Tâches planifiées](/settings?s=tasks) avec une marque **Message** et le nom de leur session ; chacun peut y être envoyé maintenant, mis en pause ou annulé ([Messages envoyés plus tard](/guide/tasks#messages-sent-later)). Demandez à un agent d’en programmer un dans la conversation (« envoie-moi ça lundi à 9 h ») : il affiche une carte à confirmer, comme pour toute tâche planifiée.
+
 ## Changer d’agent, de modèle, d’effort ou d’autorisations
 
 La zone de message d’une session reprend le choix **Agent** de la page de démarrage et ses trois choix **Modèle**, **Effort** et **Autorisations**, dans une seule pastille à côté du **+** (elle ouvre **Options**, une feuille qui monte du bas sur un téléphone). La pastille nomme l’agent et le modèle, ainsi que l’effort et les autorisations lorsqu’ils ne sont pas ceux d’usage ; elle devient ambrée tant que l’agent peut tout faire sans demander (**Contourner**, ou **Accès complet** de Codex).
@@ -1253,6 +1280,9 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Continue cette conversation dans Codex et garde-la dans la même session. »
 - « Quelles autorisations Codex utilisera-t-il si je continue cette conversation là-bas ? »
 - « Envoie cette correction dans ma session Custom en cours ; si elle date d’avant la mise à jour, mets-la en file d’attente jusqu’à la fin du tour. »
+- « Envoie “vérifie le déploiement” à cette session demain à 9 h. »
+- « Chaque jour ouvré à 9 h, demande à cette session l’état du build, jusqu’à la fin du mois. »
+- « Quels messages attendent d’être envoyés plus tard dans cette session ? Annule celui de lundi. »
 - « Que signifie l’anneau qui tourne sur Arrêter ? »
 - « Arrête tout ce que cette session a démarré : ses sous-agents et ses tâches en arrière-plan. »
 - « Que compte le panneau de travail **Sous-agents et tâches** au-dessus de la zone de message, et comment ses lignes sont-elles ordonnées ? »

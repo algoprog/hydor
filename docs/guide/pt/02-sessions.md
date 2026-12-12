@@ -768,6 +768,33 @@ As mensagens na fila esperam acima da caixa de mensagem, numeradas na ordem em q
   - As mensagens que os agentes enviam entre si (as mensagens de uma sessão para os subagentes do Hydor e as respostas deles) não pausam com uma reinicialização: se o agente que elas esperam ainda está trabalhando, uma resposta entra no turno dele e as outras saem quando o turno termina.
   - Um limite de gastos atingido também segura a fila; aumentar o limite a deixa seguir.
 
+## Enviar depois e repetir
+
+Não agora, mas mais tarde: a seta ao lado do botão de enviar (**Enviar depois**; no celular, um toque longo no botão de enviar também a abre) guarda o que você escreveu e envia no horário que você escolher. O texto fica na caixa até você escolher um horário.
+
+- **Em uma hora**, **Hoje à noite** (18:00), **Amanhã de manhã** (09:00) e **Próxima segunda-feira de manhã** (09:00). Um horário que já passou (**Hoje à noite** às 20:00) não é oferecido.
+- **Escolher um horário…**: uma data e uma hora, no seu fuso horário.
+- **Repetir…**: todo dia, todo dia útil, toda semana em um dia que você escolher, ou todo mês em uma data, no horário que você definir, com uma data opcional de **Termina em**. A janela informa quando sai o primeiro envio (“Primeiro envio: seg 09:00”). Um mês sem essa data (o dia 31) é ignorado.
+
+![Duas mensagens aguardando envio posterior sob a fila, acima da caixa de mensagem: uma para amanhã de manhã e outra que se repete todo dia útil, cada uma com Enviar agora, Editar e Cancelar](images/sessions-later.webp)
+
+Cada mensagem fica esperando sob a fila, acima da caixa de mensagem, em todos os dispositivos que você usa:
+
+- O texto dela (duas linhas, depois **mais**) e quando ela sai: “Envia seg 09:00” ou, no caso de uma repetição, “Todo dia útil às 09:00 · próximo seg 09:00 · até 21 jan 2027”.
+- **Enviar agora** envia na hora. Uma mensagem que se repete continua como antes, e uma de envio único é concluída.
+- **Editar** muda o texto e o horário, ou transforma uma mensagem de envio único em uma repetição.
+- **Cancelar** a remove.
+
+Quando chega a hora, a mensagem entra na sessão como uma mensagem sua, palavra por palavra: nada é acrescentado a ela, e o agente trabalha com o modelo e as permissões da própria sessão, como em qualquer mensagem que você envia. Se o agente estiver trabalhando nesse momento, ela entra na fila como uma mensagem que você colocou na fila. Uma mensagem de envio único some depois de enviada, e uma repetição some depois da data de término. A sessão pode estar parada nesse meio-tempo: a mensagem a acorda.
+
+Alguns limites mantêm tudo simples:
+
+- Anexos só vão com **Enviar agora**: com arquivos na caixa, o menu avisa isso.
+- Uma sessão guarda até 20 mensagens em espera.
+- Uma mensagem para uma sessão que você excluir é descartada, com um aviso. Uma que não puder ser enviada três vezes seguidas para e mostra o motivo; **Editar** a envia de novo.
+
+Essas mensagens também aparecem em [Configurações → Tarefas agendadas](/settings?s=tasks) com a marca **Mensagem** e o nome da sessão, onde cada uma pode ser enviada agora, pausada ou cancelada ([Mensagens enviadas depois](/guide/tasks#messages-sent-later)). Peça a um agente para configurar uma na conversa (“envie isto para mim na segunda às 9”): ele mostra um cartão para confirmar, como qualquer tarefa agendada.
+
 ## Mudar o agente, o modelo, o esforço ou as permissões
 
 A caixa de mensagem de uma sessão tem o **Agente** da página inicial e as suas três escolhas **Modelo**, **Esforço** e **Permissões**, em um único botão ao lado do **+** (que abre **Opções**, uma folha que sobe da parte de baixo no celular). O botão mostra o agente e o modelo, e o esforço e as permissões quando não são os usuais; ele fica âmbar enquanto o agente pode fazer qualquer coisa sem perguntar (**Ignorar**, ou **Acesso total** do Codex).
@@ -1253,6 +1280,9 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Continue esta conversa no Codex e mantenha na mesma sessão."
 - "Quais permissões o Codex vai usar se eu continuar esta conversa lá?"
 - "Envie esta correção para minha sessão Custom em andamento; se ela for anterior à atualização, deixe na fila até o fim da vez do agente."
+- "Envie 'verificar o deploy' para esta sessão amanhã às 9."
+- "Todo dia útil às 9, peça a esta sessão o status do build, até o fim do mês."
+- "Quais mensagens estão esperando para ser enviadas depois nesta sessão? Cancele a de segunda."
 - "O que significa o anel giratório no botão Parar?"
 - "Pare tudo o que esta sessão começou: seus subagentes e suas tarefas em segundo plano."
 - "O que a bandeja de trabalho **Subagentes e tarefas** acima da caixa de mensagem conta, e como as linhas são ordenadas?"

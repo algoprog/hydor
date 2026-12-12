@@ -176,6 +176,8 @@ let subagentsMade = null;
 let planMade = false;
 // Alex's rules, made once.
 let rulesMade = false;
+// The messages set to send later in the Checkout session, made once.
+let laterMade = false;
 
 /** A card waiting on you (an approval or a question) in the conversation. */
 const waitingCard = `js:document.querySelector('.anim-pop.rounded-xl')`;
@@ -262,6 +264,31 @@ const SESSIONS_SHOTS = [
         ],
       }),
     }),
+    clip: async (p) => {
+      const m = await main(p);
+      const q = await p.box('[data-tip="queue"]');
+      return { ...m, y: q.y - 16, height: p.size.height - 8 - (q.y - 16) };
+    },
+  }),
+  // Two messages set to send later, under the queue: one for tomorrow morning and one that repeats on weekdays.
+  sessionPart('sessions-later', 'checkout', {
+    setup: (ctx) => ({
+      [ctx.sessions.checkout.key]: working(ctx.sessions.checkout.since, {
+        queue: [{ id: 'q1', text: 'After that, add a test for rounding a 10% discount.', at: Date.now() - 20_000 }],
+      }),
+    }),
+    prepare: async (p, ctx) => {
+      const key = encodeURIComponent(ctx.sessions.checkout.key);
+      if (!laterMade) {
+        laterMade = true;
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(9, 0, 0, 0);
+        await ctx.api('POST', `/api/sessions/${key}/scheduled`, { text: 'After the deploy finishes, check the error rate and tell me if anything regressed.', schedule: { kind: 'once', at: tomorrow.getTime() } });
+        await ctx.api('POST', `/api/sessions/${key}/scheduled`, { text: 'Summarize yesterday’s failed CI runs, newest first, with the likely cause of each.', schedule: { kind: 'daily', time: '09:00', days: [1, 2, 3, 4, 5] }, until: Date.now() + 40 * 86_400_000 });
+      }
+      await sleep(1500);
+    },
     clip: async (p) => {
       const m = await main(p);
       const q = await p.box('[data-tip="queue"]');

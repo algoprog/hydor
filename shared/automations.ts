@@ -217,6 +217,8 @@ export interface ScheduledMessage {
   /** When it sends next. */
   nextAt?: number;
   until?: number;
+  /** Why it stopped by itself (it could not be sent three times in a row); Edit sends it again. */
+  paused?: string;
 }
 
 /** How a run ended, as its agent reported it (report_outcome), or as the app saw it. */

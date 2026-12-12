@@ -768,6 +768,33 @@ Los mensajes en cola esperan encima del cuadro de mensaje, numerados en el orden
   - Los mensajes que se envían los agentes entre sí (los mensajes de una sesión a sus subagentes de Hydor y las respuestas de estos) no se pausan con un reinicio: si el agente que esperan sigue trabajando, una respuesta entra en su turno y los demás salen cuando termina el turno.
   - Un límite de gasto alcanzado también retiene la cola; al subir el límite, continúa.
 
+## Enviar más tarde y repetir
+
+Ahora no, pero más tarde: la flecha junto al botón de enviar (**Enviar más tarde**; en un teléfono, también se abre con una pulsación larga en el botón de enviar) guarda lo que escribiste y lo envía a la hora que elijas. Las palabras se quedan en el cuadro hasta que elijas una hora.
+
+- **En una hora**, **Esta tarde** (18:00), **Mañana por la mañana** (09:00) y **El próximo lunes por la mañana** (09:00). No se ofrece una hora que ya pasó (**Esta tarde** a las 20:00).
+- **Elegir una hora…**: una fecha y una hora, en tu zona horaria.
+- **Repetir…**: todos los días, todos los días laborables, cada semana en un día que elijas, o cada mes en una fecha, a la hora que fijes, con una fecha opcional de **Termina el**. El diálogo indica cuándo se envía el primero («Primer envío: lun 09:00»). Un mes que no tiene esa fecha (el día 31) se omite.
+
+![Dos mensajes esperando para enviarse más tarde bajo la cola, encima del cuadro de mensaje: uno para mañana por la mañana y otro que se repite todos los días laborables, cada uno con Enviar ahora, Editar y Cancelar](images/sessions-later.webp)
+
+Cada mensaje espera bajo la cola, encima del cuadro de mensaje, en todos los dispositivos que usas:
+
+- Sus palabras (dos líneas y luego **más**) y cuándo se envía: «Se envía lun 09:00», o, si se repite, «Todos los días laborables a las 09:00 · próximo lun 09:00 · hasta el 21 ene 2027».
+- **Enviar ahora** lo envía de inmediato. Un mensaje que se repite sigue como antes, y uno de una sola vez queda terminado.
+- **Editar** cambia sus palabras y su hora, o convierte un mensaje de una sola vez en uno que se repite.
+- **Cancelar** lo quita.
+
+Cuando llega la hora, el mensaje entra en la sesión como un mensaje tuyo, palabra por palabra: no se le añade nada, y el agente trabaja con el modelo y los permisos propios de la sesión, como con cualquier mensaje que envías. Si el agente está trabajando en ese momento, entra en la cola como un mensaje que pusiste en cola. Un mensaje de una sola vez desaparece una vez enviado, y uno que se repite, después de su fecha de fin. Mientras tanto, la sesión puede estar detenida: el mensaje la despierta.
+
+Unos pocos límites lo mantienen sencillo:
+
+- Los archivos adjuntos solo van con **Enviar ahora**: si hay archivos en el cuadro, el menú lo indica.
+- Una sesión admite hasta 20 mensajes en espera.
+- Un mensaje para una sesión que eliminas se descarta, con un aviso. Uno que no se puede enviar tres veces seguidas se detiene y muestra el motivo; **Editar** lo envía de nuevo.
+
+Estos mensajes también aparecen en [Configuración → Tareas programadas](/settings?s=tasks) con una marca de **Mensaje** y el nombre de su sesión, donde cada uno se puede enviar ahora, pausar o cancelar ([Mensajes enviados más tarde](/guide/tasks#messages-sent-later)). Pide a un agente que prepare uno en la conversación («envíame esto el lunes a las 9»): muestra una tarjeta para confirmar, como cualquier tarea programada.
+
 ## Cambiar el agente, el modelo, el esfuerzo o los permisos
 
 El cuadro de mensaje de una sesión tiene el **Agente** de la página de inicio y sus tres opciones **Modelo**, **Esfuerzo** y **Permisos**, en un solo chip junto al **+** (que abre **Opciones**, una hoja que sube desde abajo en un teléfono). El chip nombra el agente y el modelo, y el esfuerzo y los permisos cuando no son los habituales; se vuelve ámbar mientras el agente puede hacerlo todo sin preguntar (**Omitir**, o **Acceso total** de Codex).
@@ -1253,6 +1280,9 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “Continúa esta conversación en Codex y mantenla en la misma sesión.”
 - “¿Qué permisos usará Codex si continúo la conversación allí?”
 - “Envía esta corrección a mi sesión de Custom en ejecución; si es anterior a la actualización, ponla en cola hasta que termine el turno.”
+- «Envía “revisar el despliegue” a esta sesión mañana a las 9».
+- «Todos los días laborables a las 9, pídele a esta sesión el estado de la compilación, hasta fin de mes».
+- «¿Qué mensajes están esperando para enviarse más tarde en esta sesión? Cancela el del lunes».
 - “¿Qué significa el anillo giratorio en Detener?”
 - “Detén todo lo que ha empezado esta sesión: sus subagentes y sus tareas en segundo plano.”
 - “¿Qué cuenta la bandeja de trabajo **Subagentes y tareas** que está sobre el cuadro de mensaje y cómo se ordenan sus filas?”

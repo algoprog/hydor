@@ -752,7 +752,8 @@ export class Scheduler extends EventEmitter {
       const map = new Map<string, ScheduledMessage[]>();
       const rows = this.db.prepare(`select * from tasks where kind = 'message' and resume = 0`).all() as Row[];
       for (const r of rows) {
-        if (!r.target) continue;
+        // Paused by the person in Settings: not shown here (it is there, with its switch); one that stopped after failing shows why.
+        if (!r.target || (!r.enabled && !r.paused_reason)) continue;
         const list = map.get(r.target) ?? [];
         list.push({ id: r.id, text: r.prompt, schedule: JSON.parse(r.schedule), nextAt: r.enabled ? (r.next_at ?? undefined) : undefined, until: r.until_at ?? undefined, ...(!r.enabled && r.paused_reason ? { paused: r.paused_reason } : {}) });
         map.set(r.target, list);
