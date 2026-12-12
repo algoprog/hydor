@@ -577,6 +577,7 @@ Wann der Plan an den Agenten zurückgeht:
 
 - Nach dem Komprimieren der Unterhaltung geht der Plan in einer kurzen Notiz an den Agenten zurück, mit deiner nächsten Nachricht oder mit dem nächsten Aufruf der eigenen Werkzeuge der App.
 - Eine Sitzung, die neu startet, bekommt ihn mit ihrer ersten Nachricht, solange noch ein Schritt offen ist.
+- Die Nachrichten, die du [angeheftet](#pin-messages) hast, gehen mit ihm zurück, auch wenn kein Schritt mehr offen ist.
 - Der nächste Lauf einer [Geplanten Aufgabe](/guide/tasks) erhält den Plan und die Notizen des letzten Laufs, sodass sie dort weitermacht, wo sie aufgehört hat, und die Runden eines [Ziels](/guide/goals#rounds-kept-or-undone) erscheinen unter den Schritten (das Ziel behält sie: Du kannst sie nicht bearbeiten).
 - Der Agent einer [vertraulichen Sitzung](#keep-a-session-confidential) hat keine Plan-Werkzeuge, und seine eigene To-do-Liste wird nicht in den Plan übernommen; Schritte, die du hinzufügst, erreichen ihn trotzdem.
 
@@ -788,6 +789,23 @@ Was eine Änderung bewirkt:
 ## Einen Teil einer Antwort zitieren
 
 Markiere Text in einer Antwort des Agenten oder in einer deiner eigenen Nachrichten: Über dem Text erscheint eine Schaltfläche **Zitat** (auf einem Touchscreen darunter). Sie setzt den Text als Zitat ins Nachrichtenfeld, mit dem Cursor dahinter, damit du auf diesen Teil antworten oder etwas zurückholen kannst, das du früher gesagt hast.
+
+## Nachrichten anheften
+
+Hefte eine Nachricht an, die wichtig ist (eine Regel von dir, eine Entscheidung, die Aufgabenstellung), damit der Agent sie auch dann behält, wenn die Unterhaltung verdichtet wird.
+
+1. Klicke unter einer beliebigen Nachricht auf **Anheften**: unter deiner eigenen oder unter der Antwort des Agenten. Die Schaltfläche steht neben **Nachricht kopieren** und wird zu **Lösen**, sobald die Nachricht angeheftet ist.
+2. Über der Unterhaltung erscheint unter dem Plan eine Zeile **Angeheftet · 2** (auch auf dem Smartphone, unter dem Titel). Sie ist wie der Plan eingeklappt; ein Klick zeigt die ersten Zeilen jeder angehefteten Nachricht.
+3. **Dorthin springen** scrollt zur Nachricht und hebt sie hervor; liegt sie weit zurück, werden dafür ältere Teile der Unterhaltung geladen. **Lösen** entfernt die Anheftung.
+
+Die App behält eine Kopie des Textes der Nachricht (bis zu 4.000 Zeichen) mit ihrer Stelle in der Unterhaltung. So bleibt eine Anheftung bestehen, wenn sich die Unterhaltung darunter ändert: nach einer Verdichtung oder wenn du [in einem anderen Agenten fortsetzt](#continue-in-another-agent). In einer Sitzung lassen sich bis zu 20 Nachrichten anheften. Eine [vertrauliche Sitzung](#keep-a-session-confidential) behält nichts, also hat sie keine Anheftungen.
+
+Was der Agent davon erfährt:
+
+- **Wenn du anheftest, während er arbeitet**, sagt ihm die App es mit deiner nächsten Nachricht („The user pinned a message in this session, so it matters to them: …“), damit er weiß, dass die Nachricht wichtig ist.
+- **Nach einer Verdichtung** und wenn eine Sitzung wieder startet, gehen die angehefteten Nachrichten zusammen mit dem Plan an ihn zurück, unter „Messages the user pinned in this session:“. Lange werden dort gekürzt; `plan_get` listet sie vollständig auf.
+- **Eine [Verzweigung](#fork-a-session)** erhält eine Kopie der angehefteten Nachrichten, so wie sie eine Kopie des Plans erhält.
+- Agenten können nichts anheften oder lösen: Anheften ist deine Sache. Wenn du den Plan leerst, bleiben die angehefteten Nachrichten.
 
 ## Text in einer Sitzung suchen
 
@@ -1249,6 +1267,8 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Erstelle einen Plan für dieses Refactoring und hake jeden Schritt ab, sobald du ihn erledigt hast."
 - „Was ist im Plan dieser Sitzung noch offen, und welcher Schritt braucht mich?"
 - „Zeig mir die früheren Versionen des Plans dieser Sitzung und geh zu der Version vor meiner letzten Änderung zurück."
+- „Welche Nachrichten habe ich in dieser Sitzung angeheftet, und was steht darin?“
+- „Hefte meine erste Nachricht dieser Sitzung an.“ (Agenten können nichts anheften: Sie sagen dir, dass du unter der Nachricht auf **Anheften** klicken sollst.)
 - „Stell die Sitzung ‚Datenbereinigung‘ auf Änderungen akzeptieren und sende: Mach mit der nächsten Datei weiter."
 - „Setze diese Unterhaltung in Codex fort und behalte sie in derselben Sitzung."
 - „Welche Berechtigungen verwendet Codex, wenn ich diese Unterhaltung dort fortsetze?"

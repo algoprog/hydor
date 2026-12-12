@@ -577,6 +577,7 @@ Quando o plano volta ao agente:
 
 - Depois que a conversa é compactada, o plano volta ao agente em uma nota curta, com a sua próxima mensagem ou com a próxima chamada das ferramentas do próprio app.
 - Uma sessão que recomeça recebe o plano com a primeira mensagem enquanto restar alguma etapa.
+- As mensagens que você [fixou](#pin-messages) voltam com ele, mesmo quando não resta nenhuma etapa.
 - A próxima execução de uma [tarefa agendada](/guide/tasks) recebe o plano e as notas da última execução, para retomar de onde parou, e as rodadas de um [objetivo](/guide/goals#rounds-kept-or-undone) aparecem entre as etapas (o objetivo as mantém: você não pode editá-las).
 - O agente de uma [sessão confidencial](#keep-a-session-confidential) não tem ferramentas de plano e sua própria lista de tarefas não é copiada para o plano; as etapas que você adicionar ainda chegam a ele.
 
@@ -788,6 +789,23 @@ O que cada mudança faz:
 ## Citar parte de uma resposta
 
 Selecione um texto em uma das respostas do agente, ou em uma das suas próprias mensagens: um botão **Orçamento** aparece acima dele (abaixo dele em uma tela de toque). Ele coloca o texto na caixa de mensagem como uma citação, com o cursor depois dela, para você responder àquela parte ou retomar algo que disse antes.
+
+## Fixar mensagens
+
+Fixe uma mensagem importante (uma regra que você deu, uma decisão, o pedido inicial) para que o agente a mantenha mesmo quando a conversa for compactada.
+
+1. Toque em **Fixar** embaixo de qualquer mensagem: a sua ou a resposta do agente. O botão fica ao lado de **Copiar mensagem** e vira **Desafixar** quando a mensagem está fixada.
+2. Uma linha **Fixada · 2** aparece acima da conversa, abaixo do plano (no celular também, abaixo do título). Ela fica recolhida como o plano; clique nela para abrir as primeiras linhas de cada mensagem fixada.
+3. **Ir até ela** rola até a mensagem e a destaca, carregando partes mais antigas da conversa se ela estiver muito atrás. **Desafixar** a remove.
+
+O app guarda uma cópia do texto da mensagem (até 4.000 caracteres) com o lugar dela na conversa, então a fixação continua quando a conversa muda por baixo: depois de uma compactação ou quando você [continua em outro agente](#continue-in-another-agent). Dá para fixar até 20 mensagens por sessão. Uma [sessão confidencial](#keep-a-session-confidential) não guarda nada, então não tem mensagens fixadas.
+
+O que o agente fica sabendo:
+
+- **Quando você fixa enquanto ele trabalha**, ele é avisado com a sua próxima mensagem ("The user pinned a message in this session, so it matters to them: …"), para saber que a mensagem importa.
+- **Depois de uma compactação**, e quando uma sessão volta a começar, as mensagens fixadas voltam para ele junto com o plano, sob "Messages the user pinned in this session:". As longas são cortadas ali; `plan_get` lista todas por inteiro.
+- **Uma [bifurcação](#fork-a-session)** recebe uma cópia das mensagens fixadas, como recebe uma cópia do plano.
+- Os agentes não podem fixar nem desafixar: fixar é coisa sua. Limpar o plano mantém as mensagens fixadas.
 
 ## Buscar texto em uma sessão
 
@@ -1249,6 +1267,8 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Faça um plano para esta refatoração e marque cada etapa quando terminar."
 - "O que falta no plano desta sessão, e qual etapa precisa de mim?"
 - "Mostre as versões anteriores do plano desta sessão e volte para a anterior à minha última mudança."
+- "Quais mensagens eu fixei nesta sessão, e o que elas dizem?"
+- "Fixe a minha primeira mensagem desta sessão." (Os agentes não podem fixar: eles dizem para você tocar em **Fixar** embaixo da mensagem.)
 - "Mude a sessão 'Limpeza de dados' para Aceitar edições e envie: continue com o próximo arquivo."
 - "Continue esta conversa no Codex e mantenha na mesma sessão."
 - "Quais permissões o Codex vai usar se eu continuar esta conversa lá?"

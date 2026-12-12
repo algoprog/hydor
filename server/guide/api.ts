@@ -54,6 +54,8 @@ const RULES: Rule[] = [
   ['DELETE', /^\/api\/experiments\/evolutions\//, 'refuse', 'Only the person deletes an evolution: its candidates, their scores and its worktrees go with it.'],
   // What the person has looked at and what they put off is theirs: an agent reading the brief must not mark it seen.
   ['POST', /^\/api\/projects\/[^/]+\/research\/(seen|later)$/, 'refuse', 'Only the person marks the Research tab as looked at, or puts a final test off: read the brief with GET /api/projects/:id/research and tell them what needs them.'],
+  // Pinned messages are the person's: an agent keeps to them (plan_get lists them) and does not pin or unpin.
+  ['POST|DELETE', /^\/api\/sessions\/[^/]+\/pins(\/[^/]+)?$/, 'refuse', 'Only the person pins messages (a message’s menu: Pin), because a pin says what matters to them. Read the pinned messages with plan_get.'],
   // Between two Hydors: one machine reads a project's bundle or its changes and the other writes them. The app drives it with /api/machines/projects/….
   ['*', /^\/api\/projects\/(arrive|[^/]+\/(carry\/bundle|leave|sync\/(state|hashes|pull|push|apply)))$/, 'refuse', 'Those routes are how one machine talks to another while a project is sent or kept in sync: they read and write whole folders as one stream. To send a project, use POST /api/machines/projects/send (to see what would go first, GET /api/machines/projects/plan); to keep one in sync, send it with how: "sync"; Sync now and Stop syncing are POST and DELETE on /api/machines/projects/links/:id.'],
   // Between two Hydors: a project's folder looked for on another machine, and its project there found or made, while a shared folder is linked.

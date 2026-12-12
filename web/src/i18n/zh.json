@@ -36392,5 +36392,9 @@
   "text: the sentence just finished": "刚写完的句子",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "整句 句子 语法 纠正 更正 修改 错误 标点 写完的句子 改正后的标签 一次 Tab 所有修改 Esc 预览 语言模型 whole sentence grammar correct correction fix mistakes punctuation preview language model",
   "12 months": "12 个月",
-  "Time period": "时间段"
+  "Time period": "时间段",
+  "Go to it": "前往",
+  "Pin this message: kept through compaction, and the agent is told": "置顶这条消息：压缩后仍会保留，并且会告知智能体",
+  "Pinned · {0}": "已置顶 · {0}",
+  "Unpin this message": "取消置顶这条消息"
 }

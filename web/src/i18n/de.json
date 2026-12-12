@@ -35191,5 +35191,9 @@
   "text: the sentence just finished": "Text: der soeben beendete Satz",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ganzer Satz Sätze Grammatik korrigieren Korrektur Fehler beheben Zeichensetzung beendeter Satz korrigierter Satz Label ein Tab alle Änderungen esc Vorschau Sprachmodell",
   "12 months": "12 Monate",
-  "Time period": "Zeitraum"
+  "Time period": "Zeitraum",
+  "Go to it": "Dorthin springen",
+  "Pin this message: kept through compaction, and the agent is told": "Diese Nachricht anheften: Sie bleibt bei der Verdichtung erhalten, und der Agent wird darauf hingewiesen",
+  "Pinned · {0}": "Angeheftet · {0}",
+  "Unpin this message": "Anheftung dieser Nachricht lösen"
 }

@@ -28,6 +28,22 @@ export interface PlanStep {
   round?: number;
 }
 
+/** The most messages pinned in a session, and the longest snapshot kept of one. */
+export const PINS_MAX = 20;
+export const PIN_CHARS = 4000;
+
+/** A message the person pinned: a snapshot of its text (the conversation may be compacted or carried to another agent) and where it was. */
+export interface Pin {
+  id: string;
+  /** The conversation item's id, and its place in the conversation when it was pinned (for Go to it). */
+  itemId: string;
+  seq?: number;
+  /** Whose message it is: the person's own, or the agent's reply. */
+  role: 'user' | 'assistant';
+  text: string;
+  at: number;
+}
+
 export interface PlanNote {
   at: number;
   by: PlanBy;
@@ -46,6 +62,8 @@ export interface Plan {
   notes: PlanNote[];
   /** The person changed it since the agent last saw it: it hears of that with their next message. */
   unseen: boolean;
+  /** The messages the person pinned in the session (kept with the plan, given back to the agent with it). */
+  pins: Pin[];
 }
 
 export interface PlanVersion {
@@ -128,5 +146,23 @@ export function planText(p: Pick<Plan, 'steps' | 'notes'>, o: { maxSteps?: numbe
     lines.push('Notes:');
     for (const n of notes) lines.push(`- ${clock(n.at)} ${n.by === 'you' ? 'the user' : n.by === 'goal' ? 'the goal' : 'you'}: ${short(n.text, 300)}`);
   }
+  return lines.join('\n');
+}
+
+/** The first words of a pinned message: its first lines, cut to `max` characters. */
+export function pinPreview(text: string, max = 280): string {
+  const t = text.trim();
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
+
+/** The pinned messages as text for an agent, under `head`: each with whose it is, its text cut to `each` characters. */
+export function pinsText(pins: readonly Pin[], head = 'Messages the user pinned in this session:', each = 1500): string {
+  if (!pins.length) return '';
+  const lines = [head];
+  pins.forEach((p, i) => {
+    const t = p.text.trim();
+    const body = (t.length > each ? `${t.slice(0, each - 1).trimEnd()}… (cut here: plan_get has the whole)` : t).replace(/\n/g, '\n   ');
+    lines.push(`${i + 1}. ${p.role === 'user' ? 'The user’s message' : 'Your reply'}: ${body}`);
+  });
   return lines.join('\n');
 }

@@ -60,6 +60,7 @@ import { failedWords, toolView } from '../registry';
 import { mu } from '../../lib/machine';
 import { ReadAloudButton } from '../voice/ReadAloud';
 import { DoThisAgain } from '../apps/DoThisAgain';
+import { PinButton } from '../plan/pins';
 import { TriggerIcon } from '../automations/parts';
 import { ChildReplyRow } from '../children/ChildReply';
 import { GoalMessage } from '../goal/GoalMessage';
@@ -1045,6 +1046,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
           <div className="mt-1 mr-2 flex items-center gap-1.5 text-[11.5px] text-fg-3">
             {/* Copy the displayed message text without attachment or editor metadata. */}
             {text && <CopyButton text={text} label="Copy message" className="h-8 w-8" />}
+            {text && !item.sending && !item.id.startsWith('held:') && <PinButton sessionKey={sessionKey} itemId={item.id} role="user" text={text} seq={item.seq} />}
             {item.meta === 'queued' && <span>sent while working ·</span>}
             {item.meta === 'held' && (
               <>
@@ -1214,6 +1216,7 @@ export const AssistantBlock = memo(function AssistantBlock({
               <GitFork size={15} />
             </button>
           )}
+          <PinButton sessionKey={sessionKey} itemId={item.id} role="assistant" text={item.text} seq={item.seq} />
           <ReadAloudButton id={item.id} text={spokenReply(item.text)} local={confidential} />
           {again && sessionKey && !note && <DoThisAgain sessionKey={sessionKey} seq={item.seq} request={again.request} />}
         </div>

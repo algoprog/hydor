@@ -34565,5 +34565,9 @@
   "text: the sentence just finished": "texte : la phrase qui vient d’être terminée",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "phrase entière phrases grammaire corriger correction corriger erreurs ponctuation phrase terminée phrase corrigée étiquette une seule tab toutes les modifications esc échap aperçu preview langue modèle de langage",
   "12 months": "12 mois",
-  "Time period": "Période"
+  "Time period": "Période",
+  "Go to it": "Y aller",
+  "Pin this message: kept through compaction, and the agent is told": "Épingler ce message : il est conservé lors de la compaction, et l’agent en est informé",
+  "Pinned · {0}": "Épinglé · {0}",
+  "Unpin this message": "Désépingler ce message"
 }

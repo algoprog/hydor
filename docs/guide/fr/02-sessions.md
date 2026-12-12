@@ -577,6 +577,7 @@ Quand le plan est renvoyé à l’agent :
 
 - Après le compactage de la conversation, le plan est renvoyé à l’agent dans une courte note, avec votre prochain message ou avec son prochain appel aux outils de l’app.
 - Une session qui redémarre le reçoit avec son premier message tant qu’il reste une étape.
+- Les messages que vous avez [épinglés](#pin-messages) lui sont rendus avec lui, même quand il ne reste plus d’étape.
 - La prochaine exécution d’une [tâche planifiée](/guide/tasks) reçoit le plan et les notes de la dernière exécution, et reprend ainsi là où elle s’était arrêtée. Les tours d’un [objectif](/guide/goals#rounds-kept-or-undone) apparaissent parmi les étapes (l’objectif les gère lui-même : vous ne pouvez pas les modifier).
 - L’agent d’une [session confidentielle](#keep-a-session-confidential) n’a pas d’outils de plan et sa propre liste de tâches n’est pas copiée dans le plan ; les étapes que vous ajoutez lui parviennent tout de même.
 
@@ -788,6 +789,23 @@ Ce que fait un changement :
 ## Citer une partie d’une réponse
 
 Sélectionnez du texte dans une réponse de l’agent, ou dans l’un de vos propres messages : un bouton **Devis** apparaît au-dessus (en dessous sur un écran tactile). Il place le texte dans la zone de message sous forme de citation, avec le curseur après, pour que vous puissiez répondre à cette partie ou rappeler quelque chose que vous avez dit plus tôt.
+
+## Épingler des messages
+
+Épinglez un message qui compte (une règle que vous avez donnée, une décision, la consigne de départ) pour que l’agent le garde même quand la conversation est compactée.
+
+1. Appuyez sur **Épingler** sous n’importe quel message : le vôtre ou la réponse de l’agent. Le bouton se trouve à côté de **Copier le message** et devient **Désépingler** une fois le message épinglé.
+2. Une ligne **Épinglé · 2** s’affiche au-dessus de la conversation, sous le plan (sur un téléphone aussi, sous le titre). Elle est repliée comme le plan ; un clic ouvre les premières lignes de chaque message épinglé.
+3. **Y aller** fait défiler jusqu’au message et le met en évidence, en chargeant les parties plus anciennes de la conversation s’il est loin en arrière. **Désépingler** l’enlève.
+
+L’app garde une copie du texte du message (jusqu’à 4 000 caractères) avec sa place dans la conversation, si bien qu’une épingle reste quand la conversation change en dessous : après un compactage ou quand vous [continuez dans un autre agent](#continue-in-another-agent). On peut épingler jusqu’à 20 messages par session. Une [session confidentielle](#keep-a-session-confidential) ne garde rien : elle n’a donc pas d’épingles.
+
+Ce que l’agent en apprend :
+
+- **Quand vous épinglez pendant qu’il travaille**, il en est averti avec votre message suivant (« The user pinned a message in this session, so it matters to them: … »), pour qu’il sache que ce message compte.
+- **Après un compactage**, et quand une session redémarre, les messages épinglés lui sont rendus avec le plan, sous « Messages the user pinned in this session: ». Les longs y sont coupés ; `plan_get` les liste en entier.
+- **Une [duplication](#fork-a-session)** reçoit une copie des messages épinglés, comme elle reçoit une copie du plan.
+- Les agents ne peuvent ni épingler ni désépingler : épingler, c’est votre affaire. Vider le plan laisse les épingles.
 
 ## Rechercher du texte dans une session
 
@@ -1249,6 +1267,8 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Fais un plan pour ce refactoring, et coche chaque étape quand tu l’as terminée. »
 - « Que reste-t-il dans le plan de cette session, et quelle étape a besoin de moi ? »
 - « Montre les versions précédentes du plan de cette session et reviens à celle d’avant ma dernière modification. »
+- « Quels messages ai-je épinglés dans cette session, et que disent-ils ? »
+- « Épingle mon premier message de cette session. » (Les agents ne peuvent pas épingler : ils vous disent d’appuyer sur **Épingler** sous le message.)
 - « Passe la session “Nettoyage des données” sur Accepter les modifications et envoie : continue avec le fichier suivant. »
 - « Continue cette conversation dans Codex et garde-la dans la même session. »
 - « Quelles autorisations Codex utilisera-t-il si je continue cette conversation là-bas ? »

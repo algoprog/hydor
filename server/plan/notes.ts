@@ -1,8 +1,8 @@
 // What an agent is told of its plan, in words: after its conversation was compacted, when its session starts again, when the
 // person changed the plan, in a fork, and to a scheduled task's next run. The plan itself is kept by the app (store.ts).
-import { planOpen, planText, type Plan } from '../../shared/plan.ts';
+import { planOpen, planText, pinsText, type Plan } from '../../shared/plan.ts';
 import type { DB } from '../db.ts';
-import { changedSince, getPlan, markSeen, metaOf } from './store.ts';
+import { changedSince, getPlan, markPinsSeen, markSeen, metaOf } from './store.ts';
 
 export type Why = 'compaction' | 'resume' | 'edited';
 
@@ -28,28 +28,54 @@ export function planNote(db: DB, key: string, why: Why): string {
   return [head, planText(p), `Go on from it: ${PLAN_HOW}`].join('\n');
 }
 
+/** What the agent is told of pins: all of them (after a compaction, when the session starts again), or only the ones it has not heard of. */
+function pinsPart(p: Plan, ids: readonly string[] | 'all'): string {
+  if (ids === 'all') return pinsText(p.pins);
+  const fresh = p.pins.filter((x) => ids.includes(x.id));
+  return pinsText(fresh, fresh.length === 1 ? 'The user pinned a message in this session, so it matters to them:' : 'The user pinned these messages in this session, so they matter to them:');
+}
+
 /**
  * The note to give the agent now, and the plan counted as seen by it; '' when it needs none: the person changed the plan
- * since it last saw it, or its conversation lost it (compaction). `when` says which comes first in a note of both.
+ * since it last saw it, or its conversation lost it (compaction), or the person pinned a message it has not heard of (or the
+ * compaction took the pins it had).
  */
 export function takeNote(db: DB, key: string, o: { epoch?: number } = {}): string {
   const p = getPlan(db, key);
   const meta = metaOf(db, key);
   if (!p || !meta) return '';
   const lost = !!meta.lost && (planOpen(p.steps) || p.notes.length > 0);
-  if (!p.unseen && !lost) return '';
-  const text = planNote(db, key, lost ? 'compaction' : 'edited');
-  markSeen(db, key, o);
-  return text;
+  const pinsAll = p.pins.length > 0 && !!meta.pinsLost;
+  const pinsFresh = p.pins.some((x) => meta.pinsNew.includes(x.id));
+  if (!p.unseen && !lost && !pinsAll && !pinsFresh) return '';
+  const parts: string[] = [];
+  if (p.unseen || lost) {
+    const text = planNote(db, key, lost ? 'compaction' : 'edited');
+    if (text) parts.push(text);
+    markSeen(db, key, o);
+  }
+  if (pinsAll || pinsFresh) {
+    parts.push(pinsPart(p, pinsAll ? 'all' : meta.pinsNew));
+    markPinsSeen(db, key);
+  }
+  return parts.join('\n\n');
 }
 
-/** What a session starting again is told (a plan with a step left, or notes), once; '' otherwise. */
+/** What a session starting again is told (a plan with a step left, or notes; the pinned messages), once; '' otherwise. */
 export function resumeNote(db: DB, key: string, o: { epoch?: number } = {}): string {
   const p = getPlan(db, key);
-  if (!p || !(planOpen(p.steps) || p.unseen) || !(p.steps.length || p.notes.length)) return '';
-  const text = planNote(db, key, 'resume');
-  markSeen(db, key, o);
-  return text;
+  if (!p) return '';
+  const parts: string[] = [];
+  if ((planOpen(p.steps) || p.unseen) && (p.steps.length || p.notes.length)) {
+    const text = planNote(db, key, 'resume');
+    if (text) parts.push(text);
+    markSeen(db, key, o);
+  }
+  if (p.pins.length) {
+    parts.push(pinsPart(p, 'all'));
+    markPinsSeen(db, key);
+  }
+  return parts.join('\n\n');
 }
 
 const ago = (at: number, now = Date.now()) => {

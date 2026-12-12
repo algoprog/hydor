@@ -2,7 +2,8 @@
 // agent's to-do lists mirrored into it (Claude Code's TodoWrite through its transcript parser, Codex's plan updates through
 // its live adapter and its rollout parser), the four tools, what the agent is told (a change of the person's, a compaction,
 // a session starting again, Custom's turns), a fork's copy, a scheduled task's next run, a goal's rounds, the routes, and that
-// a confidential session keeps out. No model is called.
+// a confidential session keeps out; and the messages the person pins, which ride with the plan (kept through a compaction, a
+// restart and a fork, told to the agent as they are made, listed by plan_get). No model is called.
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/plan/plan-test.ts
 //   DATA_DIR=/tmp/hydor-test-plan node dist/dev/plan-test.js
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describeChange, planLine, planText, type Plan } from '../../shared/plan.ts';
+import { describeChange, PIN_CHARS, PINS_MAX, planLine, planText, type Plan } from '../../shared/plan.ts';
 import type { SessionSummary, TimelineItem } from '../../shared/types.ts';
 import { CodexLive } from '../agents/codex.ts';
 import { HttpError } from '../auth.ts';
@@ -25,7 +26,7 @@ import type { SessionManager } from '../sessions.ts';
 import { roundSteps } from './goal.ts';
 import { handoverText, plan as feature } from './index.ts';
 import { PLAN_TOOLS } from './tools.ts';
-import { copyPlan, edit, getPlan, hasPlan, lastPlanOfTask, mirror, restore, setSteps, versions } from './store.ts';
+import { addPin, clear, copyPlan, edit, getPlan, hasPlan, lastPlanOfTask, mirror, removePin, restore, setSteps, versions } from './store.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -478,6 +479,210 @@ test('a session that is removed takes its plan along; a confidential one keeps t
   for (const t of PLAN_TOOLS) assert.equal(CONFIDENTIAL_TOOLS.has(t.name), false, `${t.name} is off in a confidential session`);
   // A task’s plan is not handed on from a confidential run either (its tools are off, and nothing was mirrored).
   assert.equal(planText({ steps: [], notes: [] }), '(no steps yet)');
+});
+
+// ---- pinned messages ---------------------------------------------------------------------------------------------
+
+const compaction = (id: string) => {
+  const parser = new ClaudeParser({ retain: true, collectChunks: false });
+  parser.feed(JSON.stringify({ type: 'system', subtype: 'compact_boundary', uuid: id, timestamp: new Date(t0 += 1000).toISOString(), compactMetadata: { trigger: 'auto', preTokens: 100 } }));
+  return parser.takeDirty();
+};
+
+test('pins: a snapshot of a message with its item and role, once per item, cut to 4,000 characters, at most 20', () => {
+  const key = fresh();
+  const p = addPin(db, key, { itemId: 'u-1', role: 'user', text: '  Use the staging database, never production.  ', seq: 12 });
+  assert.equal(p.pins.length, 1);
+  assert.deepEqual({ ...p.pins[0], id: '', at: 0 }, { id: '', itemId: 'u-1', seq: 12, role: 'user', text: 'Use the staging database, never production.', at: 0 });
+  assert.equal(p.steps.length, 0, 'a pin is not a step');
+  assert.equal(p.version, 0);
+  assert.equal(addPin(db, key, { itemId: 'u-1', role: 'user', text: 'again' }).pins.length, 1, 'the same message again changes nothing');
+  assert.equal(getPlan(db, key)!.pins[0].text, 'Use the staging database, never production.');
+  const long = addPin(db, key, { itemId: 'a-1', role: 'assistant', text: 'x'.repeat(PIN_CHARS + 500) });
+  assert.equal(long.pins[1].text.length, PIN_CHARS);
+  assert.throws(() => addPin(db, key, { itemId: '', role: 'user', text: 'x' }), /Say which message/);
+  assert.throws(() => addPin(db, key, { itemId: 'z', role: 'system', text: 'x' }), /whose message/);
+  assert.throws(() => addPin(db, key, { itemId: 'z', role: 'user', text: '   ' }), /no text/);
+  for (let i = 0; i < PINS_MAX - 2; i++) addPin(db, key, { itemId: `m-${i}`, role: 'user', text: `m ${i}` });
+  assert.equal(getPlan(db, key)!.pins.length, PINS_MAX);
+  assert.throws(() => addPin(db, key, { itemId: 'one-more', role: 'user', text: 'x' }), /At most 20/);
+  // Unpin by the pin's id or the item's.
+  const first = getPlan(db, key)!.pins[0];
+  assert.equal(removePin(db, key, first.id)!.pins.length, PINS_MAX - 1);
+  assert.equal(removePin(db, key, 'a-1')!.pins.some((x) => x.itemId === 'a-1'), false);
+  assert.throws(() => removePin(db, key, 'nope'), /No such pin/);
+  // The last pin of a session with no plan takes its record along.
+  const only = fresh();
+  addPin(db, only, { itemId: 'u', role: 'user', text: 'x' });
+  assert.equal(removePin(db, only, 'u'), null);
+  assert.equal(hasPlan(db, only), false);
+});
+
+test('pins stay when the plan is cleared, and are not in its versions; a plan may be empty and hold only them', () => {
+  const key = fresh();
+  edit(db, key, { add: { text: 'A step' } });
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: 'Keep this' });
+  assert.equal(versions(db, key).length, 1, 'pinning is not a version of the plan');
+  clear(db, key);
+  const p = getPlan(db, key)!;
+  assert.deepEqual(p.steps, []);
+  assert.deepEqual(p.pins.map((x) => x.text), ['Keep this']);
+  assert.equal(versions(db, key).length, 0);
+  // Its tools and what lists the plan say there is none, but plan_get still lists the pins.
+  assert.equal(lastPlanOfTask(db, 'no-such-task'), null);
+});
+
+test('after a compaction the pinned messages come back with the plan, or alone when there is no plan', async () => {
+  const key = fresh();
+  mirror(db, key, [{ text: 'Draft', status: 'in_progress' }]);
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: 'The report is for the board: no jargon.' });
+  addPin(db, key, { itemId: 'a-1', role: 'assistant', text: 'Decision: we use the 2025 data.\nSecond line.' });
+  // The agent is told of the pins as they are made (below), so mark them heard first.
+  assert.match(feature.beforeMessage!(key, deps)!, /The user pinned these messages/);
+  items(key, compaction('pc1'));
+  const note = feature.beforeMessage!(key, deps)!;
+  assert.match(note, /^Your conversation was compacted\. Your plan for this session/);
+  assert.match(note, /Messages the user pinned in this session:\n1\. The user’s message: The report is for the board: no jargon\.\n2\. Your reply: Decision: we use the 2025 data\.\n   Second line\./);
+  assert.equal(feature.beforeMessage!(key, deps), null, 'once');
+  // A compaction the next call of the app's tools carries.
+  items(key, compaction('pc2'));
+  assert.match((await feature.aroundTool!('web_search', ctx(key), {}))!.note!, /Messages the user pinned in this session:/);
+  assert.equal(feature.beforeMessage!(key, deps), null);
+  // A session with pins and no plan at all is given the pins alone; one whose plan is all done, too.
+  const bare = fresh();
+  addPin(db, bare, { itemId: 'u-1', role: 'user', text: 'Only ever touch src/' });
+  feature.beforeMessage!(bare, deps);
+  items(bare, compaction('pc3'));
+  const alone = feature.beforeMessage!(bare, deps)!;
+  assert.match(alone, /^Messages the user pinned in this session:\n1\. The user’s message: Only ever touch src\/$/);
+  const done = fresh();
+  mirror(db, done, [{ text: 'All', status: 'completed' }]);
+  addPin(db, done, { itemId: 'u-1', role: 'user', text: 'Pinned and done' });
+  feature.beforeMessage!(done, deps);
+  items(done, compaction('pc4'));
+  assert.match(feature.beforeMessage!(done, deps)!, /^Messages the user pinned in this session:/);
+  // A session with no pin and nothing left to do hears nothing, as before.
+  const none = fresh();
+  mirror(db, none, [{ text: 'All', status: 'completed' }]);
+  items(none, compaction('pc5'));
+  assert.equal(feature.beforeMessage!(none, deps), null);
+});
+
+test('a pin made while the agent works reaches it with its next message (or its next call of the app’s tools), once', async () => {
+  const key = fresh();
+  assert.equal(feature.beforeMessage!(key, deps), null);
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: 'No new dependencies.' });
+  const note = feature.beforeMessage!(key, deps)!;
+  assert.equal(note, 'The user pinned a message in this session, so it matters to them:\n1. The user’s message: No new dependencies.');
+  assert.equal(feature.beforeMessage!(key, deps), null);
+  addPin(db, key, { itemId: 'a-1', role: 'assistant', text: 'We go with option B.' });
+  assert.match((await feature.aroundTool!('web_search', ctx(key), {}))!.note!, /^\n\nThe user pinned a message in this session, so it matters to them:\n1\. Your reply: We go with option B\.$/);
+  assert.equal(feature.beforeMessage!(key, deps), null, 'told once');
+  // A plan change and a pin come in one note.
+  edit(db, key, { add: { text: 'Mine' } });
+  addPin(db, key, { itemId: 'u-2', role: 'user', text: 'Ask before deleting.' });
+  const both = feature.beforeMessage!(key, deps)!;
+  assert.match(both, /^The user changed your plan since you last saw it/);
+  assert.match(both, /The user pinned a message in this session[^]*Ask before deleting\./);
+  // Unpinning a pin the agent was not told of yet takes it out of what it will hear.
+  addPin(db, key, { itemId: 'u-3', role: 'user', text: 'Changed my mind' });
+  removePin(db, key, 'u-3');
+  assert.equal(feature.beforeMessage!(key, deps), null);
+});
+
+test('plan_get lists the pinned messages in full, with or without a plan', async () => {
+  const key = fresh();
+  assert.match((await tool(key, 'plan_get')).text, /^There is no plan yet/);
+  const big = `${'Long pinned message. '.repeat(120)}END`;
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: big });
+  const bare = (await tool(key, 'plan_get')).text;
+  assert.match(bare, /There is no plan yet[^]*Messages the user pinned in this session:\n1\. The user’s message: Long pinned message\./);
+  assert.ok(bare.includes('END'), 'the whole of it, not the note’s cut');
+  assert.equal(feature.beforeMessage!(key, deps), null, 'reading them with plan_get counts as told');
+  await tool(key, 'plan_set', { steps: [{ text: 'Do it' }] });
+  const withPlan = (await tool(key, 'plan_get')).text;
+  assert.match(withPlan, /The plan, version 1:[^]*Messages the user pinned in this session:/);
+  // The note cuts a long message and points at plan_get.
+  const k2 = fresh();
+  addPin(db, k2, { itemId: 'u-1', role: 'user', text: big });
+  const note = feature.beforeMessage!(k2, deps)!;
+  assert.ok(!note.includes('END') && /plan_get has the whole/.test(note));
+  // The agent has no way to pin: no tool does, and its routes refuse.
+  assert.equal(PLAN_TOOLS.some((t) => /pin/i.test(t.name)), false);
+  assert.match(fs.readFileSync(path.join(process.cwd(), 'server/guide/api.ts'), 'utf8'), /\^\\\/api\\\/sessions\\\/\[\^\/\]\+\\\/pins/);
+});
+
+test('a session starting again is given its pinned messages with its first message, even with nothing left to do', () => {
+  const key = fresh();
+  mirror(db, key, [{ text: 'Draft', status: 'in_progress' }]);
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: 'Never email the client.' });
+  const spawn = feature.spawn!({ agent: 'claude', key, cwd: tmp, runId: 'r', resume: true, extra: {} }, deps) as { notes?: string[] };
+  assert.match(spawn.notes![0], /^You are picking this session up again\. Your plan for it[^]*\n\nMessages the user pinned in this session:\n1\. The user’s message: Never email the client\.$/);
+  assert.equal(feature.beforeMessage!(key, deps), null, 'not again');
+  const bare = fresh();
+  addPin(db, bare, { itemId: 'u-1', role: 'user', text: 'Pinned alone' });
+  assert.deepEqual((feature.spawn!({ agent: 'claude', key: bare, cwd: tmp, runId: 'r', resume: true, extra: {} }, deps) as any).notes, ['Messages the user pinned in this session:\n1. The user’s message: Pinned alone']);
+  assert.equal((feature.spawn!({ agent: 'claude', key: fresh(), cwd: tmp, runId: 'r', resume: false, extra: {} }, deps) as any).notes, undefined);
+  // A new session is not given pins it has none of; one that is not resumed hears them as they are made.
+  const live = fresh();
+  addPin(db, live, { itemId: 'u-1', role: 'user', text: 'Hi' });
+  assert.equal((feature.spawn!({ agent: 'claude', key: live, cwd: tmp, runId: 'r', resume: false, extra: {} }, deps) as any).notes, undefined);
+});
+
+test('Custom hears its pins with its turns, after its conversation was condensed', () => {
+  const key = fresh('acp');
+  sessions.agents.set(key, { agent: 'acp', acpAgent: 'console' });
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: 'Keep answers short' });
+  feature.context!({ key, cwd: tmp, extra: {}, epoch: 0 }, deps);
+  assert.match(feature.turnNotes!({ key, cwd: tmp, extra: {}, query: 'go' }, deps) as string, /The user pinned a message/);
+  assert.equal(feature.turnNotes!({ key, cwd: tmp, extra: {}, query: 'go' }, deps), null);
+  feature.context!({ key, cwd: tmp, extra: {}, epoch: 1 }, deps);
+  assert.match(feature.turnNotes!({ key, cwd: tmp, extra: {}, query: 'go' }, deps) as string, /^Messages the user pinned in this session:/);
+});
+
+test('a fork copies the pins, and is told of them with its first message; the two are apart after', () => {
+  const key = fresh();
+  addPin(db, key, { itemId: 'u-1', role: 'user', text: 'Pinned in the original' });
+  feature.beforeMessage!(key, deps);
+  const fork = fresh();
+  copyPlan(db, key, fork);
+  assert.deepEqual(getPlan(db, fork)!.pins.map((x) => x.text), ['Pinned in the original']);
+  assert.match(feature.beforeMessage!(fork, deps)!, /Pinned in the original/);
+  addPin(db, fork, { itemId: 'u-2', role: 'user', text: 'Only in the fork' });
+  assert.equal(getPlan(db, key)!.pins.length, 1);
+});
+
+test('the routes: pin, list and unpin; the pages are told; confidential and unknown sessions refuse; a removed session takes its pins', async () => {
+  const key = fresh();
+  sessions.agents.set(key, { agent: 'claude' });
+  assert.deepEqual(await call('GET /api/sessions/:key/pins', key), { pins: [] });
+  const r = await call('POST /api/sessions/:key/pins', key, { itemId: 'u-9', role: 'user', text: 'Pin me', seq: 4 });
+  assert.equal(r.pins.length, 1);
+  assert.equal(r.pins[0].seq, 4);
+  assert.deepEqual(told.at(-1)!.plan!.pins.map((x) => x.itemId), ['u-9'], 'the plan event carries the pins');
+  assert.equal((await call('GET /api/sessions/:key/pins', key)).pins.length, 1);
+  assert.equal((await call('GET /api/sessions/:key/plan', key)).plan.pins.length, 1);
+  await assert.rejects(call('POST /api/sessions/:key/pins', key, { itemId: 'u-9', role: 'user', text: '' }), (e: unknown) => e instanceof HttpError && e.status === 400);
+  await assert.rejects(call('POST /api/sessions/:key/pins', 'claude:gone', { itemId: 'x', role: 'user', text: 'x' }), (e: unknown) => e instanceof HttpError && e.status === 404);
+  await assert.rejects(call('DELETE /api/sessions/:key/pins/:id', key, {}, { id: 'nope' }), (e: unknown) => e instanceof HttpError && e.status === 400);
+  const del = await call('DELETE /api/sessions/:key/pins/:id', key, {}, { id: r.pins[0].id });
+  assert.deepEqual(del, { pins: [] });
+  assert.equal(told.at(-1)!.plan, null, 'nothing left: the pages are told there is no plan');
+  const secret = fresh();
+  setSessionExtra(db, secret, { confidential: true });
+  await assert.rejects(call('POST /api/sessions/:key/pins', secret, { itemId: 'x', role: 'user', text: 'x' }), (e: unknown) => e instanceof HttpError && e.status === 400 && /confidential/.test(e.message));
+  // Clearing the plan keeps the pins and tells the pages of a plan with only them.
+  const k2 = fresh();
+  await call('POST /api/sessions/:key/plan/steps', k2, { text: 'S' });
+  await call('POST /api/sessions/:key/pins', k2, { itemId: 'u-1', role: 'user', text: 'Stay' });
+  await call('DELETE /api/sessions/:key/plan', k2);
+  assert.deepEqual(told.at(-1)!.plan!.steps, []);
+  assert.equal(told.at(-1)!.plan!.pins.length, 1);
+  // A session removed takes its pins along.
+  (sessions as any).summary = (k: string) => (k === k2 ? null : Sessions.prototype.summary.call(sessions, k));
+  feature.event!({ t: 'sessions', upsert: [], remove: [k2] } as any, deps);
+  assert.equal(hasPlan(db, k2), false);
+  delete (sessions as any).summary;
 });
 
 // ---- run ---------------------------------------------------------------------------------------------------------
