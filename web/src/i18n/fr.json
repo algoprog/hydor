@@ -34579,5 +34579,17 @@
   "Sent by the app: a message you sent another session stopped": "Envoyé par l’app : un message que vous avez envoyé à une autre session s’est arrêté",
   "Usage limit, back ~{0}": "Limite d’utilisation atteinte, retour vers {0}",
   "Usage limit, not continued by itself": "Limite d’utilisation atteinte, non reprise automatiquement",
-  "it stopped on an error": "arrêtée sur une erreur"
+  "it stopped on an error": "arrêtée sur une erreur",
+  "Also goes to": "Va aussi à",
+  "From you, in “{0}”": "De vous, dans « {0} »",
+  "Go back there": "Y retourner",
+  "you wrote it in another session": "vous l’avez écrit dans une autre session",
+  "at work": "au travail",
+  "One message can name at most 5 sessions with &.": "Un message peut nommer au plus 5 sessions avec &.",
+  "There is nothing to send the sessions you named: write a message with it.": "Il n’y a rien à envoyer aux sessions que vous avez nommées : écrivez un message avec.",
+  "No session with that key: pick it again from the list after &.": "Aucune session avec cette clé : choisissez-la de nouveau dans la liste après &.",
+  "That is this session.": "C’est cette session.",
+  "That session is archived: bring it back first.": "Cette session est archivée : rétablissez-la d’abord.",
+  "That is one of this session’s Hydor subagents.": "C’est l’un des sous-agents Hydor de cette session.",
+  "A confidential session keeps its words to itself: nothing goes to or from it.": "Une session confidentielle garde ses mots pour elle : rien n’en part et rien n’y arrive."
 }

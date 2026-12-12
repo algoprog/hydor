@@ -10,6 +10,7 @@ import { doingWords } from '../../shared/doing.ts';
 import { newPeerId, PEER_CHAIN_LIMIT, PEER_CHAIN_REFUSAL, PEER_HOURLY, PEER_ID } from '../../shared/peer-marks.ts';
 import { peerMessageText } from '../../shared/peer-message.ts';
 import type { SessionSummary } from '../../shared/types.ts';
+import type { DB } from '../db.ts';
 import { confirmChange } from '../guide/api.ts';
 import { projectOfSession, targetsFor } from '../memory/across.ts';
 import { getSessionOwner } from '../users/store.ts';
@@ -60,15 +61,19 @@ const ago = (ts?: number) => {
 const programOf = (s: SessionSummary) => s.acpName ?? (s.agent === 'claude' ? 'Claude Code' : s.agent === 'codex' ? 'Codex' : s.agent);
 const sessionStatus = (s: SessionSummary) => s.live?.status ?? s.external?.status ?? 'idle';
 
-/** Why this session may not write to `s`; null when it may. */
-function refusal(ctx: RunCtx, s: SessionSummary): string | null {
-  const db = ctx.deps.db;
-  if (s.key === ctx.key) return 'That is this session: just answer here.';
+/**
+ * Why a session (`me`: its key and folder) may not write to `s`; null when it may. The same rules for its agent's
+ * message_session and for the person's & in its message box (`person`: worded for them).
+ */
+export function refusal(me: { db: DB; key: string; cwd: string }, s: SessionSummary, person = false): string | null {
+  const ctx = me;
+  const db = me.db;
+  if (s.key === ctx.key) return person ? 'That is this session.' : 'That is this session: just answer here.';
   if (getSessionOwner(db, s.key) !== getSessionOwner(db, ctx.key)) return 'That session is not one of this person’s.';
-  if (s.archived) return 'That session is archived. Ask the user whether to bring it back first.';
+  if (s.archived) return person ? 'That session is archived: bring it back first.' : 'That session is archived. Ask the user whether to bring it back first.';
   if (s.subagentOf) return `That is a subagent its program runs inside the session ${s.subagentOf}: write to that session instead.`;
   const lead = parentOf(db, s.key);
-  if (lead === ctx.key) return 'That is one of your Hydor subagents: use message_child.';
+  if (lead === ctx.key) return person ? 'That is one of this session’s Hydor subagents.' : 'That is one of your Hydor subagents: use message_child.';
   if (lead) return `That is a Hydor subagent of the session ${lead}: write to that session, which leads it.`;
   if (s.external) return 'That session is open in another program (VS Code or a terminal), not run by the app: the user writes to it there.';
   // A project that keeps itself to itself takes no messages from other projects' sessions (as they cannot read it); its
@@ -80,11 +85,13 @@ function refusal(ctx: RunCtx, s: SessionSummary): string | null {
   return null;
 }
 
+const whoOf = (ctx: RunCtx) => ({ db: ctx.deps.db, key: ctx.key, cwd: ctx.cwd });
+
 /** The person's sessions this one may write to, the latest first. */
 function others(ctx: RunCtx): string {
   const list = ctx.deps.sessions
     .list({ limit: 80 })
-    .sessions.filter((s) => !refusal(ctx, s))
+    .sessions.filter((s) => !refusal(whoOf(ctx), s))
     .slice(0, 25);
   if (!list.length) return 'There are no other sessions you can write to.';
   return [
@@ -117,7 +124,7 @@ export const MESSAGE_SESSION: RunTool = {
     if (!text) throw new Error('The text is empty.');
     const s = d.sessions.summary(key);
     if (!s) throw new Error('No session with that key. message_session with no key lists the sessions you can write to; search_sessions finds older ones.');
-    const no = refusal(ctx, s);
+    const no = refusal(whoOf(ctx), s);
     if (no) throw new Error(no);
     if (childKeys(d.db, ctx.key).includes(s.key)) throw new Error('That is one of your Hydor subagents: use message_child.');
     if (log.chain(ctx.key, s.key) >= PEER_CHAIN_LIMIT) throw new Error(PEER_CHAIN_REFUSAL);

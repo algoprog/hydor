@@ -36408,5 +36408,17 @@
   "Sent by the app: a message you sent another session stopped": "Στάλθηκε από την εφαρμογή: ένα μήνυμα που στείλατε σε άλλη συνεδρία σταμάτησε",
   "Usage limit, back ~{0}": "Όριο χρήσης, επιστρέφει ~{0}",
   "Usage limit, not continued by itself": "Όριο χρήσης, δεν συνεχίστηκε αυτόματα",
-  "it stopped on an error": "σταμάτησε λόγω σφάλματος"
+  "it stopped on an error": "σταμάτησε λόγω σφάλματος",
+  "Also goes to": "Πηγαίνει και σε",
+  "From you, in “{0}”": "Από εσάς, στη συνεδρία «{0}»",
+  "Go back there": "Επιστροφή εκεί",
+  "you wrote it in another session": "το γράψατε σε άλλη συνεδρία",
+  "at work": "σε εργασία",
+  "One message can name at most 5 sessions with &.": "Ένα μήνυμα μπορεί να αναφέρει το πολύ 5 συνεδρίες με &.",
+  "There is nothing to send the sessions you named: write a message with it.": "Δεν υπάρχει τίποτα να σταλεί στις συνεδρίες που αναφέρατε: γράψτε ένα μήνυμα μαζί.",
+  "No session with that key: pick it again from the list after &.": "Δεν υπάρχει συνεδρία με αυτό το κλειδί: επιλέξτε την ξανά από τη λίστα μετά το &.",
+  "That is this session.": "Αυτή είναι η τρέχουσα συνεδρία.",
+  "That session is archived: bring it back first.": "Αυτή η συνεδρία είναι αρχειοθετημένη: επαναφέρετέ την πρώτα.",
+  "That is one of this session’s Hydor subagents.": "Αυτός είναι ένας από τους υποπράκτορες του Hydor αυτής της συνεδρίας.",
+  "A confidential session keeps its words to itself: nothing goes to or from it.": "Μια εμπιστευτική συνεδρία κρατά τα λόγια της για τον εαυτό της: τίποτα δεν πηγαίνει προς αυτήν ούτε προέρχεται από αυτήν."
 }

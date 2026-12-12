@@ -242,6 +242,7 @@ What you copy out of the session, or open or send from elsewhere yourself (a lin
 - **Attach a screenshot** (in the same **+** menu, on computers; where the browser can't take one, the **+** is a paperclip that attaches files): your browser asks which screen, window or tab, and one picture of it is attached.
 - **@**: type @ and part of a file's name to list matching files in the folder; ↑ ↓ to move, Enter or Tab to insert it, Esc to close.
 - **/**: at the very start of the message, / lists the agent's commands and skills (Claude Code's), with what each does.
+- **&**: type & and part of a session's title to address the message to other sessions too; see [Address other sessions with &](#address-other-sessions-with-).
 - The microphone (dictate your message) and the headphones (hands-free voice mode) sit by the send button when your browser or this computer can recognize speech. See [Documents, images, videos and voice](/guide/documents-voice).
 
 ### What the start page remembers
@@ -1194,6 +1195,25 @@ Click the session's name to open it.
 
 The sending agent isn't told about every step: only when the message **stopped on an error** or **hit a usage limit**, it gets a short note from the app, shown in its conversation as a quiet row, and may answer then. Nothing is sent for **Done, no reply**. An agent can look the state up itself: `message_session` returns the message's id, and with `status` (an id, or a session's key or link) it says how the messages it sent are doing.
 
+## Address other sessions with &
+
+Write **&** in the message box to send the same message to other sessions of yours as well: "Is this change to the schema safe for &Data-cleanup?" The agent here gets your message as usual; the sessions you name get a copy.
+
+1. Type **&**. A list of your other sessions opens, and of your [agents that keep one conversation](/guide/agents#an-agent-with-a-conversation-of-its-own); type part of a title to narrow it down. Sessions in the same checkout as this one come first, then those at work, then the rest by how lately they were active.
+2. Pick one with ↑ ↓ and Enter or Tab (or a click). Its short title is written into the message as **&Short-title**, and the box shows it under **Also goes to**, where its × takes it out again. Name up to 5 sessions in a message.
+3. Send. Each named session gets your message **as your own**: it shows there as **From you, in "…"** with **Go back there** to return here, and its agent treats it as your request, not as a colleague's note. An agent that keeps one conversation gets it in its **Inbox**.
+
+What happens next:
+
+- **Each copy has its mark**: under your message, one row for each session named follows its copy live, with the same states as [a message to another session](#how-a-message-to-another-session-is-going): **Queued**, **Delivered**, **Working on it: …**, **Answered**, **Done, no reply**, **Stopped:** with the error, or **Usage limit, back ~21:00**. Click the session's name to open it.
+- **The answers come back**: when the named session's turn that took your copy ends, its last reply arrives here as a message **From that session**, as messages between sessions do, and this session's agent hears it like any other. **Answered** under your message goes to it. Nothing comes back from a turn that stopped on an error or was stopped by you.
+- **The agent here knows who else got it**: your message carries a line, which the page leaves out, naming the sessions that got a copy.
+- **No chain limit**: you wrote the message, so it counts in no limit of [six messages in a row](#sessions-that-write-to-each-other), and a copy and its answer don't count either.
+- **Who you can name**: the same sessions an agent can write to. Archived sessions, subagents, sessions open in VS Code or a terminal, projects whose **Searchable from other projects** is off, and [confidential sessions](#keep-a-session-confidential) are not in the list. A session that has stopped or is at work takes the copy when its turn ends.
+- **& in code is plain text**: inside `` `backticks` `` or a code block, & names no one, and it does nothing in the middle of a word ("R&D").
+
+An agent's own message to another session is different: it goes **from that agent** and counts in the limit. See [Sessions that write to each other](#sessions-that-write-to-each-other).
+
 ## Sessions that know about each other
 
 When a session starts, and with each later message, Hydor tells its agent about your **other** sessions that bear on its work, so two of them don't edit the same files or do the same job twice. It never lists every session: it looks at the recent ones (at work now, with jobs running, or active in the last 3 hours) and ranks them by:
@@ -1297,6 +1317,8 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Open the subagent that wrote the tests."
 - "Tell the session about the retriever that the eval scripts moved, and let me know if it stops or hits its limit."
 - "Did the session I wrote to earlier answer my message?"
+- "Which sessions can I address with & from this one, and which of them are at work?"
+- "I sent my question to the data session with &: what did it answer?"
 - "Is any other session working in this repo right now, and are any of them changing files I'm about to edit?"
 - "Which of my sessions in the last day touched the files in `server/`? Show me the one that looks most like this task."
 - "Explain how a heat pump works, with a diagram of the cycle and a picture of one."

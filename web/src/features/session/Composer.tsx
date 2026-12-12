@@ -3,6 +3,7 @@ import { ArrowRightLeft, ArrowUp, ChevronDown, MonitorUp, Paperclip, Plus, Slide
 import type { Agent, SessionSummary } from '@shared/types';
 import { childReplyOf } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
+import { MENTION_MAX, mentionsIn, splitAlsoSent, tokenOf, withoutMention, type Mention } from '@shared/mentions';
 import { isConfidential } from '@shared/confidential';
 import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
 import { goalMessageOf } from '@shared/goals';
@@ -230,7 +231,31 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const moveOptions = move && handoffOptions(move, moveCat);
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const menu = useComposerMenu({ ta, setText, root: s.cwd, commands: (move ? moveCat : cat)?.commands });
+  // Sessions addressed with & (shared/mentions.ts): the chips picked, and those still written in the box.
+  const [picked, setPicked] = useState<Mention[]>([]);
+  const named = mentionsIn(text, picked);
+  const menu = useComposerMenu({
+    ta,
+    setText,
+    root: s.cwd,
+    commands: (move ? moveCat : cat)?.commands,
+    mention: {
+      from: key,
+      full: named.length >= MENTION_MAX,
+      pick: (m) => {
+        const have = named.find((x) => x.key === m.key);
+        const token = have?.token ?? tokenOf(m.title, named.map((x) => x.token));
+        setPicked((l) => [...l.filter((x) => x.token !== token), { token, key: m.key, title: m.title }]);
+        return token;
+      },
+    },
+  });
+  /** Takes a chip back: its words go from the box. */
+  const unname = (m: Mention) => {
+    setText((cur) => withoutMention(cur, m));
+    setPicked((l) => l.filter((x) => x.token !== m.token));
+    ta.current?.focus();
+  };
   // Grey word suggestions after the caret (Tab takes the word, → at the end takes it and the next, Esc hides them).
   const words = useTextareaSuggest(ta, { place: 'chat', value: text, context: () => chatContext(key), off: locked });
   // Text from elsewhere (dictation, a choice clicked in a page) joins what is being written.
@@ -289,11 +314,12 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const [recall, setRecall] = useState(-1);
   const prompts = useTimeline((x) => x.byKey[key]?.items)
     ?.filter((i) => i.kind === 'user' && !i.meta && !peerItem(i) && !childReplyOf(i.text) && !goalMessageOf(i.text) && !experimentNoticeOf(i.text) && !memoryEndNoticeOf(i.text) && !deliveryNoteOf(i.text))
-    .map((i) => (i as { text: string }).text)
+    .map((i) => splitAlsoSent((i as { text: string }).text).text)
     .reverse();
 
   useEffect(() => {
     setText(draftText(key));
+    setPicked([]);
     setCfg({});
     setMove(null);
     setAtts(draftFiles(key));
@@ -460,7 +486,9 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
       setAtts([]);
     }
     window.dispatchEvent(new Event('wa:follow'));
-    const what = `${takeover ? 'takeover' : queue ? 'queue' : 'message'}\u0000${t}\u0000${list.map((a) => `${a.id}:${a.name}`).join('|')}`;
+    // Sessions addressed with &: the box's own words only (not a card's), and not a takeover, which has nothing to copy.
+    const mentioned = alone || override !== undefined || takeover ? [] : mentionsIn(t, picked).map((m) => m.key);
+    const what = `${takeover ? 'takeover' : queue ? 'queue' : 'message'}\u0000${t}\u0000${list.map((a) => `${a.id}:${a.name}`).join('|')}\u0000${mentioned.join('|')}`;
     if (sending.current?.what !== what) sending.current = { what, id: `send-${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}` };
     const sendId = sending.current.id;
     try {
@@ -468,7 +496,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
       let r: { queued?: boolean } | undefined;
       for (let tries = 0; ; tries++) {
         try {
-          r = await post<{ queued?: boolean }>(`/api/sessions/${enc(key)}/${takeover ? 'takeover' : queue ? 'queue' : 'message'}`, { text: t, ...attachmentPayload(list), sendId });
+          r = await post<{ queued?: boolean }>(`/api/sessions/${enc(key)}/${takeover ? 'takeover' : queue ? 'queue' : 'message'}`, { text: t, ...attachmentPayload(list), sendId, ...(mentioned.length ? { mentions: mentioned } : {}) });
           break;
         } catch (e) {
           if (!lostOnTheWay(e) || tries >= 2) throw e;
@@ -596,6 +624,21 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
           }}
         >
           {menu.node}
+          {named.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 text-[12px]">
+              <span className="text-fg-3">Also goes to</span>
+              {named.map((m) => (
+                <span key={m.token} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-accent/30 bg-accent-soft py-0.5 pr-1 pl-2.5 text-fg">
+                  <span translate="no" className="truncate">
+                    {m.title}
+                  </span>
+                  <button type="button" onClick={() => unname(m)} className="shrink-0 rounded-full p-0.5 text-fg-3 hover:bg-bg-2 hover:text-fg" aria-label="Take it out" title="Take it out">
+                    <X size={11} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
           <AttachmentList
             items={atts}
             onRemove={(a) => {

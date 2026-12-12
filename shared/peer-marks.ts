@@ -3,7 +3,10 @@
 // limits on how long two agents may go on writing to each other.
 export type PeerState = 'queued' | 'delivered' | 'working' | 'answered' | 'done' | 'stopped' | 'limit';
 
-/** agent: one session's agent wrote it (counts in the chain limit). copy: a person sent it on to another session (counts in none). */
+/**
+ * agent: one session's agent wrote it (counts in the chain limit). copy: part of what a person set going with & (the copy they
+ * sent another session, and that session's last reply coming back): counts in no chain limit, since the person wrote it.
+ */
 export type PeerKind = 'agent' | 'copy';
 
 export interface PeerMessage {

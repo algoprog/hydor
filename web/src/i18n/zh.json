@@ -36406,5 +36406,17 @@
   "Sent by the app: a message you sent another session stopped": "由应用发送：你发给另一个会话的消息已停止",
   "Usage limit, back ~{0}": "已达用量上限，约 {0} 恢复",
   "Usage limit, not continued by itself": "已达用量上限，未自动继续",
-  "it stopped on an error": "因出错而停止"
+  "it stopped on an error": "因出错而停止",
+  "Also goes to": "同时发给",
+  "From you, in “{0}”": "来自你，在“{0}”中",
+  "Go back there": "返回那里",
+  "you wrote it in another session": "你在另一个会话中写的",
+  "at work": "工作中",
+  "One message can name at most 5 sessions with &.": "一条消息用 & 最多可以点名 5 个会话。",
+  "There is nothing to send the sessions you named: write a message with it.": "没有可以发给你点名的会话的内容：请一并写一条消息。",
+  "No session with that key: pick it again from the list after &.": "没有该密钥的会话：请在 & 之后的列表里重新选择。",
+  "That is this session.": "这就是当前会话。",
+  "That session is archived: bring it back first.": "该会话已归档：请先把它恢复。",
+  "That is one of this session’s Hydor subagents.": "这是此会话的 Hydor 子智能体之一。",
+  "A confidential session keeps its words to itself: nothing goes to or from it.": "保密会话的内容只留在它自己里面：不会发往它，也不会从它发出。"
 }

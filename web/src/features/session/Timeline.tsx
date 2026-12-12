@@ -26,6 +26,7 @@ import { LooseNotes, type NoteGroup, NoteChips, TurnNotes, turnChips, useSession
 import { ProgramCards } from '../children/ProgramCard';
 import { joinedNews } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
+import { splitAlsoSent } from '@shared/mentions';
 import { ChildReplyRows, ProgramReplyRow } from '../children/ChildReply';
 import { TurnCost } from './TurnCost';
 import { revealStep, useReveal } from './reveal';
@@ -1051,7 +1052,7 @@ const SegmentView = memo(function SegmentView({
   const again = useMemo(
     () =>
       lastReply && [...seg.work, ...seg.answer].some((i) => i.kind === 'tool' || (i.kind === 'assistant' && /(^|\n)[ \t]*(`{3,}|~{3,})ui[ \t]+[A-Za-z0-9_-]/.test(i.text)))
-        ? { request: seg.prompt && !peerItem(seg.prompt) ? seg.prompt.text : undefined }
+        ? { request: seg.prompt && !peerItem(seg.prompt) ? splitAlsoSent(seg.prompt.text).text : undefined }
         : undefined,
     [lastReply, seg.work, seg.answer, seg.prompt],
   );

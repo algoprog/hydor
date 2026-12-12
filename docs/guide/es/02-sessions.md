@@ -242,6 +242,7 @@ Lo que copias fuera de la sesión, o abres o envías tú mismo desde otro lugar 
 - **Adjuntar una captura de pantalla** (en el mismo menú **+**, en computadoras; donde el navegador no puede hacerla, el **+** es un clip que adjunta archivos): tu navegador te pregunta qué pantalla, ventana o pestaña, y se adjunta una imagen de ella.
 - **@**: escribe @ y parte del nombre de un archivo para ver una lista de los archivos de la carpeta que coinciden; ↑ ↓ para moverte, Enter o Tab para insertarlo, Esc para cerrar.
 - **/**: al comienzo del mensaje, / muestra los comandos y las habilidades del agente (los de Claude Code), con lo que hace cada uno.
+- **&**: escribe & y parte del título de una sesión para dirigir el mensaje también a otras sesiones; consulta [Dirige a otras sesiones con &](#address-other-sessions-with-).
 - El micrófono (dictar tu mensaje) y los auriculares (modo de voz de manos libres) aparecen junto al botón de enviar cuando tu navegador o esta computadora pueden reconocer la voz. Consulta [Documentos, imágenes, videos y voz](/guide/documents-voice).
 
 ### Lo que recuerda la página de inicio
@@ -1194,6 +1195,25 @@ Haz clic en el nombre de la sesión para abrirla.
 
 Al agente que envía no se le informa de cada paso: solo cuando el mensaje **se detuvo con un error** o **alcanzó un límite de uso**, recibe una nota breve de la app, mostrada en su conversación como una fila discreta, y puede responder entonces. No se envía nada por **Listo, sin respuesta**. Un agente puede consultar el estado por sí mismo: `message_session` devuelve el id del mensaje, y con `status` (un id, o la clave o el enlace de una sesión) indica cómo van los mensajes que envió.
 
+## Dirige a otras sesiones con &
+
+Escribe **&** en el cuadro de mensaje para enviar el mismo mensaje también a otras sesiones tuyas: "¿Es seguro este cambio del esquema para &Data-cleanup?" El agente de aquí recibe tu mensaje como siempre; las sesiones que nombras reciben una copia.
+
+1. Escribe **&**. Se abre una lista de tus otras sesiones y de tus [agentes que mantienen una conversación](/guide/agents#an-agent-with-a-conversation-of-its-own); escribe parte de un título para acotarla. Primero van las sesiones del mismo checkout que esta, luego las que están en curso y después el resto, según lo recientemente que estuvieron activas.
+2. Elige una con ↑ ↓ y Enter o Tab (o con un clic). Su título corto se escribe en el mensaje como **&Titulo-corto**, y el cuadro la muestra bajo **También va a**, donde su × la quita de nuevo. En un mensaje puedes nombrar hasta 5 sesiones.
+3. Envía. Cada sesión nombrada recibe tu mensaje **como tuyo**: allí aparece como **De ti, en "…"** con **Volver allí** para regresar aquí, y su agente lo trata como una petición tuya, no como la nota de un colega. Un agente que mantiene una conversación lo recibe en su **Bandeja de entrada**.
+
+Qué ocurre después:
+
+- **Cada copia tiene su marca**: bajo tu mensaje, una fila por cada sesión nombrada sigue su copia en vivo, con los mismos estados que [un mensaje a otra sesión](#how-a-message-to-another-session-is-going): **En cola**, **Entregado**, **Trabajando en ello: …**, **Respondida**, **Listo, sin respuesta**, **Detenida:** con el error, o **Límite de uso, vuelve ~21:00**. Haz clic en el nombre de la sesión para abrirla.
+- **Las respuestas vuelven**: cuando termina el turno de la sesión nombrada que tomó tu copia, su última respuesta llega aquí como un mensaje **De esa sesión**, como los mensajes entre sesiones, y el agente de esta sesión la oye como cualquier otra. **Respondida** bajo tu mensaje va hasta ella. De un turno que se detuvo con un error o que detuviste tú no vuelve nada.
+- **El agente de aquí sabe quién más lo recibió**: tu mensaje lleva una línea, que la página omite, con las sesiones que recibieron una copia.
+- **Sin límite de cadena**: el mensaje lo escribiste tú, así que no cuenta en ningún límite de [seis mensajes seguidos](#sessions-that-write-to-each-other), y una copia y su respuesta tampoco cuentan.
+- **A quién puedes nombrar**: las mismas sesiones a las que puede escribir un agente. Las sesiones archivadas, los subagentes, las sesiones abiertas en VS Code o en una terminal, los proyectos con **Se puede buscar desde otros proyectos** desactivado y las [sesiones confidenciales](#keep-a-session-confidential) no están en la lista. Una sesión en curso toma la copia cuando termina su turno.
+- **& en código es texto normal**: dentro de `` `comillas invertidas` `` o de un bloque de código, & no nombra a nadie, y en medio de una palabra ("R&D") no hace nada.
+
+El mensaje propio de un agente a otra sesión es distinto: va **de ese agente** y cuenta en el límite. Consulta [Sesiones que se escriben entre sí](#sessions-that-write-to-each-other).
+
 ## Sesiones que saben unas de otras
 
 Cuando una sesión empieza, y con cada mensaje posterior, Hydor informa a su agente de tus **otras** sesiones que tienen que ver con su trabajo, para que dos de ellas no editen los mismos archivos ni hagan dos veces la misma tarea. Nunca enumera todas las sesiones: mira las recientes (las que están en curso, con trabajos en ejecución o activas en las últimas 3 horas) y las ordena según:
@@ -1297,6 +1317,8 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “Abre el subagente que escribió las pruebas.”
 - "Cuéntale a la sesión que los scripts de evaluación movieron el retriever, y avísame si se detiene o llega a su límite."
 - "¿Respondió la sesión a la que escribí antes a mi mensaje?"
+- "¿A qué sesiones puedo dirigirme con & desde esta, y cuáles de ellas están en curso?"
+- "Envié mi pregunta a la sesión de datos con &: ¿qué respondió?"
 - “¿Hay alguna otra sesión trabajando ahora en este repo, y alguna está cambiando archivos que estoy a punto de editar?”
 - “¿Cuál de mis sesiones de las últimas 24 horas tocó los archivos de `server/`? Muéstrame la que más se parece a esta tarea.”
 - “Explícame cómo funciona una bomba de calor, con un diagrama del ciclo y una imagen de una.”

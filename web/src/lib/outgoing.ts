@@ -5,6 +5,7 @@
 // One that did not go comes off again, and its box has it back (Composer.tsx). Nothing here reaches the browser's
 // own APIs, so a script test runs it as it is (outgoing-test.ts).
 import { create } from 'zustand';
+import { splitAlsoSent } from '@shared/mentions';
 import type { QueuedMessage, TimelineItem, UserItem } from '@shared/types';
 
 /** A sent message lists its other files (not pictures) at its end; split them off for display. */
@@ -84,7 +85,7 @@ export function sentShown(key: string, ids: string[]) {
 }
 
 /** A message's words as the conversation shows them. */
-const wordsOf = (text: string) => splitAttachedFiles(text).text.trim();
+const wordsOf = (text: string) => splitAlsoSent(splitAttachedFiles(text).text).text.trim();
 
 /**
  * Which messages of a conversation are the copies of those sent from here: the copy's id by the sent one's. In the order

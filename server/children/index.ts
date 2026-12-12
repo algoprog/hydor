@@ -16,6 +16,8 @@ import { defaultProgram, programRefusal, programsNow } from '../agents/programs.
 import { acpAccountAgent, ANTIGRAVITY_ID } from '../../shared/account-agents.ts';
 import { PROGRAM_IDS, PROGRAM_LABEL, programUsable, type Program } from '../../shared/programs.ts';
 import { HttpError } from '../auth.ts';
+import { getRequestUser } from '../users/request.ts';
+import { assertSessionAccess } from '../users/agent-isolation.ts';
 import { capReached, childShare, spending } from '../budget/index.ts';
 import { confidentialKey, confidentialRun, privateHelper } from '../confidential/index.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
@@ -29,6 +31,7 @@ import { lastTurn, opensTurn, turnAt, turnsOf, type Turn } from '../opinion/turn
 import { childKeys, FROM_LEAD, holdsNewsFor, parentOf, reportBegins, reportEnds, stillAtWork, stillRunning } from './family.ts';
 import { effectiveChildMode, modeFamily } from './modes.ts';
 import { MESSAGE_SESSION, peerLogOf } from './peers.ts';
+import { mentionable, sendAnswersBack } from './mentions.ts';
 import { roleOf } from '../swarm/roles.ts';
 import { agentMode, assistantExtra, inScope, mayAsk, type Assistant } from '../../shared/assistants.ts';
 import { clampTier, isTier, lowerTier, nextTier, tierLabel, tierProgram, tierRank, TIERS, type Tier } from '../../shared/tiers.ts';
@@ -1033,6 +1036,8 @@ export const children: Feature = {
   },
 
   turnEnd(t, d) {
+    // The copies a person addressed to this session with &: its last reply goes back to the session they wrote in.
+    void sendAnswersBack(d, t).catch(() => {});
     return reportTurn(d, t);
   },
 
@@ -1046,6 +1051,13 @@ export const children: Feature = {
     peerLogOf(d);
     // The messages this session's agent (or its person, with &) sent other sessions and how each fared: the marks under them.
     d.app.get('/api/sessions/:key/peer-messages', async (req) => ({ messages: peerLogOf(d).sentBy(decodeURIComponent((req.params as { key: string }).key), 200) }));
+    // What & offers in a session's message box: the sessions and agents the person may address from it, the best first.
+    d.app.get('/api/sessions/:key/mentions', async (req) => {
+      const key = decodeURIComponent((req.params as { key: string }).key);
+      if (!d.sessions.summary(key)) throw new HttpError(404, 'No such session');
+      assertSessionAccess(d.db, getRequestUser(req), key, 'edit');
+      return { options: mentionable(d, key, String((req.query as { q?: string }).q ?? '').slice(0, 80)) };
+    });
     const settings = (): ChildSettings => ({ maxRunning: maxRunning(d.db), swarmSize: swarmSize(d.db) });
     d.app.get('/api/children/settings', async (): Promise<ChildSettings> => settings());
     d.app.put('/api/children/settings', async (req): Promise<ChildSettings> => {
