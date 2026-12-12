@@ -1150,14 +1150,31 @@ Wie viele Hydor-Subagenten eine Sitzung gleichzeitig ausführt, stellst du unter
 
 ## Sitzungen, die einander schreiben
 
-Ein Agent kann in eine andere deiner Sitzungen schreiben, egal welcher Agent dort läuft (Claude Code, Codex, Custom oder ein anderer Agent): um sie über eine Änderung an ihrer Arbeit zu informieren oder sie etwas zu fragen. Sag einfach: „Sag der Sitzung, die die Trainingsjobs laufen lässt, dass ihre Skripte jetzt in einem neuen Ordner liegen.“
+Ein Agent kann einer anderen deiner Sitzungen schreiben, egal welcher Agent dort läuft (Claude Code, Codex, Custom oder ein anderer Agent): um ihr von einer Änderung unter ihrer Arbeit zu berichten oder sie etwas zu fragen. Bitte ihn einfach darum: „Sag der Sitzung, die die Trainingsjobs ausführt, dass ihre Skripte jetzt in einem neuen Ordner liegen.“
 
 - **Du erlaubst jede Nachricht** auf einer Karte, die zeigt, wohin sie geht und was sie sagt. In einer Sitzung mit **Voller Zugriff** fragt der Agent nicht nach.
-- **Eine Sitzung, die arbeitet**, bekommt die Nachricht, wenn ihr aktueller Durchgang endet.
-- **Die Nachricht erscheint dort als von der sendenden Sitzung**, nicht von dir: als Zeile „Von …“, die sich zur Nachricht öffnet, mit **Öffnen**, um zu dieser Sitzung zu gehen. Ihr Agent weiß, dass die Nachricht nicht von dir stammt, und deine eigenen Anweisungen haben Vorrang.
-- **Der andere Agent darf antworten**, und seine Antwort kommt als Nachricht in der ersten Sitzung an.
-- **Nicht an Subagenten**: Ein Agent schreibt direkt an seine eigenen Hydor-Subagenten. Subagenten anderer Sitzungen, archivierte Sitzungen und Sitzungen, die in VS Code oder einem Terminal geöffnet sind, nehmen keine Nachrichten an. Ein Projekt, bei dem **Für andere Projekte durchsuchbar** aus ist, nimmt auch keine Nachrichten von Sitzungen anderer Projekte. Eine Antigravity-CLI-Sitzung zeigt dir die Nachricht, damit du sie selbst sendest.
-- Eine Sitzung kann höchstens 20 solche Nachrichten pro Stunde senden, damit sich zwei Agenten nicht endlos gegenseitig antworten.
+- **Eine Sitzung, die gerade arbeitet,** bekommt die Nachricht, wenn ihr aktueller Durchgang endet.
+- **Die Nachricht erscheint dort als von der sendenden Sitzung**, nicht von dir: eine Zeile „Von …“, die sich zur Nachricht öffnet, mit **Öffnen**, um zu dieser Sitzung zu gehen. Ihr Agent weiß, dass die Nachricht nicht von dir ist, und deine eigenen Anweisungen haben Vorrang.
+- **Der andere Agent kann antworten**, und seine Antwort kommt in der ersten Sitzung als Nachricht an.
+- **Du siehst, wie es läuft**: Die Nachricht erscheint in der sendenden Unterhaltung als **Nachricht an…**, und eine kleine Markierung darunter verfolgt sie live (siehe unten).
+- **Nicht an Subagenten**: Ein Agent schreibt seinen eigenen Hydor-Subagenten direkt. Subagenten einer anderen Sitzung, archivierte Sitzungen und Sitzungen, die in VS Code oder einem Terminal geöffnet sind, nehmen keine Nachrichten an, und ein Projekt, bei dem **Für andere Projekte durchsuchbar** ausgeschaltet ist, nimmt keine von Sitzungen anderer Projekte an. Bei einer Antigravity-CLI-Sitzung wird dir die Nachricht zum Senden angezeigt.
+- **Höchstens sechs hintereinander**: Zwischen zwei beliebigen Sitzungen dürfen sechs Nachrichten hin- und hergehen, in beide Richtungen, bis du in einer davon schreibst; deine eigene Nachricht in einer der beiden Sitzungen beginnt die Zählung neu. Darüber hinaus wird dem Agenten gesagt, er solle stattdessen nennen, was dir bleibt. Dahinter steht als Absicherung ein Limit von 60 Nachrichten pro Stunde aus einer Sitzung. Nachrichten, die ein Agent an seine eigenen Hydor-Subagenten sendet, zählen nicht.
+
+### Wie es einer Nachricht an eine andere Sitzung geht
+
+Der Schritt zeigt darunter eine Markierung, die sich von selbst aktualisiert:
+
+- **✓ In der Warteschlange**: Sie wartet, bis der aktuelle Durchgang der anderen Sitzung endet.
+- **✓✓ Zugestellt**: Sie ist in den Durchgang des anderen Agenten gegangen.
+- **Arbeitet daran: …**: Dieser Durchgang läuft, mit dem, was die Sitzung gerade tut (dieselben Worte wie bei **sessions_at_work** und in der Seitenleiste).
+- **Beantwortet**: Die andere Sitzung hat mit `message_session` zurückgeschrieben, während dieses Durchgangs oder direkt danach. Klicke darauf, um zur Antwort in der Unterhaltung zu gehen.
+- **Erledigt, keine Antwort**: Der Durchgang endete, und die andere Sitzung hat nichts zurückgeschrieben.
+- **Gestoppt:** (in Rot): Der Durchgang endete mit einem Fehler, mit der ersten Zeile des Fehlers (Links, Keys, Adressen und Pfade weggelassen).
+- **Nutzungslimit, zurück ~21:00** (in Gelb): Ein Nutzungslimit hat sie gestoppt, und wenn **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** eingeschaltet ist, läuft sie dann weiter. Ohne Zeitangabe setzt Hydor sie nicht von selbst fort.
+
+Klicke auf den Namen der Sitzung, um sie zu öffnen.
+
+Dem sendenden Agenten wird nicht jeder Schritt mitgeteilt: Nur wenn die Nachricht **mit einem Fehler gestoppt** wurde oder **ein Nutzungslimit erreicht** hat, bekommt er eine kurze Notiz von der App, die in seiner Unterhaltung als stille Zeile angezeigt wird, und er kann dann antworten. Bei **Erledigt, keine Antwort** wird nichts gesendet. Ein Agent kann den Zustand selbst nachschlagen: `message_session` gibt die ID der Nachricht zurück, und mit `status` (einer ID oder dem Key oder Link einer Sitzung) sagt es, wie es den Nachrichten geht, die er gesendet hat.
 
 ## Sitzungen, die voneinander wissen
 
@@ -1258,6 +1275,8 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Was zählt die Arbeitsleiste **Subagenten und Aufgaben** über dem Nachrichtenfeld, und wie sind ihre Zeilen sortiert?"
 - „Welche dieser Subagenten hat Hydor gestartet, und welche Claude Code?"
 - „Öffne den Subagenten, der die Tests geschrieben hat."
+- „Sag der Sitzung Bescheid, dass die Eval-Skripte den Retriever verschoben haben, und lass es mich wissen, wenn sie stoppt oder ihr Limit erreicht."
+- „Hat die Sitzung, der ich vorhin geschrieben habe, auf meine Nachricht geantwortet?"
 - „Arbeitet gerade eine andere Sitzung in diesem Repo, und ändert eine davon Dateien, die ich gleich bearbeiten will?“
 - „Welche meiner Sitzungen der letzten 24 Stunden hat die Dateien in `server/` angefasst? Zeig mir die, die dieser Aufgabe am meisten ähnelt.“
 - „Erkläre, wie eine Wärmepumpe funktioniert, mit einem Diagramm des Kreislaufs und einem Bild von einer."

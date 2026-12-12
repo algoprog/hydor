@@ -1150,14 +1150,31 @@ Cuántos subagentes de Hydor ejecuta una sesión a la vez se define en [Configur
 
 ## Sesiones que se escriben entre sí
 
-Un agente puede escribir en otra de tus sesiones, sea cual sea el agente que se ejecute allí (Claude Code, Codex, Custom u otro agente): para avisarle de un cambio en su trabajo o para preguntarle algo. Basta con pedirlo: “Dile a la sesión que ejecuta los trabajos de entrenamiento que sus scripts están ahora en una carpeta nueva.”
+Un agente puede escribir a otra de tus sesiones, sea cual sea el agente que se ejecuta allí (Claude Code, Codex, Custom u otro agente): para avisarle de un cambio en su trabajo, o para preguntarle algo. Solo pídelo: "Avisa a la sesión que ejecuta los trabajos de entrenamiento de que sus scripts ahora están en una carpeta nueva."
 
 - **Tú permites cada mensaje** en una tarjeta que muestra adónde va y qué dice. En una sesión con **Acceso total**, el agente no pregunta.
 - **Una sesión en curso** recibe el mensaje cuando termina su turno actual.
-- **El mensaje aparece allí como enviado desde la sesión emisora**, no por ti: una línea “De …” que se abre con el mensaje, y **Abrir** para ir a esa sesión. Su agente sabe que el mensaje no viene de ti, y tus propias instrucciones tienen prioridad.
+- **El mensaje aparece allí como enviado por la sesión que lo envía**, no por ti: una línea "De …" que se abre al mensaje, con **Abrir** para ir a esa sesión. Su agente sabe que el mensaje no es tuyo, y tus propias instrucciones van primero.
 - **El otro agente puede responder**, y su respuesta llega a la primera sesión como un mensaje.
-- **No a los subagentes**: un agente escribe directamente a sus propios subagentes de Hydor. Los subagentes de otra sesión, las sesiones archivadas y las sesiones abiertas en VS Code o en una terminal no reciben mensajes, y un proyecto con **Se puede buscar desde otros proyectos** desactivado no recibe ninguno de las sesiones de otros proyectos. Una sesión de Antigravity CLI muestra el mensaje para que lo envíes tú.
-- Una sesión puede enviar como máximo 20 de estos mensajes por hora, para que dos agentes no puedan responderse sin fin.
+- **Ves cómo va**: el mensaje aparece en la conversación que lo envía como **Mensaje a…**, y una pequeña marca debajo lo sigue en vivo (más abajo).
+- **No a subagentes**: un agente escribe directamente a sus propios subagentes de Hydor. Los subagentes de otra sesión, las sesiones archivadas y las sesiones abiertas en VS Code o en una terminal no aceptan mensajes, y un proyecto con **Se puede buscar desde otros proyectos** desactivado no acepta ninguno de sesiones de otros proyectos. Una sesión de Antigravity CLI muestra el mensaje para que lo envíes tú.
+- **Como máximo seis seguidos**: entre dos sesiones cualesquiera pueden ir y venir seis mensajes, en cualquier dirección, hasta que escribas en una de ellas; tu propio mensaje en cualquiera de las dos sesiones reinicia la cuenta. Pasado eso, se le indica al agente que diga lo que queda en tus manos. Detrás hay un tope de 60 mensajes por hora desde una sesión. Los mensajes que un agente envía a sus propios subagentes de Hydor no cuentan.
+
+### Cómo va un mensaje a otra sesión
+
+El paso muestra debajo una marca que se actualiza sola:
+
+- **✓ En cola**: espera a que termine el turno actual de la otra sesión.
+- **✓✓ Entregado**: entró en el turno del otro agente.
+- **Trabajando en ello: …**: ese turno está en marcha, con lo que la sesión está haciendo ahora (las mismas palabras que usan **sessions_at_work** y la barra lateral).
+- **Respondida**: la otra sesión respondió con `message_session`, durante ese turno o justo después. Haz clic para ir a la respuesta en la conversación.
+- **Listo, sin respuesta**: el turno terminó y la otra sesión no escribió nada de vuelta.
+- **Detenida:** (en rojo): el turno terminó con un error, con la primera línea del error (sin enlaces, claves, direcciones ni rutas).
+- **Límite de uso, vuelve ~21:00** (en ámbar): un límite de uso la detuvo, y con **Reanudar tras los límites de uso** activado continúa entonces. Sin una hora, Hydor no la continuará por sí mismo.
+
+Haz clic en el nombre de la sesión para abrirla.
+
+Al agente que envía no se le informa de cada paso: solo cuando el mensaje **se detuvo con un error** o **alcanzó un límite de uso**, recibe una nota breve de la app, mostrada en su conversación como una fila discreta, y puede responder entonces. No se envía nada por **Listo, sin respuesta**. Un agente puede consultar el estado por sí mismo: `message_session` devuelve el id del mensaje, y con `status` (un id, o la clave o el enlace de una sesión) indica cómo van los mensajes que envió.
 
 ## Sesiones que saben unas de otras
 
@@ -1258,6 +1275,8 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “¿Qué cuenta la bandeja de trabajo **Subagentes y tareas** que está sobre el cuadro de mensaje y cómo se ordenan sus filas?”
 - “¿Cuáles de estos subagentes empezó Hydor y cuáles Claude Code?”
 - “Abre el subagente que escribió las pruebas.”
+- "Cuéntale a la sesión que los scripts de evaluación movieron el retriever, y avísame si se detiene o llega a su límite."
+- "¿Respondió la sesión a la que escribí antes a mi mensaje?"
 - “¿Hay alguna otra sesión trabajando ahora en este repo, y alguna está cambiando archivos que estoy a punto de editar?”
 - “¿Cuál de mis sesiones de las últimas 24 horas tocó los archivos de `server/`? Muéstrame la que más se parece a esta tarea.”
 - “Explícame cómo funciona una bomba de calor, con un diagrama del ciclo y una imagen de una.”

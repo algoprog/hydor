@@ -1150,14 +1150,31 @@ Le nombre de sous-agents Hydor qu’une session exécute à la fois se règle da
 
 ## Des sessions qui s’écrivent entre elles
 
-Un agent peut écrire dans une autre de vos sessions, quel que soit l’agent qui y tourne (Claude Code, Codex, Custom ou un autre agent) : pour l’informer d’un changement touchant son travail, ou pour lui poser une question. Il suffit de demander : « Dites à la session qui lance les tâches d’entraînement que ses scripts sont maintenant dans un nouveau dossier. »
+Un agent peut écrire à une autre de vos sessions, quel que soit l’agent qui y tourne (Claude Code, Codex, Custom ou un autre agent) : pour la prévenir d’un changement dans son travail, ou pour lui poser une question. Il suffit de demander : « Préviens la session qui exécute les travaux d’entraînement que ses scripts sont maintenant dans un nouveau dossier. »
 
-- **Vous autorisez chaque message** sur une carte qui indique où il va et ce qu’il dit. Dans une session avec **Accès complet**, l’agent ne demande pas.
-- **Une session en cours de travail** reçoit le message à la fin de son tour en cours.
-- **Le message s’y affiche comme venant de la session émettrice**, et non de vous : une ligne « De … » qui s’ouvre sur le message, et **L’ouvrir** pour aller à cette session. Son agent sait que le message ne vient pas de vous, et vos propres instructions passent en premier.
+- **Vous autorisez chaque message** sur une carte qui montre où il va et ce qu’il dit. Dans une session en **Accès complet**, l’agent ne demande pas.
+- **Une session au travail** reçoit le message à la fin de son tour en cours.
+- **Le message s’y affiche comme venant de la session expéditrice**, pas de vous : une ligne « De … » qui s’ouvre sur le message, avec **L’ouvrir** pour aller à cette session. Son agent sait que le message ne vient pas de vous, et vos propres instructions passent en premier.
 - **L’autre agent peut répondre**, et sa réponse arrive dans la première session sous forme de message.
-- **Pas aux sous-agents** : un agent écrit directement à ses propres sous-agents Hydor. Les sous-agents d’une autre session, les sessions archivées et les sessions ouvertes dans VS Code ou dans un terminal ne reçoivent pas de messages, et un projet dont **Consultable depuis d’autres projets** est désactivé n’en reçoit aucun des sessions d’autres projets. Une session Antigravity CLI affiche le message pour que vous l’envoyiez.
-- Une session peut envoyer au plus 20 messages de ce type par heure, pour que deux agents ne puissent pas se répondre sans fin.
+- **Vous voyez où cela en est** : le message s’affiche dans la conversation expéditrice comme **Message à…**, et une petite marque dessous le suit en direct (voir plus bas).
+- **Pas aux sous-agents** : un agent écrit directement à ses propres sous-agents Hydor. Les sous-agents d’une autre session, les sessions archivées et les sessions ouvertes dans VS Code ou un terminal n’acceptent pas de messages, et un projet dont l’option **Consultable depuis d’autres projets** est désactivée n’en accepte aucun des sessions d’autres projets. Une session Antigravity CLI affiche le message pour que vous l’envoyiez.
+- **Six au maximum à la suite** : entre deux sessions, six messages peuvent aller et venir, dans un sens ou dans l’autre, jusqu’à ce que vous écriviez dans l’une d’elles ; votre propre message dans l’une ou l’autre session remet le compte à zéro. Au-delà, on dit à l’agent de vous indiquer ce qui reste à faire. Une limite de sécurité de 60 messages par heure depuis une même session s’y ajoute. Les messages qu’un agent envoie à ses propres sous-agents Hydor ne comptent pas.
+
+### Où en est un message vers une autre session
+
+L’étape affiche dessous une marque qui se met à jour toute seule :
+
+- **✓ En attente** : il attend la fin du tour en cours de l’autre session.
+- **✓✓ Remis** : il est entré dans le tour de l’autre agent.
+- **Y travaille : …** : ce tour est en cours, avec ce que fait la session en ce moment (les mêmes mots que **sessions_at_work** et la barre latérale).
+- **Répondu** : l’autre session a répondu avec `message_session`, pendant ce tour ou juste après. Cliquez dessus pour aller à la réponse dans la conversation.
+- **Terminé, sans réponse** : le tour s’est terminé et l’autre session n’a rien répondu.
+- **Arrêtée :** (en rouge) : le tour s’est terminé sur une erreur, avec la première ligne de l’erreur (sans les liens, clés, adresses et chemins).
+- **Limite d’utilisation, retour vers 21:00** (en ambre) : une limite d’utilisation l’a arrêtée, et avec **Reprendre après les limites d’utilisation** activé, elle reprend alors. Sans heure, Hydor ne la reprendra pas de lui-même.
+
+Cliquez sur le nom de la session pour l’ouvrir.
+
+L’agent expéditeur n’est pas prévenu à chaque étape : seulement quand le message **s’est arrêté sur une erreur** ou **a atteint une limite d’utilisation**, il reçoit une courte note de l’app, affichée dans sa conversation comme une ligne discrète, et peut alors répondre. Rien n’est envoyé pour **Terminé, sans réponse**. Un agent peut consulter l’état lui-même : `message_session` renvoie l’identifiant du message, et avec `status` (un identifiant, ou la clé ou le lien d’une session), il indique où en sont les messages qu’il a envoyés.
 
 ## Des sessions qui se connaissent
 
@@ -1258,6 +1275,8 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Que compte le panneau de travail **Sous-agents et tâches** au-dessus de la zone de message, et comment ses lignes sont-elles ordonnées ? »
 - « Parmi ces sous-agents, lesquels Hydor a-t-il démarrés, et lesquels Claude Code ? »
 - « Ouvre le sous-agent qui a écrit les tests. »
+- « Préviens la session que le retriever a été déplacé par les scripts d’évaluation, et dis-moi si elle s’arrête ou atteint sa limite. »
+- « La session à laquelle j’ai écrit tout à l’heure a-t-elle répondu à mon message ? »
 - « Une autre session travaille-t-elle en ce moment dans ce dépôt, et l’une d’elles modifie-t-elle des fichiers que je m’apprête à éditer ? »
 - « Laquelle de mes sessions des dernières 24 heures a touché aux fichiers de `server/` ? Montre-moi celle qui ressemble le plus à cette tâche. »
 - « Explique comment fonctionne une pompe à chaleur, avec un diagramme du cycle et une image d’une pompe. »
