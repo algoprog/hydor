@@ -36406,5 +36406,22 @@
   "Sent by the app: a message you sent another session stopped": "由应用发送：你发给另一个会话的消息已停止",
   "Usage limit, back ~{0}": "已达用量上限，约 {0} 恢复",
   "Usage limit, not continued by itself": "已达用量上限，未自动继续",
-  "it stopped on an error": "因出错而停止"
+  "it stopped on an error": "因出错而停止",
+  "1 typed prompt": "1 条输入的提示词",
+  "Agent time": "智能体工作时长",
+  "Agent time and typed prompts are not known yet: they count from when the app next reads a session.": "智能体工作时长和输入的提示词暂时还不知道：它们会从应用下次读取会话时开始计算。",
+  "Agent time and typed prompts count from {0}: earlier history was read before the app kept them.": "智能体工作时长和输入的提示词从 {0} 开始计算：更早的历史记录在应用开始保存这些数据之前就已读取。",
+  "Median time to merge": "合并用时中位数",
+  "Merge rate": "合并率",
+  "Typed prompts": "输入的提示词",
+  "Work per prompt": "每条提示词的工作量",
+  "agents at work together add up": "同时工作的多个智能体会累加",
+  "from opened to merged": "从打开到合并",
+  "no prompt typed": "没有输入提示词",
+  "none closed yet": "还没有已关闭的",
+  "of {0} closed": "共 {0} 个已关闭",
+  "{0} per typed prompt": "每条输入的提示词 {0}",
+  "{0} typed prompts": "{0} 条输入的提示词",
+  "Pull requests merged": "已合并的拉取请求",
+  "Pull requests opened": "已创建的拉取请求"
 }

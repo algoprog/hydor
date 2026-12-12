@@ -4,37 +4,9 @@
 // judged sample (quality.ts).
 import { isAppNotice } from '../../shared/app-notice.ts';
 import { splitRunMessage } from '../../shared/automations.ts';
+import { CONTINUE_END, CONTINUE_MAX, INJECTED_PARTS } from '../../shared/injected-message.ts';
 import { ownWords } from './learn.ts';
 
-// What the app, other sessions and the programs put into a user's turn (never typed).
-const INJECTED_PARTS = [
-    String.raw`^\[Reply from the (?:Hydor subagent|child session)`,
-    String.raw`^\[The (?:Hydor subagent|child session)`,
-    String.raw`^\[Swarm board`,
-    String.raw`^\[Coordination note`,
-    String.raw`^\[Cross-session`,
-    String.raw`^\[[A-Z][^\]\n]{0,60} (?:finished|failed|started)\b`,
-    String.raw`^Message from the session that started you`,
-    String.raw`^<agent-message\b`,
-    String.raw`^<send_user_message_question_reply>`,
-    String.raw`^<task-notification`,
-    String.raw`^<local-command`,
-    String.raw`^<cross-session-message`,
-    String.raw`^<hydor-session-message`,
-    String.raw`^\[Delivery note\]`,
-    String.raw`^Another Claude session sent`,
-    String.raw`^Caveat: The messages below`,
-    String.raw`^\[Request interrupted`,
-    String.raw`^<conversation-handoff`,
-    String.raw`^Work reached its usage limit`,
-    String.raw`^Work \d+ reached its usage limit`,
-    String.raw`^\S+@\S+ reached its usage limit`,
-    String.raw`^Continue where you left off\.?$`,
-    String.raw`^<codex_internal_context`,
-    String.raw`^<environment_context`,
-    String.raw`^<user_action`,
-    String.raw`^<turn_aborted`,
-];
 const INJECTED = new RegExp(INJECTED_PARTS.join('|'));
 // A message from the session that started this one (a lead's to its subagent) is a request to work on, not an injection.
 const FROM_PARENT_LINE = String.raw`^Message from the session that started you`;
@@ -81,9 +53,7 @@ export function typedWords(text: string): string {
   return !t || t.startsWith('/') || PICKED.test(t) ? '' : t;
 }
 
-/** A message that ends with this and is shorter than CONTINUE_MAX characters is the app's, not the person's (an account switch's notice). */
-export const CONTINUE_END = /Continue where you left off\.?\s*$/;
-export const CONTINUE_MAX = 300;
+export { CONTINUE_END, CONTINUE_MAX };
 
 /** Whether a message is a subagent's (or an agent inbox's) reply to its lead. */
 export const isReply = (text: string): boolean => REPLY_HEAD.test(stripped(text));

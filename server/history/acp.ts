@@ -18,7 +18,7 @@
 // Grok Build and Antigravity CLI say what a turn used as it ends (`used`, server/agents/acp.ts turnUse).
 import { isChildNews } from '../../shared/children.ts';
 import type { FileChange, GoalInfo, Question, SessionStats, TimelineItem, TodoEntry, ToolCategory, ToolInfo, ToolItem } from '../../shared/types.ts';
-import { ActivityLog, clip, emptyStats, failedAnswer, firstLine, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
+import { ActivityLog, clip, emptyStats, failedAnswer, firstLine, isTypedPrompt, snippetDiff, stripWrappers, wholeFileDiff, type Chunk } from './common.ts';
 import { asCalled } from '../features/registry.ts';
 import { splitHandoff } from '../handoff.ts';
 import { argumentsOf, CALL_TOOL } from '../mcp-fit.ts';
@@ -241,6 +241,12 @@ export class AcpParser {
 
   endTurn() {}
 
+  /** Counts a message as one the person typed, unless a program wrote it. */
+  private countTyped(text: string, ts?: number) {
+    if (!isTypedPrompt(text) || (this.opts.programStarted && this.stats.userMessages <= 1)) return;
+    this.act?.bump(ts, 'typed');
+  }
+
   private upsert(item: TimelineItem) {
     if (!this.opts.retain) return;
     const i = this.index.get(item.id);
@@ -366,6 +372,7 @@ export class AcpParser {
           if (!isChildNews(text)) {
             this.stats.userMessages++;
             this.act?.bump(ts, 'prompts');
+            this.countTyped(text, ts);
             if (!this.summary.firstPrompt && text) this.summary.firstPrompt = firstLine(text, 300);
             if (text) this.summary.lastPrompt = firstLine(text, 300);
           }
@@ -382,6 +389,7 @@ export class AcpParser {
         }
         this.stats.userMessages++;
         this.act?.bump(ts, 'prompts');
+        this.countTyped(text, ts);
         if (!this.summary.firstPrompt && text) this.summary.firstPrompt = firstLine(text, 300);
         if (text) this.summary.lastPrompt = firstLine(text, 300);
         this.chunk('user', text, ts);
@@ -401,7 +409,10 @@ export class AcpParser {
         if (m.used && typeof m.used === 'object') this.turnUsed(ts, m.used);
         this.stats.turns++;
         this.act?.bump(ts, 'turns');
-        if (t && ts && ts > t.start) this.stats.workMs = (this.stats.workMs ?? 0) + (ts - t.start);
+        if (t && ts && ts > t.start) {
+          this.stats.workMs = (this.stats.workMs ?? 0) + (ts - t.start);
+          this.act?.span(t.start, ts);
+        }
         const status = m.stopReason === 'cancelled' ? 'interrupted' : m.stopReason === 'end_turn' || m.stopReason === 'max_turn_requests' ? 'completed' : m.error ? 'failed' : 'completed';
         if (m.error) this.upsert({ kind: 'system', id: `err:${t?.id ?? this.seq++}`, seq: 0, ts, level: 'error', text: firstLine(String(m.error), 300), detail: String(m.error) });
         else if (m.stopReason && !['end_turn', 'cancelled'].includes(m.stopReason))

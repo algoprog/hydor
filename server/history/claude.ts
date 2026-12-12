@@ -12,6 +12,7 @@ import {
   failedAnswer,
   firstLine,
   hunksToDiff,
+  isTypedPrompt,
   makeFileChange,
   MAX_OUTPUT,
   parseTs,
@@ -33,6 +34,8 @@ export interface ParserOptions {
   collectActivity?: boolean;
   /** The file is a subagent transcript: its entries are all sidechain entries. */
   sidechain?: boolean;
+  /** A program started the session (a Hydor subagent, an app run, a scheduled task): its first message is not one the person typed. */
+  programStarted?: boolean;
 }
 
 export interface SummaryData {
@@ -356,7 +359,17 @@ export class ClaudeParser {
   }
 
   private touchTurn(ts?: number) {
-    if (this.turn && ts && ts > this.turn.last) this.turn.last = ts;
+    if (this.turn && ts && ts > this.turn.last) {
+      // Agent time per hour as the turn goes on, so a turn still running counts up to its last event (and is not counted twice at its end).
+      this.act?.span(this.turn.last, ts);
+      this.turn.last = ts;
+    }
+  }
+
+  /** Counts a message as one the person typed, unless a program wrote it. */
+  private countTyped(text: string, ts?: number) {
+    if (!isTypedPrompt(text) || ((this.opts.programStarted || this.opts.sidechain) && this.stats.userMessages <= 1)) return;
+    this.act?.bump(ts, 'typed');
   }
 
   // ---- user entries --------------------------------------------------------
@@ -434,6 +447,7 @@ export class ClaudeParser {
     this.genPrevTs = ts; // the reply after this prompt is generated from here
     this.stats.userMessages++;
     this.act?.bump(ts, 'prompts');
+    this.countTyped(text, ts);
     if (!this.summary.firstPrompt && text) this.summary.firstPrompt = firstLine(text, 300);
     this.summary.lastPrompt = firstLine(text, 300) || this.summary.lastPrompt;
     this.chunk('user', text, ts);

@@ -180,13 +180,26 @@ const delChunks = db.prepare('delete from chunk_text where key = ?');
 const addChunk = db.prepare('insert into chunk_text (key, kind, ts, text) values (?, ?, ?, ?)');
 const delActivity = db.prepare('delete from activity where key = ?');
 const unretire = db.prepare('delete from retired where key = ?');
-const ACT_COLS = ['prompts', 'turns', 'messages', 'tool_calls', 'commands', 'file_edits', 'lines_added', 'lines_removed', 'tokens_in', 'tokens_cached', 'tokens_out', 'gen_ms'];
+const ACT_COLS = ['prompts', 'turns', 'messages', 'tool_calls', 'commands', 'file_edits', 'lines_added', 'lines_removed', 'tokens_in', 'tokens_cached', 'tokens_out', 'gen_ms', 'work_ms', 'typed'];
 const addActivity = db.prepare(
   `insert into activity (key, root, agent, hour, ${ACT_COLS.join(', ')}) values (?, ?, ?, ?, ${ACT_COLS.map(() => '?').join(', ')})
    on conflict(key, hour) do update set ${ACT_COLS.map((c) => `${c} = ${c} + excluded.${c}`).join(', ')}`,
 );
 const setTitle = db.prepare('update sessions set title = ? where key = ? and (title is null or title != ?)');
 const startedHere = db.prepare('select 1 from app_sessions where key = ? and created_by_app = 1');
+const extraOf = db.prepare('select extra from app_sessions where key = ?');
+
+/** Whether a program (a lead agent, an app, a scheduled task, research) started the session: its first message is not one the person typed. */
+function programStarted(key: string): boolean {
+  const r = extraOf.get(key) as { extra: string | null } | undefined;
+  if (!r?.extra) return false;
+  try {
+    const x = JSON.parse(r.extra);
+    return !!(x && typeof x === 'object' && (x.parent || x.app || x.automations || x.research_child));
+  } catch {
+    return false;
+  }
+}
 
 async function indexFile(f: FileRef): Promise<string | null> {
   const row = getRow.get(f.path) as
@@ -202,7 +215,9 @@ async function indexFile(f: FileRef): Promise<string | null> {
   }
   // ACP transcripts are small and read whole each time they change.
   const incremental = f.agent !== 'acp' && !!row && row.parse_version === PARSE_VERSION[f.agent] && row.head === head && f.size >= row.offset && !!row.state;
-  const parserOpts = { retain: false, collectChunks: true, collectActivity: true, sidechain: !!f.parent };
+  // The session's key, as it is named below (Codex names it from its file or its first line, which this cannot know yet).
+  const earlyId = f.agent === 'codex' ? f.path.match(UUID_TAIL)?.[1] : path.basename(f.path, '.jsonl');
+  const parserOpts = { retain: false, collectChunks: true, collectActivity: true, sidechain: !!f.parent, programStarted: !!earlyId && programStarted(`${f.agent}:${earlyId}`) };
   let parser: ClaudeParser | CodexParser | AcpParser;
   if (incremental) {
     const state = JSON.parse(row!.state!);
@@ -257,7 +272,7 @@ async function indexFile(f: FileRef): Promise<string | null> {
       unretire.run(key);
     }
     for (const [hour, c] of parser.act?.hours ?? []) {
-      addActivity.run(key, parentKey ?? key, f.agent, hour, c.prompts, c.turns, c.messages, c.toolCalls, c.commands, c.fileEdits, c.linesAdded, c.linesRemoved, c.tokensIn, c.tokensCached, c.tokensOut, c.genMs);
+      addActivity.run(key, parentKey ?? key, f.agent, hour, c.prompts, c.turns, c.messages, c.toolCalls, c.commands, c.fileEdits, c.linesAdded, c.linesRemoved, c.tokensIn, c.tokensCached, c.tokensOut, c.genMs, c.workMs, c.typed);
     }
     for (const c of parser.chunks) addChunk.run(key, c.kind, c.ts ?? null, c.text);
     upsert.run({

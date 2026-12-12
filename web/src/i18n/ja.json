@@ -34580,5 +34580,22 @@
   "Sent by the app: a message you sent another session stopped": "アプリからの通知：他のセッションに送ったメッセージが停止しました",
   "Usage limit, back ~{0}": "使用量の上限に達しました（{0}ごろに再開）",
   "Usage limit, not continued by itself": "使用量の上限に達したため、自動では再開されません",
-  "it stopped on an error": "エラーで停止しました"
+  "it stopped on an error": "エラーで停止しました",
+  "1 typed prompt": "入力したプロンプト 1件",
+  "Agent time": "エージェントの稼働時間",
+  "Agent time and typed prompts are not known yet: they count from when the app next reads a session.": "エージェントの稼働時間と入力したプロンプトはまだ不明です。アプリが次にセッションを読み込んだ時点から集計されます。",
+  "Agent time and typed prompts count from {0}: earlier history was read before the app kept them.": "エージェントの稼働時間と入力したプロンプトは{0}から集計されています。それ以前の履歴は、アプリが記録する前に読み込まれたものです。",
+  "Median time to merge": "マージまでの時間（中央値）",
+  "Merge rate": "マージ率",
+  "Typed prompts": "入力したプロンプト",
+  "Work per prompt": "プロンプトあたりの作業量",
+  "agents at work together add up": "同時に動いたエージェントの時間は合算されます",
+  "from opened to merged": "オープンからマージまで",
+  "no prompt typed": "入力したプロンプトなし",
+  "none closed yet": "クローズ済みなし",
+  "of {0} closed": "クローズ済み{0}件中",
+  "{0} per typed prompt": "入力したプロンプト1件あたり{0}",
+  "{0} typed prompts": "入力したプロンプト{0}件",
+  "Pull requests merged": "マージされたプルリクエスト",
+  "Pull requests opened": "作成したプルリクエスト"
 }

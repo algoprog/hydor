@@ -35205,5 +35205,22 @@
   "Sent by the app: a message you sent another session stopped": "Von der App gesendet: Eine Nachricht, die du an eine andere Sitzung geschickt hast, wurde gestoppt",
   "Usage limit, back ~{0}": "Nutzungslimit erreicht, wieder verfügbar ca. {0}",
   "Usage limit, not continued by itself": "Nutzungslimit erreicht, nicht von selbst fortgesetzt",
-  "it stopped on an error": "Wegen eines Fehlers gestoppt"
+  "it stopped on an error": "Wegen eines Fehlers gestoppt",
+  "1 typed prompt": "1 eingegebener Prompt",
+  "Agent time": "Agentenzeit",
+  "Agent time and typed prompts are not known yet: they count from when the app next reads a session.": "Agentenzeit und eingegebene Prompts sind noch nicht bekannt: Sie werden ab dem Zeitpunkt gezählt, zu dem die App das nächste Mal eine Sitzung liest.",
+  "Agent time and typed prompts count from {0}: earlier history was read before the app kept them.": "Agentenzeit und eingegebene Prompts werden ab {0} gezählt: Frühere Verläufe wurden gelesen, bevor die App sie gespeichert hat.",
+  "Median time to merge": "Mediane Zeit bis zum Merge",
+  "Merge rate": "Merge-Rate",
+  "Typed prompts": "Eingegebene Prompts",
+  "Work per prompt": "Arbeit pro Prompt",
+  "agents at work together add up": "Agenten, die gleichzeitig arbeiten, werden addiert",
+  "from opened to merged": "von geöffnet bis zusammengeführt",
+  "no prompt typed": "kein Prompt eingegeben",
+  "none closed yet": "noch keine geschlossen",
+  "of {0} closed": "von {0} geschlossenen",
+  "{0} per typed prompt": "{0} pro eingegebenem Prompt",
+  "{0} typed prompts": "{0} eingegebene Prompts",
+  "Pull requests merged": "Zusammengeführte Pull-Requests",
+  "Pull requests opened": "Geöffnete Pull-Requests"
 }

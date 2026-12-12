@@ -3391,7 +3391,9 @@ flowchart TD
   - Antigravity CLI's is read when you look, as Google asks, and its card links to Google's page when Google wants the account verified.
   - Activity can be for every agent or one (Custom and the ACP agents by name), every model or one and every project or one (the sessions in no project too).
   - It covers today, this week, this month or this year so far, against the period before up to the same point, with a bar for each day, week, month or year.
-  - **By project** lists each project's sessions, lines, tokens and API cost, the costliest first and the sessions in no project last, each opening its models (their sessions, tokens and API cost).
+  - **Agent time** (the hours the agents worked, a session's Hydor subagents included) and **Work per prompt** (agent time for each message you typed; scheduled runs, app runs, messages from other sessions and subagents' replies are not prompts you typed, though their time counts) have tiles, charts and table columns, and **By agent** and **By project** show agent time. They count from when the app first read them, which a line on the page says.
+  - **Pull requests** (when the app knows any from sessions): opened, merged, the share of the closed ones that were merged and the median time from opened to merged, against the period before.
+  - **By project** lists each project's sessions, agent time, lines, tokens and API cost, the costliest first and the sessions in no project last, each opening its models (their sessions, tokens and API cost).
 - **Every session is kept**, whatever the agent's own program does: Claude Code is told to keep its conversations, and the app keeps its own link to every conversation file (no extra disk), so one that gets deleted comes back.
   - Sessions nobody used for a year are deleted (Settings → General → Delete inactive sessions: on or off, and how long); pinned and busy ones stay, and their numbers stay in Activity.
 

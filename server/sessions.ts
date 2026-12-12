@@ -5745,10 +5745,13 @@ export class SessionManager extends EventEmitter {
     this.queueSummary(key);
   }
 
-  /** Sessions whose pull request is still open, for the status checks. */
-  openPrs(): { key: string; pr: PullRequestInfo }[] {
+  /**
+   * Sessions whose pull request is still open, for the status checks; with `undated`, also the closed and merged ones the
+   * app read before it kept the host's dates (the Activity page's pull request figures need them), to read once more.
+   */
+  openPrs(undated = false): { key: string; pr: PullRequestInfo }[] {
     const rows = this.db.prepare('select key, pr from app_sessions where pr is not null').all() as { key: string; pr: string }[];
-    return rows.map((r) => ({ key: r.key, pr: parseJson<PullRequestInfo>(r.pr)! })).filter((r) => r.pr && (r.pr.state === 'open' || r.pr.state === 'draft'));
+    return rows.map((r) => ({ key: r.key, pr: parseJson<PullRequestInfo>(r.pr)! })).filter((r) => r.pr && (r.pr.state === 'open' || r.pr.state === 'draft' || (undated && !r.pr.createdAt)));
   }
 
   /** Brings snoozed sessions back when their time comes. */

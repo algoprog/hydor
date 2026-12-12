@@ -34580,5 +34580,22 @@
   "Sent by the app: a message you sent another session stopped": "Enviado pelo app: uma mensagem que você enviou a outra sessão foi interrompida",
   "Usage limit, back ~{0}": "Limite de uso atingido, volta ~{0}",
   "Usage limit, not continued by itself": "Limite de uso atingido, não continuou sozinha",
-  "it stopped on an error": "parou por causa de um erro"
+  "it stopped on an error": "parou por causa de um erro",
+  "1 typed prompt": "1 prompt digitado",
+  "Agent time": "Tempo do agente",
+  "Agent time and typed prompts are not known yet: they count from when the app next reads a session.": "O tempo do agente e os prompts digitados ainda não são conhecidos: eles contam a partir da próxima vez que o app ler uma sessão.",
+  "Agent time and typed prompts count from {0}: earlier history was read before the app kept them.": "O tempo do agente e os prompts digitados contam a partir de {0}: o histórico anterior foi lido antes de o app guardá-los.",
+  "Median time to merge": "Tempo mediano até o merge",
+  "Merge rate": "Taxa de merge",
+  "Typed prompts": "Prompts digitados",
+  "Work per prompt": "Trabalho por prompt",
+  "agents at work together add up": "agentes trabalhando juntos se somam",
+  "from opened to merged": "da abertura até o merge",
+  "no prompt typed": "nenhum prompt digitado",
+  "none closed yet": "nenhum fechado ainda",
+  "of {0} closed": "de {0} fechados",
+  "{0} per typed prompt": "{0} por prompt digitado",
+  "{0} typed prompts": "{0} prompts digitados",
+  "Pull requests merged": "Pull requests mesclados",
+  "Pull requests opened": "Pull requests abertos"
 }

@@ -2144,12 +2144,20 @@ app.post('/api/sessions/:key/review/guide', async (req) => {
 });
 
 // Open pull requests: their state and checks every few minutes, with a notice when one is merged or its checks finish.
+const datedPrs = new Set<string>();
 async function refreshPrs() {
-  for (const { key, pr } of sessions.openPrs()) {
+  // A closed or merged one the app has no dates for is read once per run of the app (they never change after).
+  for (const { key, pr } of sessions.openPrs(true)) {
+    const closed = pr.state === 'merged' || pr.state === 'closed';
+    if (closed) {
+      if (datedPrs.has(pr.url)) continue;
+      datedPrs.add(pr.url);
+    }
     try {
       const next = await refreshPr(db, pr);
       if (JSON.stringify(next) === JSON.stringify(pr)) continue;
       sessions.setPr(key, next);
+      if (closed) continue;
       const name = `PR #${next.number} ${next.title}`;
       if (next.state === 'merged') broadcast({ t: 'toast', level: 'info', text: `Merged · ${name}` });
       else if (next.checks !== pr.checks && next.checks === 'failure') broadcast({ t: 'toast', level: 'error', text: `Checks failed · ${name}` });

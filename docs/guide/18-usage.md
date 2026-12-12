@@ -196,24 +196,32 @@ The line beside them names the range the charts and the table cover (the last 30
 
 Under them is the period so far, **Today**, **This week**, **This month** or **This year**, with its dates. The tiles show its totals:
 
+- **Agent time**: the hours the agents worked in the period, from each turn's start to its last step. Agents at work at the same time add up, and a session's Hydor subagents count with it.
+- **Work per prompt**: the agent time for each message you typed, with the number of typed prompts under it. A scheduled run's task, an app's run, a message from another session, a subagent's reply and the app's own notices are not prompts you typed, so they leave this count, but the time the agents spent on them counts in **Agent time**. The first message of a session that a subagent, an app or a scheduled task started is theirs too.
 - **Lines added** and **Lines removed**
 - **Input tokens** (what the models read: fresh and cached) and **Output tokens** (what they wrote)
 - **Output speed**: tokens per second, while replies were being written
 - **API cost (est.)**: what the same tokens would cost through the API
 - **Prompts** (with the number of turns), **Sessions**, **Commands** (with the number of tool calls) and **File edits**
 
+**Agent time** and the typed prompts count from the day the app first read them: sessions read before that have their prompts, lines and tokens but no agent time, and a short line under the tiles says from when it counts. Nothing is worked out for the earlier days.
+
 The small arrow on a tile compares with the period before, up to the same point: on a Wednesday at 15:00, this week with last week from Monday until Wednesday 15:00; today with yesterday until the same hour. The line beside the period's name says so ("compared with last week up to the same day and hour"). It's neutral: more isn't better or worse.
+
+### Pull requests
+
+When the app knows pull requests (those you opened from a session, in **Source control**), a **Pull requests** row follows the tiles for the same period: how many pull requests were opened and merged (**Pull requests opened** and **Pull requests merged**), the **Merge rate** (the share of those closed in the period that were merged) and the **Median time to merge** (from opened to merged, for those merged in the period). Each has the arrow for the period before. The row is left out when the app knows of none. It uses the dates the host gives (opened, merged, closed), which the app keeps from when it first reads each pull request; an older one gets its dates the next time the app checks it. The agent, model and project you pick apply to it too.
 
 ### Charts and table
 
-**Charts** shows lines changed (added up, removed down), input tokens (fresh and cached), output tokens, output speed, and small charts for prompts, sessions, commands and file edits, one bar per day, week, month or year over the range; the last bar is the period so far. **Table** lists the same numbers per period, newest first, with the total for the whole range.
+**Charts** shows lines changed (added up, removed down), **Agent time**, **Work per prompt**, input tokens (fresh and cached), output tokens, output speed, and small charts for prompts, sessions, commands and file edits, one bar per day, week, month or year over the range; the last bar is the period so far. **Table** lists the same numbers per period, newest first, with the total for the whole range.
 
 ### By agent, by project, by model
 
 Below, in both views, the period so far again, as the tiles count it:
 
-- **By agent**: each agent by name (Claude Code, Codex, Custom, Gemini CLI and the others that did something), with sessions, prompts, lines, input and output.
-- **By project**: each project's sessions, lines, input, output and API cost, the costliest first, and **Not in a project** last, for the sessions in none.
+- **By agent**: each agent by name (Claude Code, Codex, Custom, Gemini CLI and the others that did something), with sessions, prompts, agent time, lines, input and output.
+- **By project**: each project's sessions, agent time, lines, input, output and API cost, the costliest first, and **Not in a project** last, for the sessions in none.
   - A session counts for the project it is in, and a subagent for its lead's.
   - Click a project to see its models under it, each with its sessions, input, output and API cost. **Show this project alone** under them makes the whole page count that project alone (**Show these sessions alone** for the sessions in no project).
   - With more than twelve projects, **Show all** lists the rest.
@@ -365,6 +373,9 @@ There is no button to clear Activity. Deleting a session yourself (its menu → 
 - "What would last month's work have cost at API prices, by model?"
 - "What did each of my projects cost at API prices this month, and with which models?"
 - "How does this week compare with last week so far?"
+- "How many hours did the agents work this week, and how much work did each of my prompts buy?"
+- "Which project took the most agent time this month?"
+- "How many pull requests were merged this month, and how long did they take?"
 - "Why does the Today line on my start page show $3.10 when I am on a plan?"
 - "Count my Ollama models as free in the cost estimates."
 - "How much did Custom do this month, and with which models?"
