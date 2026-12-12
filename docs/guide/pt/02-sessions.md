@@ -347,6 +347,10 @@ A conversa se lê como um chat. Cada turno é a sua mensagem, o trabalho do agen
 - **Verificações e git**: ao lado, um chip diz no que deram as verificações do turno (testes, verificação de tipos, lint, compilação), contando apenas as que rodaram depois da última edição: **Verificações aprovadas**, “2 testes com falha”, “3 erros de tipo” ou **Não executado de novo após a última edição** quando ele alterou arquivos depois da última verificação.
   - Clique nele para ir até esse comando: o trabalho se abre, e o passo com ele, no que falhou primeiro.
   - No último turno da sessão, um segundo chip mostra em que pé estão as alterações no git, consultado ao git quando o turno terminou e apenas sobre os arquivos que o turno alterou (outra sessão pode trabalhar no mesmo repositório): **Sem commit**, “2 commits · não enviados”, **Commit feito** ou **Enviado**. Ele aparece quando a sessão está em um repositório git e o turno alterou arquivos ou fez um commit.
+- **Pull requests, issues e sessões em palavras**: um link para um pull request ou uma issue no GitHub ou no Gitea, em uma resposta ou na sua própria mensagem, aparece como um pequeno chip: o ícone e a cor do estado (aberto, rascunho, mesclado ou fechado), o título, o número e um ponto para as verificações (verde, vermelho ou em execução). Ele abre a página no servidor de origem. Um `#123` (ou `owner/repo#123` para o mesmo repositório) em uma resposta ou na sua mensagem aparece da mesma forma quando a pasta da sessão é um repositório git cujo remoto está em uma das suas contas. Um link para outra sessão do app (`/s/…`) aparece como um chip com o título dessa sessão e um ponto pulsante enquanto ela está trabalhando; ele abre essa sessão aqui.
+  - É preciso ter uma conta para esse servidor em [Configurações → Controle de versão](/settings?s=scm) (ou o GitHub CLI conectado). O app consulta o servidor por conta própria e guarda a resposta por alguns minutos; seu token nunca chega ao navegador.
+  - Links para os quais o autor escreveu palavras (`[the dark mode change](…)`) mantêm essas palavras, com o ícone do estado na frente.
+  - Sem conta, com um servidor desconhecido ou sem resposta, o link ou o `#123` fica exatamente como foi escrito. Em uma [sessão confidencial](#keep-a-session-confidential) nada é consultado em um servidor.
 - **Documentos criados**: sob a resposta, os documentos que o agente criou ou alterou no turno (PDF, Word, Excel, PowerPoint, LaTeX, notebooks, Markdown e outros) aparecem como cartões marcados como **Nova** ou **Atualizado**, quer o agente os tenha entregado, quer não.
   - Nomes de arquivos e caminhos na resposta são links que abrem o arquivo em uma janela sobre a conversa ([Documentos que ele criou ou alterou](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - Em uma tela larga, quando o turno criou ou alterou apenas um, ele também abre ao lado da conversa.
@@ -1016,6 +1020,8 @@ A partir do branch de uma sessão, o menu da sessão (⋯) → **Pasta e código
 - O branch é enviado quando você pressiona **Abrir pull request**.
 - **Vincular um pull request que já existe…** vincula um que foi aberto em outro lugar.
 
+Links para pull requests e issues dos servidores das suas contas também aparecem como chips em [respostas e mensagens](#turns-steps-and-replies).
+
 Depois de vinculado, o estado e as verificações dele aparecem como um selo na barra lateral e no cabeçalho, e são atualizados a cada poucos minutos, com um aviso quando ele é mesclado ou quando as verificações terminam. O mesmo item de menu, agora **Pull request #12**, tem **Abrir no GitHub** (ou no Gitea), **Revisar as alterações**, **Verificar agora** e **Desvincular**. **Revisar as alterações** no submenu percorre o que o branch altera, arquivo por arquivo. Veja [Arquivos, Git, Terminal e Preview](/guide/files-git).
 
 ## Quando um limite de uso interrompe uma sessão
@@ -1297,6 +1303,7 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Abra o subagente que escreveu os testes."
 - "Avise a sessão sobre o retriever que os scripts de avaliação moveram, e me avise se ela parar ou atingir o limite."
 - "A sessão para a qual escrevi antes respondeu à minha mensagem?"
+- "Vincule o pull request que você abriu na sua resposta, para eu ver se ele foi mesclado e se as verificações passam."
 - "Alguma outra sessão está trabalhando agora neste repositório, e alguma delas está alterando arquivos que estou prestes a editar?"
 - "Qual das minhas sessões das últimas 24 horas mexeu nos arquivos de `server/`? Mostre-me a que mais se parece com esta tarefa."
 - "Explique como funciona uma bomba de calor, com um diagrama do ciclo e uma imagem de uma."

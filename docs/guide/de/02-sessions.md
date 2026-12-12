@@ -347,6 +347,10 @@ Die Unterhaltung liest sich wie ein Chat. Jeder Durchgang besteht aus deiner Nac
 - **Prüfungen und git**: daneben zeigt ein Chip, wie die Prüfungen des Durchgangs (Tests, Typprüfung, Lint, Build) ausgegangen sind. Gezählt werden nur die, die nach der letzten Bearbeitung liefen: **Prüfungen bestanden**, „2 Tests schlagen fehl“, „3 Typfehler“ oder **Nach der letzten Bearbeitung nicht erneut ausgeführt**, wenn der Agent nach seiner letzten Prüfung noch Dateien geändert hat.
   - Klicke ihn an, um zu diesem Befehl zu springen: Die Arbeit öffnet sich, und der Schritt dazu, bei dem, der als Erstes fehlgeschlagen ist.
   - Beim letzten Durchgang der Sitzung zeigt ein zweiter Chip, wo die Änderungen in git stehen. Das wird bei git erfragt, wenn der Durchgang endet, und nur für die Dateien, die der Durchgang geändert hat (eine andere Sitzung kann im selben Repository arbeiten): **Nicht committet**, „2 Commits · nicht gepusht“, **Commit erstellt** oder **Gepusht**. Er erscheint, wenn die Sitzung in einem git-Repository liegt und der Durchgang Dateien geändert oder einen Commit erstellt hat.
+- **Pull-Requests, Issues und Sitzungen in Worten**: Ein Link zu einem Pull-Request oder Issue auf GitHub oder Gitea in einer Antwort oder in deiner eigenen Nachricht wird als kleiner Chip angezeigt: das Symbol und die Farbe des Status (offen, Entwurf, gemergt oder geschlossen), der Titel, die Nummer und ein Punkt für die Prüfungen (grün, rot oder laufend). Er öffnet die Seite auf ihrem Host. Ein `#123` (oder `owner/repo#123` für dasselbe Repository) in einer Antwort oder in deiner Nachricht wird genauso angezeigt, wenn der Ordner der Sitzung ein Git-Repository ist, dessen Remote bei einem deiner Konten liegt. Ein Link zu einer anderen Sitzung der App (`/s/…`) wird als Chip mit dem Titel dieser Sitzung angezeigt, mit einem pulsierenden Punkt, solange sie arbeitet; er öffnet diese Sitzung hier.
+  - Dafür brauchst du ein Konto für diesen Server unter [Einstellungen → Quellcodeverwaltung](/settings?s=scm) (oder die angemeldete GitHub CLI). Die App fragt den Host selbst ab und behält die Antwort einige Minuten; dein Token gelangt nie in den Browser.
+  - Links, zu denen der Autor Worte geschrieben hat (`[the dark mode change](…)`), behalten ihre Worte, mit dem Symbol des Status davor.
+  - Ohne Konto, bei einem unbekannten Server oder ohne Antwort bleibt der Link oder das `#123` genau so stehen, wie es geschrieben wurde. In einer [vertraulichen Sitzung](#keep-a-session-confidential) wird kein Host abgefragt.
 - **Erstellte Dokumente**: Unter der Antwort erscheinen die Dokumente, die der Agent im Durchgang erstellt oder geändert hat (PDF, Word, Excel, PowerPoint, LaTeX, Notebooks, Markdown und mehr), als Karten mit der Markierung **Neu** oder **Aktualisiert**, egal ob er sie übergeben hat oder nicht.
   - Dateinamen und Pfade in der Antwort sind Links, die die Datei in einem Fenster über der Unterhaltung öffnen ([Dokumente, die er erstellt oder geändert hat](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - Auf einem breiten Bildschirm öffnet sich außerdem neben der Unterhaltung das Dokument, wenn der Durchgang nur eines erstellt oder geändert hat.
@@ -1016,6 +1020,8 @@ Vom Branch einer Sitzung aus öffnet das Menü der Sitzung (⋯) → **Ordner un
 - Der Branch wird gepusht, wenn du auf **Pull-Request öffnen** klickst.
 - **Vorhandenen Pull-Request verknüpfen …** verknüpft einen, der anderswo geöffnet wurde.
 
+Links zu Pull-Requests und Issues der Server deiner Konten werden auch als Chips in [Antworten und Nachrichten](#turns-steps-and-replies) angezeigt.
+
 Nach dem Verknüpfen erscheinen sein Status und seine Prüfungen als Badge in der Seitenleiste und in der Kopfzeile und werden alle paar Minuten aktualisiert, mit einem Hinweis, wenn er gemergt wurde oder seine Prüfungen abgeschlossen sind. Derselbe Menüpunkt, jetzt **Pull-Request #12**, bietet **Auf GitHub öffnen** (oder Gitea), **Änderungen prüfen**, **Jetzt prüfen** und **Verknüpfung aufheben**. **Änderungen prüfen** im Untermenü geht Datei für Datei durch, was der Branch ändert. Siehe [Dateien, Git, Terminal und Vorschau](/guide/files-git).
 
 ## Wenn ein Nutzungslimit eine Sitzung stoppt
@@ -1297,6 +1303,7 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Öffne den Subagenten, der die Tests geschrieben hat."
 - „Sag der Sitzung Bescheid, dass die Eval-Skripte den Retriever verschoben haben, und lass es mich wissen, wenn sie stoppt oder ihr Limit erreicht."
 - „Hat die Sitzung, der ich vorhin geschrieben habe, auf meine Nachricht geantwortet?"
+- „Verknüpfe den Pull-Request, den du in deiner Antwort geöffnet hast, damit ich sehen kann, ob er gemergt ist und seine Prüfungen bestehen.“
 - „Arbeitet gerade eine andere Sitzung in diesem Repo, und ändert eine davon Dateien, die ich gleich bearbeiten will?“
 - „Welche meiner Sitzungen der letzten 24 Stunden hat die Dateien in `server/` angefasst? Zeig mir die, die dieser Aufgabe am meisten ähnelt.“
 - „Erkläre, wie eine Wärmepumpe funktioniert, mit einem Diagramm des Kreislaufs und einem Bild von einer."
