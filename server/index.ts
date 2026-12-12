@@ -924,8 +924,12 @@ app.post('/api/sessions/:key/message', async (req) => {
   access(req, 'edit', true);
   const b = (req.body ?? {}) as any;
   noteUserMessage();
-  // A person's message, not an agent's (its app_api): it may ask for subagents on another program by name.
-  if (!isInternal(req)) noteAsked(db, K(req), b.text);
+  // A person's message, not an agent's (its app_api): it may ask for subagents on another program by name, and the chain of
+  // messages between sessions starts again.
+  if (!isInternal(req)) {
+    noteAsked(db, K(req), b.text);
+    sessions.peerLog?.personWrote(K(req));
+  }
   const r = await sessions.sendOnce(sendIdOf(b), () => sessions.send(K(req), sharedText(req, String(b.text ?? '')), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
   // Put in the queue instead (the agent takes one message at a time): the page shows it there.
   return { ok: true, ...(r === 'queued' ? { queued: true } : {}) };
@@ -989,7 +993,10 @@ app.post('/api/sessions/:key/queue', async (req) => {
   access(req, 'edit', true);
   const b = (req.body ?? {}) as any;
   noteUserMessage();
-  if (!isInternal(req)) noteAsked(db, K(req), b.text);
+  if (!isInternal(req)) {
+    noteAsked(db, K(req), b.text);
+    sessions.peerLog?.personWrote(K(req));
+  }
   await sessions.sendOnce(sendIdOf(b), () => sessions.enqueue(K(req), sharedText(req, String(b.text ?? '')), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
   return { ok: true };
 });

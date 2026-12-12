@@ -14,4 +14,13 @@ export function memoryEndNoticeOf(text: string): { body: string } | null {
   return t.startsWith(`${MEMORY_END_HEAD}\n`) ? { body: t.slice(MEMORY_END_HEAD.length + 1) } : null;
 }
 
-export const isAppNotice = (text: string): boolean => !!experimentNoticeOf(text.trimStart()) || !!goalMessageOf(text.trimStart()) || !!memoryEndNoticeOf(text);
+/** The first line of the app's note to a session whose message to another session stopped on an error or a usage limit (server/children/peer-log.ts). */
+export const DELIVERY_HEAD = '[Delivery note]';
+
+/** The app's note on how a message the session sent another fared: its text after the head line, or null for any other message. */
+export function deliveryNoteOf(text: string): { body: string } | null {
+  const t = text.trimStart();
+  return t.startsWith(`${DELIVERY_HEAD}\n`) ? { body: t.slice(DELIVERY_HEAD.length + 1) } : null;
+}
+
+export const isAppNotice = (text: string): boolean => !!experimentNoticeOf(text.trimStart()) || !!goalMessageOf(text.trimStart()) || !!memoryEndNoticeOf(text) || !!deliveryNoteOf(text);

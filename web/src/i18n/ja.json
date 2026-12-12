@@ -34570,5 +34570,15 @@
   "Go to it": "移動",
   "Pin this message: kept through compaction, and the agent is told": "このメッセージをピン留め：圧縮後も残り、エージェントにも伝わります",
   "Pinned · {0}": "ピン留め · {0}",
-  "Unpin this message": "このメッセージのピン留めを外す"
+  "Unpin this message": "このメッセージのピン留めを外す",
+  "Checked how messages to other sessions fared": "他のセッションへのメッセージの状況を確認しました",
+  "Delivered": "配信済み",
+  "Done, no reply": "完了（返信なし）",
+  "Looked at which sessions it can write to": "書き込めるセッションを確認しました",
+  "Message to": "メッセージの宛先",
+  "Message to another session": "他のセッションへのメッセージ",
+  "Sent by the app: a message you sent another session stopped": "アプリからの通知：他のセッションに送ったメッセージが停止しました",
+  "Usage limit, back ~{0}": "使用量の上限に達しました（{0}ごろに再開）",
+  "Usage limit, not continued by itself": "使用量の上限に達したため、自動では再開されません",
+  "it stopped on an error": "エラーで停止しました"
 }

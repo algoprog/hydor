@@ -34569,5 +34569,15 @@
   "Go to it": "Y aller",
   "Pin this message: kept through compaction, and the agent is told": "Épingler ce message : il est conservé lors de la compaction, et l’agent en est informé",
   "Pinned · {0}": "Épinglé · {0}",
-  "Unpin this message": "Désépingler ce message"
+  "Unpin this message": "Désépingler ce message",
+  "Checked how messages to other sessions fared": "Vérification du sort des messages envoyés à d’autres sessions",
+  "Delivered": "Remis",
+  "Done, no reply": "Terminé, sans réponse",
+  "Looked at which sessions it can write to": "Consultation des sessions auxquelles elle peut écrire",
+  "Message to": "Message à",
+  "Message to another session": "Message à une autre session",
+  "Sent by the app: a message you sent another session stopped": "Envoyé par l’app : un message que vous avez envoyé à une autre session s’est arrêté",
+  "Usage limit, back ~{0}": "Limite d’utilisation atteinte, retour vers {0}",
+  "Usage limit, not continued by itself": "Limite d’utilisation atteinte, non reprise automatiquement",
+  "it stopped on an error": "arrêtée sur une erreur"
 }

@@ -192,6 +192,7 @@ export const ROUTE_POLICY: Record<string, RouteCheck> = {
   'GET /api/sessions/:key/breakdown': session('view'),
   'GET /api/sessions/:key/commands': session('view'),
   'GET /api/sessions/:key/notes': session('view'),
+  'GET /api/sessions/:key/peer-messages': session('view'),
   'GET /api/sessions/:key/plan': session('view'),
   'GET /api/sessions/:key/plan/versions': session('view'),
   'GET /api/sessions/:key/plan/versions/:version': session('view'),

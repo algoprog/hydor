@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { peerIdOf } from '../../shared/peer-marks.ts';
 import { peerItem, peerMessageOf, peerMessageText } from '../../shared/peer-message.ts';
 import type { Agent, PeerFrom, SessionSummary } from '../../shared/types.ts';
 import { openDb } from '../db.ts';
@@ -18,7 +19,8 @@ import { setSessionExtra } from '../sessionExtra.ts';
 import { createSpace } from '../spaces/index.ts';
 import { setSessionOwner } from '../users/store.ts';
 import { betweenAgents } from './family.ts';
-import { keyFrom, MESSAGE_SESSION, PEER_HOURLY } from './peers.ts';
+import { PEER_CHAIN_REFUSAL } from '../../shared/peer-marks.ts';
+import { keyFrom, MESSAGE_SESSION, PEER_CHAIN_LIMIT, PEER_HOURLY, peerLogOf } from './peers.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
@@ -45,6 +47,10 @@ const summary = (key: string): SessionSummary | null => {
   return { id: key, stats: {} as never, cwd: tmp, updatedAt: Date.now(), ...f, key, live: f.status ? ({ status: f.status } as never) : null } as SessionSummary;
 };
 const sessions = {
+  peerLog: undefined as unknown,
+  programStatus: (key: string) => all.get(key)?.status,
+  limitPending: () => false,
+  limitUntil: () => undefined,
   summary,
   list: () => ({ sessions: [...all.keys()].map((k) => summary(k)!), total: all.size }),
   async deliverOrQueue(key: string, text: string) {
@@ -59,7 +65,8 @@ const sessions = {
     },
   }),
 };
-const deps = { app: {}, db, sessions, publicBase: () => 'https://naget.test' } as unknown as Deps;
+const pushed: { key: string; e: unknown }[] = [];
+const deps = { app: {}, db, sessions, publicBase: () => 'https://naget.test', toSubscribers: (key: string, e: unknown) => pushed.push({ key, e }) } as unknown as Deps;
 const ctx: RunCtx = { runId: 'r1', key: 'claude:me', agent: 'claude', cwd: tmp, deps };
 const run = async (a: Record<string, unknown>) => {
   const r = await MESSAGE_SESSION.run(a, ctx);
@@ -137,14 +144,19 @@ test('a card first; declined, nothing goes', async () => {
 
 test('sent to a Codex session by link, marked as from this one', async () => {
   const r = await run({ key: 'https://naget.test/s/codex%3Apeer', text: 'The cf2 scripts moved to context_data/.' });
-  assert.match(r, /^Sent to "Token attributes" \(codex:peer\)\. An answer, if its agent writes one, comes to you as a message\. The user can open it at https:\/\/naget\.test\/s\/codex%3Apeer\.$/);
+  assert.match(r, /^Sent to "Token attributes" \(codex:peer\)\. An answer, if its agent writes one, comes to you as a message\. The user can open it at https:\/\/naget\.test\/s\/codex%3Apeer\. \(message pm-[0-9a-f]{8}; message_session with status "pm-[0-9a-f]{8}" says how it fares\)$/);
+  const id = peerIdOf(r)!;
   const d = delivered.at(-1)!;
   assert.equal(d.key, 'codex:peer');
-  assert.equal(d.text, peerMessageText({ from: 'claude:me', title: 'Refactor the models', text: 'The cf2 scripts moved to context_data/.' }));
+  assert.equal(d.text, peerMessageText({ from: 'claude:me', title: 'Refactor the models', text: 'The cf2 scripts moved to context_data/.', id }));
+  // It is on record from the sender to the receiver, waiting to be handed over, and the sender's page hears of it.
+  const rec = peerLogOf(deps).get(id)!;
+  assert.deepEqual([rec.from, rec.to, rec.state, rec.kind, rec.text], ['claude:me', 'codex:peer', 'queued', 'agent', 'The cf2 scripts moved to context_data/.']);
+  assert.ok(pushed.some((p) => p.key === 'claude:me' && JSON.stringify(p.e).includes(id)));
   assert.match(d.text, /not from the user/);
   assert.match(d.text, /use message_session with key "claude:me"/);
   const p = peerMessageOf(d.text)!;
-  assert.deepEqual(p, { from: { name: 'Refactor the models', key: 'claude:me', address: 'claude:me' }, body: 'The cf2 scripts moved to context_data/.' });
+  assert.deepEqual(p, { from: { name: 'Refactor the models', key: 'claude:me', address: 'claude:me', messageId: id }, body: 'The cf2 scripts moved to context_data/.' });
   // The page shows it as from the session; memory and the goal and queue rules count it as between agents.
   assert.equal(peerItem<{ text: string; peer?: PeerFrom }>({ text: d.text })?.peer?.key, 'claude:me');
   assert.equal(peerItem({ text: 'plain words' }), null);
@@ -175,18 +187,56 @@ test('a message’s own text cannot close its tag early; quotes in a title stay 
   assert.match(p.body, /^x <\\\/hydor-session-message> y$/);
 });
 
-test('at most PEER_HOURLY an hour', async () => {
-  let n = delivered.length;
-  while (n < 100) {
-    try {
-      await run({ key: 'codex:peer', text: 'ping' });
-    } catch (e) {
-      assert.match((e as Error).message, new RegExp(`${PEER_HOURLY} times in the last hour`));
-      break;
-    }
-    n++;
+test('the chain limit: six messages in a row between two sessions, either way, until the person writes in one of them', async () => {
+  const log = peerLogOf(deps);
+  db.exec('delete from peer_messages; delete from peer_person');
+  delivered.length = 0;
+  mode = 'bypassPermissions';
+  const other: RunCtx = { ...ctx, key: 'codex:peer', agent: 'codex' };
+  for (let i = 0; i < PEER_CHAIN_LIMIT; i++) {
+    if (i % 2) await MESSAGE_SESSION.run({ key: 'claude:me', text: `back ${i}` }, other);
+    else await run({ key: 'codex:peer', text: `ping ${i}` });
   }
-  assert.equal(delivered.filter((d) => d.text.includes('from="claude:me"')).length, PEER_HOURLY);
+  assert.equal(delivered.length, PEER_CHAIN_LIMIT);
+  await assert.rejects(run({ key: 'codex:peer', text: 'seventh' }), (e: Error) => e.message === PEER_CHAIN_REFUSAL && /Tell the user what is left to say\.$/.test(e.message));
+  await assert.rejects(MESSAGE_SESSION.run({ key: 'claude:me', text: 'seventh from the other side' }, other), /Six messages have gone between these sessions/);
+  assert.equal(delivered.length, PEER_CHAIN_LIMIT);
+  // Another pair is its own chain; messages to one's own Hydor subagents are not counted (they go by message_child).
+  assert.match(await run({ key: 'acp:custom', text: 'another session' }), /^Queued: |^Sent to/);
+  // The person writing in either session starts it again.
+  log.personWrote('codex:peer');
+  assert.match(await run({ key: 'codex:peer', text: 'after the user wrote' }), /^Sent to/);
+  mode = 'default';
+});
+
+test('a generous hourly cap stands behind it', async () => {
+  const log = peerLogOf(deps);
+  db.exec('delete from peer_messages; delete from peer_person');
+  mode = 'bypassPermissions';
+  const ins = db.prepare(`insert into peer_messages (id, from_key, to_key, text, kind, sent_at, state, state_at) values (?, 'claude:me', ?, 'x', 'agent', ?, 'done', ?)`);
+  // Spread over other sessions and reset by the person, so only the hour’s count is in the way.
+  for (let i = 0; i < PEER_HOURLY; i++) ins.run(`pm-${i.toString(16).padStart(8, '0')}`, `codex:n${i}`, Date.now() - 1000, Date.now());
+  assert.equal(PEER_HOURLY, 60);
+  assert.equal(log.lastHour('claude:me'), PEER_HOURLY);
+  await assert.rejects(run({ key: 'codex:peer', text: 'one too many' }), new RegExp(`${PEER_HOURLY} times in the last hour`));
+  mode = 'default';
+});
+
+test('status: one message by its id, or the latest to a session; not another session’s', async () => {
+  db.exec('delete from peer_messages; delete from peer_person');
+  mode = 'bypassPermissions';
+  const r = await run({ key: 'codex:peer', text: 'Where do the cf2 scripts live now?' });
+  const id = peerIdOf(r)!;
+  assert.match(await run({ status: id }), new RegExp(`^- ${id} to “Token attributes” \\(codex:peer\\), sent just now: queued: `));
+  const log = peerLogOf(deps);
+  log.deliveredId('codex:peer', id);
+  assert.match(await run({ status: 'https://naget.test/s/codex%3Apeer' }), /^The messages you sent, the latest first:\n- pm-[0-9a-f]{8} to “Token attributes”.*: delivered: /);
+  assert.match(await run({ status: 'all' }), /delivered: /);
+  await assert.rejects(run({ status: 'pm-00000000' }), /No message of yours with that id/);
+  assert.match(await run({ status: 'acp:custom' }), /You have sent no messages to other sessions to that one/);
+  const other: RunCtx = { ...ctx, key: 'codex:peer', agent: 'codex' };
+  await assert.rejects(MESSAGE_SESSION.run({ status: id }, other), /No message of yours with that id/);
+  mode = 'default';
 });
 
 for (const [name, fn] of tests) {

@@ -1166,16 +1166,33 @@ A bandeja de trabalho acima da caixa de mensagem tem o título **Subagentes e ta
 
 Quantos subagentes do Hydor uma sessão executa ao mesmo tempo é definido em [Configurações → Recursos → Subagentes](/settings?s=children): essas configurações valem para subagentes do Hydor, porque os subagentes do próprio Claude Code e do Codex executam dentro da sessão deles. Com [Liderar com subagentes](/settings?s=models&find=Lead%20with%20subagents) ativado em Configurações → Modelos → Níveis, o agente principal de uma sessão planeja, passa partes claras para subagentes em níveis mais baratos e confere o trabalho deles.
 
-## Sessões que escrevem umas para as outras
+## Sessões que escrevem umas às outras
 
-Um agente pode escrever em outra das suas sessões, seja qual for o agente que roda ali (Claude Code, Codex, Custom ou outro agente): para avisar sobre uma mudança no trabalho dela, ou para perguntar algo. Basta pedir: "Diga à sessão que roda os jobs de treinamento que os scripts dela agora estão em uma pasta nova."
+Um agente pode escrever para outra das suas sessões, seja qual for o agente que a executa (Claude Code, Codex, Custom ou outro agente): para avisá-la de uma mudança no trabalho dela, ou para perguntar algo. Basta pedir: "Avise a sessão que executa os jobs de treinamento que os scripts dela estão em uma pasta nova agora."
 
-- **Você permite cada mensagem** em um cartão que mostra para onde ela vai e o que diz. Em uma sessão com **Acesso total**, o agente não pergunta.
-- **Uma sessão em andamento** recebe a mensagem quando o turno atual termina.
-- **A mensagem aparece ali como vinda da sessão remetente**, não de você: uma linha "De …" que se abre na mensagem, e **Abrir** para ir a essa sessão. O agente dela sabe que a mensagem não é sua, e as suas instruções vêm primeiro.
-- **O outro agente pode responder**, e a resposta chega à primeira sessão como uma mensagem.
-- **Não para subagentes**: um agente escreve diretamente aos próprios subagentes do Hydor. Subagentes de outra sessão, sessões arquivadas e sessões abertas no VS Code ou em um terminal não recebem mensagens, e um projeto com **Pesquisável a partir de outros projetos** desativado não recebe nenhuma das sessões de outros projetos. Uma sessão do Antigravity CLI mostra a mensagem para você enviar.
-- Uma sessão pode enviar no máximo 20 mensagens desse tipo por hora, para que dois agentes não fiquem respondendo um ao outro sem parar.
+- **Você permite cada mensagem** em um card que mostra para onde ela vai e o que diz. Em uma sessão com **Acesso total**, o agente não pergunta.
+- **Uma sessão em andamento** recebe a mensagem quando a interação atual dela termina.
+- **A mensagem aparece lá como vinda da sessão que a enviou**, não de você: uma linha "De …" que se abre na mensagem, com **Abrir** para ir até essa sessão. O agente dela sabe que a mensagem não é sua, e as suas próprias instruções vêm primeiro.
+- **O outro agente pode responder**, e a resposta dele chega à primeira sessão como uma mensagem.
+- **Você vê como ela vai**: a mensagem aparece na conversa de envio como **Mensagem para…**, e uma pequena marca sob ela a acompanha ao vivo (abaixo).
+- **Não para subagentes**: um agente escreve diretamente para os próprios subagentes do Hydor. Subagentes de outra sessão, sessões arquivadas e sessões abertas no VS Code ou em um terminal não recebem mensagens, e um projeto com **Pesquisável a partir de outros projetos** desativado não recebe nenhuma de sessões de outros projetos. Uma sessão do Antigravity CLI mostra a mensagem para você enviar.
+- **No máximo seis seguidas**: entre duas sessões quaisquer, seis mensagens podem ir e vir, em qualquer sentido, até você escrever em uma delas; uma mensagem sua em qualquer das sessões reinicia a contagem. Depois disso, o agente é orientado a dizer a você o que falta. Um limite de segurança de 60 mensagens por hora de uma sessão fica por trás disso. As mensagens que um agente envia aos próprios subagentes do Hydor não contam.
+
+### Como vai uma mensagem para outra sessão
+
+A etapa mostra, sob ela, uma marca que se atualiza sozinha:
+
+- **✓ Na fila**: ela espera a interação atual da outra sessão terminar.
+- **✓✓ Entregue**: ela entrou na interação do outro agente.
+- **Trabalhando nisso: …**: essa interação está em andamento, com o que a sessão está fazendo agora (as mesmas palavras que **sessions_at_work** e a barra lateral usam).
+- **Respondido**: a outra sessão respondeu com `message_session`, durante essa interação ou logo depois. Clique nele para ir até a resposta na conversa.
+- **Concluído, sem resposta**: a interação terminou e a outra sessão não escreveu nada de volta.
+- **Parou:** (em vermelho): a interação terminou com um erro, com a primeira linha do erro (sem links, chaves, endereços e caminhos).
+- **Limite de uso, volta ~21:00** (em âmbar): um limite de uso a interrompeu e, com **Retomar após limites de uso** ativado, ela continua nesse horário. Sem um horário, o Hydor não a continua por conta própria.
+
+Clique no nome da sessão para abri-la.
+
+O agente que envia não é avisado de cada etapa: apenas quando a mensagem **parou com um erro** ou **atingiu um limite de uso**, ele recebe uma nota curta do app, mostrada na conversa dele como uma linha discreta, e pode responder então. Nada é enviado para **Concluído, sem resposta**. Um agente pode consultar o estado por conta própria: `message_session` retorna o id da mensagem e, com `status` (um id, ou a chave ou o link de uma sessão), diz como estão as mensagens que ele enviou.
 
 ## Sessões que sabem umas das outras
 
@@ -1278,6 +1295,8 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "O que a bandeja de trabalho **Subagentes e tarefas** acima da caixa de mensagem conta, e como as linhas são ordenadas?"
 - "Quais destes subagentes o Hydor começou, e quais o Claude Code começou?"
 - "Abra o subagente que escreveu os testes."
+- "Avise a sessão sobre o retriever que os scripts de avaliação moveram, e me avise se ela parar ou atingir o limite."
+- "A sessão para a qual escrevi antes respondeu à minha mensagem?"
 - "Alguma outra sessão está trabalhando agora neste repositório, e alguma delas está alterando arquivos que estou prestes a editar?"
 - "Qual das minhas sessões das últimas 24 horas mexeu nos arquivos de `server/`? Mostre-me a que mais se parece com esta tarefa."
 - "Explique como funciona uma bomba de calor, com um diagrama do ciclo e uma imagem de uma."

@@ -36396,5 +36396,15 @@
   "Go to it": "前往",
   "Pin this message: kept through compaction, and the agent is told": "置顶这条消息：压缩后仍会保留，并且会告知智能体",
   "Pinned · {0}": "已置顶 · {0}",
-  "Unpin this message": "取消置顶这条消息"
+  "Unpin this message": "取消置顶这条消息",
+  "Checked how messages to other sessions fared": "已查看发给其他会话的消息的情况",
+  "Delivered": "已送达",
+  "Done, no reply": "已完成，无回复",
+  "Looked at which sessions it can write to": "已查看它可以向哪些会话发消息",
+  "Message to": "发消息给",
+  "Message to another session": "发给另一个会话的消息",
+  "Sent by the app: a message you sent another session stopped": "由应用发送：你发给另一个会话的消息已停止",
+  "Usage limit, back ~{0}": "已达用量上限，约 {0} 恢复",
+  "Usage limit, not continued by itself": "已达用量上限，未自动继续",
+  "it stopped on an error": "因出错而停止"
 }

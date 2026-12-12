@@ -12,6 +12,7 @@ import { useSessions } from '../../lib/store';
 import type { WebFeature } from '../registry';
 import { saveChildSettings, useChildSettingsState } from '../swarm/state';
 import { ChildGroup } from './ChildGroup';
+import { PeerSentRow } from './PeerSent';
 import { TierLine } from './TierLine';
 
 /** In a Hydor subagent, above the message box: where its replies go. */
@@ -76,6 +77,8 @@ function ChildSettingsBody() {
 export const childrenFeature: WebFeature = {
   id: 'children',
   noteViews: { child: ChildGroup, tier: TierLine },
+  // The message to another session, with the live mark of how far it has got under it.
+  toolViews: { message_session: { place: 'answer', Row: PeerSentRow, failed: 'Could not send the message' } },
   SessionDock: ParentDock,
   settings: [{ id: 'children', label: 'Subagents', icon: Network, sub: 'Agents handing parts of a job to subagents, and swarms for hard problems', Body: ChildSettingsBody }],
 };

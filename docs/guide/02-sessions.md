@@ -1174,8 +1174,25 @@ An agent can write to another of your sessions, whatever agent runs there (Claud
 - **A session at work** gets the message when its current turn ends.
 - **The message shows there as from the sending session**, not from you: a "From …" line that opens to the message, with **Open it** to go to that session. Its agent knows the message is not from you, and your own instructions come first.
 - **The other agent may answer**, and its answer arrives in the first session as a message.
+- **You see how it goes**: the message shows in the sending conversation as **Message to …**, and a small mark under it follows it live (below).
 - **Not to subagents**: an agent writes to its own Hydor subagents directly. Another session's subagents, archived sessions and sessions open in VS Code or a terminal don't take messages, and a project whose **Searchable from other projects** is off takes none from other projects' sessions. An Antigravity CLI session shows the message for you to send.
-- A session can send at most 20 such messages an hour, so two agents can't keep answering each other.
+- **At most six in a row**: between any two sessions, six messages may go back and forth, either way, until you write in one of them; your own message in either session starts the count again. Past that, the agent is told to say what is left to you instead. A backstop of 60 messages an hour from one session stands behind it. Messages an agent sends its own Hydor subagents don't count.
+
+### How a message to another session is going
+
+The step shows a mark under it that updates by itself:
+
+- **✓ Queued**: it waits for the other session's current turn to end.
+- **✓✓ Delivered**: it went into the other agent's turn.
+- **Working on it: …**: that turn is under way, with what the session is doing now (the same words **sessions_at_work** and the sidebar use).
+- **Answered**: the other session wrote back with `message_session`, during that turn or right after it. Click it to go to the answer in the conversation.
+- **Done, no reply**: the turn ended and the other session wrote nothing back.
+- **Stopped:** (in red): the turn ended on an error, with the error's first line (links, keys, addresses and paths left out).
+- **Usage limit, back ~21:00** (in amber): a usage limit stopped it, and with **Resume after usage limits** on it continues then. Without a time, Hydor won't continue it by itself.
+
+Click the session's name to open it.
+
+The sending agent isn't told about every step: only when the message **stopped on an error** or **hit a usage limit**, it gets a short note from the app, shown in its conversation as a quiet row, and may answer then. Nothing is sent for **Done, no reply**. An agent can look the state up itself: `message_session` returns the message's id, and with `status` (an id, or a session's key or link) it says how the messages it sent are doing.
 
 ## Sessions that know about each other
 
@@ -1278,6 +1295,8 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "What does the **Subagents and tasks** work tray above the message box count, and how are its rows ordered?"
 - "Which of these subagents did Hydor start, and which did Claude Code?"
 - "Open the subagent that wrote the tests."
+- "Tell the session about the retriever that the eval scripts moved, and let me know if it stops or hits its limit."
+- "Did the session I wrote to earlier answer my message?"
 - "Is any other session working in this repo right now, and are any of them changing files I'm about to edit?"
 - "Which of my sessions in the last day touched the files in `server/`? Show me the one that looks most like this task."
 - "Explain how a heat pump works, with a diagram of the cycle and a picture of one."

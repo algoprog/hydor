@@ -380,7 +380,9 @@ An agent hands parts of its work to others, and steps up when a reply fails a ch
 - **Sessions that write to each other**: an agent writes to another of your sessions on any program (Claude Code, Codex, Custom, other ACP agents) with `message_session`, to tell it of a change under its work or ask it something.
   - You allow each message on a card (Full access asks nothing); a session at work gets it when its turn ends.
   - It shows there as from the sending session ("From …", with Open it), its agent is told it is not from you, and its answer comes back as a message.
-  - Not to subagents, archived sessions, sessions open in VS Code or a terminal, or a project that keeps itself to itself (from outside it); Antigravity CLI shows it for you to send; at most 20 an hour from one session.
+  - Not to subagents, archived sessions, sessions open in VS Code or a terminal, or a project that keeps itself to itself (from outside it); Antigravity CLI shows it for you to send.
+  - **Delivery marks**: each message is recorded (queued, delivered, working with what the session is doing, answered, done with no reply, stopped on an error, held by a usage limit with when it continues), and a live mark under the message_session step in the sending conversation shows it; the sending agent is told only when it stopped on an error or hit a usage limit, and can ask with `status`.
+  - **A chain limit instead of an hourly cap**: at most six messages in a row between two sessions, either way, until you write in one of them; 60 an hour from one session as a backstop; messages to an agent's own Hydor subagents don't count.
 
 ```mermaid
 flowchart TD

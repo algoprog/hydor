@@ -34570,5 +34570,15 @@
   "Go to it": "Ir até ela",
   "Pin this message: kept through compaction, and the agent is told": "Fixar esta mensagem: é mantida após a compactação, e o agente é avisado",
   "Pinned · {0}": "Fixada · {0}",
-  "Unpin this message": "Desafixar esta mensagem"
+  "Unpin this message": "Desafixar esta mensagem",
+  "Checked how messages to other sessions fared": "Verificou como ficaram as mensagens para outras sessões",
+  "Delivered": "Entregue",
+  "Done, no reply": "Concluído, sem resposta",
+  "Looked at which sessions it can write to": "Consultou para quais sessões pode escrever",
+  "Message to": "Mensagem para",
+  "Message to another session": "Mensagem para outra sessão",
+  "Sent by the app: a message you sent another session stopped": "Enviado pelo app: uma mensagem que você enviou a outra sessão foi interrompida",
+  "Usage limit, back ~{0}": "Limite de uso atingido, volta ~{0}",
+  "Usage limit, not continued by itself": "Limite de uso atingido, não continuou sozinha",
+  "it stopped on an error": "parou por causa de um erro"
 }
