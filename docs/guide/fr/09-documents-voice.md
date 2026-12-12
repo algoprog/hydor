@@ -549,9 +549,9 @@ Pendant que vous écrivez, Hydor peut afficher en gris, après le curseur, la fi
 
 - Continuez à taper et ils disparaissent d’eux-mêmes ; tapez les lettres qu’ils affichent et ils restent, plus courts. Une suggestion qui arrive pendant que vous tapez encore n’affiche que ce qu’il en reste, si les lettres tapées entre-temps sont bien les siennes.
 - Dans la zone de message, un menu `@` ou `/` ouvert garde Tab et Esc pour lui, et **Shift+Tab** change toujours le mode d’autorisation. Quand rien n’est affiché, chaque touche fait ce qu’elle a toujours fait.
-- **Avec un lecteur d’écran**, un mot en gris qui reste un instant est lu à voix haute, avec la touche qui permet de le prendre, de même que le mot **juste** pour un mot mal tapé.
+- **Avec un lecteur d’écran**, un mot en gris qui reste un instant est lu à voix haute, avec la touche qui permet de le prendre, de même que le mot **juste** pour un mot mal tapé et une phrase corrigée.
 
-Cela fonctionne aussi [à l’intérieur d’un texte](#inside-a-text), avec davantage de texte après le curseur, et signale les [mots mal tapés](#words-typed-wrong) avec le mot juste à prendre.
+Cela fonctionne aussi [à l’intérieur d’un texte](#inside-a-text), avec davantage de texte après le curseur, signale les [mots mal tapés](#words-typed-wrong) avec le mot juste à prendre et, sous forme d’aperçu que vous activez, corrige des [phrases entières](#whole-sentences-a-preview).
 
 Rien de ce que vous tapez ne quitte votre ordinateur : les suggestions sont produites par des modèles qui s’exécutent sur celui-ci, dans [Grayling](https://github.com/algoprog/grayling), un moteur qui ne s’exécute qu’une fois pour vous et qui est partagé avec tous les autres programmes qui l’utilisent. Il est activé dès le départ et se configure tout seul la première fois que vous tapez.
 
@@ -583,13 +583,25 @@ Cela fonctionne dans toutes les langues, sans dictionnaire : ce sont les mêmes 
 
 Il laisse de côté le code, les chemins, les adresses, les mots en majuscules, les mots contenant des chiffres, ainsi que tout mot présent dans la réponse de l’agent, dans la conversation, ou deux fois dans ce que vous avez écrit vous-même. Un mot juste est signalé par erreur moins d’une fois sur mille ; le correcteur orthographique de votre navigateur est distinct et reste tel quel. Annuler (Ctrl+Z) rétablit ce que vous aviez tapé. **[Corriger les fautes de frappe](/settings?s=suggest&find=Correct%20typos)** le désactive.
 
+### Phrases entières (aperçu)
+
+Activez **[Corriger les phrases entières (aperçu)](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)** : une phrase que vous terminez est alors vérifiée dans son ensemble : grammaire, ponctuation, mot manquant ou en trop, ainsi que mots mal tapés. Lorsque vous terminez une phrase par un point, un point d’interrogation ou un point d’exclamation suivi d’une espace, puis que vous marquez une courte pause, chaque mot qui serait modifié reçoit un soulignement en pointillés, et une étiquette au-dessus du premier d’entre eux affiche la phrase corrigée, les modifications étant en gras : *I has a apple.* affiche **I have an apple.**
+
+- **Tab** applique toutes les modifications d’un coup, comme une seule modification : Annuler (Ctrl+Z) les annule toutes. Un toucher ou un clic sur l’étiquette produit le même effet.
+- **Esc**, ou la croix **×** de l’étiquette, laisse la phrase telle que vous l’avez écrite, et elle n’est plus proposée.
+- Continuez à écrire et l’étiquette disparaît. Tant qu’elle est affichée, Tab et Esc lui sont réservées ; le mot grisé revient quand elle a disparu.
+- Les mots mal tapés de la phrase sont ajoutés à l’étiquette : une seule pression sur Tab les corrige avec le reste, et une seule pression sur Esc les laisse tous tels que vous les avez tapés. Cela fonctionne aussi lorsque l’option est désactivée, pour les fautes de frappe uniquement : quand vous terminez une phrase contenant **au moins deux** mots mal tapés, une seule étiquette affiche la phrase avec toutes leurs corrections. S’il n’y en a qu’un, ce mot a sa propre étiquette, comme décrit plus haut.
+- Seules les modifications dont le modèle est sûr sont affichées, et une phrase dont il n’est pas sûr n’affiche rien. Il connaît quinze langues : anglais, allemand, espagnol, français, grec, italien, portugais, polonais, turc, tchèque, néerlandais, suédois, russe, ukrainien et roumain.
+- Cela fonctionne partout où les suggestions de mots s’affichent : zones de message, notes, autres zones de texte et documents. Jamais pendant qu’une méthode de saisie compose du texte, ni dans un champ de mot de passe.
+- Le traitement s’exécute sur votre ordinateur, avec le modèle de langage : tant qu’il n’est pas en marche, l’option ne peut pas être activée, et la ligne située en dessous en donne la raison. Une phrase prend environ une demi-seconde, et la suggestion du mot suivant n’attend jamais cette correction.
+
 ### La première fois, et la désactivation
 
 Les suggestions de mots sont activées dès le départ, mais rien n’est téléchargé tant que vous ne les utilisez pas. La première fois que vous tapez dans une zone de message ou un document, le moteur démarre et télécharge ce dont il a besoin, environ 1,2 Go en tout :
 
 - llama.cpp (depuis GitHub) ;
 - le modèle de langage, le petit modèle et une liste de mots de 23 Mo (depuis Hugging Face) ;
-- avec le modèle de langage, un modèle de correction de phrases de 25 Mo, qu’utilise l’app propre à Grayling (Hydor lui-même ne l’utilise pas).
+- avec le modèle de langage, un modèle de correction de phrases de 25 Mo, pour les [phrases entières](#whole-sentences-a-preview).
 
 Le programme du moteur est fourni avec l’app ; s’il ne l’est pas, il est d’abord téléchargé depuis GitHub. Tout s’exécute sur le processeur, aucune carte graphique n’est donc nécessaire.
 
@@ -921,6 +933,7 @@ Il cesse d’écouter pour dire cela, puis écoute de nouveau. Les sessions de v
 - « Désactive les suggestions de mots dans ce navigateur uniquement. »
 - « Combien de frappes les suggestions de mots m’ont-elles fait économiser ? » / « Combien de fautes de frappe ai-je corrigées avec Tab ? »
 - « Arrête de signaler les fautes de frappe, mais garde les mots en gris. » / « Ne suggère pas de mots à l’intérieur d’un texte. »
+- « Active la correction des phrases entières dans les suggestions de mots. » / « Peut-on corriger des phrases entières sur cet ordinateur ? Sinon, pourquoi ? »
 - « Oublie les mots que je t’ai demandé de laisser tels que je les ai tapés. »
 - « Les suggestions de mots ont-elles déjà ajusté à mon écriture le degré de certitude requis ? »
 - « Active la reconnaissance vocale sur cet ordinateur, avec le modèle Small. »

@@ -2476,10 +2476,14 @@ Talking to the app, suggestions for the next word as you type (all on this compu
 - **Typos.** A word typed wrong is marked, with the right word on a label over it, in any language and with no dictionary:
   - Tab or a tap puts it in, Esc or × keeps the word as typed for good (Forget the words I kept starts over), a mark stays until it is fixed and shows its label again when the caret is in it, and a word is checked when you click into it too.
   - Code, paths, capitals and words of the conversation are left alone.
-- **Setting up, and where it runs.** Suggest inside a text and Correct typos turn each off.
+- **Whole sentences (a preview, off until you turn it on).** With Fix whole sentences (preview) on, a sentence you finish (a full stop, question or exclamation mark and a space, then a pause) is corrected by Grayling's sentence-correction model, on this computer, in fifteen languages:
+  - Each word it would change gets the typo's dotted line, and a label shows the corrected sentence with what changes in bold; Tab (or a tap) puts every change in at once, as one change Undo takes back, Esc or × leaves the sentence as typed and it is not offered again, and typing on hides it.
+  - The words typed wrong in the sentence join the label, so one Tab or one Esc covers them all; with the switch off too, a sentence finished with two or more words typed wrong shows them on one label.
+  - Only changes the model is sure of show; it needs the language model running, never makes the next word's suggestion wait, and stays out of input methods while they compose and of password boxes. In message boxes, notes, other boxes and Docs.
+- **Setting up, and where it runs.** Suggest inside a text, Correct typos and Fix whole sentences (preview) turn each off.
   - It is on from the start and sets itself up the first time you type in a message box or a document:
     - The Grayling engine, a program of its own that does the work (it comes with the app, or is downloaded then), starts and downloads about 1.2 GB:
-      - llama.cpp from GitHub, the language model, the small model and a 23 MB word list from Hugging Face, and with the language model Grayling's 25 MB sentence-correction model, which Grayling's own app uses and Hydor does not.
+      - llama.cpp from GitHub, the language model, the small model and a 23 MB word list from Hugging Face, and with the language model Grayling's 25 MB sentence-correction model, for whole sentences.
       - Once two letters of a word are typed, the commonest words of the language that begin with them are weighed too.
     - Nothing before (Settings says Not set up yet).
   - When an update brings a new version of the small model, only its changed files are downloaded; a start that fails is tried again later, waiting longer each time.

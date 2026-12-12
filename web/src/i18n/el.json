@@ -36383,5 +36383,14 @@
   "approve": "έγκριση",
   "committed": "έγινε commit",
   "pushed": "έγινε push",
-  "status::Waiting": "Σε αναμονή"
+  "status::Waiting": "Σε αναμονή",
+  "Fix whole sentences (preview)": "Διόρθωση ολόκληρων προτάσεων (προεπισκόπηση)",
+  "Needs the larger language model, which is not running on this computer.": "Απαιτεί το μεγαλύτερο γλωσσικό μοντέλο, το οποίο δεν εκτελείται σε αυτόν τον υπολογιστή.",
+  "The language model is getting ready.": "Το γλωσσικό μοντέλο ετοιμάζεται.",
+  "When you finish a sentence, each mistake gets a dotted line and a label shows the corrected sentence: Tab puts every change in at once, Esc leaves it as typed. It runs on this computer": "Όταν ολοκληρώνετε μια πρόταση, κάθε λάθος επισημαίνεται με διακεκομμένη γραμμή και μια ετικέτα εμφανίζει τη διορθωμένη πρόταση: το Tab εφαρμόζει όλες τις αλλαγές ταυτόχρονα, ενώ το Esc την αφήνει όπως την πληκτρολογήσατε. Εκτελείται σε αυτόν τον υπολογιστή",
+  "When you finish a sentence, its mistakes are marked and a label shows the corrected sentence; Tab puts every change in at once, Esc leaves it as typed.": "Όταν ολοκληρώνετε μια πρόταση, τα λάθη της επισημαίνονται και μια ετικέτα εμφανίζει τη διορθωμένη πρόταση· το Tab εφαρμόζει όλες τις αλλαγές ταυτόχρονα, ενώ το Esc την αφήνει όπως την πληκτρολογήσατε.",
+  "before: text": "πριν: κείμενο",
+  "text: at most {0} characters": "κείμενο: έως {0} χαρακτήρες",
+  "text: the sentence just finished": "κείμενο: η πρόταση που μόλις ολοκληρώθηκε",
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ολόκληρη πρόταση προτάσεις γραμματική διόρθωση διορθώνω λάθη στίξη ολοκληρωμένη πρόταση διορθωμένη ετικέτα μία tab κάθε αλλαγή esc προεπισκόπηση γλώσσα μοντέλο grammar correct fix sentence preview language model"
 }

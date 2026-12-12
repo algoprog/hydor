@@ -1,7 +1,7 @@
 // Hydor's own settings of word suggestions: kept in the database (kv, "suggest.settings") as the part that differs from
 // SUGGEST_DEFAULTS, read through the same checks a change goes through, so a value that is no longer valid reads as its default.
-// Only the settings that are Hydor's own are kept here (where suggestions show, how sure they must be, what is read, what is
-// learned from); the engine's (language model, its size, threads, learning, its schedule) belong to the Grayling engine on
+// Only the settings that are Hydor's own are kept here (where suggestions show, how sure they must be, whole sentences, what is read,
+// what is learned from); the engine's (language model, its size, threads, learning, its schedule) belong to the Grayling engine on
 // this computer, which every program that uses it shares: configure() hands those to it (service.ts).
 import { GRAYLING_SETTING_KEYS } from 'grayling/node';
 import { SUGGEST_DEFAULTS, SUGGEST_LIMITS, type SuggestSettings } from '../../shared/suggest.ts';
@@ -16,7 +16,7 @@ const SCHEDULE = ['nightly', 'weekly', 'manual'] as const;
 const WHERE = ['chat', 'docs', 'notes', 'other'] as const;
 const SOURCES = ['messages', 'replies', 'notes', 'docs'] as const;
 const NUMBERS = ['precision', 'typedWords', 'contextWords', 'threads', 'userWeight', 'trainThreads'] as const;
-const SWITCHES = ['enabled', 'nextWord', 'midText', 'fixTypos', 'switchByLanguage', 'sessionCache', 'personalise', 'trainGpu'] as const;
+const SWITCHES = ['enabled', 'nextWord', 'midText', 'fixTypos', 'fixSentences', 'switchByLanguage', 'sessionCache', 'personalise', 'trainGpu'] as const;
 
 /** The settings that are the engine's, shared by every program that uses it (what `GraylingSettings` holds). */
 export const ENGINE_KEYS: readonly (keyof SuggestSettings)[] = GRAYLING_SETTING_KEYS;

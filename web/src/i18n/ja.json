@@ -34555,5 +34555,14 @@
   "approve": "承認",
   "committed": "コミット済み",
   "pushed": "プッシュ済み",
-  "status::Waiting": "待機中"
+  "status::Waiting": "待機中",
+  "Fix whole sentences (preview)": "文全体を修正（プレビュー）",
+  "Needs the larger language model, which is not running on this computer.": "このコンピューターで実行されていない、より大きな言語モデルが必要です。",
+  "The language model is getting ready.": "言語モデルを準備しています。",
+  "When you finish a sentence, each mistake gets a dotted line and a label shows the corrected sentence: Tab puts every change in at once, Esc leaves it as typed. It runs on this computer": "文を書き終えると、間違いごとに点線が付き、ラベルに修正後の文が表示されます。Tabですべての変更をまとめて反映し、Escでそのまま残します。この処理はこのコンピューター上で実行されます。",
+  "When you finish a sentence, its mistakes are marked and a label shows the corrected sentence; Tab puts every change in at once, Esc leaves it as typed.": "文を書き終えると、間違いに印が付き、ラベルに修正後の文が表示されます。Tabですべての変更をまとめて反映し、Escでそのまま残します。",
+  "before: text": "前のテキスト",
+  "text: at most {0} characters": "テキスト：最大{0}文字",
+  "text: the sentence just finished": "入力を終えたばかりの文",
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "文全体 文 文章 文法 訂正 修正 校正 間違い ミス 句読点 句点 読点 書き終えた文 修正後 ラベル Tab Esc すべての変更 プレビュー 言語モデル whole sentence grammar correct correction fix mistakes punctuation preview language model"
 }

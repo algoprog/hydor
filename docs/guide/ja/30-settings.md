@@ -314,7 +314,7 @@
 
 ### サブエージェント
 
-[設定 → サブエージェント](/settings?s=children)：エージェントが作業の一部をサブエージェントに任せたり、難しい問題にスウォームで取り組んだりします。詳しくは[複数のエージェントによるディープリサーチとセカンドオピニオン](/guide/research)。
+[設定 → サブエージェント](/settings?s=children)：エージェントが作業の一部をサブエージェントに任せたり、難しい問題にスウォームで取り組んだりします。詳しくは[ディープリサーチ、セカンドオピニオン、複数のエージェント](/guide/research)。
 
 - [**セッションごとの同時作業数**](/settings?s=children&find=Working%20at%20once%2C%20per%20session)：1つのセッションが同時に実行するHydorサブエージェントの数。
 - [**スウォームの規模**](/settings?s=children&find=Swarm%20size)：スウォームやキャンペーンのエージェントが同時に作業する数。
@@ -396,6 +396,7 @@
 - [**次の単語を表示**](/settings?s=suggest&find=Show%20the%20next%20word)：その次の単語も、薄く表示します。
 - [**テキストの途中でも候補を表示**](/settings?s=suggest&find=Suggest%20inside%20a%20text)：カーソルの後ろにテキストがある場合も候補を表示します。単語はすぐ上に表示されます。
 - [**誤字を修正**](/settings?s=suggest&find=Correct%20typos)：入力ミスした単語の正しい候補を表示します。Tabで入力、Escでそのまま残します。
+- [**文全体を修正（プレビュー）**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)：文を書き終えると、間違いに印が付き、ラベルに修正後の文が表示されます。Tabですべての変更をまとめて反映し、Escでそのまま残します。
 - [**数値をリセット**](/settings?s=suggest&find=Reset%20the%20numbers)：節約できたキー入力数と正しかった提案の数をゼロから数え直し、提案に必要な確信度も学習し直します。
 - [**残した単語を忘れる**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)：入力どおりに残した単語を、もう一度誤字としてマークできるようにします。
 - [**メッセージ欄**](/settings?s=suggest&find=In%20message%20boxes)：エージェントにメッセージを書く欄での候補。

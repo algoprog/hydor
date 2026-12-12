@@ -396,6 +396,7 @@ Inutile de savoir où se trouve une option : tapez ce que vous voulez dans le c
 - [**Afficher le mot suivant**](/settings?s=suggest&find=Show%20the%20next%20word) : Affiche aussi le mot suivant, en plus pâle.
 - [**Suggérer à l’intérieur d’un texte**](/settings?s=suggest&find=Suggest%20inside%20a%20text) : Suggère aussi quand il y a plus de texte après le curseur ; le mot s’affiche juste au-dessus.
 - [**Corriger les fautes de frappe**](/settings?s=suggest&find=Correct%20typos) : Affiche le bon mot quand un mot est mal tapé ; Tab le met à la place, Échap le garde tel quel.
+- [**Corriger les phrases entières (aperçu)**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29) : Quand vous terminez une phrase, ses erreurs sont signalées et une étiquette affiche la phrase corrigée ; Tab applique toutes les modifications d’un coup, Échap la laisse telle que vous l’avez saisie.
 - [**Réinitialiser les chiffres**](/settings?s=suggest&find=Reset%20the%20numbers) : Remet à zéro le compte des frappes économisées et des suggestions justes, et réapprend quel degré de certitude une suggestion doit atteindre.
 - [**Oublier les mots que j’ai gardés**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept) : Les mots que vous avez gardés tels que vous les avez tapés peuvent de nouveau être marqués comme fautes de frappe.
 - [**Dans les zones de message**](/settings?s=suggest&find=In%20message%20boxes) : Suggestions dans la zone où vous écrivez un message à un agent.

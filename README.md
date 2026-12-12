@@ -396,7 +396,8 @@ On a Mac, the app puts the command on your PATH by itself.
   like, within a monthly cap ([pages, documents and pictures](docs/guide/11-library.md)).
 - Pictures, video, music and voice-overs made with AI, and edits to your own.
 - **Word suggestions** as you type: the rest of the word in grey after the cursor, and the next word dimmer (Tab takes it),
-  also inside a text, and the right word for one typed wrong, in any language. They come from a small model
+  also inside a text, and the right word for one typed wrong, in any language; as a preview you turn on, a sentence you finish is
+  corrected whole, every change taken with one Tab. They come from a small model
   that learns from what you write and, when the computer has the memory, Qwen3.5-0.8B beside it, both run by
   [Grayling](https://github.com/algoprog/grayling) on your computer (on from the start: about 1.2 GB downloaded the first time
   you type). Nothing you type leaves it

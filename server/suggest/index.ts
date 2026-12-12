@@ -1,6 +1,6 @@
 // Word suggestions: the rest of the word after the caret, from the Grayling engine on this computer (docs/plans/word-suggestions.md).
 // This is the server's part: its routes, and the service behind them (service.ts) that holds the one connection to the engine.
-import type { SuggestRequest } from '../../shared/suggest.ts';
+import { SENTENCE_BEFORE_MAX, SENTENCE_MAX, type SentenceRequest, type SuggestRequest } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { cleanJudged, cleanUsage, cleanWord } from './clean.ts';
@@ -60,6 +60,28 @@ export function cleanRequest(body: unknown): SuggestRequest {
   return req;
 }
 
+/** A correction's body, checked: the sentence (at most 400 characters), the text before it (its last 300 are kept), its language, the page's id. */
+export function cleanSentence(body: unknown): SentenceRequest {
+  const b = body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
+  if (!b) throw new HttpError(400, 'Send the request as an object');
+  if (typeof b.surface !== 'string' || !SURFACES.includes(b.surface)) throw new HttpError(400, 'surface: chat, doc or text');
+  if (typeof b.text !== 'string' || !b.text.trim()) throw new HttpError(400, 'text: the sentence just finished');
+  if ([...b.text].length > SENTENCE_MAX) throw new HttpError(400, `text: at most ${SENTENCE_MAX} characters`);
+  const req: SentenceRequest = { surface: b.surface as SentenceRequest['surface'], text: b.text };
+  if (b.before != null) {
+    if (typeof b.before !== 'string') throw new HttpError(400, 'before: text');
+    const before = [...b.before];
+    if (before.length) req.before = before.length > SENTENCE_BEFORE_MAX ? before.slice(-SENTENCE_BEFORE_MAX).join('') : b.before;
+  }
+  for (const k of ['lang', 'client'] as const) {
+    const v = b[k];
+    if (v == null || v === '') continue;
+    if (typeof v !== 'string' || v.length > (k === 'lang' ? 35 : 200)) throw new HttpError(400, `${k}: a short text`);
+    req[k] = v;
+  }
+  return req;
+}
+
 export const suggest: Feature = {
   id: 'suggest',
   routes(d: Deps) {
@@ -75,6 +97,19 @@ export const suggest: Feature = {
         if (!reply.raw.writableFinished) ac.abort();
       });
       const out = await s.suggest(body, ac.signal);
+      if (!out || ac.signal.aborted) return reply.code(204).send();
+      return out;
+    });
+    // Whole sentences (a preview): the sentence the person just finished, corrected; 204 when there is nothing to show (off, nothing to fix).
+    d.app.post('/api/suggest/correct', async (req, reply) => {
+      const body = cleanSentence(req.body);
+      if (!s.settings.enabled || !s.settings.fixSentences || !s.surfaceOn(body.surface)) return reply.code(204).send();
+      // The request is closed (the person typed on): the engine is told to stop it.
+      const ac = new AbortController();
+      reply.raw.on('close', () => {
+        if (!reply.raw.writableFinished) ac.abort();
+      });
+      const out = await s.correct(body, ac.signal);
       if (!out || ac.signal.aborted) return reply.code(204).send();
       return out;
     });

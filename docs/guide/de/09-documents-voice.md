@@ -549,9 +549,9 @@ Beim Tippen kann Hydor den Rest des Wortes, das du gerade schreibst, grau hinter
 
 - Tippe einfach weiter, dann verschwinden sie von selbst; tippst du die Buchstaben, die sie zeigen, bleiben sie bestehen, nur kürzer. Kommt ein Vorschlag an, während du noch tippst, wird nur der Rest davon angezeigt, falls die Buchstaben, die du inzwischen getippt hast, zu ihm gehören.
 - Im Nachrichtenfeld behält ein geöffnetes `@`- oder `/`-Menü Tab und Esc für sich, und **Shift+Tab** ändert weiterhin den Berechtigungsmodus. Wenn nichts angezeigt wird, tut jede Taste das, was sie immer getan hat.
-- **Mit einem Screenreader** wird ein graues Wort, das einen Moment stehen bleibt, vorgelesen, zusammen mit der Taste, mit der du es übernimmst; ebenso das richtige Wort für ein falsch getipptes.
+- **Mit einem Screenreader** wird ein graues Wort, das einen Moment stehen bleibt, vorgelesen, zusammen mit der Taste, mit der du es übernimmst; ebenso das richtige Wort für ein falsch getipptes und ein korrigierter Satz.
 
-Es funktioniert auch [mitten im Text](#inside-a-text), mit mehr Text hinter dem Cursor, und markiert [falsch getippte Wörter](#words-typed-wrong) mit dem richtigen Wort zum Übernehmen.
+Es funktioniert auch [mitten im Text](#inside-a-text), mit mehr Text hinter dem Cursor, markiert [falsch getippte Wörter](#words-typed-wrong) mit dem richtigen Wort zum Übernehmen und korrigiert als Vorschau, die du einschaltest, [ganze Sätze](#whole-sentences-a-preview).
 
 Nichts, was du tippst, verlässt deinen Computer: Die Vorschläge stammen von Modellen, die auf ihm laufen, in [Grayling](https://github.com/algoprog/grayling), einer Engine, die für dich nur einmal läuft und von jedem anderen Programm geteilt wird, das sie nutzt. Sie ist von Anfang an eingeschaltet und richtet sich beim ersten Tippen selbst ein.
 
@@ -583,13 +583,25 @@ Es funktioniert in jeder Sprache, in der du schreibst, ohne Wörterbuch: Dieselb
 
 Code, Pfade, Adressen, Wörter in Großbuchstaben, Wörter mit Ziffern und jedes Wort, das in der Antwort des Agenten, in der Unterhaltung oder zweimal in deinem eigenen Text steht, lässt es in Ruhe. Ein richtiges Wort wird weniger als einmal von tausend fälschlich markiert; die Rechtschreibprüfung deines Browsers ist davon getrennt und bleibt, wie sie ist. Rückgängig (Ctrl+Z) bringt zurück, was du getippt hast. **[Tippfehler korrigieren](/settings?s=suggest&find=Correct%20typos)** schaltet es aus.
 
+### Ganze Sätze (eine Vorschau)
+
+Schalte **[Ganze Sätze korrigieren (Vorschau)](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)** ein, und ein Satz, den du beendest, wird als Ganzes geprüft: Grammatik, Zeichensetzung, ein fehlendes oder ein überflüssiges Wort sowie falsch getippte Wörter. Wenn du einen Satz mit einem Punkt, einem Fragezeichen oder einem Ausrufezeichen und einem Leerzeichen beendest und kurz innehältst, bekommt jedes Wort, das geändert würde, die gepunktete Linie. Ein Label über dem ersten davon zeigt den korrigierten Satz, wobei das, was sich ändert, fett steht: *I has a apple.* zeigt **I have an apple.**
+
+- **Tab** übernimmt alle Änderungen auf einmal, als eine einzige Änderung: Mit „Rückgängig“ (Strg+Z) nimmst du alles zurück. Ein Tippen oder ein Klick auf das Label bewirkt dasselbe.
+- **Esc** oder das **×** auf dem Label lässt den Satz so, wie du ihn geschrieben hast, und er wird nicht noch einmal angeboten.
+- Tippst du weiter, verschwindet das Label. Solange es angezeigt wird, gehören Tab und Esc ihm; das graue Wort kommt zurück, sobald es weg ist.
+- Die falsch getippten Wörter im Satz kommen mit auf das Label, sodass ein Tab sie zusammen mit dem Rest korrigiert und ein Esc sie alle so lässt, wie du sie getippt hast. Das funktioniert auch bei ausgeschaltetem Schalter, allein für Tippfehler: Wenn du einen Satz mit **zwei oder mehr** falsch getippten Wörtern beendest, zeigt ein Label den Satz mit allen Korrekturen. Bei einem einzelnen falsch getippten Wort hat dieses Wort sein eigenes Label, wie oben.
+- Es werden nur die Änderungen angezeigt, bei denen sich das Modell sicher ist, und bei einem Satz, bei dem es sich nicht sicher ist, wird nichts angezeigt. Es kennt fünfzehn Sprachen: Englisch, Deutsch, Spanisch, Französisch, Griechisch, Italienisch, Portugiesisch, Polnisch, Türkisch, Tschechisch, Niederländisch, Schwedisch, Russisch, Ukrainisch und Rumänisch.
+- Es funktioniert überall dort, wo Wortvorschläge erscheinen: in Nachrichtenfeldern, Notizen, anderen Textfeldern und Dokumenten. Nie, während eine Eingabemethode gerade Text zusammensetzt, und nicht in einem Passwortfeld.
+- Es läuft auf deinem Computer, mit dem Sprachmodell: Solange dieses nicht läuft, lässt sich der Schalter nicht einschalten, und die Zeile darunter nennt den Grund. Ein Satz braucht etwa eine halbe Sekunde, und der Vorschlag für das nächste Wort wartet nie darauf.
+
 ### Beim ersten Mal und das Ausschalten
 
 Wortvorschläge sind von Anfang an eingeschaltet, aber es wird nichts heruntergeladen, bevor du sie nutzt. Beim ersten Tippen in einem Nachrichtenfeld oder Dokument startet die Engine und lädt herunter, was sie braucht, insgesamt etwa 1,2 GB:
 
 - llama.cpp (von GitHub);
 - das Sprachmodell, das kleine Modell und eine Wortliste mit 23 MB (von Hugging Face);
-- mit dem Sprachmodell ein Satzkorrekturmodell mit 25 MB, das die eigene App von Grayling nutzt (Hydor selbst nicht).
+- mit dem Sprachmodell ein Satzkorrekturmodell mit 25 MB, für [ganze Sätze](#whole-sentences-a-preview).
 
 Das eigene Programm der Engine wird mit der App geliefert; wo das nicht der Fall ist, wird es zuerst von GitHub heruntergeladen. Alles läuft auf dem Prozessor, sodass du keine Grafikkarte brauchst.
 
@@ -921,6 +933,7 @@ Für diese Meldungen hört er auf zuzuhören und hört danach wieder zu. Sitzung
 - „Schalte die Wortvorschläge nur in diesem Browser aus.“
 - „Wie viele Tastenanschläge haben mir die Wortvorschläge erspart?“ / „Wie viele Tippfehler habe ich mit Tab korrigiert?“
 - „Hör auf, Tippfehler zu markieren, aber behalte die grauen Wörter.“ / „Schlage keine Wörter innerhalb eines Textes vor.“
+- „Schalte bei den Wortvorschlägen ‚Ganze Sätze korrigieren‘ ein.“ / „Kann dieser Computer ganze Sätze korrigieren? Wenn nicht, warum nicht?“
 - „Vergiss die Wörter, bei denen ich gesagt habe, dass sie so bleiben sollen, wie ich sie getippt habe.“
 - „Haben die Wortvorschläge schon an meinen Schreibstil angepasst, wie sicher sie sein müssen?“
 - „Schalte die Spracherkennung auf diesem Computer ein, mit dem Modell Small.“

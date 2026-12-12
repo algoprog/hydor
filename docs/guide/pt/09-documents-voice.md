@@ -549,9 +549,9 @@ Enquanto você digita, o Hydor pode mostrar em cinza, depois do cursor, o resto 
 
 - Continue digitando e elas somem sozinhas; digite as letras que elas mostram e elas continuam, mais curtas. Um palpite que chega enquanto você ainda está digitando mostra o que sobra dele, se as letras que você digitou nesse meio-tempo forem as dele.
 - Na caixa de mensagem, um menu `@` ou `/` aberto fica com Tab e Esc para si, e **Shift+Tab** continua mudando o modo de permissão. Quando nada está aparecendo, cada tecla faz o que sempre fez.
-- **Com um leitor de tela**, uma palavra cinza que permanece por um instante é lida em voz alta, junto com a tecla que a aceita, e o mesmo vale para a palavra certa no lugar de uma digitada errado.
+- **Com um leitor de tela**, uma palavra cinza que permanece por um instante é lida em voz alta, junto com a tecla que a aceita, e o mesmo vale para a palavra certa no lugar de uma digitada errado e para uma frase corrigida.
 
-Também funciona [no meio de um texto](#inside-a-text), com mais texto depois do cursor, e marca [palavras digitadas errado](#words-typed-wrong) com a palavra certa para você aceitar.
+Também funciona [no meio de um texto](#inside-a-text), com mais texto depois do cursor, marca [palavras digitadas errado](#words-typed-wrong) com a palavra certa para você aceitar e, como uma prévia que você ativa, corrige [frases inteiras](#whole-sentences-a-preview).
 
 Nada do que você digita sai do seu computador: os palpites são feitos por modelos que rodam nele, no [Grayling](https://github.com/algoprog/grayling), um mecanismo que roda uma única vez para você e é compartilhado com todos os outros programas que o usam. Ele vem ativado desde o início e se configura sozinho na primeira vez que você digita.
 
@@ -583,13 +583,25 @@ Funciona em qualquer idioma que você escreva, sem dicionário: os mesmos modelo
 
 Ele deixa em paz código, caminhos, endereços, palavras em maiúsculas, palavras com dígitos e qualquer palavra que apareça na resposta do agente, na conversa ou duas vezes no que você mesmo escreveu. Uma palavra certa é marcada por engano menos de uma vez em mil; o corretor ortográfico do seu navegador é separado e continua como está. Desfazer (Ctrl+Z) traz de volta o que você digitou. **[Corrigir erros de digitação](/settings?s=suggest&find=Correct%20typos)** desativa esse recurso.
 
+### Frases inteiras (uma prévia)
+
+Ative **[Corrigir frases inteiras (prévia)](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)** e uma frase que você termina é verificada como um todo: gramática, pontuação, uma palavra faltando ou uma a mais, além de palavras digitadas errado. Quando você termina uma frase com um ponto final, um ponto de interrogação ou um ponto de exclamação e um espaço, e faz uma pausa por um instante, cada palavra que seria alterada recebe a linha pontilhada, e um rótulo acima da primeira delas mostra a frase corrigida, com o que muda em negrito: *I has a apple.* mostra **I have an apple.**
+
+- **Tab** aplica todas as alterações de uma vez, como uma única alteração: Desfazer (Ctrl+Z) reverte tudo. Um toque ou um clique no rótulo faz o mesmo.
+- **Esc**, ou o **×** no rótulo, deixa a frase como você a escreveu, e ela não é oferecida de novo.
+- Continue digitando e o rótulo some. Enquanto ele aparece, Tab e Esc são dele; a palavra cinza volta quando o rótulo some.
+- As palavras digitadas errado na frase entram no rótulo, então um Tab corrige tudo junto com o resto e um Esc deixa todas como você digitou. Isso funciona também com a opção desativada, só para erros de digitação: quando você termina uma frase com **duas ou mais** palavras digitadas errado, um rótulo mostra a frase com todas as correções. Com apenas uma, essa palavra tem o próprio rótulo, como acima.
+- Só são mostradas as alterações de que o modelo tem certeza, e uma frase sobre a qual ele não tem certeza não mostra nada. Ele conhece quinze idiomas: inglês, alemão, espanhol, francês, grego, italiano, português, polonês, turco, tcheco, holandês, sueco, russo, ucraniano e romeno.
+- Funciona em qualquer lugar onde as sugestões de palavras aparecem: caixas de mensagem, notas, outras caixas de texto e documentos. Nunca enquanto um método de entrada está compondo texto, nem em um campo de senha.
+- Roda no seu computador, com o modelo de linguagem: até ele estar em execução, a opção não pode ser ativada, e a linha abaixo dela explica o motivo. Uma frase leva cerca de meio segundo, e a sugestão da próxima palavra nunca espera por ela.
+
 ### A primeira vez e como desativar
 
 As sugestões de palavras vêm ativadas desde o início, mas nada é baixado até você usá-las. Na primeira vez que você digita em uma caixa de mensagem ou em um documento, o mecanismo é iniciado e baixa o que precisa, cerca de 1,2 GB no total:
 
 - o llama.cpp (do GitHub);
 - o modelo de linguagem, o modelo pequeno e uma lista de palavras de 23 MB (do Hugging Face);
-- junto com o modelo de linguagem, um modelo de correção de frases de 25 MB, que o app próprio do Grayling usa (o Hydor em si não usa).
+- junto com o modelo de linguagem, um modelo de correção de frases de 25 MB, para [frases inteiras](#whole-sentences-a-preview).
 
 O programa do mecanismo vem com o app; quando não vem, ele é baixado primeiro do GitHub. Tudo roda no processador, portanto não é preciso placa de vídeo.
 
@@ -921,6 +933,7 @@ Ele para de ouvir para dizer isso e depois volta a ouvir. Sessões em suas outra
 - “Desative as sugestões de palavras só neste navegador.”
 - “Quantas teclas as sugestões de palavras já me pouparam?” / “Quantos erros de digitação eu corrigi com Tab?”
 - “Pare de marcar erros de digitação, mas mantenha as palavras em cinza.” / “Não sugira palavras dentro de um texto.”
+- “Ative Corrigir frases inteiras nas sugestões de palavras.” / “Dá para corrigir frases inteiras neste computador? Se não, por quê?”
 - “Esqueça as palavras que eu pedi para manter como digitei.”
 - “As sugestões de palavras já ajustaram ao meu jeito de escrever o nível de certeza necessário?”
 - “Ative o reconhecimento de voz neste computador, com o modelo Small.”

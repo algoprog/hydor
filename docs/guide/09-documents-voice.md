@@ -549,9 +549,9 @@ While you type, Hydor can show the rest of the word you are writing in grey afte
 
 - Keep typing and they go away by themselves; type the letters they show and they stay, shorter. A guess that arrives while you are still typing shows what is left of it, if the letters you typed meanwhile are its own.
 - In the message box, an open `@` or `/` menu keeps Tab and Esc for itself, and **Shift+Tab** still changes the permission mode. When nothing is showing, every key does what it always did.
-- **With a screen reader**, a grey word that stays for a moment is read out, with the key that takes it, and so is the right word for one typed wrong.
+- **With a screen reader**, a grey word that stays for a moment is read out, with the key that takes it, and so are the right word for one typed wrong and a corrected sentence.
 
-It also works [inside a text](#inside-a-text), with more of it after the cursor, and marks [words typed wrong](#words-typed-wrong) with the right one to take.
+It also works [inside a text](#inside-a-text), with more of it after the cursor, marks [words typed wrong](#words-typed-wrong) with the right one to take, and, as a preview you turn on, corrects [whole sentences](#whole-sentences-a-preview).
 
 Nothing you type leaves your computer: the guesses are made by models that run on it, in [Grayling](https://github.com/algoprog/grayling), an engine that runs once for you and is shared with every other program that uses it. It is on from the start, and sets itself up the first time you type.
 
@@ -583,13 +583,25 @@ It works in whatever language you write, with no dictionary: the same models jud
 
 It leaves alone code, paths, addresses, words in capitals, words with digits in them, and any word that stands in the agent's reply, in the conversation, or twice in what you wrote yourself. A right word is marked by mistake less than once in a thousand; your browser's own spell checker is separate and stays as it is. Undo (Ctrl+Z) brings back what you typed. **[Correct typos](/settings?s=suggest&find=Correct%20typos)** turns it off.
 
+### Whole sentences (a preview)
+
+Turn on **[Fix whole sentences (preview)](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)** and a sentence you finish is checked as a whole: grammar, punctuation, a word missing or one too many, as well as words typed wrong. When you end a sentence with a full stop, a question mark or an exclamation mark and a space, and pause for a moment, each word it would change gets the dotted line, and a label above the first of them shows the corrected sentence, with what changes in bold: *I has a apple.* shows **I have an apple.**
+
+- **Tab** puts every change in at once, as one change: Undo (Ctrl+Z) takes all of it back. A tap or a click on the label does the same.
+- **Esc**, or the **×** on the label, leaves the sentence as you wrote it, and it is not offered again.
+- Type on and the label goes. While it shows, Tab and Esc are its; the grey word comes back when it is gone.
+- The words typed wrong in the sentence join the label, so one Tab puts them right with the rest and one Esc leaves them all as you typed them. This works with the switch off too, for typos alone: when you finish a sentence with **two or more** words typed wrong, one label shows the sentence with all their fixes. With one, that word has its own label, as above.
+- Only the changes the model is sure of are shown, and a sentence it is not sure about shows nothing. It knows fifteen languages: English, German, Spanish, French, Greek, Italian, Portuguese, Polish, Turkish, Czech, Dutch, Swedish, Russian, Ukrainian and Romanian.
+- It works wherever word suggestions show: message boxes, notes, other text boxes and documents. Never while an input method composes, nor in a password box.
+- It runs on your computer, with the language model: until that runs, the switch cannot be turned on, and the line under it says why. A sentence takes about half a second, and the next word's suggestion never waits for it.
+
 ### The first time, and turning it off
 
 Word suggestions are on from the start, but nothing is downloaded until you use them. The first time you type in a message box or a document, the engine starts and downloads what it needs, about 1.2 GB in all:
 
 - llama.cpp (from GitHub);
 - the language model, the small model and a word list of 23 MB (from Hugging Face);
-- with the language model, a sentence-correction model of 25 MB, which Grayling's own app uses (Hydor itself does not).
+- with the language model, a sentence-correction model of 25 MB, for [whole sentences](#whole-sentences-a-preview).
 
 The engine's own program comes with the app; where it does not, it is downloaded from GitHub first. Everything runs on the processor, so they need no graphics card.
 
@@ -921,6 +933,7 @@ It stops listening to say these, then listens again. Sessions on your other mach
 - "Turn word suggestions off in this browser only."
 - "How many keystrokes have word suggestions saved me?" / "How many typos did I put right with Tab?"
 - "Stop marking typos, but keep the grey words." / "Don't suggest words inside a text."
+- "Turn on Fix whole sentences in word suggestions." / "Can whole sentences be fixed on this computer? If not, why?"
 - "Forget the words I told you to keep as typed."
 - "Have word suggestions fitted how sure they must be to my writing yet?"
 - "Turn on speech recognition on this computer, with the Small model."

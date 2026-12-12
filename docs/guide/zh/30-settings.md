@@ -12,7 +12,7 @@
 
 ### 通用
 
-[设置 → 通用](/settings?s=general)：主题，以及智能体工作时 Enter 键的作用。详见[外观、语言和更新](/guide/app)。
+[设置 → 通用](/settings?s=general)：主题，以及智能体工作时 Enter 键的作用。详见[外观、语言与更新](/guide/app)。
 
 - [**外观**](/settings?s=general&find=Appearance)：深色、浅色或跟随你的设备；也可以是你自己的主题。
 - [**新建主题**](/settings?s=general&find=New%20theme)：以其中任意一个为基础，制作你自己的主题。
@@ -75,7 +75,7 @@
 
 ### 密码
 
-[设置 → 密码](/settings?s=security)：用于浏览器和手机的密码，以及退出登录。详见[外观、语言和更新](/guide/app)。
+[设置 → 密码](/settings?s=security)：用于浏览器和手机的密码，以及退出登录。详见[外观、语言与更新](/guide/app)。
 
 - [**设置密码**](/settings?s=security&find=Choose%20a%20password)：在桌面应用中，设置密码之前：在你选择密码前，Hydor 只能在桌面应用中打开。
 - [**修改密码**](/settings?s=security&find=Change%20password)：修改密码会让其他所有浏览器退出登录；桌面应用无需输入当前密码。
@@ -83,7 +83,7 @@
 
 ### 用户群
 
-[设置 → 用户群](/settings?s=users)：使用此 Hydor 的人员的账户、角色、权限和每月 AI 预算。详见[外观、语言和更新](/guide/app)。
+[设置 → 用户群](/settings?s=users)：使用此 Hydor 的人员的账户、角色、权限和每月 AI 预算。详见[外观、语言与更新](/guide/app)。
 
 - [**添加用户**](/settings?s=users&find=Add%20user)：为某人创建账户，包含用户名、密码和角色。
 - [**编辑角色和功能**](/settings?s=users&find=Edit%20role%20%26%20capabilities)：某人可以做什么：角色、创建项目、使用智能体和运行命令。
@@ -183,7 +183,7 @@
 
 ### MCP 服务器
 
-[设置 → MCP 服务器](/settings?s=mcp)：智能体可以调用的工具。详见[已连接的应用、密钥和工具](/guide/connections)。
+[设置 → MCP 服务器](/settings?s=mcp)：智能体可以调用的工具。详见[已连接的应用、密钥与工具](/guide/connections)。
 
 - [**添加服务器**](/settings?s=mcp&find=Add%20server)：适用于 Claude Code、Codex 或 Custom 的工具服务器。
 - [**检查连接**](/settings?s=mcp&find=Check%20connections)：查看每个 MCP 服务器是否有响应。
@@ -203,7 +203,7 @@
 
 ### 插件
 
-[设置 → 插件](/settings?s=plugins)：为每个智能体带来技能、工具和指令的扩展。详见[已连接的应用、密钥和工具](/guide/connections)。
+[设置 → 插件](/settings?s=plugins)：为每个智能体带来技能、工具和指令的扩展。详见[已连接的应用、密钥与工具](/guide/connections)。
 
 - [**你的插件**](/settings?s=plugins&find=Your%20plugins)：你添加的插件，可为所有智能体开启或关闭。
 - [**应用自带**](/settings?s=plugins&find=Come%20with%20the%20app)：应用自带的插件，随时可以添加。
@@ -244,7 +244,7 @@
 
 ### 搜索
 
-[设置 → 搜索](/settings?s=search)：智能体如何搜索网络：Naget Search 和其他提供商。详见[搜索和浏览器](/guide/web)。
+[设置 → 搜索](/settings?s=search)：智能体如何搜索网络：Naget Search 和其他提供商。详见[搜索与浏览器](/guide/web)。
 
 - [**提供方**](/settings?s=search&find=Providers)：智能体使用哪些搜索提供商，以及使用顺序。
 - [**Naget Search**](/settings?s=search&find=Naget%20Search)：应用自带的网页搜索。
@@ -255,7 +255,7 @@
 
 ### 浏览器
 
-[设置 → 浏览器](/settings?s=browser)：智能体使用的网页浏览器，你可以观看并接管。详见[搜索和浏览器](/guide/web)。
+[设置 → 浏览器](/settings?s=browser)：智能体使用的网页浏览器，你可以观看并接管。详见[搜索与浏览器](/guide/web)。
 
 - [**供智能体使用的浏览器**](/settings?s=browser&find=A%20browser%20for%20agents)：智能体打开网站、点击、输入并阅读页面。
 - [**Chromium**](/settings?s=browser&find=Chromium)：浏览器运行哪个 Chromium。
@@ -279,7 +279,7 @@
 
 ### 电脑操控
 
-[设置 → 电脑操控](/settings?s=computer)：智能体能看到你的屏幕，并使用鼠标和键盘，仅限桌面应用。详见[搜索和浏览器](/guide/web)。
+[设置 → 电脑操控](/settings?s=computer)：智能体能看到你的屏幕，并使用鼠标和键盘，仅限桌面应用。详见[搜索与浏览器](/guide/web)。
 
 - [**电脑操控**](/settings?s=computer&find=Computer%20use)：智能体能看到屏幕，并在任何应用中使用鼠标和键盘（网站的事它们仍交给浏览器）。每个会话都会先问你。
 - [**辅助功能**](/settings?s=computer&find=Accessibility)：macOS 允许 Hydor 使用鼠标和键盘的权限。
@@ -314,7 +314,7 @@
 
 ### 子智能体
 
-[设置 → 子智能体](/settings?s=children)：智能体把部分工作交给子智能体，以及用集群攻克难题。详见[深度研究、第二意见和多个智能体](/guide/research)。
+[设置 → 子智能体](/settings?s=children)：智能体把部分工作交给子智能体，以及用集群攻克难题。详见[深度研究、第二意见与多个智能体](/guide/research)。
 
 - [**每个会话同时工作的数量**](/settings?s=children&find=Working%20at%20once%2C%20per%20session)：一个会话同时运行的 Hydor 子智能体数量。
 - [**集群规模**](/settings?s=children&find=Swarm%20size)：一个集群或战役中同时工作的智能体数量。
@@ -336,7 +336,7 @@
 
 ### 用量
 
-[设置 → 用量](/settings?s=usage)：所有会话的每日和每月预算，以及达到上限时的处理方式。详见[用量、限制与费用](/guide/usage)。
+[设置 → 用量](/settings?s=usage)：所有会话的每日和每月预算，以及达到上限时的处理方式。详见[用量、限额与费用](/guide/usage)。
 
 - [**每日预算**](/settings?s=usage&find=Daily%20budget)：你的所有会话加在一起一天最多可花费的金额，按 API 价格计算；午夜重新计算。
 - [**每日检查点**](/settings?s=usage&find=Daily%20checkpoints)：每日预算在达到上限前询问你的时机：百分比或金额。
@@ -396,6 +396,7 @@
 - [**显示下一个词**](/settings?s=suggest&find=Show%20the%20next%20word)：同时显示其后的一个词，颜色更淡。
 - [**在文本中间给出建议**](/settings?s=suggest&find=Suggest%20inside%20a%20text)：光标后还有文字时也会给出建议；单词会显示在光标正上方。
 - [**纠正拼写错误**](/settings?s=suggest&find=Correct%20typos)：为输错的单词显示正确的写法；按 Tab 填入，按 Esc 保持原样。
+- [**修正整句（预览）**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)：写完一句话后，其中的错误会被标出，并用标签显示改正后的句子；按 Tab 一次性接受所有修改，按 Esc 则保持原样。
 - [**重置数字**](/settings?s=suggest&find=Reset%20the%20numbers)：将节省的按键次数和正确建议数重新从零开始统计，并重新学习一条建议需要有多大把握。
 - [**忘记我保留的单词**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept)：你按原样保留的单词可以再次被标记为拼写错误。
 - [**在消息框中**](/settings?s=suggest&find=In%20message%20boxes)：在你给智能体写消息的输入框中给出建议。
@@ -452,7 +453,7 @@
 
 ### Custom
 
-[设置 → Custom](/settings?s=custom)：自动模式和用于运行命令的沙盒。详见[Custom，Hydor 自带的智能体](/guide/custom)。
+[设置 → Custom](/settings?s=custom)：自动模式和用于运行命令的沙盒。详见[Custom：应用自带的智能体](/guide/custom)。
 
 - [**自动模式**](/settings?s=custom&find=Auto%20mode)：Custom 会自行批准安全的步骤。
 - [**命令沙盒**](/settings?s=custom&find=Sandbox%20for%20commands)：自动模式的命令在沙盒中运行；完全访问不使用沙盒。

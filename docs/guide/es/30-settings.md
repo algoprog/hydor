@@ -396,6 +396,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Mostrar la palabra siguiente**](/settings?s=suggest&find=Show%20the%20next%20word): También la palabra siguiente, más tenue.
 - [**Sugerir dentro de un texto**](/settings?s=suggest&find=Suggest%20inside%20a%20text): También sugiere cuando hay más texto después del cursor; la palabra aparece justo encima.
 - [**Corregir erratas**](/settings?s=suggest&find=Correct%20typos): Muestra la palabra correcta cuando escribes una mal; Tab la inserta y Esc la deja como está.
+- [**Corregir frases completas (vista previa)**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29): Cuando terminas una frase, se marcan sus errores y una etiqueta muestra la frase corregida; Tab aplica todos los cambios a la vez y Esc la deja tal como la escribiste.
 - [**Restablecer los números**](/settings?s=suggest&find=Reset%20the%20numbers): Vuelve a contar desde cero las pulsaciones ahorradas y las sugerencias acertadas, y aprende de nuevo cuán segura debe estar una sugerencia.
 - [**Olvidar las palabras que conservé**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept): Las palabras que conservaste tal como las escribiste se pueden volver a marcar como erratas.
 - [**En los cuadros de mensaje**](/settings?s=suggest&find=In%20message%20boxes): Sugerencias en el cuadro donde escribes un mensaje a un agente.

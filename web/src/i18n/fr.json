@@ -34554,5 +34554,14 @@
   "approve": "approuver",
   "committed": "commit effectué",
   "pushed": "poussé",
-  "status::Waiting": "En attente"
+  "status::Waiting": "En attente",
+  "Fix whole sentences (preview)": "Corriger les phrases entières (aperçu)",
+  "Needs the larger language model, which is not running on this computer.": "Nécessite le modèle de langage plus grand, qui n’est pas en cours d’exécution sur cet ordinateur.",
+  "The language model is getting ready.": "Le modèle de langage se prépare.",
+  "When you finish a sentence, each mistake gets a dotted line and a label shows the corrected sentence: Tab puts every change in at once, Esc leaves it as typed. It runs on this computer": "Quand vous terminez une phrase, chaque erreur est soulignée en pointillés et une étiquette affiche la phrase corrigée : Tab applique toutes les modifications d’un coup, Échap la laisse telle que vous l’avez saisie. Fonctionne sur cet ordinateur",
+  "When you finish a sentence, its mistakes are marked and a label shows the corrected sentence; Tab puts every change in at once, Esc leaves it as typed.": "Quand vous terminez une phrase, ses erreurs sont signalées et une étiquette affiche la phrase corrigée ; Tab applique toutes les modifications d’un coup, Échap la laisse telle que vous l’avez saisie.",
+  "before: text": "avant : texte",
+  "text: at most {0} characters": "texte : {0} caractères au maximum",
+  "text: the sentence just finished": "texte : la phrase qui vient d’être terminée",
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "phrase entière phrases grammaire corriger correction corriger erreurs ponctuation phrase terminée phrase corrigée étiquette une seule tab toutes les modifications esc échap aperçu preview langue modèle de langage"
 }

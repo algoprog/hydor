@@ -59,6 +59,12 @@ function llmLine(s: SuggestStatus, wanted: Settings['llm']): { tone: 'ok' | 'inf
 }
 
 /** Where a run learns, in words (the card's name is the computer's own). */
+/** Why whole sentences cannot be switched on now: the language model is getting ready, or it does not run here. */
+function sentencesLine(s: SuggestStatus): string {
+  const starting = s.correct?.state === 'starting' || s.llm.state === 'starting' || s.state === 'setting-up' || s.state === 'starting';
+  return starting ? 'The language model is getting ready.' : 'Needs the larger language model, which is not running on this computer.';
+}
+
 function deviceLine(d: NonNullable<SuggestStatus['training']['device']>): string {
   if (d.kind === 'cpu') return 'On the processor';
   return d.name ? `On the graphics card: ${d.name}` : 'On the graphics card';
@@ -285,6 +291,8 @@ export function SuggestSettings() {
   const learning = !settings.personalise;
   const running = status.training.state === 'running';
   const paused = status.training.state === 'paused';
+  // Whole sentences need the language model running (an engine that says nothing of it has none): it can be switched on only then, and off always.
+  const sentencesReady = !off && status.correct?.state === 'ready';
   const num = (key: 'typedWords' | 'contextWords' | 'threads' | 'userWeight' | 'trainThreads', label: string, step = 1, format?: (n: number) => string) => (
     <Stepper label={label} value={settings[key]} min={SUGGEST_LIMITS[key][0]} max={SUGGEST_LIMITS[key][1]} step={step} format={format} onChange={(n) => set({ [key]: n })} />
   );
@@ -351,6 +359,14 @@ export function SuggestSettings() {
         <Row label="Show the next word" hint="Also shows the word after it, dimmer; press Tab again to take it" control={<Switch on={settings.nextWord} label="Show the next word" onChange={(nextWord) => set({ nextWord })} />} />
         <Row label="Suggest inside a text" hint="Also suggests when there is more text after the cursor; the word shows just above it" control={<Switch on={settings.midText} label="Suggest inside a text" onChange={(midText) => set({ midText })} />} />
         <Row label="Correct typos" hint="Marks a word typed wrong and shows the right one: Tab puts it in, Esc keeps it as it is" control={<Switch on={settings.fixTypos} label="Correct typos" onChange={(fixTypos) => set({ fixTypos })} />} />
+        <Row
+          label="Fix whole sentences (preview)"
+          hint="When you finish a sentence, each mistake gets a dotted line and a label shows the corrected sentence: Tab puts every change in at once, Esc leaves it as typed. It runs on this computer"
+          disabled={!settings.fixSentences && !sentencesReady}
+          control={<Switch on={settings.fixSentences} label="Fix whole sentences (preview)" disabled={!settings.fixSentences && !sentencesReady} onChange={(fixSentences) => set({ fixSentences })} />}
+        >
+          {!off && !sentencesReady && <span className="block text-[12px] text-fg-3">{sentencesLine(status)}</span>}
+        </Row>
         {(status.kept > 0 || /forget the words/i.test(find ?? '')) && (
           <Row
             label="Forget the words I kept"

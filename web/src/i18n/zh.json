@@ -36381,5 +36381,14 @@
   "approve": "批准",
   "committed": "已提交",
   "pushed": "已推送",
-  "status::Waiting": "等待中"
+  "status::Waiting": "等待中",
+  "Fix whole sentences (preview)": "修正整句（预览）",
+  "Needs the larger language model, which is not running on this computer.": "需要更大的语言模型，但它没有在这台电脑上运行。",
+  "The language model is getting ready.": "语言模型正在准备中。",
+  "When you finish a sentence, each mistake gets a dotted line and a label shows the corrected sentence: Tab puts every change in at once, Esc leaves it as typed. It runs on this computer": "写完一句话后，每处错误下方会出现虚线，并用标签显示改正后的句子：按 Tab 一次性接受所有修改，按 Esc 则保持原样。此功能在这台电脑上运行",
+  "When you finish a sentence, its mistakes are marked and a label shows the corrected sentence; Tab puts every change in at once, Esc leaves it as typed.": "写完一句话后，其中的错误会被标出，并用标签显示改正后的句子；按 Tab 一次性接受所有修改，按 Esc 则保持原样。",
+  "before: text": "之前：文本",
+  "text: at most {0} characters": "文本：最多 {0} 个字符",
+  "text: the sentence just finished": "刚写完的句子",
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "整句 句子 语法 纠正 更正 修改 错误 标点 写完的句子 改正后的标签 一次 Tab 所有修改 Esc 预览 语言模型 whole sentence grammar correct correction fix mistakes punctuation preview language model"
 }

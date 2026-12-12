@@ -911,6 +911,7 @@ row('suggest', 'How sure before showing', 'choice', {
 row('suggest', 'Show the next word', 'switch', { read: rd('/api/suggest', 'settings.nextWord'), write: put('/api/suggest', (v) => ({ nextWord: v })) });
 row('suggest', 'Suggest inside a text', 'switch', { read: rd('/api/suggest', 'settings.midText'), write: put('/api/suggest', (v) => ({ midText: v })) });
 row('suggest', 'Correct typos', 'switch', { read: rd('/api/suggest', 'settings.fixTypos'), write: put('/api/suggest', (v) => ({ fixTypos: v })) });
+row('suggest', 'Fix whole sentences (preview)', 'switch', { read: rd('/api/suggest', 'settings.fixSentences'), write: put('/api/suggest', (v) => ({ fixSentences: v })), note: 'Off until it is turned on; it needs the language model running.' });
 row('suggest', 'Reset the numbers', 'action', {
   act: {
     question: 'Start counting the keystrokes saved and the suggestions that were right from nothing again, and learn again how sure a suggestion must be?',

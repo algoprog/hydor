@@ -549,9 +549,9 @@ Mientras escribes, Hydor puede mostrar en gris, después del cursor, el resto de
 
 - Si sigues escribiendo, desaparecen solas; si escribes las letras que muestran, se quedan, más cortas. Una sugerencia que llega mientras sigues escribiendo muestra lo que queda de ella, si las letras que escribiste entretanto son las suyas.
 - En el cuadro de mensaje, un menú abierto de `@` o `/` se queda con Tab y Esc, y **Shift+Tab** sigue cambiando el modo de permisos. Cuando no se muestra nada, cada tecla hace lo que siempre ha hecho.
-- **Con un lector de pantalla**, una palabra gris que permanece un momento se lee en voz alta, junto con la tecla que la toma, y lo mismo ocurre con la palabra correcta para una escrita mal.
+- **Con un lector de pantalla**, una palabra gris que permanece un momento se lee en voz alta, junto con la tecla que la toma, y lo mismo ocurre con la palabra correcta para una escrita mal y con una frase corregida.
 
-También funciona [dentro de un texto](#inside-a-text), con más texto después del cursor, y marca las [palabras mal escritas](#words-typed-wrong) con la palabra correcta para tomarla.
+También funciona [dentro de un texto](#inside-a-text), con más texto después del cursor, marca las [palabras mal escritas](#words-typed-wrong) con la palabra correcta para tomarla y, como vista previa que tú activas, corrige [frases completas](#whole-sentences-a-preview).
 
 Nada de lo que escribes sale de tu computadora: las sugerencias las hacen modelos que se ejecutan en ella, en [Grayling](https://github.com/algoprog/grayling), un motor que se ejecuta una sola vez para ti y se comparte con todos los demás programas que lo usan. Está activado desde el principio y se prepara solo la primera vez que escribes.
 
@@ -583,13 +583,25 @@ Funciona en el idioma en que escribas, sin diccionario: los mismos modelos juzga
 
 Deja en paz el código, las rutas, las direcciones, las palabras en mayúsculas, las palabras con dígitos y cualquier palabra que aparezca en la respuesta del agente, en la conversación o dos veces en lo que escribiste tú. Una palabra correcta se marca por error menos de una vez entre mil; el corrector ortográfico de tu navegador es aparte y no cambia. Deshacer (Ctrl+Z) recupera lo que escribiste. **[Corregir errores de escritura](/settings?s=suggest&find=Correct%20typos)** lo desactiva.
 
+### Frases completas (una vista previa)
+
+Activa **[Corregir frases completas (vista previa)](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29)** y una frase que terminas se revisa como un todo: gramática, puntuación, una palabra que falta o una que sobra, además de las palabras mal escritas. Cuando terminas una frase con un punto, un signo de interrogación o un signo de exclamación y un espacio, y haces una pausa breve, cada palabra que cambiaría recibe la línea punteada, y una etiqueta sobre la primera de ellas muestra la frase corregida, con lo que cambia en negrita: *I has a apple.* muestra **I have an apple.**
+
+- **Tab** aplica todos los cambios a la vez, como un solo cambio: Deshacer (Ctrl+Z) los revierte todos. Tocar o hacer clic en la etiqueta hace lo mismo.
+- **Esc**, o la **×** de la etiqueta, deja la frase como la escribiste, y no se vuelve a ofrecer.
+- Sigue escribiendo y la etiqueta desaparece. Mientras se muestra, Tab y Esc le pertenecen; la palabra gris vuelve cuando ya no está.
+- Las palabras mal escritas de la frase se suman a la etiqueta, así que un solo Tab las corrige junto con el resto y un solo Esc las deja todas como las escribiste. Esto funciona también con el interruptor desactivado, solo para errores de escritura: cuando terminas una frase con **dos o más** palabras mal escritas, una sola etiqueta muestra la frase con todas sus correcciones. Con una sola, esa palabra tiene su propia etiqueta, como se explicó antes.
+- Solo se muestran los cambios de los que el modelo está seguro, y una frase de la que no está seguro no muestra nada. Conoce quince idiomas: inglés, alemán, español, francés, griego, italiano, portugués, polaco, turco, checo, neerlandés, sueco, ruso, ucraniano y rumano.
+- Funciona dondequiera que se muestren las sugerencias de palabras: cuadros de mensajes, notas, otros cuadros de texto y documentos. Nunca mientras un método de entrada compone texto, ni en un cuadro de contraseña.
+- Se ejecuta en tu computadora, con el modelo de lenguaje: hasta que este se ejecute, el interruptor no se puede activar, y la línea que hay debajo explica por qué. Una frase tarda cerca de medio segundo, y la sugerencia de la siguiente palabra nunca espera por ella.
+
 ### La primera vez y cómo desactivarlo
 
 Las sugerencias de palabras están activadas desde el principio, pero no se descarga nada hasta que las usas. La primera vez que escribes en un cuadro de mensaje o en un documento, el motor arranca y descarga lo que necesita, unos 1,2 GB en total:
 
 - llama.cpp (desde GitHub);
 - el modelo de lenguaje, el modelo pequeño y una lista de palabras de 23 MB (desde Hugging Face);
-- junto con el modelo de lenguaje, un modelo de corrección de frases de 25 MB, que usa la app propia de Grayling (el propio Hydor no).
+- junto con el modelo de lenguaje, un modelo de corrección de frases de 25 MB, para las [frases completas](#whole-sentences-a-preview).
 
 El programa del motor viene con la app; si no, se descarga primero desde GitHub. Todo se ejecuta en el procesador, así que no necesitan tarjeta gráfica.
 
@@ -921,6 +933,7 @@ Deja de escuchar para decir esto, y después vuelve a escuchar. Las sesiones de 
 - "Desactiva las sugerencias de palabras solo en este navegador."
 - "¿Cuántas pulsaciones de teclas me han ahorrado las sugerencias de palabras?" / "¿Cuántas erratas corregí con Tab?"
 - "Deja de marcar las erratas, pero mantén las palabras en gris." / "No sugieras palabras dentro de un texto."
+- “Activa Corregir frases completas en las sugerencias de palabras.” / “¿Se pueden corregir frases completas en esta computadora? Si no, ¿por qué?”
 - "Olvida las palabras que te dije que dejaras tal como las escribí."
 - "¿Las sugerencias de palabras ya han ajustado a mi forma de escribir el nivel de seguridad que necesitan?"
 - "Activa el reconocimiento de voz en esta computadora, con el modelo Pequeño."

@@ -19,7 +19,7 @@ import {
   type TextsJob,
   type Timeouts,
 } from 'grayling/node';
-import { SUGGEST_COUNT_KEYS, type SuggestCounts, type SuggestJudged, type SuggestRequest, type SuggestResponse, type SuggestSettings, type SuggestState, type SuggestThresholds, type SuggestUsage } from '../../shared/suggest.ts';
+import { SENTENCE_BEFORE_MAX, SENTENCE_MAX, SUGGEST_COUNT_KEYS, type SentenceAnswer, type SentenceRequest, type SuggestCounts, type SuggestJudged, type SuggestRequest, type SuggestResponse, type SuggestSettings, type SuggestState, type SuggestThresholds, type SuggestUsage } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
@@ -49,6 +49,10 @@ export const testing: { program?: string | null } = {};
 const START_DELAY_MS = 5000;
 
 const WAITING = 'Sets itself up the first time you type in a message box (it downloads about 1.2 GB)';
+
+/** A correction the engine gave up because a suggestion came (`busy`) is asked again this many times, after this long. */
+export const CORRECT_RETRIES = 1;
+export const CORRECT_RETRY_MS = 300;
 
 /** Off for good on this run: HYDOR_SUGGEST=off (a server that never sets up suggestions), or GRAYLING=off (the engine is off). */
 export const suggestDisabled = () => process.env.HYDOR_SUGGEST === 'off' || process.env.GRAYLING === 'off';
@@ -192,7 +196,8 @@ export class SuggestService {
 
   state(): SuggestState {
     const s = this.merged();
-    const base = suggestState(this.host ?? placeholder(), s);
+    // (The package's state keeps every setting it is given, Hydor's own `fixSentences` too.)
+    const base = suggestState(this.host ?? placeholder(), s) as SuggestState;
     if (!s.enabled) return base;
     const status = { ...base.status };
     if (suggestDisabled()) {
@@ -437,6 +442,45 @@ export class SuggestService {
     if (req.surface === 'chat' && req.session && (s.sessionCache || s.fixTypos)) this.feedSession(g, req.session);
     try {
       return await g.suggest({ ...req, ...options }, { signal, tab: req.client });
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Whole sentences (a preview): the sentence the person has just finished, corrected (each change shown only where the model is sure of it), or
+   * null: off (`fixSentences` is off until it is turned on), off where it was asked, not ready (the engine starts now), nothing to fix, no
+   * language model, or the page gave up on it (the text changed). Suggestions go first on the engine: a correction never makes one wait, and one
+   * that comes while it is worked on stops it (`busy`), so it is asked once more after a moment. It has a tab of its own, so the next word's
+   * suggestion of the same box never drops it.
+   */
+  async correct(req: SentenceRequest, signal?: AbortSignal): Promise<SentenceAnswer | null> {
+    const s = this.own;
+    if (suggestDisabled() || !s.enabled || !s.fixSentences || !this.surfaceOn(req.surface)) return null;
+    this.markUsed();
+    const g = this.g;
+    if (!g) {
+      void this.attach();
+      return null;
+    }
+    const text = req.text.trim();
+    if (!text || [...text].length > SENTENCE_MAX) return null;
+    const before = req.before ? [...req.before].slice(-SENTENCE_BEFORE_MAX).join('') : '';
+    const ask = { text, mode: 'fix' as const, ...(before ? { before } : {}), ...(req.lang ? { lang: req.lang } : {}) };
+    const tab = req.client ? `${req.client}:sentence` : undefined;
+    try {
+      for (let tries = 0; ; tries++) {
+        const out = await g.correctRaw(ask, { signal, tab });
+        if (signal?.aborted) return null;
+        if (out.response) {
+          const r = out.response;
+          if (!r.edits.length || r.text === text) return null;
+          return { text: r.text, edits: r.edits.map(({ start, end, replacement, kind }) => ({ start, end, replacement, kind })) };
+        }
+        if (out.why !== 'busy' || tries >= CORRECT_RETRIES) return null;
+        await new Promise((res) => setTimeout(res, CORRECT_RETRY_MS));
+        if (signal?.aborted) return null;
+      }
     } catch {
       return null;
     }

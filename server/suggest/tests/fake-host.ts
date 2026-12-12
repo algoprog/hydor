@@ -93,6 +93,8 @@ export class FakeHost {
   status: Frame;
   /** What each op answers, when a test replaces the default. */
   handlers = new Map<string, (f: Frame, c: Conn) => Reply | Promise<Reply>>();
+  /** Answers a correct (default: nothing to fix). */
+  correct: (f: Frame) => Reply | Promise<Reply> = () => ({ none: 'nothing to fix' });
   /** Answers a suggest (default: a word). */
   suggest: (f: Frame) => Reply | Promise<Reply> = (f) => ({ word: 'ing', next: ' the', conf: 0.7, conf_next: 0.6, theta: 0.4, show: true, show_next: true, plan: 'slm', lang: 'eng_Latn', model: 'base', ms: { total: 12 }, ...(f.text?.includes('fixme') ? { fix: { back: 5, typed: 'teh', word: 'the', conf: 0.9 } } : {}) });
   private server: net.Server | null = null;
@@ -171,6 +173,8 @@ export class FakeHost {
         return this.state();
       case 'suggest':
         return this.suggest(f);
+      case 'correct':
+        return this.correct(f);
       case 'usage':
         return { usage: this.status.usage, thresholds: this.status.thresholds };
       case 'keep':

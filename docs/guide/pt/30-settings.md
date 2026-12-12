@@ -396,6 +396,7 @@ Você não precisa saber onde fica uma opção: digite o que quer na caixa de bu
 - [**Mostrar a palavra seguinte**](/settings?s=suggest&find=Show%20the%20next%20word): Também a palavra seguinte, mais apagada.
 - [**Sugerir dentro de um texto**](/settings?s=suggest&find=Suggest%20inside%20a%20text): Também sugere quando há mais texto depois do cursor; a palavra aparece logo acima.
 - [**Corrigir erros de digitação**](/settings?s=suggest&find=Correct%20typos): Mostra a palavra certa quando algo foi digitado errado; Tab a insere, Esc mantém como está.
+- [**Corrigir frases inteiras (prévia)**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29): Quando você termina uma frase, os erros são marcados e uma etiqueta mostra a frase corrigida; Tab aplica todas as alterações de uma vez, Esc deixa como foi digitado.
 - [**Zerar os números**](/settings?s=suggest&find=Reset%20the%20numbers): Recomeça do zero a contagem de teclas economizadas e de sugestões certas, e aprende de novo quanta certeza uma sugestão precisa ter.
 - [**Esquecer as palavras que mantive**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept): Palavras que você manteve como digitou podem ser marcadas como erros de digitação novamente.
 - [**Em caixas de mensagem**](/settings?s=suggest&find=In%20message%20boxes): Sugestões na caixa em que você escreve uma mensagem para um agente.

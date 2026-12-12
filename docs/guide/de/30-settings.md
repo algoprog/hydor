@@ -12,7 +12,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Allgemein
 
-[Einstellungen → Allgemein](/settings?s=general): Farbschema und Verhalten der Eingabetaste während der Arbeit eines Agenten. Mehr dazu unter [Darstellung, Sprache und Updates](/guide/app).
+[Einstellungen → Allgemein](/settings?s=general): Farbschema und Verhalten der Eingabetaste während der Arbeit eines Agenten. Mehr dazu unter [Aussehen, Sprache und Updates](/guide/app).
 
 - [**Darstellung**](/settings?s=general&find=Appearance): Dunkel, hell oder entsprechend deinem Gerät; alternativ ein eigenes Design.
 - [**Neues Design**](/settings?s=general&find=New%20theme): Aus jeder davon ein eigenes Design erstellen.
@@ -51,7 +51,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Auf dem Handy nutzen
 
-[Einstellungen → Auf dem Handy nutzen](/settings?s=phone): Öffne die App privat über Tailscale auf deinem eigenen Handy und erhalte dort Benachrichtigungen. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+[Einstellungen → Auf dem Handy nutzen](/settings?s=phone): Öffne die App privat über Tailscale auf deinem eigenen Handy und erhalte dort Benachrichtigungen. Mehr dazu unter [Handys, andere Computer und Teilen](/guide/devices).
 
 - [**Auf meinen Geräten bereitstellen**](/settings?s=phone&find=Serve%20it%20on%20my%20devices): Stellt die App über HTTPS ausschließlich für Geräte bereit, die mit deinem Tailscale-Konto angemeldet sind, nicht öffentlich im Internet.
 - [**Tailscale auf diesem Computer**](/settings?s=phone&find=Tailscale%20on%20this%20computer): Ob Tailscale hier installiert und angemeldet ist und wie dieser Computer in deinem Tailnet heißt.
@@ -61,7 +61,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Chat-Apps
 
-[Einstellungen → Chat-Apps](/settings?s=chat): Sprich über Telegram, Discord oder Slack mit deinen Agenten: Starte Sitzungen, sende Fotos, Dateien und Sprachnachrichten, erhalte Antworten und beantworte ihre Fragen.. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+[Einstellungen → Chat-Apps](/settings?s=chat): Sprich über Telegram, Discord oder Slack mit deinen Agenten: Starte Sitzungen, sende Fotos, Dateien und Sprachnachrichten, erhalte Antworten und beantworte ihre Fragen.. Mehr dazu unter [Handys, andere Computer und Teilen](/guide/devices).
 
 - [**Telegram**](/settings?s=chat&find=Telegram): Ein eigener Telegram-Bot, erstellt mit @BotFather, mit dem deine Chats kommunizieren.
 - [**Discord**](/settings?s=chat&find=Discord): Dein eigener, im Developer Portal erstellter Discord-Bot, mit dem deine Chats kommunizieren.
@@ -75,7 +75,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Passwort
 
-[Einstellungen → Passwort](/settings?s=security): Das Passwort für Browser und Handys sowie das Abmelden. Mehr dazu unter [Darstellung, Sprache und Updates](/guide/app).
+[Einstellungen → Passwort](/settings?s=security): Das Passwort für Browser und Handys sowie das Abmelden. Mehr dazu unter [Aussehen, Sprache und Updates](/guide/app).
 
 - [**Passwort festlegen**](/settings?s=security&find=Choose%20a%20password): In der Desktop-App, solange es noch keins gibt: Hydor öffnet sich nur dort, bis du eins festlegst.
 - [**Passwort ändern**](/settings?s=security&find=Change%20password): Wenn du es änderst, werden alle anderen Browser abgemeldet; die Desktop-App braucht kein aktuelles Passwort.
@@ -83,7 +83,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Benutzer
 
-[Einstellungen → Benutzer](/settings?s=users): Konten, Rollen, Berechtigungen und monatliche KI-Budgets für Personen, die dieses Hydor nutzen. Mehr dazu unter [Darstellung, Sprache und Updates](/guide/app).
+[Einstellungen → Benutzer](/settings?s=users): Konten, Rollen, Berechtigungen und monatliche KI-Budgets für Personen, die dieses Hydor nutzen. Mehr dazu unter [Aussehen, Sprache und Updates](/guide/app).
 
 - [**Nutzer hinzufügen**](/settings?s=users&find=Add%20user): Erstelle ein Konto für jemanden, mit Benutzername, Passwort und Rolle.
 - [**Rolle und Funktionen bearbeiten**](/settings?s=users&find=Edit%20role%20%26%20capabilities): Was eine Person tun darf: ihre Rolle, Projekte erstellen, Agenten nutzen und Befehle ausführen.
@@ -101,20 +101,20 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Quellcodeverwaltung
 
-[Einstellungen → Quellcodeverwaltung](/settings?s=scm): GitHub- und Gitea-Konten zum Erstellen von Pull-Requests. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+[Einstellungen → Quellcodeverwaltung](/settings?s=scm): GitHub- und Gitea-Konten zum Erstellen von Pull-Requests. Mehr dazu unter [Handys, andere Computer und Teilen](/guide/devices).
 
 - [**Konto hinzufügen**](/settings?s=scm&find=Add%20an%20account): Konto zum Erstellen von Pull-Requests.
 
 ### Agenten verbinden
 
-[Einstellungen → Agenten verbinden](/settings?s=connect): Erlaube externen Agenten, über den MCP-Server dieser App hier Sitzungen zu starten und zu steuern.. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+[Einstellungen → Agenten verbinden](/settings?s=connect): Erlaube externen Agenten, über den MCP-Server dieser App hier Sitzungen zu starten und zu steuern.. Mehr dazu unter [Handys, andere Computer und Teilen](/guide/devices).
 
 - [**Neues Token**](/settings?s=connect&find=New%20token): Ein Token für einen Agenten an anderer Stelle, um hier Sitzungen zu starten und zu steuern.
 - [**Was sie tun können**](/settings?s=connect&find=What%20they%20can%20do): Die Tools, die ein Agent mit einem Token erhält.
 
 ### Computer
 
-[Einstellungen → Computer](/settings?s=machines): Andere Computer mit Hydor von hier aus nutzen und den Zugriff auf diesen Computer verwalten. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+[Einstellungen → Computer](/settings?s=machines): Andere Computer mit Hydor von hier aus nutzen und den Zugriff auf diesen Computer verwalten. Mehr dazu unter [Handys, andere Computer und Teilen](/guide/devices).
 
 - [**Computer hinzufügen**](/settings?s=machines&find=Add%20a%20machine): Ein weiterer Computer, auf dem Hydor läuft, kann von hier aus verwendet werden.
 - [**Computer, die diesen nutzen**](/settings?s=machines&find=Machines%20that%20use%20this%20one): Computer, die jetzt mit diesem verbunden sind und die er bitten kann, ihn zu öffnen.
@@ -349,7 +349,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 
 ### Cloud
 
-[Einstellungen → Cloud](/settings?s=cloud): Sitzungen auf Cloud-Boxen bei Hetzner Cloud, Modal oder E2B: deine Keys, Größen und Preise und die laufenden Boxen. Mehr dazu unter [Smartphones, andere Computer und Teilen](/guide/devices).
+[Einstellungen → Cloud](/settings?s=cloud): Sitzungen auf Cloud-Boxen bei Hetzner Cloud, Modal oder E2B: deine Keys, Größen und Preise und die laufenden Boxen. Mehr dazu unter [Handys, andere Computer und Teilen](/guide/devices).
 
 - [**Hetzner Cloud**](/settings?s=cloud&find=Hetzner%20Cloud): Dein Hetzner-Cloud-API-Token für Sitzungen auf einem eigenen Server und der Standort, an dem er erstellt wird.
 - [**Modal**](/settings?s=cloud&find=Modal): Dein Modal-Token für Sitzungen in einer Sandbox mit GPU, wenn du eine wählst.
@@ -396,6 +396,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Nächstes Wort anzeigen**](/settings?s=suggest&find=Show%20the%20next%20word): Auch das Wort danach, blasser.
 - [**Innerhalb eines Textes vorschlagen**](/settings?s=suggest&find=Suggest%20inside%20a%20text): Macht auch dann Vorschläge, wenn nach dem Cursor noch mehr Text steht; das Wort erscheint direkt darüber.
 - [**Tippfehler korrigieren**](/settings?s=suggest&find=Correct%20typos): Zeigt das richtige Wort für ein falsch getipptes; Tab übernimmt es, Esc behält es so, wie es ist.
+- [**Ganze Sätze korrigieren (Vorschau)**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29): Wenn du einen Satz beendest, werden seine Fehler markiert und ein Label zeigt den korrigierten Satz. Mit Tab übernimmst du alle Änderungen auf einmal, mit Esc lässt du ihn so, wie du ihn getippt hast.
 - [**Zahlen zurücksetzen**](/settings?s=suggest&find=Reset%20the%20numbers): Beginnt beim Zählen der gesparten Tastenanschläge und der richtigen Vorschläge wieder bei null und lernt neu, wie sicher ein Vorschlag sein muss.
 - [**Von mir behaltene Wörter vergessen**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept): Wörter, die du so behalten hast, wie du sie getippt hast, können wieder als Tippfehler markiert werden.
 - [**In Nachrichtenfeldern**](/settings?s=suggest&find=In%20message%20boxes): Vorschläge im Feld, in dem du eine Nachricht an einen Agenten schreibst.

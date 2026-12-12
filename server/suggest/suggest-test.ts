@@ -21,8 +21,8 @@ import { initPages } from '../pages/store.ts';
 import { adopt, endLeftovers, pruneEmpty, whatToAdopt } from './adopt.ts';
 import { cleanJudged, cleanUsage, cleanWord } from './clean.ts';
 import { FakeHost } from './tests/fake-host.ts';
-import { suggest, suggestService, cleanRequest } from './index.ts';
-import { CLAIM, engineEnv, instanceOf, retryAfter, SuggestService, testing } from './service.ts';
+import { suggest, suggestService, cleanRequest, cleanSentence } from './index.ts';
+import { CLAIM, CORRECT_RETRY_MS, engineEnv, instanceOf, retryAfter, SuggestService, testing } from './service.ts';
 import { merge, readSettings, writeSettings } from './settings.ts';
 import { cleanUser, extractTexts, htmlText, texText, writeTexts } from './texts.ts';
 
@@ -188,6 +188,34 @@ test('settings: midText and fixTypos are on at first, and are switches', () => {
   assert.equal(merge(SUGGEST_DEFAULTS, { midText: 'yes' }, false).midText, true, 'a kept value of the wrong type reads as the default');
 });
 
+
+test('settings: whole sentences are off until turned on, a switch of Hydor’s own, kept only once it differs', () => {
+  assert.equal(SUGGEST_DEFAULTS.fixSentences, false);
+  const on = merge(SUGGEST_DEFAULTS, { fixSentences: true }, true);
+  assert.equal(on.fixSentences, true);
+  assert.throws(() => merge(SUGGEST_DEFAULTS, { fixSentences: 'on' }, true), (e: unknown) => e instanceof HttpError && e.message === 'fixSentences: true or false');
+  writeSettings(db, on);
+  assert.deepEqual(JSON.parse(kvGet(db, 'suggest.settings')!), { fixSentences: true });
+  assert.equal(readSettings(db).fixSentences, true);
+  writeSettings(db, SUGGEST_DEFAULTS);
+  assert.deepEqual(JSON.parse(kvGet(db, 'suggest.settings')!), {});
+});
+
+test('corrections are checked: a sentence of at most 400 characters, the last 300 of what stood before it, and a wrong type names the field', () => {
+  const r = cleanSentence({ surface: 'chat', text: 'I has a apple.', before: 'x'.repeat(400) + 'END', lang: 'en', client: 'tab-1' });
+  assert.deepEqual([r.surface, r.text, r.before!.length, r.before!.endsWith('END'), r.lang, r.client], ['chat', 'I has a apple.', 300, true, 'en', 'tab-1']);
+  assert.deepEqual(Object.keys(cleanSentence({ surface: 'doc', text: 'A b c.', before: '', lang: null, client: '' })).sort(), ['surface', 'text']);
+  assert.equal(cleanSentence({ surface: 'text', text: 'é'.repeat(400) }).text.length, 400, '400 characters are enough');
+  const bad = (body: Record<string, unknown>, field: RegExp) => assert.throws(() => cleanSentence({ surface: 'chat', text: 'A b.', ...body }), (e: unknown) => e instanceof HttpError && e.status === 400 && field.test(e.message));
+  bad({ surface: 'mail' }, /^surface/);
+  bad({ text: '   ' }, /^text/);
+  bad({ text: 3 }, /^text/);
+  bad({ text: 'a'.repeat(401) }, /^text: at most 400/);
+  bad({ before: 5 }, /^before/);
+  bad({ lang: 'x'.repeat(40) }, /^lang/);
+  bad({ client: 7 }, /^client/);
+  assert.throws(() => cleanSentence('a'), HttpError);
+});
 
 test('retries wait ten minutes, then twice as long, at most a day; the instance is the default folder’s or a short hash; the old variables go to the engine', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 8, 9, 50].map(retryAfter), [10, 10, 20, 40, 80, 1280, 1440, 1440].map((m) => m * 60_000));
@@ -579,6 +607,52 @@ test('a newer suggestion of the same tab is the engine’s to drop (the tab goes
   assert.equal(await p, null);
   const abort = host.frames('suggest').find((f) => f.text === 'slow abort')!;
   await until('the cancel', () => host.frames('cancel').some((f) => f.target === abort.id));
+});
+
+test('whole sentences: off by default (204, the engine never asked); on, the sentence goes to the engine on a tab of its own and its correction comes back', async () => {
+  const correct = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/api/suggest/correct', payload });
+  const asked = () => host.frames('correct');
+  const body = { surface: 'chat', text: 'I has a apple.', before: 'Ok.', client: 'tab-s' };
+  assert.equal((await get()).settings.fixSentences, false, 'off until turned on');
+  assert.equal((await correct(body)).statusCode, 204, 'off: nothing');
+  assert.equal(asked().length, 0, 'and the engine is not asked');
+  assert.equal((await correct({ ...body, surface: 'mail' })).statusCode, 400, 'a wrong body is a 400 even while it is off');
+  await put({ fixSentences: true });
+  assert.equal((await get()).settings.fixSentences, true);
+  host.correct = (f) => (f.text === 'I has a apple.' ? { text: 'I have an apple.', edits: [{ start: 2, end: 5, replacement: 'have', kind: 'other' }, { start: 6, end: 7, replacement: 'an', kind: 'other' }], ms: { total: 480 } } : { none: 'nothing to fix' });
+  const r = await correct(body);
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.json(), { text: 'I have an apple.', edits: [{ start: 2, end: 5, replacement: 'have', kind: 'other' }, { start: 6, end: 7, replacement: 'an', kind: 'other' }] });
+  const sent = asked().pop()!;
+  assert.deepEqual([sent.text, sent.before, sent.mode, sent.tab], ['I has a apple.', 'Ok.', 'fix', 'tab-s:sentence'], 'a fix, with the text before it, on a tab apart from the box’s suggestions');
+  assert.equal((await correct({ ...body, text: 'All is well here.' })).statusCode, 204, 'nothing to fix: 204');
+  // A suggestion came while it was worked on (busy): asked once more after a moment.
+  let n = 0;
+  host.correct = () => (++n === 1 ? { none: 'busy' } : { text: 'I have an apple.', edits: [{ start: 2, end: 5, replacement: 'have', kind: 'other' }] });
+  const t0 = Date.now();
+  const again = await correct(body);
+  assert.deepEqual([again.statusCode, n], [200, 2], 'busy, then the answer');
+  assert.ok(Date.now() - t0 >= CORRECT_RETRY_MS - 20, 'after a pause');
+  n = 0;
+  host.correct = () => (++n, { none: 'busy' });
+  assert.deepEqual([(await correct(body)).statusCode, n], [204, 2], 'only once more');
+  // The page gives up on it (the text changed): the engine is told to stop.
+  host.correct = async () => (await sleep(400), { none: 'nothing to fix' });
+  const ac = new AbortController();
+  const p = svc.correct({ surface: 'chat', text: 'Slow one here.', client: 'tab-s' }, ac.signal);
+  await until('it to reach the engine', () => asked().some((f) => f.text === 'Slow one here.'));
+  ac.abort();
+  assert.equal(await p, null);
+  const slow = asked().find((f) => f.text === 'Slow one here.')!;
+  await until('the cancel', () => host.frames('cancel').some((f) => f.target === slow.id));
+  // A surface switched off, and word suggestions off, answer nothing.
+  await put({ where: { chat: false } });
+  assert.equal((await correct(body)).statusCode, 204, 'a surface switched off');
+  await put({ where: { chat: true }, enabled: false });
+  assert.equal((await correct(body)).statusCode, 204, 'word suggestions off');
+  await put({ enabled: true, fixSentences: false });
+  await until('the connection again', () => svc.connected);
+  host.correct = () => ({ none: 'nothing to fix' });
 });
 
 test('the session cache is fed once per session, and again when the session has grown', async () => {

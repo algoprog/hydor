@@ -396,6 +396,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Show the next word**](/settings?s=suggest&find=Show%20the%20next%20word): Also the word after it, dimmer.
 - [**Suggest inside a text**](/settings?s=suggest&find=Suggest%20inside%20a%20text): Also suggests when there is more text after the cursor; the word shows just above it.
 - [**Correct typos**](/settings?s=suggest&find=Correct%20typos): Shows the right word for one typed wrong; Tab puts it in, Esc keeps it as it is.
+- [**Fix whole sentences (preview)**](/settings?s=suggest&find=Fix%20whole%20sentences%20%28preview%29): When you finish a sentence, its mistakes are marked and a label shows the corrected sentence; Tab puts every change in at once, Esc leaves it as typed.
 - [**Reset the numbers**](/settings?s=suggest&find=Reset%20the%20numbers): Starts counting the keystrokes saved and the suggestions that were right from nothing again, and learns again how sure a suggestion must be.
 - [**Forget the words I kept**](/settings?s=suggest&find=Forget%20the%20words%20I%20kept): Words you kept as typed can be marked as typos again.
 - [**In message boxes**](/settings?s=suggest&find=In%20message%20boxes): Suggestions in the box you write a message to an agent in.

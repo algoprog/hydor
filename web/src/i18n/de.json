@@ -35180,5 +35180,14 @@
   "approve": "genehmigen",
   "committed": "committet",
   "pushed": "gepusht",
-  "status::Waiting": "Wartet"
+  "status::Waiting": "Wartet",
+  "Fix whole sentences (preview)": "Ganze Sätze korrigieren (Vorschau)",
+  "Needs the larger language model, which is not running on this computer.": "Benötigt das größere Sprachmodell, das auf diesem Computer nicht läuft.",
+  "The language model is getting ready.": "Das Sprachmodell wird vorbereitet.",
+  "When you finish a sentence, each mistake gets a dotted line and a label shows the corrected sentence: Tab puts every change in at once, Esc leaves it as typed. It runs on this computer": "Wenn du einen Satz beendest, bekommt jeder Fehler eine gepunktete Linie und ein Label zeigt den korrigierten Satz: Mit Tab übernimmst du alle Änderungen auf einmal, mit Esc lässt du ihn so, wie du ihn getippt hast. Läuft auf diesem Computer",
+  "When you finish a sentence, its mistakes are marked and a label shows the corrected sentence; Tab puts every change in at once, Esc leaves it as typed.": "Wenn du einen Satz beendest, werden seine Fehler markiert und ein Label zeigt den korrigierten Satz. Mit Tab übernimmst du alle Änderungen auf einmal, mit Esc lässt du ihn so, wie du ihn getippt hast.",
+  "before: text": "davor: Text",
+  "text: at most {0} characters": "Text: höchstens {0} Zeichen",
+  "text: the sentence just finished": "Text: der soeben beendete Satz",
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ganzer Satz Sätze Grammatik korrigieren Korrektur Fehler beheben Zeichensetzung beendeter Satz korrigierter Satz Label ein Tab alle Änderungen esc Vorschau Sprachmodell"
 }
