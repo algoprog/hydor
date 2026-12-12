@@ -311,6 +311,8 @@ export interface PeerFrom {
   key?: string;
   /** The id the app gave the message (shared/peer-marks.ts), for the mark under it and a link to it from the answer's mark. */
   messageId?: string;
+  /** The person's own message, addressed to this session from another with & (shared/mentions.ts): shown as from them, in that session. */
+  copy?: true;
 }
 /** `entry`: the agent-specific transcript or turn identifier used as a fork boundary. */
 export type AssistantItem = BaseItem & {

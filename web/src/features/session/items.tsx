@@ -31,6 +31,7 @@ import {
 import { RUN_WHY, splitRunMessage, type RunMessage } from '@shared/automations';
 import { childRepliesOf } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
+import { splitAlsoSent } from '@shared/mentions';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
 import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
@@ -68,7 +69,8 @@ import { GoalMessage } from '../goal/GoalMessage';
 import { ExperimentNotice } from '../experiments/Notice';
 import { MemoryEndNotice } from '../memory/EndNotice';
 import { DeliveryNote } from '../children/DeliveryNote';
-import { tr } from '../../i18n/runtime';
+import { CopyMark } from '../children/CopyMark';
+import { tr, trWith } from '../../i18n/runtime';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 
 /** The session's folder (paths inside it are shown relative to it) and a way to show its changes. */
@@ -836,7 +838,15 @@ function PeerMessage({ item }: { item: Extract<TimelineItem, { kind: 'user' }> }
       >
         <Inbox size={14} className="shrink-0 text-accent" />
         <span className="max-w-[60%] shrink-0 truncate text-[13px] text-fg-2">
-          From <span className="font-medium text-fg">{p.name || 'another session'}</span>
+          {p.copy ? (
+            <span className="font-medium text-fg">
+              {trWith('From you, in “{0}”', p.name || tr('another session'))}
+            </span>
+          ) : (
+            <>
+              From <span className="font-medium text-fg">{p.name || 'another session'}</span>
+            </>
+          )}
         </span>
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3">{!open && head && `· ${head}`}</span>
         <span className="shrink-0 text-[11px] text-fg-3">{clockTime(item.ts)}</span>
@@ -848,10 +858,10 @@ function PeerMessage({ item }: { item: Extract<TimelineItem, { kind: 'user' }> }
             {p.mode && <span className="mr-1.5 rounded bg-bg-2 px-1.5 py-px">{p.mode}</span>}
             {p.key ? (
               <>
-                <span>from another session</span>
+                <span>{p.copy ? 'you wrote it in another session' : 'from another session'}</span>
                 {' · '}
                 <button type="button" onClick={() => openSession(p.key!)} className="text-accent hover:underline">
-                  Open it
+                  {p.copy ? 'Go back there' : 'Open it'}
                 </button>
               </>
             ) : (
@@ -940,9 +950,12 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   });
   const [showContext, setShowContext] = useState(false);
   const parsed = useMemo(() => {
-    const { text, files } = splitAttachedFiles(item.text);
-    const ide = splitIdeContext(text);
-    return { text: ide ? ide.request : text, files, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text), delivery: deliveryNoteOf(item.text) };
+    const split = splitAttachedFiles(item.text);
+    // The sessions the message was also addressed to with & (shared/mentions.ts): each shows its mark under the message.
+    const also = splitAlsoSent(split.text);
+    const { files } = split;
+    const ide = splitIdeContext(also.text);
+    return { text: ide ? ide.request : also.text, files, sent: also.sent, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text), delivery: deliveryNoteOf(item.text) };
   }, [item.text]);
   // A long message shows its first lines, the rest a click away; it folds again after.
   const long = useRunsPast(body, FOLD_PAST, parsed.text);
@@ -1042,6 +1055,13 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
               </div>
             )}
             {context && showContext && <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-bg-1 px-3 py-2 font-mono text-[12px] whitespace-pre-wrap text-fg-3">{context}</pre>}
+          </div>
+        )}
+        {parsed.sent.length > 0 && sessionKey && (
+          <div className="mr-2 flex max-w-full flex-col items-end gap-0.5">
+            {parsed.sent.map((c) => (
+              <CopyMark key={c.id} from={sessionKey} sent={c} />
+            ))}
           </div>
         )}
         {editing ? (

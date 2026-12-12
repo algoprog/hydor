@@ -5,6 +5,7 @@
 import { isAppNotice } from '../../shared/app-notice.ts';
 import { splitRunMessage } from '../../shared/automations.ts';
 import { CONTINUE_END, CONTINUE_MAX, INJECTED_PARTS } from '../../shared/injected-message.ts';
+import { splitAlsoSent } from '../../shared/mentions.ts';
 import { ownWords } from './learn.ts';
 
 const INJECTED = new RegExp(INJECTED_PARTS.join('|'));
@@ -26,7 +27,7 @@ const IDE_ONLY = /^# (?:Context from my IDE setup|Files mentioned by the user|Fi
 
 /** A message without the app's wrappers, pasted text and attached files; '' for the IDE's list of files alone. */
 function stripped(text: string): string {
-  let t = ownWords(text.trim())
+  let t = ownWords(splitAlsoSent(text.trim()).text.trim())
     .replace(PASTED, '')
     .replace(WRAP, '')
     .replace(EXTERNAL, '')

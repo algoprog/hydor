@@ -34647,5 +34647,17 @@
   "· until": "· hasta",
   "· until {0}": "· hasta {0}",
   "Issue report": "Informe de incidencia",
-  "Untitled session": "Sesión sin título"
+  "Untitled session": "Sesión sin título",
+  "Also goes to": "También va a",
+  "From you, in “{0}”": "De ti, en «{0}»",
+  "Go back there": "Volver allí",
+  "you wrote it in another session": "lo escribiste en otra sesión",
+  "at work": "en curso",
+  "One message can name at most 5 sessions with &.": "Un mensaje puede nombrar como máximo 5 sesiones con &.",
+  "There is nothing to send the sessions you named: write a message with it.": "No hay nada que enviar a las sesiones que nombraste: escribe un mensaje con ellas.",
+  "No session with that key: pick it again from the list after &.": "No hay ninguna sesión con esa clave: elígela de nuevo en la lista después de &.",
+  "That is this session.": "Esa es esta sesión.",
+  "That session is archived: bring it back first.": "Esa sesión está archivada: recupérala primero.",
+  "That is one of this session’s Hydor subagents.": "Ese es uno de los subagentes de Hydor de esta sesión.",
+  "A confidential session keeps its words to itself: nothing goes to or from it.": "Una sesión confidencial se guarda sus palabras: nada va hacia ella ni sale de ella."
 }

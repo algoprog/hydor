@@ -146,6 +146,8 @@ import { sessionExtraRoutes } from './sessions-extra.ts';
 import { deleteSession, setSessionFlags } from './sidebar/bulk.ts';
 import { copyAsked, noteAsked } from './children/asked.ts';
 import { commandSubagent } from './children/index.ts';
+import { planCopies } from './children/mentions.ts';
+import { alsoSentText } from '../shared/mentions.ts';
 import { useMachines } from './experiments/remote.ts';
 import { BROWSING_KEY } from '../shared/browser.ts';
 import { desktopSealer, startVaultKey, vaultKeyAnswers } from './connections/vault-key.ts';
@@ -931,7 +933,13 @@ app.post('/api/sessions/:key/message', async (req) => {
     noteAsked(db, K(req), b.text);
     sessions.peerLog?.personWrote(K(req));
   }
-  const r = await sessions.sendOnce(sendIdOf(b), () => sessions.send(K(req), sharedText(req, String(b.text ?? '')), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
+  // Sessions the person addressed with &: checked before anything goes; a copy goes to each once the message did.
+  const copies = isInternal(req) ? null : await planCopies(featureDeps(), K(req), b.mentions, String(b.text ?? ''));
+  const r = await sessions.sendOnce(sendIdOf(b), async () => {
+    const r = await sessions.send(K(req), sharedText(req, String(b.text ?? '')) + alsoSentText(copies?.sent ?? []), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []);
+    await copies?.go();
+    return r;
+  });
   // Put in the queue instead (the agent takes one message at a time): the page shows it there.
   return { ok: true, ...(r === 'queued' ? { queued: true } : {}) };
 });
@@ -998,7 +1006,11 @@ app.post('/api/sessions/:key/queue', async (req) => {
     noteAsked(db, K(req), b.text);
     sessions.peerLog?.personWrote(K(req));
   }
-  await sessions.sendOnce(sendIdOf(b), () => sessions.enqueue(K(req), sharedText(req, String(b.text ?? '')), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []));
+  const copies = isInternal(req) ? null : await planCopies(featureDeps(), K(req), b.mentions, String(b.text ?? ''));
+  await sessions.sendOnce(sendIdOf(b), async () => {
+    await sessions.enqueue(K(req), sharedText(req, String(b.text ?? '')) + alsoSentText(copies?.sent ?? []), Array.isArray(b.images) ? b.images : [], Array.isArray(b.files) ? b.files : []);
+    await copies?.go();
+  });
   return { ok: true };
 });
 app.post('/api/sessions/:key/queue/resume', async (req) => {

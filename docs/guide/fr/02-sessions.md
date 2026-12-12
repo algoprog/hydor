@@ -242,6 +242,7 @@ Ce que vous copiez hors de la session, ou ouvrez ou envoyez vous-même depuis ai
 - **Joindre une capture d’écran** (dans le même menu **+**, sur ordinateur ; là où le navigateur ne peut pas en faire, le **+** devient un trombone qui joint des fichiers) : votre navigateur demande quel écran, quelle fenêtre ou quel onglet, et une image de celui-ci est jointe.
 - **@** : saisissez @ et une partie du nom d’un fichier pour lister les fichiers correspondants du dossier ; ↑ ↓ pour vous déplacer, Entrée ou Tab pour l’insérer, Échap pour fermer.
 - **/** : tout au début du message, / liste les commandes et les compétences de l’agent (celles de Claude Code), avec ce que fait chacune.
+- **&** : saisissez & et une partie du titre d’une session pour adresser aussi le message à d’autres sessions ; voir [Adresser d’autres sessions avec &](#address-other-sessions-with-).
 - Le microphone (dicter votre message) et le casque (mode vocal mains libres) se trouvent près du bouton d’envoi lorsque votre navigateur ou cet ordinateur peut reconnaître la voix. Voir [Documents, images, vidéos et voix](/guide/documents-voice).
 
 ### Ce dont la page de démarrage se souvient
@@ -1227,6 +1228,25 @@ Cliquez sur le nom de la session pour l’ouvrir.
 
 L’agent expéditeur n’est pas prévenu à chaque étape : seulement quand le message **s’est arrêté sur une erreur** ou **a atteint une limite d’utilisation**, il reçoit une courte note de l’app, affichée dans sa conversation comme une ligne discrète, et peut alors répondre. Rien n’est envoyé pour **Terminé, sans réponse**. Un agent peut consulter l’état lui-même : `message_session` renvoie l’identifiant du message, et avec `status` (un identifiant, ou la clé ou le lien d’une session), il indique où en sont les messages qu’il a envoyés.
 
+## Adresser d’autres sessions avec &
+
+Écrivez **&** dans la zone de message pour envoyer le même message à d’autres de vos sessions : « Ce changement du schéma est-il sans risque pour &Data-cleanup ? » L’agent d’ici reçoit votre message comme d’habitude ; les sessions que vous nommez en reçoivent une copie.
+
+1. Saisissez **&**. Une liste de vos autres sessions s’ouvre, avec vos [agents qui gardent une conversation](/guide/agents#an-agent-with-a-conversation-of-its-own) ; saisissez une partie d’un titre pour la restreindre. Les sessions du même checkout que celle-ci viennent en premier, puis celles qui sont au travail, puis les autres selon leur activité récente.
+2. Choisissez-en une avec ↑ ↓ puis Entrée ou Tab (ou d’un clic). Son titre court s’écrit dans le message sous la forme **&Titre-court**, et la zone l’affiche sous **Va aussi à**, où sa croix × la retire. Vous pouvez nommer jusqu’à 5 sessions dans un message.
+3. Envoyez. Chaque session nommée reçoit votre message **comme le vôtre** : il s’y affiche comme **De vous, dans « … »** avec **Y retourner** pour revenir ici, et son agent le traite comme une demande de votre part, pas comme la note d’un collègue. Un agent qui garde une conversation le reçoit dans sa **Boîte de réception**.
+
+Ce qui se passe ensuite :
+
+- **Chaque copie a sa marque** : sous votre message, une ligne par session nommée suit sa copie en direct, avec les mêmes états que [pour un message vers une autre session](#how-a-message-to-another-session-is-going) : **En attente**, **Remis**, **Y travaille : …**, **Répondu**, **Terminé, sans réponse**, **Arrêtée :** avec l’erreur, ou **Limite d’utilisation, retour vers 21:00**. Cliquez sur le nom de la session pour l’ouvrir.
+- **Les réponses reviennent** : quand le tour de la session nommée qui a pris votre copie se termine, sa dernière réponse arrive ici comme un message **De cette session**, comme les messages entre sessions, et l’agent de cette session l’entend comme n’importe quel autre. **Répondu** sous votre message y mène. Rien ne revient d’un tour arrêté sur une erreur ou que vous avez arrêté.
+- **L’agent d’ici sait qui l’a reçu aussi** : votre message porte une ligne, que la page n’affiche pas, qui nomme les sessions ayant reçu une copie.
+- **Pas de limite de chaîne** : vous avez écrit le message, donc il ne compte dans aucune limite de [six messages à la suite](#sessions-that-write-to-each-other), et une copie et sa réponse ne comptent pas non plus.
+- **Qui vous pouvez nommer** : les mêmes sessions que celles où un agent peut écrire. Les sessions archivées, les sous-agents, les sessions ouvertes dans VS Code ou un terminal, les projets dont l’option **Consultable depuis d’autres projets** est désactivée et les [sessions confidentielles](#keep-a-session-confidential) ne figurent pas dans la liste. Une session au travail prend la copie à la fin de son tour.
+- **& dans du code est du texte ordinaire** : entre `` `accents graves` `` ou dans un bloc de code, & ne nomme personne, et au milieu d’un mot (« R&D ») il ne fait rien.
+
+Le message d’un agent à une autre session est différent : il part **de cet agent** et compte dans la limite. Voir [Des sessions qui s’écrivent](#sessions-that-write-to-each-other).
+
 ## Des sessions qui se connaissent
 
 Quand une session démarre, et à chaque message suivant, Hydor informe son agent de vos **autres** sessions qui touchent à son travail, pour que deux d’entre elles ne modifient pas les mêmes fichiers et ne fassent pas deux fois la même tâche. Il ne les liste jamais toutes : il regarde les récentes (celles qui travaillent en ce moment, qui ont des travaux en cours ou qui ont été actives dans les 3 dernières heures) et les classe selon :
@@ -1334,6 +1354,8 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Préviens la session que le retriever a été déplacé par les scripts d’évaluation, et dis-moi si elle s’arrête ou atteint sa limite. »
 - « La session à laquelle j’ai écrit tout à l’heure a-t-elle répondu à mon message ? »
 - « Lie la pull request que tu as ouverte dans ta réponse, pour que je voie si elle est fusionnée et si ses vérifications passent. »
+- « À quelles sessions puis-je m’adresser avec & depuis celle-ci, et lesquelles sont au travail ? »
+- « J’ai envoyé ma question à la session des données avec & : qu’a-t-elle répondu ? »
 - « Une autre session travaille-t-elle en ce moment dans ce dépôt, et l’une d’elles modifie-t-elle des fichiers que je m’apprête à éditer ? »
 - « Laquelle de mes sessions des dernières 24 heures a touché aux fichiers de `server/` ? Montre-moi celle qui ressemble le plus à cette tâche. »
 - « Explique comment fonctionne une pompe à chaleur, avec un diagramme du cycle et une image d’une pompe. »

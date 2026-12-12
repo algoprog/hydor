@@ -4,6 +4,7 @@
 // Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/lib/outgoing-test.ts && node dist/dev/outgoing-test.js
 import assert from 'node:assert/strict';
+import { alsoSentText } from '@shared/mentions';
 import type { QueuedMessage, TimelineItem, UserItem } from '@shared/types';
 import {
   copiesInConversation,
@@ -204,6 +205,15 @@ test('the time onItsWay stops holding: none when nothing was taken, otherwise th
   assert.equal(settlesAt([out({ went: 1000 }), out({ went: 3000 }), out({ queued: true, went: 9000 })]), 4500);
   // One still on its way: its answer says more (a time already past would only draw the page again and again).
   assert.equal(settlesAt([out({ went: 1000 }), out({})]), null);
+});
+
+test('a message also addressed to other sessions with & is its own copy in the conversation: the line the server adds after its words does not count', () => {
+  const line = alsoSentText([{ id: 'pm-0a1b2c3d', key: 'codex:work', title: 'Pinned messages' }]);
+  const m = out({ id: 'sending-a', text: 'Check this with &Pinned-messages', at: 4242 });
+  const copies = copiesInConversation([m], [user('u1', `Check this with &Pinned-messages${line}`)], 0);
+  assert.equal(copies.get('sending-a'), 'u1');
+  const files = copiesInConversation([m], [user('u2', `Check this with &Pinned-messages${line}\n\nAttached files:\n- /x/1.txt`)], 0);
+  assert.equal(files.get('sending-a'), 'u2');
 });
 
 test('a text with an attached-files list splits into the words and the file names; a text without one stays whole', () => {

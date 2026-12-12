@@ -242,6 +242,7 @@ Was du aus der Sitzung kopierst oder von anderswo selbst öffnest oder sendest (
 - **Screenshot anhängen** (im selben **+**-Menü, auf Computern; wo der Browser keinen aufnehmen kann, ist das **+** eine Büroklammer, mit der du Dateien anhängst): Dein Browser fragt, welchen Bildschirm, welches Fenster oder welchen Tab du teilen möchtest, und ein Bild davon wird angehängt.
 - **@**: Tippe @ und einen Teil eines Dateinamens, um passende Dateien im Ordner aufzulisten; mit ↑ ↓ wechselst du die Auswahl, mit Enter oder Tab fügst du die Datei ein, mit Esc schließt du die Liste.
 - **/**: Ganz am Anfang der Nachricht listet / die Befehle und Skills des Agenten (von Claude Code) auf, jeweils mit einer Erklärung.
+- **&**: Tippe & und einen Teil des Titels einer Sitzung, um die Nachricht auch an andere Sitzungen zu richten; siehe [Mit & andere Sitzungen ansprechen](#address-other-sessions-with-).
 - Das Mikrofon (Nachricht diktieren) und die Kopfhörer (freihändiger Sprachmodus) sitzen neben dem Senden-Button, wenn dein Browser oder dieser Computer Sprache erkennen kann. Siehe [Dokumente, Bilder, Videos und Sprache](/guide/documents-voice).
 
 ### Was die Startseite sich merkt
@@ -1227,6 +1228,25 @@ Klicke auf den Namen der Sitzung, um sie zu öffnen.
 
 Dem sendenden Agenten wird nicht jeder Schritt mitgeteilt: Nur wenn die Nachricht **mit einem Fehler gestoppt** wurde oder **ein Nutzungslimit erreicht** hat, bekommt er eine kurze Notiz von der App, die in seiner Unterhaltung als stille Zeile angezeigt wird, und er kann dann antworten. Bei **Erledigt, keine Antwort** wird nichts gesendet. Ein Agent kann den Zustand selbst nachschlagen: `message_session` gibt die ID der Nachricht zurück, und mit `status` (einer ID oder dem Key oder Link einer Sitzung) sagt es, wie es den Nachrichten geht, die er gesendet hat.
 
+## Mit & andere Sitzungen ansprechen
+
+Schreibe **&** in das Nachrichtenfeld, um dieselbe Nachricht auch an andere deiner Sitzungen zu schicken: „Ist diese Schemaänderung für &Data-cleanup unbedenklich?“ Der Agent hier bekommt deine Nachricht wie gewohnt; die Sitzungen, die du nennst, bekommen eine Kopie.
+
+1. Tippe **&**. Eine Liste deiner anderen Sitzungen öffnet sich, dazu deine [Agenten, die eine Unterhaltung führen](/guide/agents#an-agent-with-a-conversation-of-its-own); tippe einen Teil eines Titels, um sie einzugrenzen. Sitzungen im selben Checkout wie diese stehen zuerst, dann die, die gerade arbeiten, dann der Rest danach, wie kürzlich sie aktiv waren.
+2. Wähle eine mit ↑ ↓ und Enter oder Tab (oder per Klick). Ihr kurzer Titel wird als **&Kurztitel** in die Nachricht geschrieben, und das Feld zeigt sie unter **Geht auch an**, wo du sie mit dem × wieder herausnehmen kannst. Du kannst in einer Nachricht bis zu 5 Sitzungen nennen.
+3. Sende. Jede genannte Sitzung bekommt deine Nachricht **als deine eigene**: Sie erscheint dort als **Von dir, in „…“** mit **Dorthin zurück**, um hierher zurückzukehren, und ihr Agent behandelt sie als deine Anfrage, nicht als Notiz eines Kollegen. Ein Agent, der eine Unterhaltung führt, bekommt sie in seinem **Posteingang**.
+
+Was dann passiert:
+
+- **Jede Kopie hat ihre Markierung**: Unter deiner Nachricht verfolgt je eine Zeile pro genannter Sitzung ihre Kopie live, mit denselben Zuständen wie bei [einer Nachricht an eine andere Sitzung](#how-a-message-to-another-session-is-going): **In der Warteschlange**, **Zugestellt**, **Arbeitet daran: …**, **Beantwortet**, **Erledigt, keine Antwort**, **Gestoppt:** mit dem Fehler oder **Nutzungslimit, zurück ~21:00**. Klicke auf den Namen der Sitzung, um sie zu öffnen.
+- **Die Antworten kommen zurück**: Wenn der Durchgang der genannten Sitzung endet, der deine Kopie aufgenommen hat, kommt ihre letzte Antwort hier als Nachricht **Von dieser Sitzung** an, wie Nachrichten zwischen Sitzungen, und der Agent dieser Sitzung hört sie wie jede andere. **Beantwortet** unter deiner Nachricht führt dorthin. Von einem Durchgang, der mit einem Fehler endete oder den du gestoppt hast, kommt nichts zurück.
+- **Der Agent hier weiß, wer sie noch bekommen hat**: Deine Nachricht trägt eine Zeile, die die Seite weglässt und die die Sitzungen nennt, die eine Kopie bekommen haben.
+- **Kein Kettenlimit**: Du hast die Nachricht geschrieben, also zählt sie in keinem Limit von [sechs Nachrichten hintereinander](#sessions-that-write-to-each-other), und auch eine Kopie und ihre Antwort zählen nicht.
+- **Wen du nennen kannst**: dieselben Sitzungen, an die ein Agent schreiben kann. Archivierte Sitzungen, Subagenten, in VS Code oder einem Terminal geöffnete Sitzungen, Projekte mit ausgeschaltetem **Für andere Projekte durchsuchbar** und [vertrauliche Sitzungen](#keep-a-session-confidential) stehen nicht in der Liste. Eine Sitzung, die gerade arbeitet, nimmt die Kopie auf, wenn ihr Durchgang endet.
+- **& in Code ist einfacher Text**: In `` `Backticks` `` oder einem Codeblock nennt & niemanden, und mitten in einem Wort („R&D“) bewirkt es nichts.
+
+Die eigene Nachricht eines Agenten an eine andere Sitzung ist etwas anderes: Sie geht **von diesem Agenten** und zählt im Limit. Siehe [Sitzungen, die einander schreiben](#sessions-that-write-to-each-other).
+
 ## Sitzungen, die voneinander wissen
 
 Wenn eine Sitzung startet und bei jeder weiteren Nachricht, informiert Hydor ihren Agenten über deine **anderen** Sitzungen, die für seine Arbeit relevant sind, damit nicht zwei dieselben Dateien bearbeiten oder dieselbe Aufgabe doppelt erledigen. Es listet nie alle Sitzungen auf: Es betrachtet die jüngsten (die gerade arbeiten, in denen Jobs laufen oder die in den letzten 3 Stunden aktiv waren) und ordnet sie nach:
@@ -1334,6 +1354,8 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Sag der Sitzung Bescheid, dass die Eval-Skripte den Retriever verschoben haben, und lass es mich wissen, wenn sie stoppt oder ihr Limit erreicht."
 - „Hat die Sitzung, der ich vorhin geschrieben habe, auf meine Nachricht geantwortet?"
 - „Verknüpfe den Pull-Request, den du in deiner Antwort geöffnet hast, damit ich sehen kann, ob er gemergt ist und seine Prüfungen bestehen.“
+- „Welche Sitzungen kann ich von hier aus mit & ansprechen, und welche davon arbeiten gerade?“
+- „Ich habe meine Frage mit & an die Datensitzung geschickt: Was hat sie geantwortet?“
 - „Arbeitet gerade eine andere Sitzung in diesem Repo, und ändert eine davon Dateien, die ich gleich bearbeiten will?“
 - „Welche meiner Sitzungen der letzten 24 Stunden hat die Dateien in `server/` angefasst? Zeig mir die, die dieser Aufgabe am meisten ähnelt.“
 - „Erkläre, wie eine Wärmepumpe funktioniert, mit einem Diagramm des Kreislaufs und einem Bild von einer."

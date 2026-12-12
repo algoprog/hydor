@@ -15,6 +15,7 @@ export const INJECTED_PARTS = [
     String.raw`^<local-command`,
     String.raw`^<cross-session-message`,
     String.raw`^<hydor-session-message`,
+    String.raw`^<hydor-session-copy`,
     String.raw`^\[Delivery note\]`,
     String.raw`^Another Claude session sent`,
     String.raw`^Caveat: The messages below`,

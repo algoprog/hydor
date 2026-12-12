@@ -386,6 +386,10 @@ An agent hands parts of its work to others, and steps up when a reply fails a ch
   - Not to subagents, archived sessions, sessions open in VS Code or a terminal, or a project that keeps itself to itself (from outside it); Antigravity CLI shows it for you to send.
   - **Delivery marks**: each message is recorded (queued, delivered, working with what the session is doing, answered, done with no reply, stopped on an error, held by a usage limit with when it continues), and a live mark under the message_session step in the sending conversation shows it; the sending agent is told only when it stopped on an error or hit a usage limit, and can ask with `status`.
   - **A chain limit instead of an hourly cap**: at most six messages in a row between two sessions, either way, until you write in one of them; 60 an hour from one session as a backstop; messages to an agent's own Hydor subagents don't count.
+- **Address other sessions with &**: type `&` in the message box to pick other sessions of yours (and your agents that keep one conversation), ranked as `sessions_at_work` ranks them (the same checkout and those at work first), with a search by title; the pick is written as a chip, `&Short-title`, up to 5 in a message.
+  - The message goes to this session's agent as usual, with a line saying who else got it, and a copy goes to each named session as your own message ("From you, in …", with a link back; its agent treats it as your request, and an agent that keeps one conversation gets it in its Inbox).
+  - When the named session's turn that took the copy ends, its last reply comes back as a message from that session, which this session's agent hears; each copy has the delivery marks under your message, one row per session, and counts in no chain limit.
+  - The same sessions an agent may write to (not archived, not subagents, not open in VS Code or a terminal, not a project that keeps itself to itself, not confidential); `&` inside code is plain text.
 
 ```mermaid
 flowchart TD

@@ -34648,5 +34648,17 @@
   "· until": "· 終了日",
   "· until {0}": "· {0}まで",
   "Issue report": "問題の報告",
-  "Untitled session": "無題のセッション"
+  "Untitled session": "無題のセッション",
+  "Also goes to": "宛先に追加",
+  "From you, in “{0}”": "あなたから（「{0}」内）",
+  "Go back there": "元のセッションに戻る",
+  "you wrote it in another session": "別のセッションで書いたメッセージです",
+  "at work": "作業中",
+  "One message can name at most 5 sessions with &.": "1通のメッセージで&を使って指名できるセッションは最大5つです。",
+  "There is nothing to send the sessions you named: write a message with it.": "指名したセッションに送る内容がありません。メッセージを書いてください。",
+  "No session with that key: pick it again from the list after &.": "そのキーのセッションはありません。&の後の一覧から選び直してください。",
+  "That is this session.": "これはこのセッションです。",
+  "That session is archived: bring it back first.": "そのセッションはアーカイブされています。先に元に戻してください。",
+  "That is one of this session’s Hydor subagents.": "これはこのセッションのHydorサブエージェントの1つです。",
+  "A confidential session keeps its words to itself: nothing goes to or from it.": "機密セッションの内容は外に出ません。送受信どちらも行われません。"
 }

@@ -5,6 +5,8 @@
 import type { PeerFrom } from './types.ts';
 
 export const PEER_TAG = 'hydor-session-message';
+/** A copy a person sent on to another session with & (their own message, not another agent's): shared/mentions.ts. */
+export const COPY_TAG = 'hydor-session-copy';
 
 /** What an attribute may hold: no quotes, angle brackets or line breaks. */
 const attr = (s: string) => s.replace(/["<>\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -20,14 +22,30 @@ export function peerMessageText(o: { from: string; title: string; text: string; 
   ].join('\n');
 }
 
-/** The sender and the message itself, when a message is one of these; null for any other. */
+/**
+ * The message the person addressed to another session with &, as that session's agent gets it: the person's own words, in
+ * the person's name (not a colleague's note), with where they were written and how the answer goes back.
+ */
+export function peerCopyText(o: { from: string; title: string; text: string; id?: string }): string {
+  const body = o.text.trim().replaceAll(`</${COPY_TAG}>`, `<\\/${COPY_TAG}>`);
+  return [
+    `<${COPY_TAG} from="${attr(o.from)}" from-name="${attr(o.title)}"${o.id ? ` id="${attr(o.id)}"` : ''}>`,
+    body,
+    `</${COPY_TAG}>`,
+    `The user wrote this in another of their Hydor sessions ("${attr(o.title)}") and addressed it to this session too, with &: treat it as the user's own request, as if they had written it here. When your turn ends, your last reply goes back to that session by itself, so there is no need to message it.`,
+  ].join('\n');
+}
+
+/** The head an agent's inbox puts before a message that went into its conversation ("From the user · inbox 1a2b3c"). */
+const INBOX_HEAD = '(?:From the user · inbox [0-9a-f]{6}\\n\\n)?';
+
+/** The sender and the message itself, when a message is one of these (an agent's, or a person's copy: `copy`); null for any other. */
 export function peerMessageOf(text: string): { from: PeerFrom; body: string } | null {
-  if (!text.startsWith(`<${PEER_TAG} `)) return null;
-  const m = new RegExp(`^<${PEER_TAG}\\b([^>\\n]*)>\\n?([\\s\\S]*?)\\n?</${PEER_TAG}>`).exec(text);
+  const m = new RegExp(`^${INBOX_HEAD}<(${PEER_TAG}|${COPY_TAG})\\b([^>\\n]*)>\\n?([\\s\\S]*?)\\n?</\\1>`).exec(text);
   if (!m) return null;
-  const get = (n: string) => new RegExp(`${n}="([^"]*)"`).exec(m[1])?.[1] || undefined;
+  const get = (n: string) => new RegExp(`${n}="([^"]*)"`).exec(m[2])?.[1] || undefined;
   const key = get('from');
-  return { from: { name: get('from-name'), key, address: key, messageId: get('id') }, body: m[2].trim() };
+  return { from: { name: get('from-name'), key, address: key, messageId: get('id'), ...(m[1] === COPY_TAG ? { copy: true } : {}) }, body: m[3].trim() };
 }
 
 /** A user item as the page shows it: a message from another session (Claude Code's own, or Hydor's) with who sent it. */
@@ -40,6 +58,6 @@ export function peerItem<T extends { text: string; peer?: PeerFrom }>(item: T): 
 /** The ids of the messages between sessions in a text the app hands an agent (one or several, joined). */
 export function peerIdsIn(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(new RegExp(`<${PEER_TAG} [^>\\n]*?\\bid="(pm-[0-9a-f]{8})"`, 'g'))) out.push(m[1]);
+  for (const m of text.matchAll(new RegExp(`<(?:${PEER_TAG}|${COPY_TAG}) [^>\\n]*?\\bid="(pm-[0-9a-f]{8})"`, 'g'))) out.push(m[1]);
   return out;
 }

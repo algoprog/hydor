@@ -45,6 +45,8 @@ interface Row {
   until: number | null;
   answer: string | null;
   noted: number;
+  delivered_at: number | null;
+  relayed: number;
 }
 
 const OPEN: PeerState[] = ['queued', 'delivered', 'working', 'limit'];
@@ -95,6 +97,10 @@ export class PeerLog {
       create index if not exists peer_messages_from on peer_messages (from_key, sent_at);
       create index if not exists peer_messages_to on peer_messages (to_key, state);
       create table if not exists peer_person (key text primary key, at integer not null);`);
+    // Added with the copies a person sends with &: when each went into the other agent's turn, and whether its answer was sent back.
+    const cols = (db.prepare('pragma table_info(peer_messages)').all() as { name: string }[]).map((c) => c.name);
+    if (!cols.includes('delivered_at')) db.exec('alter table peer_messages add column delivered_at integer');
+    if (!cols.includes('relayed')) db.exec('alter table peer_messages add column relayed integer not null default 0');
   }
 
   /** Ends the timers (for a test, or when the app stops). */
@@ -131,6 +137,23 @@ export class PeerLog {
   private openTo(key: string, states: PeerState[]): PeerMessage[] {
     const rows = this.db.prepare(`select * from peer_messages where to_key = ? and state in (${states.map(() => '?').join(',')}) order by sent_at`).all(key, ...states) as Row[];
     return rows.map(mapped);
+  }
+
+  /**
+   * The copies a person sent this session whose turn has ended (`endedAt`) and that went in before it ended, answered
+   * nowhere yet: what the session's last reply is sent back for. Not those still waiting, stopped, held by a usage limit or
+   * already answered by the agent itself with message_session.
+   */
+  relayable(to: string, endedAt: number): PeerMessage[] {
+    const rows = this.db
+      .prepare(`select * from peer_messages where to_key = ? and kind = 'copy' and relayed = 0 and delivered_at is not null and delivered_at <= ? and state in ('delivered','working','done') order by sent_at`)
+      .all(to, endedAt) as Row[];
+    return rows.map(mapped);
+  }
+
+  /** The answer to a copy is on its way back (or there is none to send): it is not sent again. */
+  relayed(id: string) {
+    this.db.prepare('update peer_messages set relayed = 1 where id = ?').run(id);
   }
 
   // ---- limits -------------------------------------------------------------------------------------------------
@@ -205,6 +228,7 @@ export class PeerLog {
   deliveredId(key: string, id: string) {
     const m = this.get(id);
     if (!m || m.to !== key || (m.state !== 'queued' && m.state !== 'limit')) return;
+    this.db.prepare('update peer_messages set delivered_at = ? where id = ?').run(this.now(), id);
     this.set(id, 'delivered');
     this.sync(key, this.env.status(key));
     // A turn too quick for the app to have seen it begin: it is over by now.
@@ -212,6 +236,11 @@ export class PeerLog {
       const now = this.get(id);
       if (now?.state === 'delivered' && !busy(this.env.status(key))) this.finish(key, 'idle');
     });
+  }
+
+  /** A message that could not be handed over at all (the session is gone, the program refused it): it stopped, with why. */
+  fail(id: string, why: string) {
+    this.set(id, 'stopped', { detail: peerDetail(why) || 'It could not be sent' });
   }
 
   /** A queued message the person took out of the queue: it will not go. */
