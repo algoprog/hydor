@@ -90,7 +90,9 @@ peerLogOf(deps);
 test('a chip’s words: the title’s words joined, cut short, never the same twice', () => {
   assert.equal(tokenOf('Pinned messages'), 'Pinned-messages');
   assert.equal(tokenOf('  Fix: the “queue” & the `box`! '), 'Fix:-the-queue-the-box');
-  assert.equal(tokenOf('A very long title that goes on and on and on').length <= 24, true);
+  assert.equal(tokenOf('A very long title that goes on and on and on'), 'A-very-long-title-that');
+  assert.equal(tokenOf('Q3 report summary for the board'), 'Q3-report-summary-for', 'cut at a word’s end');
+  assert.equal(tokenOf('Supercalifragilisticexpialidocious title'), 'Supercalifragilisticexpi', 'one long word is cut where it stands');
   assert.equal(tokenOf('Pinned messages', ['pinned-messages']), 'Pinned-messages-2');
   assert.equal(tokenOf('Pinned messages', ['Pinned-messages', 'Pinned-messages-2']), 'Pinned-messages-3');
   assert.equal(tokenOf('???'), 'session');

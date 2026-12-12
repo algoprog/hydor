@@ -21,16 +21,21 @@ const TOKEN_MAX = 24;
 
 /** A title as the words of a chip: its words joined with hyphens, without what would end the token or end the sentence round it. */
 export function tokenOf(title: string, taken: Iterable<string> = []): string {
-  const base =
+  const words =
     title
       .normalize('NFKC')
       .replace(/[&`<>"“”]+/g, ' ')
       .split(/\s+/)
       .filter(Boolean)
       .join('-')
-      .replace(/^[-.,;:!?()[\]{}'’]+|[-.,;:!?()[\]{}'’]+$/g, '')
-      .slice(0, TOKEN_MAX)
-      .replace(/-+$/, '') || 'session';
+      .replace(/^[-.,;:!?()[\]{}'’]+|[-.,;:!?()[\]{}'’]+$/g, '') || 'session';
+  // Cut at a word's end when it can be, not in the middle of one.
+  let base = words;
+  if (base.length > TOKEN_MAX) {
+    const cut = base.slice(0, TOKEN_MAX + 1);
+    const at = cut.lastIndexOf('-');
+    base = (at >= 8 ? cut.slice(0, at) : base.slice(0, TOKEN_MAX)).replace(/[-.,;:!?]+$/, '');
+  }
   const used = new Set([...taken].map((t) => t.toLowerCase()));
   if (!used.has(base.toLowerCase())) return base;
   for (let n = 2; ; n++) {
