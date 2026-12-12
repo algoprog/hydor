@@ -14,6 +14,8 @@ Your sessions work together more like a team: you see how messages between them 
 - **Pin messages.** **Pin** under any message, yours or the agent's, keeps it in a **Pinned** line above the conversation. The agent gets the pinned messages back after its conversation is compacted and when the session starts again, so instructions you gave early are not lost.
 - **See how much the agents do for each message you send.** **Usage → Activity** shows **Agent time** (subagents included) and **Work per prompt**, the agent minutes each message you typed bought, and, when sessions opened pull requests, how many were opened and merged, the merge rate and the median time to merge. Hydor reads your past transcripts once after the update to fill these in.
 - **Pull requests, issues and sessions as chips.** A link to a GitHub or Gitea pull request or issue in a message or reply shows its state, title, number and checks; a #123 next to a session in that repository does too, and a link to another session shows its title and whether it is at work.
+- **Fix whole sentences (preview).** With **Fix whole sentences** turned on in the word suggestion settings (off by default), a sentence you finish in Hydor's own text boxes is corrected by the sentence model: its changed words are marked, and one Tab puts every change in.
+- **Word suggestions over longer periods.** **How it's helping** now shows today, 7 days, 30 days, 12 months or all time.
 
 ## 0.151.1 · 11 December 2026
 

@@ -152,7 +152,7 @@ test('a turn that ends on an error: stopped with the error’s first line, and t
   reset();
   const m = send();
   handOver(m.id, 'codex:b');
-  errors.set('codex:b', 'Request failed (https://api.example.com/v1/x?key=sk-abcdef0123456789abcdef) at /home/chris/web-agent/server/a.ts: 500 Internal error\nstack…');
+  errors.set('codex:b', 'Request failed (https://api.example.com/v1/x?key=sk-abcdef0123456789abcdef) at /home/alex/project/server/a.ts: 500 Internal error\nstack…');
   endTurn('codex:b', 'error');
   const s = log.get(m.id)!;
   assert.equal(s.state, 'stopped');
@@ -306,7 +306,7 @@ test('a step whose message the record lost reads its state from the call’s ans
 
 test('an error is cut to its first line without links, keys, addresses or paths', () => {
   assert.equal(peerDetail('Rate limited by https://api.x.test/v1?token=abc: try later\nmore'), 'Rate limited by try later');
-  assert.equal(peerDetail('ENOENT: no such file /home/chris/secret/key.pem'), 'ENOENT: no such file');
+  assert.equal(peerDetail('ENOENT: no such file /home/alex/secret/key.pem'), 'ENOENT: no such file');
   assert.equal(peerDetail('connect ECONNREFUSED 127.0.0.1:8080'), 'connect ECONNREFUSED');
   assert.equal(peerDetail('Invalid key sk-ant-api03-abcdefghijklmnop'), 'Invalid key');
   assert.equal(peerDetail('Cannot read C:\\Users\\me\\a.txt'), 'Cannot read');
