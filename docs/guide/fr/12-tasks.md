@@ -69,6 +69,7 @@ Reprendre une session toute seule une fois que la limite d’utilisation d’un 
 - Quand la tâche s’est mise en pause d’elle-même, la raison, avec « Activez-la pour réessayer. »
 - Des points pour ses dernières exécutions (jusqu’à six, les plus anciennes d’abord : vert pour terminé, orange pour partiellement terminé ou bloqué, rouge pour échec ou erreur, gris pour rien de nouveau) avec **Historique** à côté ; **Dernière exécution il y a 3 h** (en rouge, avec la raison, quand la dernière exécution n’a pas pu démarrer) ; et **Ouvrir**, qui ouvre la session de la dernière exécution.
 - Pour une tâche webhook, son adresse avec un bouton de copie et, pour une tâche créée à partir d’un exemple, l’endroit où la coller dans le service qui l’appelle.
+- Pour un message que vous programmez depuis une session afin qu’il parte plus tard, la marque **Message**, ses mots, le moment de son envoi et la session dans laquelle il part ([Messages envoyés plus tard](#messages-sent-later)).
 
 À droite de chaque ligne se trouvent un interrupteur qui met la tâche en pause ou l’active, et le menu de la tâche (⋯) : **Exécuter maintenant**, **Tester sans envoyer**, **Modifier**, **Historique**, **Dupliquer**, **Déplacer vers une autre machine…** (seulement quand vous avez une autre machine vers laquelle la déplacer, et pas pour une tâche qui publie dans une session), **Nouvelle adresse** (tâches webhook uniquement) et **Supprimer**.
 
@@ -506,6 +507,14 @@ Quelques limites gardent le tout sous contrôle :
 - Une exécution planifiée ne peut ni planifier ni modifier des tâches ; elle doit à la place en suggérer une dans son résumé. Elle peut seulement mettre fin à sa propre tâche, une fois son travail terminé.
 - Un observateur proposé par un agent n’atteint jamais d’adresses situées sur votre propre ordinateur ou réseau.
 
+## Messages envoyés plus tard
+
+Un message que vous programmez depuis la zone de message d’une session pour qu’il parte plus tard (la flèche à côté d’envoyer : [Envoyer plus tard et répéter](/guide/sessions#send-later-and-repeat)) est une tâche d’un genre à part. À chaque déclenchement, il publie vos mots dans cette session comme votre propre message, mot pour mot : il n’a rien de ce qu’ajoute une exécution (pas de ligne « Tâche planifiée », pas de demande de rendre compte de son déroulement, pas de notes), pas d’historique d’exécutions, et c’est l’agent, le modèle et les autorisations propres à la session qui s’en chargent. Si la session est en plein travail, il entre dans sa file d’attente.
+
+Il figure dans la liste des tâches avec la marque **Message** devant ses mots, le moment de son envoi, le nom de sa session et, pour une répétition, « jusqu’au » de sa date de fin. Son interrupteur le met en pause (un message en pause n’apparaît plus dans la session tant que vous ne le réactivez pas) ; son menu (⋯) propose **Envoyer maintenant**, **Ouvrir la session** et **L’annuler**. Il se modifie dans sa session, au-dessus de la zone de message, et non dans le formulaire de tâche. Un message unique se supprime de lui-même une fois envoyé.
+
+Les agents les distinguent dans leur liste de tâches, et peuvent en créer un avec la même carte que n’importe quelle tâche lorsque vous leur demandez d’envoyer quelque chose plus tard dans la conversation (« lundi à 9 h, envoie-moi ceci »). La carte indique **Envoie** là où une tâche indique **Action**.
+
 ## Transformer une session en tâche
 
 Quand une session a fait quelque chose que vous voulez refaire : menu (⋯) de la session → **Plus** → **En faire une automatisation**. Le [modèle d’appoint](/settings?s=models&find=Helper%20model) lit la conversation et rédige une tâche : une consigne qui peut être réexécutée toute seule (sans les détails propres à cette fois-là, avec vos corrections intégrées) et un déclencheur adapté.
@@ -538,6 +547,8 @@ Les choix sous **Quand** et les types d’observateur défilent latéralement qu
 - « Démarre une tâche quand une nouvelle affaire arrive dans HubSpot : recherche l’entreprise et rédige une première réponse à son contact. »
 - « Trente minutes avant chaque appel client dans mon Google Agenda, fais-moi un point sur la personne que je rencontre et sur ce dont nous avons parlé la dernière fois. »
 - « Lesquelles de mes tâches planifiées ont échoué cette semaine, et pourquoi ? »
+- « Dans cette conversation, lundi à 9 h, envoie-moi : vérifier le déploiement. »
+- « Quels messages attendent d’être envoyés plus tard, et dans quelles sessions ? »
 - « Qu’est-ce qui s’actualise demain matin sur mes tableaux de bord, et combien ces actualisations coûtent-elles par mois ? »
 - « Qu’est-ce qui s’exécute tout seul demain, et à quelle heure ? »
 - « Pourquoi autant de mes tâches ont-elles démarré à 08:00 lundi ? Étale-les. »

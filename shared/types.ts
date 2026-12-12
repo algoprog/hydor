@@ -1,4 +1,5 @@
 // Types shared by the server and the web client.
+import type { ScheduledMessage } from './automations.ts';
 import type { CheckKind } from './checks.ts';
 import type { Doing, DoingAlert, DoingStep, Need, SessionWork } from './doing.ts';
 import type { SessionExtra, SessionNote } from './features.ts';
@@ -543,6 +544,8 @@ export interface SessionSummary {
   /** Messages waiting for the running turn to end; `queueHeld` after you stopped the agent (or a restart). */
   queue?: QueuedMessage[];
   queueHeld?: boolean;
+  /** Messages the person set to send later (Send later in the message box), soonest first. */
+  scheduled?: ScheduledMessage[];
   /** Out of the list until then (it comes back by itself, or when it needs you). */
   snoozedUntil?: number;
   /** Its notifications are on Only when it needs me or on None, by its own choice or its project's (shared/notify-level.ts); absent: All. */
@@ -668,7 +671,7 @@ export interface GoalInfo {
 }
 
 /** Scheduled tasks and their schedules live with the rest of the automations (shared/automations.ts). */
-export type { ScheduledTask, TaskSchedule } from './automations.ts';
+export type { ScheduledMessage, ScheduledTask, TaskSchedule } from './automations.ts';
 
 export interface QueuedMessage {
   id: string;

@@ -11,7 +11,7 @@ import compress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
-import type { AccountAgent, AcpAgentDef, Agent, AgentUsage, ClientEvent, FileChange, KernelOp, LimitResetResult, LoginFlow, MachineCounts, McpSpec, ModelOption, NotifyEvent, ServerEvent, SessionSummary, TimelineItem, ToolItem } from '../shared/types.ts';
+import type { AccountAgent, AcpAgentDef, Agent, AgentUsage, ClientEvent, FileChange, KernelOp, LimitResetResult, LoginFlow, MachineCounts, McpSpec, ModelOption, NotifyEvent, ServerEvent, SessionSummary, TaskSchedule, TimelineItem, ToolItem } from '../shared/types.ts';
 import { isSubscription } from '../shared/types.ts';
 import type { SessionExtra } from '../shared/features.ts';
 import { AuthManager, clientAddress, HttpError, SESSION_COOKIE } from './auth.ts';
@@ -1040,6 +1040,33 @@ app.get('/api/sessions/:key/queue/:id/attachment', async (req, reply) => {
 app.post('/api/sessions/:key/queue/:id/delete', async (req) => {
   await sessions.takeBack(K(req), (req.params as { id: string }).id);
   sessions.dropQueued(K(req), (req.params as { id: string }).id);
+  return { ok: true };
+});
+// ---- messages set to send later (Send later in the message box) ------------------------------
+
+/** The body of a message to send later: its text, its schedule (once, or every day, week or month) and the day a repeat ends. */
+const laterOf = (req: FastifyRequest) => {
+  const b = (req.body ?? {}) as any;
+  return { text: String(b.text ?? ''), schedule: b.schedule as TaskSchedule, until: b.until === undefined || b.until === null ? undefined : Number(b.until) };
+};
+app.post('/api/sessions/:key/scheduled', async (req) => {
+  access(req, 'manage');
+  const m = laterOf(req);
+  if (!isInternal(req)) noteAsked(db, K(req), m.text);
+  return { message: scheduler.scheduleMessage(K(req), m) };
+});
+app.post('/api/sessions/:key/scheduled/:id/edit', async (req) => {
+  access(req, 'manage');
+  return { message: scheduler.editMessage(K(req), (req.params as { id: string }).id, laterOf(req)) };
+});
+app.post('/api/sessions/:key/scheduled/:id/send', async (req) => {
+  access(req, 'manage', true);
+  await scheduler.sendMessageNow(K(req), (req.params as { id: string }).id);
+  return { ok: true };
+});
+app.post('/api/sessions/:key/scheduled/:id/delete', async (req) => {
+  access(req, 'manage');
+  scheduler.removeMessage(K(req), (req.params as { id: string }).id);
   return { ok: true };
 });
 app.post('/api/sessions/:key/takeover', async (req) => {

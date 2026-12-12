@@ -69,6 +69,7 @@ Continuar uma sessão sozinho quando o limite de uso de um plano é renovado é 
 - Quando a tarefa se pausou sozinha, o motivo, com “Ative para tentar de novo.”
 - Pontos para as últimas execuções (até seis, da mais antiga para a mais recente: verde para concluída, âmbar para parcialmente concluída ou bloqueada, vermelho para falha ou erro, cinza para nada novo) com **Histórico** ao lado; **Última execução há 3 h** (em vermelho, com o motivo, quando a última execução não pôde começar); e **Abrir**, que abre a sessão da última execução.
 - Para uma tarefa de webhook, o endereço dela com um botão de copiar e, para uma criada a partir de um exemplo, onde colá-lo no serviço que a chama.
+- Para uma mensagem que você programou para enviar depois a partir de uma sessão, a marca **Mensagem**, as palavras dela, quando ela vai e a sessão em que ela entra ([Mensagens enviadas depois](#messages-sent-later)).
 
 Na direita de cada linha ficam uma chave que pausa a tarefa ou a ativa e o menu da tarefa (⋯): **Executar agora**, **Testar sem enviar**, **Editar**, **Histórico**, **Duplicar**, **Mover para outra máquina…** (só quando você tem outra máquina para onde movê-la, e não para uma tarefa que publica em uma sessão), **Novo endereço** (só para tarefas de webhook) e **Excluir**.
 
@@ -506,6 +507,14 @@ Alguns limites mantêm isso sob controle:
 - Uma execução agendada não pode agendar nem alterar tarefas; ela é instruída a sugerir uma no resumo. Ela só pode encerrar a própria tarefa, quando o trabalho dela termina.
 - Um observador proposto por um agente nunca acessa endereços do seu próprio computador ou da sua rede.
 
+## Mensagens enviadas depois
+
+Uma mensagem que você programa para enviar depois a partir da caixa de mensagem de uma sessão (a seta ao lado de enviar: [Enviar depois e repetir](/guide/sessions#send-later-and-repeat)) é uma tarefa de tipo próprio. Cada vez que dispara, ela publica suas palavras na sessão como mensagem sua, palavra por palavra: não tem nada do que uma execução acrescenta (nenhuma linha “Tarefa agendada”, nenhum pedido para relatar como foi, nenhuma nota), não tem histórico de execuções, e o agente, o modelo e as permissões da própria sessão trabalham nela. Se a sessão estiver trabalhando, ela entra na fila.
+
+Ela aparece na lista de tarefas com a marca **Mensagem** antes das palavras, quando vai, o nome da sessão e, se for repetida, “até” a data final. O interruptor dela a pausa (uma pausada fica fora de vista na sessão até você ativá-la de novo); o menu dela (⋯) tem **Enviar agora**, **Abrir a sessão** e **Cancelar envio**. Ela é alterada na sessão dela, acima da caixa de mensagem, não no formulário de tarefa. Uma mensagem única se exclui sozinha depois de enviada.
+
+Os agentes distinguem essas mensagens na lista de tarefas deles e podem criar uma com o mesmo cartão de qualquer tarefa quando você pede que enviem algo para a conversa mais tarde (“na segunda às 9, envie isto para mim”). O cartão diz **Envia** onde uma tarefa diz **Faz**.
+
 ## Transformar uma sessão em tarefa
 
 Quando uma sessão fez algo que você quer que se repita: menu (⋯) da sessão → **Mais** → **Transformar em automação**. O [modelo auxiliar](/settings?s=models&find=Helper%20model) lê a conversa e rascunha uma tarefa: um prompt que pode rodar de novo sozinho (sem os detalhes pontuais desta vez, com as suas correções incorporadas) e um gatilho adequado.
@@ -538,6 +547,8 @@ As opções de **Quando** e os tipos de observador rolam para o lado quando não
 - “Comece uma tarefa quando entrar um novo negócio no HubSpot: pesquise a empresa e rascunhe uma primeira resposta ao contato.”
 - “Trinta minutos antes de cada reunião com cliente no meu Google Agenda, me explique com quem vou me encontrar e o que discutimos da última vez.”
 - “Quais das minhas tarefas agendadas falharam esta semana, e por quê?”
+- "Nesta conversa, na segunda às 9, me envie: conferir o deploy."
+- "Quais mensagens estão esperando para ser enviadas depois, e para quais sessões?"
 - “O que nos meus painéis é atualizado amanhã de manhã, e quanto essas atualizações custam por mês?”
 - “O que roda sozinho amanhã, e a que horas?”
 - “Por que tantas das minhas tarefas começaram às 8h na segunda-feira? Distribua melhor os horários.”

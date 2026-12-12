@@ -166,6 +166,13 @@ export interface ScheduledTask {
   extra?: TaskExtra;
   /** Post into this session instead of starting a new one each run. */
   target?: string;
+  /**
+   * A message of the person's, sent later from the message box's Send later: each run posts `prompt` into `target` word for
+   * word as their own message, with none of a run's wrapper, and keeps no run history. It takes its session's agent and folder.
+   */
+  kind?: 'message';
+  /** A repeating message: the last moment it may send (end of the chosen day); it goes away after it. */
+  until?: number;
   enabled: boolean;
   nextAt?: number;
   lastAt?: number;
@@ -199,6 +206,19 @@ export interface ScheduledTask {
    * → Keep it up to date…), not in the task forms.
    */
   board?: { page: string; card: string; title: string; cardTitle: string };
+}
+
+/** A message waiting to be sent later into a session (SessionSummary.scheduled), as the message box shows it. */
+export interface ScheduledMessage {
+  id: string;
+  text: string;
+  /** Once, a time of every day or weekday, a weekly day, or (cron) a monthly date. */
+  schedule: TaskSchedule;
+  /** When it sends next. */
+  nextAt?: number;
+  until?: number;
+  /** Why it stopped by itself (it could not be sent three times in a row); Edit sends it again. */
+  paused?: string;
 }
 
 /** How a run ended, as its agent reported it (report_outcome), or as the app saw it. */
@@ -299,8 +319,11 @@ export function scheduleText(s: TaskSchedule, tz?: string, locale = 'en-GB'): st
       return `Once, ${new Date(s.at).toLocaleString(locale, { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}`;
     case 'webhook':
       return 'When its webhook is called';
-    case 'cron':
-      return `Cron ${s.expr}`;
+    case 'cron': {
+      // A date each month (what Send later's Repeat writes): "0 9 5 * *".
+      const m = /^(\d{1,2}) (\d{1,2}) (\d{1,2}) \* \*$/.exec(s.expr);
+      return m ? `Monthly on day ${m[3]} at ${m[2].padStart(2, '0')}:${m[1].padStart(2, '0')}` : `Cron ${s.expr}`;
+    }
     case 'watch':
       return `${watchText(s.watch)}, checked ${every(s.minutes)}`;
     case 'daily': {

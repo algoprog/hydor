@@ -32,6 +32,7 @@ import { WorkTray } from './WorkTray';
 import { useQuietWork } from '../webapps/simple/quiet';
 import { useComposerMenu } from '../../components/ComposerMenu';
 import { QueueList } from './QueueList';
+import { ScheduledList, SendLater, useSendLaterPress } from './SendLater';
 import { GoalDock } from '../goal/GoalDock';
 import { LimitBanner } from '../usage/LimitReset';
 import { SignInBanner } from '../accounts/SignInPrompt';
@@ -531,6 +532,9 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const ctxTitle = [canCompact ? `${ctx}% of the context in use (${tokensNow} of ${tokensMax} tokens) · click to compact` : `${ctx}% of the context in use (${tokensNow} of ${tokensMax} tokens)`, ...contextLines(live)].join('\n');
   const touch = isTouch();
   const canSend = (!!(text.trim() || atts.length) || !!move) && !busy && !locked;
+  // Send later (the arrow beside Send, or a long press on it on a phone): not while the next message continues in another agent, nor in a session another program holds.
+  const later = !move && !locked && !takeover;
+  const press = useSendLaterPress(key, later);
   // The options chip: the assistant and the model, then the effort and permissions when they are not the usual.
   const moveAcpName = move?.agent === 'acp' ? (acpList?.find((a) => a.id === move.acp)?.name ?? move.acp) : undefined;
   const moveTargetName = move ? handoffName(move.agent, moveAcpName) : null;
@@ -569,6 +573,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
         {/* A web app's conversation with Technical details off keeps its commands and helpers out of sight. */}
         {!quiet && <WorkTray key={key} s={s} />}
         <QueueList s={s} />
+        <ScheduledList s={s} />
         {move && (
           <div className="anim-pop mb-2 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-[12.5px]">
             <ArrowRightLeft size={14} className="shrink-0 text-accent" />
@@ -832,7 +837,8 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
             )}
             {(!working || canSend || waitsMemory) && (
               <button
-                onClick={() => send()}
+                onClick={() => !press.long() && send()}
+                {...press.handlers}
                 disabled={!canSend}
                 title={running ? 'Send (Enter)' : takeover ? `End it in ${ext!.client} and send here` : 'Resume and send'}
                 aria-label="Send"
@@ -843,6 +849,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
                 </span>
               </button>
             )}
+            {(!working || canSend || waitsMemory) && later && <SendLater s={s} text={text} files={atts.length > 0} onScheduled={() => setText('')} />}
           </div>
         </div>
       </div>

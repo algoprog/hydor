@@ -769,6 +769,33 @@ Queued messages wait above the message box, numbered in the order they go out; o
   - Messages that agents send each other (a session's messages to its Hydor subagents, and their replies) don't pause for a restart: if the agent they wait for is still at work, a reply goes into its turn and the others go out when the turn ends.
   - A spending cap that is reached holds the queue too; raising the cap lets it go on.
 
+## Send later and repeat
+
+Not now, but later: the arrow beside the send button (**Send later**; on a phone, a long press on the send button opens it too) holds what you wrote and sends it at a time you choose. The words stay in the box until you pick one.
+
+- **In an hour**, **This evening** (18:00), **Tomorrow morning** (09:00) and **Next Monday morning** (09:00). A time that has passed (**This evening** at 20:00) is not offered.
+- **Pick a time…**: a date and a time, in your time zone.
+- **Repeat…**: every day, every weekday, every week on a day you pick, or every month on a date, at the time you set, with an optional **Ends on** date. The dialog says when the first one goes ("First send: Mon 09:00"). A month without that date (the 31st) is skipped.
+
+![Two messages waiting to be sent later under the queue, above the message box: one for tomorrow morning and one that repeats every weekday, each with Send now, Edit and Cancel](images/sessions-later.webp)
+
+Each message waits under the queue, above the message box, on every device you use:
+
+- Its words (two lines, then **more**) and when it goes: "Sends Mon 09:00", or for a repeat "Every weekday at 09:00 · next Mon 09:00 · until 21 Jan 2027".
+- **Send now** sends it at once. A message that repeats goes on as before, and a one-time one is done.
+- **Edit** changes its words and its time, or turns a one-time message into a repeat.
+- **Cancel** removes it.
+
+When the time comes the message goes into the session as your own message, word for word: nothing is added to it, and the agent works with the session's own model and permissions, as for any message you send. If the agent is at work then, it goes into the queue like a message you queued. A one-time message goes away once it is sent, and a repeat after its end date. The session can be stopped meanwhile: the message wakes it.
+
+A few limits keep it plain:
+
+- Attachments go only with **Send now**: with files in the box the menu says so.
+- A session holds up to 20 messages waiting.
+- A message to a session you delete is dropped, with a notice. One that cannot be sent three times in a row stops and shows why; **Edit** sends it again.
+
+These messages are also in [Settings → Scheduled tasks](/settings?s=tasks) with a **Message** mark and the name of their session, where each can be sent now, paused or cancelled ([Messages sent later](/guide/tasks#messages-sent-later)). Ask an agent to set one up in the conversation ("send this to me on Monday at 9"): it shows a card to confirm, like any scheduled task.
+
 ## Change the agent, model, effort or permissions
 
 The message box of a session has the start page's **Agent** and its three choices **Model**, **Effort** and **Permissions**, in one chip beside the **+** (it opens **Options**, a sheet from the bottom on a phone). The chip names the agent and the model, and the effort and permissions when they are not the usual; it turns amber while the agent may do anything without asking (**Bypass**, or Codex's **Full access**).
@@ -1290,6 +1317,9 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Continue this conversation in Codex and keep it in the same session."
 - "Which permissions will Codex use if I continue this conversation there?"
 - "Send this correction into my running Custom session; if it predates the update, queue it until the turn ends."
+- "Send 'check the deploy' to this session tomorrow at 9."
+- "Every weekday at 9, ask this session for the build status, until the end of the month."
+- "Which messages are waiting to be sent later in this session? Cancel the Monday one."
 - "What does the rotating ring on Stop mean?"
 - "Stop everything this session started: its subagents and its background tasks."
 - "What does the **Subagents and tasks** work tray above the message box count, and how are its rows ordered?"

@@ -1427,6 +1427,164 @@ await test('signed calls the way CircleCI, Sentry and Buildkite sign them; their
   scheduler.remove(signed.id);
 });
 
+
+// ---- messages sent later (Send later in the message box) -------------------------------------------
+
+const tickNow = async () => {
+  (scheduler as any).tick();
+  await sleep(60);
+};
+const runsOf = (id: string) => (db.prepare('select count(*) as n from task_runs where task_id = ?').get(id) as { n: number }).n;
+
+await test('a message sent later posts the person’s words as they are, once, and goes away', async () => {
+  sessions.add('claude:later-1', 'idle');
+  const before = sessions.delivered.length;
+  const t = scheduler.scheduleMessage('claude:later-1', { text: '  Check the build\nand tell me what failed.  ', schedule: { kind: 'once', at: Date.now() + 3_600_000 } });
+  assert.equal(t.kind, 'message');
+  assert.equal(t.target, 'claude:later-1');
+  assert.equal(t.prompt, 'Check the build\nand tell me what failed.');
+  assert.equal(t.agent, 'claude');
+  assert.equal(scheduler.messagesFor('claude:later-1')?.length, 1);
+  assert.equal(scheduler.messagesFor('claude:later-1')![0].text, 'Check the build\nand tell me what failed.');
+  // Not due yet: nothing goes.
+  await tickNow();
+  assert.equal(sessions.delivered.length, before);
+  db.prepare('update tasks set next_at = ? where id = ?').run(Date.now() - 1000, t.id);
+  await tickNow();
+  assert.equal(sessions.delivered.length, before + 1);
+  // Word for word: no "Scheduled task" line, no report request, no notes.
+  assert.deepEqual(sessions.delivered.at(-1), { key: 'claude:later-1', text: 'Check the build\nand tell me what failed.' });
+  assert.equal(scheduler.list().some((x) => x.id === t.id), false, 'a one-off deletes itself after posting');
+  assert.equal(scheduler.messagesFor('claude:later-1')?.length ?? 0, 0);
+  assert.equal(runsOf(t.id), 0, 'no run is kept for it');
+});
+
+await test('a message due while the session is at work waits in its queue', async () => {
+  sessions.add('claude:later-2', 'working');
+  const t = scheduler.scheduleMessage('claude:later-2', { text: 'After this, run the tests', schedule: { kind: 'once', at: Date.now() + 60_000 } });
+  db.prepare('update tasks set next_at = ? where id = ?').run(Date.now() - 1000, t.id);
+  await tickNow();
+  assert.deepEqual(sessions.fakes.get('claude:later-2')!.queue, [{ text: 'After this, run the tests' }]);
+});
+
+await test('a repeating message sets its next time first, goes on, and ends after its end date', async () => {
+  sessions.add('claude:later-3', 'idle');
+  const wk = { kind: 'daily' as const, time: '09:00', days: [1, 2, 3, 4, 5] };
+  const t = scheduler.scheduleMessage('claude:later-3', { text: 'Weekly standup notes', schedule: wk, until: Date.now() + 60 * 86_400_000 });
+  assert.ok(t.nextAt && t.nextAt > Date.now());
+  assert.equal(new Date(t.nextAt!).toLocaleString('en-GB', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false }), '09:00');
+  assert.ok(![0, 6].includes(new Date(t.nextAt!).getUTCDay()), 'weekdays only');
+  const before = sessions.delivered.length;
+  db.prepare('update tasks set next_at = ? where id = ?').run(Date.now() - 1000, t.id);
+  await tickNow();
+  assert.equal(sessions.delivered.length, before + 1);
+  const again = scheduler.task(t.id);
+  assert.ok(again.nextAt && again.nextAt > Date.now(), 'set for its next time');
+  assert.equal(scheduler.messagesFor('claude:later-3')?.length, 1);
+  // Its end date is before the next time: it sends once more and goes away.
+  db.prepare('update tasks set next_at = ?, until_at = ? where id = ?').run(Date.now() - 1000, Date.now() + 3_600_000, t.id);
+  await tickNow();
+  assert.equal(sessions.delivered.length, before + 2);
+  assert.equal(scheduler.list().some((x) => x.id === t.id), false);
+});
+
+await test('Send now posts it at once; a repeating message keeps its schedule, a one-off is gone', async () => {
+  sessions.add('claude:later-4', 'idle');
+  const rep = scheduler.scheduleMessage('claude:later-4', { text: 'Every Monday: summarize', schedule: { kind: 'daily', time: '09:00', days: [1] } });
+  const once = scheduler.scheduleMessage('claude:later-4', { text: 'One more thing', schedule: { kind: 'once', at: Date.now() + 86_400_000 } });
+  const n = sessions.delivered.length;
+  await scheduler.sendMessageNow('claude:later-4', rep.id);
+  await scheduler.sendMessageNow('claude:later-4', once.id);
+  assert.deepEqual(sessions.delivered.slice(n).map((d) => d.text), ['Every Monday: summarize', 'One more thing']);
+  assert.equal(scheduler.task(rep.id).nextAt, rep.nextAt, 'its next time is as it was');
+  assert.equal(scheduler.list().some((x) => x.id === once.id), false);
+  assert.deepEqual(scheduler.messagesFor('claude:later-4')!.map((m) => m.id), [rep.id]);
+  await assert.rejects(scheduler.sendMessageNow('claude:other', rep.id), /No such message/, 'another session’s message is not theirs to send');
+});
+
+await test('editing a message changes its text and time; cancelling removes it', async () => {
+  sessions.add('claude:later-5', 'idle');
+  const t = scheduler.scheduleMessage('claude:later-5', { text: 'First words', schedule: { kind: 'once', at: Date.now() + 3_600_000 } });
+  const at = Date.now() + 2 * 86_400_000;
+  const e = scheduler.editMessage('claude:later-5', t.id, { text: 'Better words', schedule: { kind: 'once', at } });
+  assert.equal(e.prompt, 'Better words');
+  assert.equal(e.nextAt, at);
+  assert.equal(scheduler.messagesFor('claude:later-5')![0].text, 'Better words');
+  scheduler.removeMessage('claude:later-5', t.id);
+  assert.equal(scheduler.messagesFor('claude:later-5')?.length ?? 0, 0);
+});
+
+await test('what a message may be: some text, a future time, a session, a plain schedule', async () => {
+  sessions.add('claude:later-6', 'idle');
+  const at = Date.now() + 3_600_000;
+  assert.throws(() => scheduler.scheduleMessage('claude:later-6', { text: '  ', schedule: { kind: 'once', at } }), /some text/);
+  assert.throws(() => scheduler.scheduleMessage('claude:later-6', { text: 'x', schedule: { kind: 'once', at: Date.now() - 5000 } }), /future/);
+  assert.throws(() => scheduler.scheduleMessage('claude:gone', { text: 'x', schedule: { kind: 'once', at } }), /gone/);
+  assert.throws(() => scheduler.scheduleMessage('claude:later-6', { text: 'x', schedule: { kind: 'every', minutes: 10 } }), /every day, week or month/);
+  assert.throws(() => scheduler.scheduleMessage('claude:later-6', { text: 'x', schedule: { kind: 'daily', time: '09:00' }, until: Date.now() - 1000 }), /end date/);
+  // A monthly date is a cron expression, and reads so.
+  const m = scheduler.scheduleMessage('claude:later-6', { text: 'Pay the invoices', schedule: { kind: 'cron', expr: '0 9 5 * *' } });
+  assert.equal(scheduleText(m.schedule, 'Europe/Athens'), 'Monthly on day 5 at 09:00');
+  scheduler.removeMessage('claude:later-6', m.id);
+  // At most 20 a session.
+  const ids: string[] = [];
+  for (let i = 0; i < 20; i++) ids.push(scheduler.scheduleMessage('claude:later-6', { text: `m${i}`, schedule: { kind: 'once', at: at + i * 1000 } }).id);
+  assert.throws(() => scheduler.scheduleMessage('claude:later-6', { text: 'one too many', schedule: { kind: 'once', at } }), /at most 20/);
+  for (const id of ids) scheduler.removeMessage('claude:later-6', id);
+});
+
+await test('a message into a session that is gone is dropped and told; a failed send is tried again', async () => {
+  sessions.add('claude:later-7', 'idle');
+  const t = scheduler.scheduleMessage('claude:later-7', { text: 'Hello later', schedule: { kind: 'once', at: Date.now() + 3_600_000 } });
+  sessions.fakes.delete('claude:later-7');
+  db.prepare('update tasks set next_at = ? where id = ?').run(Date.now() - 1000, t.id);
+  await tickNow();
+  assert.equal(scheduler.list().some((x) => x.id === t.id), false);
+  sessions.add('claude:later-8', 'idle');
+  const u = scheduler.scheduleMessage('claude:later-8', { text: 'Try again', schedule: { kind: 'once', at: Date.now() + 3_600_000 } });
+  const real = sessions.deliverOrQueue;
+  sessions.deliverOrQueue = async () => {
+    throw new Error('not signed in');
+  };
+  db.prepare('update tasks set next_at = ? where id = ?').run(Date.now() - 1000, u.id);
+  await tickNow();
+  sessions.deliverOrQueue = real;
+  const after = scheduler.task(u.id);
+  assert.equal(after.enabled, true);
+  assert.ok(after.nextAt! > Date.now() + 60_000 && after.nextAt! < Date.now() + 3 * 60_000, 'again in about two minutes');
+  scheduler.removeMessage('claude:later-8', u.id);
+});
+
+await test('a message is no task run’s target: no notepad or outcome tools, and the task list says what it is', async () => {
+  sessions.add('claude:later-9', 'idle');
+  const t = scheduler.scheduleMessage('claude:later-9', { text: 'Later words', schedule: { kind: 'once', at: Date.now() + 3_600_000 } });
+  assert.equal(scheduler.targeting('claude:later-9').length, 0);
+  const lctx: RunCtx = { runId: 'run-later', key: 'claude:later-9', agent: 'claude', cwd: root, deps };
+  assert.ok(!automationTools(lctx).some((x) => x.name === 'report_outcome'));
+  const listed = String(await tool(lctx, 'list_tasks').run({}, lctx));
+  assert.match(listed, /a message the user set to send later into this conversation/);
+  scheduler.removeMessage('claude:later-9', t.id);
+});
+
+await test('an agent schedules a message for later with the card tasks use, and the user’s yes makes a message task', async () => {
+  sessions.add('claude:later-10', 'idle');
+  const actx: RunCtx = { runId: 'run-ask', key: 'claude:later-10', agent: 'claude', cwd: root, deps };
+  const out = String(await tool(actx, 'schedule_task').run({ name: 'x', message: true, prompt: 'Ask for the build status', schedule: { kind: 'daily', time: '09:00', days: [1, 2, 3, 4, 5] }, until: '2027-01-31' }, actx));
+  const id = /proposal (\w+)\)/.exec(out)![1];
+  const p = getProposal(db, id);
+  assert.equal(p.task.kind, 'message');
+  assert.equal(p.task.target, 'claude:later-10');
+  assert.equal(p.task.prompt, 'Ask for the build status');
+  assert.equal(new Date(p.task.until!).toLocaleString('en-GB', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false }), '23:59');
+  await assert.rejects(tool(actx, 'schedule_task').run({ name: 'x', message: true, prompt: 'hi', schedule: { kind: 'every', minutes: 10 } }, actx), /once, or every day, week or month/);
+  const done = await decide(deps, id, true);
+  assert.equal(done.status, 'confirmed');
+  const made = scheduler.messagesFor('claude:later-10')!;
+  assert.equal(made.length, 1);
+  assert.equal(made[0].text, 'Ask for the build status');
+  scheduler.removeMessage('claude:later-10', made[0].id);
+});
+
 srv.close();
 await app.close();
 console.log(`\n${passed} passed, ${failures.length} failed${failures.length ? `: ${failures.join('; ')}` : ''}`);

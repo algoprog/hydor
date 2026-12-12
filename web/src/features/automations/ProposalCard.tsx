@@ -198,7 +198,11 @@ export function ProposalCard({ item, sessionKey }: { item: ToolItem; sessionKey:
             <Row label="When">
               <When p={p} t={task} />
             </Row>
-            {task.app ? (
+            {task.kind === 'message' ? (
+              <Row label="Sends">
+                <Prompt text={task.prompt} />
+              </Row>
+            ) : task.app ? (
               <Row label="Runs">
                 <AppLine t={task} />
               </Row>
@@ -221,7 +225,7 @@ export function ProposalCard({ item, sessionKey }: { item: ToolItem; sessionKey:
             <Button size="sm" variant={p.action === 'delete' ? 'danger' : 'primary'} icon={busy === 'yes' ? <Throbber /> : <Check size={14} />} disabled={!!busy} onClick={() => answer(true).catch(() => {})}>
               {w.yes}
             </Button>
-            {(p.action === 'create' || p.action === 'update') && (
+            {(p.action === 'create' || p.action === 'update') && task.kind !== 'message' && (
               <Button size="sm" disabled={!!busy} onClick={() => setEditing(true)}>
                 Edit…
               </Button>
@@ -234,7 +238,7 @@ export function ProposalCard({ item, sessionKey }: { item: ToolItem; sessionKey:
         ) : (
           <>
             <span className="text-[12.5px] text-fg-3">
-              {p.status === 'confirmed' ? (p.action === 'delete' ? 'The task is gone.' : task.schedule.kind === 'watch' ? 'Watching.' : p.next[0] ? `Next run ${localTime(p.next[0], p.tz)}.` : 'Saved.') : 'Nothing changed.'}
+              {p.status === 'confirmed' ? (p.action === 'delete' ? 'The task is gone.' : task.schedule.kind === 'watch' ? 'Watching.' : p.next[0] ? `${task.kind === 'message' ? 'Sends' : 'Next run'} ${localTime(p.next[0], p.tz)}.` : 'Saved.') : 'Nothing changed.'}
             </span>
             {p.status === 'confirmed' && p.action !== 'delete' && (
               <button type="button" onClick={() => go('/settings?s=tasks')} className="text-[12.5px] text-accent hover:underline">

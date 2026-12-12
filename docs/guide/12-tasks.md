@@ -69,6 +69,7 @@ Continuing a session by itself once a plan's usage limit resets is a separate sw
 - When the task paused itself, why, with "Turn it on to try again."
 - Dots for its latest runs (up to six, oldest first: green for done, amber for partly done or blocked, red for failed or an error, grey for nothing new) with **History** beside them; **Last run 3h ago** (in red, with the reason, when the last run could not start); and **Open**, which opens the last run's session.
 - For a webhook task, its address with a copy button, and, for one made from an example, where to paste it in the service that calls it.
+- For a message you set to send later from a session, the **Message** mark, its words, when it goes and the session it goes into ([Messages sent later](#messages-sent-later)).
 
 At the right of each row are a switch that pauses the task or turns it on, and the task's menu (⋯): **Run now**, **Test without sending**, **Edit**, **History**, **Duplicate**, **Move to another machine…** (only when you have another machine to move it to, and not for a task that posts into a session), **New address** (webhook tasks only) and **Delete**.
 
@@ -506,6 +507,14 @@ Some limits keep this in hand:
 - A scheduled run cannot schedule or change tasks; it is told to suggest one in its summary instead. It can only end its own task, once its job is done.
 - A watcher an agent proposes never reaches addresses on your own computer or network.
 
+## Messages sent later
+
+A message you set to send later from a session's message box (the arrow beside send: [Send later and repeat](/guide/sessions#send-later-and-repeat)) is a task of its own kind. Each time it fires it posts your words into that session as your own message, word for word: it has none of what a run adds (no "Scheduled task" line, no request to report how it went, no notes), no run history, and the session's own agent, model and permissions work on it. If the session is at work, it goes into its queue.
+
+It is in the list of tasks with a **Message** mark in front of its words, when it goes, the name of its session and, for a repeat, "until" its end date. Its switch pauses it (a paused one is out of sight in the session until you turn it on); its menu (⋯) has **Send now**, **Open the session** and **Cancel it**. It is changed in its session, above the message box, not in the task form. A one-time message deletes itself after it is sent.
+
+Agents tell these apart in their list of tasks, and can set one up with the same card as any task when you ask them to send something into the conversation later ("on Monday at 9, send this to me"). The card says **Sends** where a task says **Does**.
+
 ## Turn a session into a task
 
 When a session did something you want done again: the session's menu (⋯) → **More** → **Make this an automation**. The [helper model](/settings?s=models&find=Helper%20model) reads the conversation and drafts a task: a prompt that can run again by itself (without this time's one-off details, with your corrections folded in) and a trigger that fits.
@@ -538,6 +547,8 @@ The choices under **When** and a watcher's kinds scroll sideways when they do no
 - "Start a task when a new deal comes in HubSpot: look up the company and draft a first reply to its contact."
 - "Thirty minutes before each client call in my Google Calendar, brief me on who I'm meeting and what we last discussed."
 - "Which of my scheduled tasks failed this week, and why?"
+- "In this conversation, on Monday at 9, send me: check the deploy."
+- "Which messages are waiting to be sent later, and to which sessions?"
 - "What on my boards refreshes tomorrow morning, and what do those refreshes cost a month?"
 - "What runs by itself tomorrow, and at what time?"
 - "Why did so many of my tasks start at 08:00 on Monday? Spread them out."

@@ -4,7 +4,7 @@
 // keeps how each run went. Examples start common ones from a short form.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
-import { CalendarClock, CalendarDays, ChevronDown, Copy, CopyPlus, Eye, FlaskConical, LayoutDashboard, ListChecks, MailX, MonitorUp, MoreHorizontal, Pencil, Play, Plus, Trash2, Webhook } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronDown, Copy, CopyPlus, Eye, FlaskConical, LayoutDashboard, ListChecks, MailX, MessageSquare, MonitorUp, MoreHorizontal, Pencil, Play, Plus, Trash2, Webhook } from 'lucide-react';
 import { scheduleText, type ScheduledTask, type TaskApp, type TaskDraft, type TaskRun, type TaskSchedule } from '@shared/automations';
 import { isConfidential } from '@shared/confidential';
 import { hookHelp } from '@shared/engineering';
@@ -18,7 +18,7 @@ import { toast, toastError, useApp, useSessions } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { EffortPicker, ModelPicker, ModePicker, useCatalog } from '../../components/AgentPickers';
 import { FolderChip } from '../../components/FolderPicker';
-import { Button, cx, Dialog, Throbber, IconButton, inputCls, MenuItem, MenuSep, Popover, Segmented, Switch, useConfirm } from '../../components/ui';
+import { Badge, Button, cx, Dialog, Throbber, IconButton, inputCls, MenuItem, MenuSep, Popover, Segmented, Switch, useConfirm } from '../../components/ui';
 import { RefreshIcon } from '../../components/RefreshIcon';
 import { FeatureStartOptions } from '../registry';
 import { autoOfferedFor, useAutoModel } from '../assistants/autoModel';
@@ -110,8 +110,91 @@ function BoardTaskRow({ t, onChanged, flush }: { t: ScheduledTask; onChanged: ()
   );
 }
 
+/**
+ * A message set to send later from a session's message box (Send later): its words, its session and when. It is changed in its
+ * session, above the message box; here it can be found, sent now, paused or removed.
+ */
+function MessageTaskRow({ t, onChanged, flush }: { t: ScheduledTask; onChanged: () => void; flush?: boolean }) {
+  const session = useSessions((x) => (t.target ? x.byKey[t.target] : undefined));
+  const [menu, setMenu] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [confirm, confirmNode] = useConfirm();
+  return (
+    <Row
+      className={flush ? 'px-0!' : undefined}
+      icon={<MessageSquare size={16} />}
+      label={
+        <span className="flex min-w-0 items-center gap-2">
+          <Badge tone="info">Message</Badge>
+          <span translate="no" className="truncate">
+            {t.prompt}
+          </span>
+        </span>
+      }
+      hint={
+        <>
+          {scheduleText(t.schedule, undefined, LOCALE)} · {session ? <span>into <span translate="no">{session.title}</span></span> : <span>into a session that is gone</span>}
+          {t.until ? <span> · until {new Date(t.until).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}</span> : null}
+          {t.enabled && t.nextAt ? <span> · next {untilText(t.nextAt)}</span> : null}
+        </>
+      }
+      control={
+        <>
+          <Switch on={t.enabled} label={t.enabled ? 'Pause' : 'Turn on'} onChange={(on) => post('/api/tasks', { ...t, enabled: on }).then(onChanged).catch(toastError)} />
+          <IconButton ref={setAnchor} label="Task menu" size="sm" onClick={() => setMenu((m) => !m)}>
+            <MoreHorizontal size={16} />
+          </IconButton>
+          <Popover anchor={{ current: anchor }} open={menu} onClose={() => setMenu(false)} align="end" width={240}>
+            <MenuItem
+              icon={<Play size={14} />}
+              onClick={async () => {
+                setMenu(false);
+                try {
+                  await post(`/api/sessions/${enc(t.target!)}/scheduled/${enc(t.id)}/send`);
+                  toast('Sent', 'ok');
+                } catch (e) {
+                  toastError(e);
+                } finally {
+                  onChanged();
+                }
+              }}
+            >
+              Send now
+            </MenuItem>
+            {session && (
+              <MenuItem icon={<MessageSquare size={14} />} onClick={() => (setMenu(false), openSession(t.target!))}>
+                Open the session
+              </MenuItem>
+            )}
+            <MenuSep />
+            <MenuItem
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={async () => {
+                setMenu(false);
+                if (!(await confirm({ title: 'Cancel this message?', body: 'It is not sent.', confirm: 'Cancel it', danger: true }))) return;
+                del(`/api/tasks/${enc(t.id)}`).then(onChanged, toastError);
+              }}
+            >
+              Cancel it
+            </MenuItem>
+          </Popover>
+          {confirmNode}
+        </>
+      }
+    >
+      {t.pausedReason && !t.enabled ? (
+        <Notice tone="warn" className="px-2.5 py-1.5">
+          <span className="text-[12px]">{t.pausedReason}</span>
+        </Notice>
+      ) : null}
+    </Row>
+  );
+}
+
 export function TaskRow({ t, onEdit, onDuplicate, onChanged, flush }: { t: ScheduledTask; onEdit: () => void; onDuplicate: () => void; onChanged: () => void; flush?: boolean }) {
   if (t.board) return <BoardTaskRow t={t} onChanged={onChanged} flush={flush} />;
+  if (t.kind === 'message' && t.target) return <MessageTaskRow t={t} onChanged={onChanged} flush={flush} />;
   return <PlainTaskRow t={t} onEdit={onEdit} onDuplicate={onDuplicate} onChanged={onChanged} flush={flush} />;
 }
 

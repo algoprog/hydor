@@ -769,6 +769,33 @@ Nachrichten in der Warteschlange warten über dem Nachrichtenfeld, in der Reihen
   - Nachrichten, die Agenten einander senden (die Nachrichten einer Sitzung an ihre Hydor-Subagenten und deren Antworten), pausieren bei einem Neustart nicht: Arbeitet der Agent, auf den sie warten, noch, geht eine Antwort in seinen Durchlauf, und die anderen gehen hinaus, wenn der Durchlauf endet.
   - Auch ein erreichtes **Ausgabenlimit** hält die Warteschlange an; wenn du das Limit erhöhst, geht es weiter.
 
+## Später senden und wiederholen
+
+Nicht jetzt, sondern später: Der Pfeil neben der Senden-Schaltfläche (**Später senden**; auf dem Smartphone öffnet ihn auch langes Drücken auf die Senden-Schaltfläche) hält fest, was du geschrieben hast, und sendet es zu einer Zeit, die du wählst. Der Text bleibt im Feld, bis du eine Zeit auswählst.
+
+- **In einer Stunde**, **Heute Abend** (18:00), **Morgen früh** (09:00) und **Nächsten Montagmorgen** (09:00). Eine Zeit, die schon vorbei ist (**Heute Abend** um 20:00), wird nicht angeboten.
+- **Zeit wählen …**: ein Datum und eine Uhrzeit in deiner Zeitzone.
+- **Wiederholen …**: jeden Tag, jeden Werktag, jede Woche an einem Tag deiner Wahl oder jeden Monat an einem bestimmten Datum, zur eingestellten Uhrzeit, mit einem optionalen Datum bei **Endet am**. Der Dialog nennt, wann die erste Nachricht gesendet wird („Erster Versand: Mo 09:00“). Ein Monat ohne dieses Datum (den 31.) wird übersprungen.
+
+![Zwei Nachrichten, die unter der Warteschlange und über dem Nachrichtenfeld auf späteres Senden warten: eine für morgen früh und eine, die jeden Werktag wiederholt wird, jeweils mit Jetzt senden, Bearbeiten und Abbrechen](images/sessions-later.webp)
+
+Jede Nachricht wartet unter der Warteschlange, über dem Nachrichtenfeld, auf jedem Gerät, das du benutzt:
+
+- Ihr Text (zwei Zeilen, dann **mehr**) und wann sie gesendet wird: „Wird Mo 09:00 gesendet“, oder bei einer Wiederholung „Jeden Werktag um 09:00 · nächste Mo 09:00 · bis 21. Jan. 2027“.
+- **Jetzt senden** sendet sie sofort. Eine Nachricht, die sich wiederholt, läuft wie bisher weiter, eine einmalige ist damit erledigt.
+- **Bearbeiten** ändert ihren Text und ihre Zeit oder macht aus einer einmaligen Nachricht eine Wiederholung.
+- **Abbrechen** entfernt sie.
+
+Wenn die Zeit gekommen ist, geht die Nachricht als deine eigene Nachricht Wort für Wort in die Sitzung: Es wird nichts hinzugefügt, und der Agent arbeitet mit dem Modell und den Berechtigungen der Sitzung, wie bei jeder Nachricht, die du sendest. Arbeitet der Agent dann gerade, kommt sie in die Warteschlange wie eine Nachricht, die du eingereiht hast. Eine einmalige Nachricht verschwindet, sobald sie gesendet wurde, eine Wiederholung nach ihrem Enddatum. Die Sitzung darf in der Zwischenzeit gestoppt sein: Die Nachricht weckt sie auf.
+
+Ein paar Limits halten es übersichtlich:
+
+- Anhänge gehen nur mit **Jetzt senden**: Liegen Dateien im Feld, weist das Menü darauf hin.
+- Eine Sitzung hält bis zu 20 wartende Nachrichten.
+- Eine Nachricht an eine Sitzung, die du löschst, wird mit einem Hinweis verworfen. Eine, die dreimal hintereinander nicht gesendet werden kann, stoppt und zeigt den Grund; mit **Bearbeiten** wird sie erneut gesendet.
+
+Diese Nachrichten stehen auch unter [Einstellungen → Geplante Aufgaben](/settings?s=tasks) mit einer Markierung **Nachricht** und dem Namen ihrer Sitzung. Dort kann jede sofort gesendet, pausiert oder abgebrochen werden ([Später gesendete Nachrichten](/guide/tasks#messages-sent-later)). Bitte einen Agenten in der Unterhaltung, eine einzurichten („Sende mir das am Montag um 9“): Er zeigt eine Karte zur Bestätigung, wie bei jeder geplanten Aufgabe.
+
 ## Agent, Modell, Aufwand oder Berechtigungen ändern
 
 Das Nachrichtenfeld einer Sitzung hat den **Agent** der Startseite und seine drei Auswahlen **Modell**, **Aufwand** und **Berechtigungen** in einem Chip neben dem **+** (es öffnet **Optionen**, auf dem Handy ein Sheet von unten). Der Chip nennt den Agenten und das Modell sowie Aufwand und Berechtigungen, wenn sie vom Üblichen abweichen; er wird gelb, solange der Agent alles ohne Nachfrage tun darf (**Bypass** oder **Voller Zugriff** bei Codex).
@@ -1290,6 +1317,9 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Setze diese Unterhaltung in Codex fort und behalte sie in derselben Sitzung."
 - „Welche Berechtigungen verwendet Codex, wenn ich diese Unterhaltung dort fortsetze?"
 - „Sende diese Korrektur in meine laufende Custom-Sitzung; falls sie älter als das Update ist, stelle sie in die Warteschlange, bis der Durchgang endet."
+- „Sende ‚Deployment prüfen‘ morgen um 9 an diese Sitzung.“
+- „Frag diese Sitzung jeden Werktag um 9 nach dem Build-Status, bis Monatsende.“
+- „Welche Nachrichten warten in dieser Sitzung auf späteres Senden? Brich die vom Montag ab.“
 - „Was bedeutet der rotierende Ring am Stopp-Button?"
 - „Stoppe alles, was diese Sitzung gestartet hat: ihre Subagenten und ihre Hintergrundaufgaben."
 - „Was zählt die Arbeitsleiste **Subagenten und Aufgaben** über dem Nachrichtenfeld, und wie sind ihre Zeilen sortiert?"

@@ -362,6 +362,7 @@ On a Mac, the app puts the command on your PATH by itself.
   turning points (with a swarm, its members work on what does not hold yet each round), and only it says the goal is reached ([goals](docs/guide/29-goals.md)).
 - Scheduled tasks, watchers (a new email, deal, file or ticket in a connected app, or the half hour before a meeting),
   webhooks, and goals an agent keeps working on, all on one week view ([tasks](docs/guide/12-tasks.md)).
+- **Send later and repeat**: the arrow beside send holds a message for this evening, tomorrow morning, a time you pick or every weekday, and posts it as your own message when the time comes ([sessions](docs/guide/02-sessions.md#send-later-and-repeat)).
 - **Your email**: connect any mail account with an app password, and agents search, read, sort, draft and send.
 
 **Research, answers and what you keep**

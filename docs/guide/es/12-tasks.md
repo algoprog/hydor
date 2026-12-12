@@ -69,6 +69,7 @@ Que una sesión continúe sola cuando se restablece el límite de uso de un plan
 - Cuando la tarea se pausó sola, por qué, con “Actívala para volver a intentarlo”.
 - Puntos para sus últimas ejecuciones (hasta seis, las más antiguas primero: verde para hecha, ámbar para hecha en parte o bloqueada, rojo para fallida o con error, gris para nada nuevo) con **Historial** a su lado; **Última ejecución hace 3 h** (en rojo, con el motivo, cuando la última ejecución no pudo empezar); y **Abrir**, que abre la sesión de la última ejecución.
 - En una tarea de webhook, su dirección con un botón de copiar y, en una creada desde un ejemplo, dónde pegarla en el servicio que la llama.
+- Para un mensaje que programaste para enviar más tarde desde una sesión, la marca **Mensaje**, sus palabras, cuándo se envía y la sesión en la que entra ([Mensajes enviados más tarde](#messages-sent-later)).
 
 A la derecha de cada fila hay un interruptor que pausa la tarea o la activa, y el menú de la tarea (⋯): **Ejecutar ahora**, **Probar sin enviar**, **Editar**, **Historial**, **Duplicar**, **Mover a otra máquina…** (solo cuando tienes otra máquina a la que moverla, y no para una tarea que publica en una sesión), **Nueva dirección** (solo en tareas de webhook) y **Eliminar**.
 
@@ -506,6 +507,14 @@ Algunos límites mantienen esto bajo control:
 - Una ejecución programada no puede programar ni cambiar tareas; se le indica que sugiera una en su resumen. Solo puede terminar su propia tarea, una vez cumplido su trabajo.
 - Un vigilante que propone un agente nunca llega a direcciones de tu propia computadora o red.
 
+## Mensajes enviados más tarde
+
+Un mensaje que programas para enviar más tarde desde el cuadro de mensaje de una sesión (la flecha junto a enviar: [Enviar más tarde y repetir](/guide/sessions#send-later-and-repeat)) es una tarea de un tipo propio. Cada vez que se activa, publica tus palabras en esa sesión como un mensaje tuyo, palabra por palabra: no tiene nada de lo que añade una ejecución (ni la línea “Tarea programada”, ni la petición de informar cómo fue, ni notas), no tiene historial de ejecuciones, y trabajan con él el agente, el modelo y los permisos propios de la sesión. Si la sesión está trabajando, entra en su cola.
+
+Aparece en la lista de tareas con una marca **Mensaje** delante de sus palabras, cuándo se envía, el nombre de su sesión y, si se repite, “hasta” su fecha de fin. Su interruptor lo pausa (uno en pausa no se ve en la sesión hasta que lo activas); su menú (⋯) tiene **Enviar ahora**, **Abrir la sesión** y **Cancelarlo**. Se cambia en su sesión, encima del cuadro de mensaje, no en el formulario de la tarea. Un mensaje de una sola vez se elimina solo después de enviarse.
+
+Los agentes los distinguen en su lista de tareas y pueden programar uno con la misma tarjeta que cualquier tarea cuando les pides que envíen algo a la conversación más tarde (“el lunes a las 9, envíame esto”). La tarjeta dice **Envía** donde una tarea dice **Hace**.
+
 ## Convertir una sesión en una tarea
 
 Cuando una sesión hizo algo que quieres que se repita: el menú de la sesión (⋯) → **Más** → **Convertir esto en una automatización**. El [modelo auxiliar](/settings?s=models&find=Helper%20model) lee la conversación y redacta una tarea: una instrucción que puede volver a ejecutarse sola (sin los detalles puntuales de esta vez, con tus correcciones incorporadas) y un disparador adecuado.
@@ -538,6 +547,8 @@ Las opciones de **Cuándo** y los tipos de vigilante se desplazan hacia los lado
 - “Empieza una tarea cuando entre un nuevo trato en HubSpot: busca la empresa y redacta una primera respuesta para su contacto.”
 - “Treinta minutos antes de cada llamada con un cliente en mi Google Calendar, resúmeme con quién me voy a reunir y de qué hablamos la última vez.”
 - “¿Cuáles de mis tareas programadas fallaron esta semana y por qué?”
+- “En esta conversación, el lunes a las 9, envíame: revisa el despliegue.”
+- “¿Qué mensajes están esperando para enviarse más tarde y a qué sesiones?”
 - “¿Qué se actualiza mañana por la mañana en mis tableros y cuánto cuestan esas actualizaciones al mes?”
 - “¿Qué se ejecuta solo mañana y a qué hora?”
 - “¿Por qué tantas de mis tareas empezaron a las 08:00 del lunes? Distribúyelas.”

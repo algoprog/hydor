@@ -7,7 +7,7 @@ import path from 'node:path';
 import { isAppNotice } from '../shared/app-notice.ts';
 import { isChildNews } from '../shared/children.ts';
 import { needOfCard, type Need, type SessionWork } from '../shared/doing.ts';
-import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, SessionPrefs, SessionSummary, TimelineItem, ToolInfo, WorktreeInfo } from '../shared/types.ts';
+import type { AccountAgent, Agent, AgentCatalog, AgentUsage, BackgroundTask, ExternalState, LiveOverlay, LiveState, ModelOption, NotifyEvent, PullRequestInfo, QueuedMessage, ScheduledMessage, SessionPrefs, SessionSummary, TimelineItem, ToolInfo, WorktreeInfo } from '../shared/types.ts';
 import { ClaudeLive, CLAUDE_MODES, claudeHooksOff, claudeSpec, mcpRunFiles, precompactCopy, removeMcpRunFiles } from './agents/claude.ts';
 import { acpControl } from './agents/acp-accounts.ts';
 import { startRefusal } from './agents/programs.ts';
@@ -856,6 +856,7 @@ export class SessionManager extends EventEmitter {
       // Waiting out a limit although an account has room: that account is kept for the sessions moved there lately.
       limitKept: resumeAt !== undefined ? this.limitKept(r.key) : undefined,
       ...this.queueOf(r.key),
+      scheduled: this.scheduledLookup?.(r.key),
       createdByApp: !!r.created_by_app,
       prefs,
     };
@@ -5097,6 +5098,8 @@ export class SessionManager extends EventEmitter {
 
   /** Set by the scheduler: when a session will be continued after a usage limit. */
   resumeLookup?: (key: string) => number | undefined;
+  /** Set by the scheduler: the messages a session has set to send later (SessionSummary.scheduled). */
+  scheduledLookup?: (key: string) => ScheduledMessage[] | undefined;
   /** Set by Jobs (server/jobs): how many jobs a session started wait or run beside its own background tasks (SessionSummary.jobs). */
   jobsAtWork?: (key: string) => number;
   /** The ids of a session's background tasks running now (as backgroundWork counts them): Jobs asks, to count a job its own task runs once. */
@@ -5146,10 +5149,11 @@ export class SessionManager extends EventEmitter {
    * or another agent's own news. `lead`: the agent that leads this Hydor subagent sent it. `news`: a Hydor subagent of this
    * session replied (or its step up to Max is done), or Experiments runs it started ended: what its own agent asked for in a
    * turn the person started. `resume`:
-   * the limit/sign-in recovery itself continuing the session.
+   * the limit/sign-in recovery itself continuing the session. `scheduled`: a message the person set to send later (Send later):
+   * their own words, sent like one they typed (also to Antigravity CLI), but queued, as news is, while a limit or an account switch holds the session.
    */
-  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean; resume?: boolean } = {}) {
-    if (!o.person && !o.lead && !o.resume && this.acpAccountAgentOf(key) === 'antigravity') {
+  async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean; resume?: boolean; scheduled?: boolean } = {}) {
+    if (!o.person && !o.scheduled && !o.lead && !o.resume && this.acpAccountAgentOf(key) === 'antigravity') {
       // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work, the end of runs it started
       // (Experiments) and continuing a session after its plan's limit (ANTIGRAVITY_NOT_BY_ITSELF): what else it would send it by itself (an app's answer, a
       // schedule's prompt) shows in the session for the person to pass on.
