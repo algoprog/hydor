@@ -36394,5 +36394,15 @@
   "text: the sentence just finished": "κείμενο: η πρόταση που μόλις ολοκληρώθηκε",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ολόκληρη πρόταση προτάσεις γραμματική διόρθωση διορθώνω λάθη στίξη ολοκληρωμένη πρόταση διορθωμένη ετικέτα μία tab κάθε αλλαγή esc προεπισκόπηση γλώσσα μοντέλο grammar correct fix sentence preview language model",
   "12 months": "12 μήνες",
-  "Time period": "Χρονική περίοδος"
+  "Time period": "Χρονική περίοδος",
+  "Checked how messages to other sessions fared": "Έλεγχος της πορείας των μηνυμάτων προς άλλες συνεδρίες",
+  "Delivered": "Παραδόθηκε",
+  "Done, no reply": "Ολοκληρώθηκε, χωρίς απάντηση",
+  "Looked at which sessions it can write to": "Εξέταση των συνεδριών στις οποίες μπορεί να γράψει",
+  "Message to": "Μήνυμα προς",
+  "Message to another session": "Μήνυμα προς άλλη συνεδρία",
+  "Sent by the app: a message you sent another session stopped": "Στάλθηκε από την εφαρμογή: ένα μήνυμα που στείλατε σε άλλη συνεδρία σταμάτησε",
+  "Usage limit, back ~{0}": "Όριο χρήσης, επιστρέφει ~{0}",
+  "Usage limit, not continued by itself": "Όριο χρήσης, δεν συνεχίστηκε αυτόματα",
+  "it stopped on an error": "σταμάτησε λόγω σφάλματος"
 }

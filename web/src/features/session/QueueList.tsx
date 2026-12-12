@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Brain, ChevronRight, CornerDownLeft, FileText, FlaskConical, GripVertical, Paperclip, Pencil, Play, Reply, Target, Trash2, X } from 'lucide-react';
+import { Brain, ChevronRight, CornerDownLeft, FileText, FlaskConical, GripVertical, Paperclip, Pencil, Play, Reply, Send, Target, Trash2, X } from 'lucide-react';
 import { childRepliesOf } from '@shared/children';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
-import { memoryEndNoticeOf } from '@shared/app-notice';
+import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
+import { DeliveryNoteLabel } from '../children/DeliveryNote';
 import { ExperimentNoticeLabel } from '../experiments/Notice';
 import { MemoryEndNoticeLabel } from '../memory/EndNotice';
 import type { QueuedAttachment, QueuedMessage, SessionSummary } from '@shared/types';
@@ -78,6 +79,8 @@ function QueueRow({ s, m, n, sent, onEdit }: { s: SessionSummary; m: QueuedMessa
   const notice = experimentNoticeOf(m.text);
   // And memory's reminder before a turn ends.
   const endNotice = memoryEndNoticeOf(m.text);
+  // And the app's note on a message to another session that stopped.
+  const delivery = deliveryNoteOf(m.text);
   return (
     <div
       ref={setNodeRef}
@@ -121,6 +124,13 @@ function QueueRow({ s, m, n, sent, onEdit }: { s: SessionSummary; m: QueuedMessa
                 <Brain size={13} className="shrink-0 text-accent" />
                 <span>
                   <MemoryEndNoticeLabel />
+                </span>
+              </span>
+            ) : delivery ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Send size={13} className="shrink-0 text-accent" />
+                <span>
+                  <DeliveryNoteLabel />
                 </span>
               </span>
             ) : replies ? (

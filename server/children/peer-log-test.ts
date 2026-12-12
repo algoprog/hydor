@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PEER_CHAIN_LIMIT, peerDetail, peerIdOf, type PeerMessage } from '../../shared/peer-marks.ts';
+import { PEER_CHAIN_LIMIT, peerDetail, peerIdOf, stateFromOutput, type PeerMessage } from '../../shared/peer-marks.ts';
 import { peerIdsIn, peerMessageOf, peerMessageText } from '../../shared/peer-message.ts';
 import { deliveryNoteOf, isAppNotice } from '../../shared/app-notice.ts';
 import { doingWords } from '../../shared/doing.ts';
@@ -293,6 +293,15 @@ test('the id travels in the message’s tag and comes back out of it, whatever e
   assert.deepEqual(peerIdsIn(peerMessageText({ from: 'a:b', title: 'T', text: 'hi' })), []);
   assert.equal(peerIdOf('Sent to "X" (codex:b). (message pm-0a1b2c3d; message_session with status "pm-0a1b2c3d" says how it fares)'), 'pm-0a1b2c3d');
   assert.equal(peerIdOf('Not sent.'), null);
+});
+
+test('a step whose message the record lost reads its state from the call’s answer', () => {
+  assert.equal(stateFromOutput('Queued: it goes to "X" (codex:b) when its current turn ends.'), 'queued');
+  assert.equal(stateFromOutput('Sent to "X" (codex:b). An answer…'), 'delivered');
+  assert.equal(stateFromOutput('Not sent to its agent: Hydor starts no turns…'), 'queued');
+  assert.equal(stateFromOutput('The user said no to this.'), null);
+  assert.equal(stateFromOutput('Sessions you can write to…'), null);
+  assert.equal(stateFromOutput(undefined), null);
 });
 
 test('an error is cut to its first line without links, keys, addresses or paths', () => {

@@ -4,7 +4,7 @@ import type { Agent, SessionSummary } from '@shared/types';
 import { childReplyOf } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
 import { isConfidential } from '@shared/confidential';
-import { memoryEndNoticeOf } from '@shared/app-notice';
+import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
 import { OWN_ACCOUNT, accountAgentOf } from '@shared/account-agents';
@@ -288,7 +288,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   // Up in an empty box walks back through this session's prompts; -1 is the draft.
   const [recall, setRecall] = useState(-1);
   const prompts = useTimeline((x) => x.byKey[key]?.items)
-    ?.filter((i) => i.kind === 'user' && !i.meta && !peerItem(i) && !childReplyOf(i.text) && !goalMessageOf(i.text) && !experimentNoticeOf(i.text) && !memoryEndNoticeOf(i.text))
+    ?.filter((i) => i.kind === 'user' && !i.meta && !peerItem(i) && !childReplyOf(i.text) && !goalMessageOf(i.text) && !experimentNoticeOf(i.text) && !memoryEndNoticeOf(i.text) && !deliveryNoteOf(i.text))
     .map((i) => (i as { text: string }).text)
     .reverse();
 

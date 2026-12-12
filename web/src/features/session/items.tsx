@@ -33,7 +33,7 @@ import { childRepliesOf } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
-import { memoryEndNoticeOf } from '@shared/app-notice';
+import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
 import type { FileChange, HandoffInfo, Question, TimelineItem, ToolInfo, ToolItem } from '@shared/types';
 import { api, enc, post } from '../../lib/api';
 import { confirmResume, takeoverDialog } from '../../lib/activity';
@@ -65,6 +65,7 @@ import { ChildReplyRow } from '../children/ChildReply';
 import { GoalMessage } from '../goal/GoalMessage';
 import { ExperimentNotice } from '../experiments/Notice';
 import { MemoryEndNotice } from '../memory/EndNotice';
+import { DeliveryNote } from '../children/DeliveryNote';
 import { tr } from '../../i18n/runtime';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 
@@ -825,7 +826,7 @@ function PeerMessage({ item }: { item: Extract<TimelineItem, { kind: 'user' }> }
     return l.replace(/^\s*(#+|[-*+>]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').trim();
   }, [item.text]);
   return (
-    <div data-tip="peer" className="tl-item">
+    <div data-tip="peer" data-peer-id={p.messageId} className="tl-item">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -938,7 +939,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   const parsed = useMemo(() => {
     const { text, files } = splitAttachedFiles(item.text);
     const ide = splitIdeContext(text);
-    return { text: ide ? ide.request : text, files, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text) };
+    return { text: ide ? ide.request : text, files, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text), delivery: deliveryNoteOf(item.text) };
   }, [item.text]);
   // A long message shows its first lines, the rest a click away; it folds again after.
   const long = useRunsPast(body, FOLD_PAST, parsed.text);
@@ -955,6 +956,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   if (parsed.goal) return <GoalMessage ts={item.ts} message={parsed.goal} />;
   if (parsed.notice) return <ExperimentNotice ts={item.ts} body={parsed.notice.body} wrong={parsed.notice.wrong} says={parsed.notice.says} />;
   if (parsed.endNotice) return <MemoryEndNotice ts={item.ts} body={parsed.endNotice.body} />;
+  if (parsed.delivery) return <DeliveryNote ts={item.ts} body={parsed.delivery.body} />;
   if (parsed.child) return <>{parsed.child.map((r, i) => <ChildReplyRow key={`${i}:${r.key}:${r.ended}`} ts={item.ts} reply={r} />)}</>;
   if (item.meta === 'slash') {
     return (

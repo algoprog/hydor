@@ -43,6 +43,14 @@ export const newPeerId = (): string => `pm-${globalThis.crypto.randomUUID().slic
 /** The id a message_session answer names ("message pm-1a2b3c4d"), or null. */
 export const peerIdOf = (output: string | undefined): string | null => (output ? (/\(message (pm-[0-9a-f]{8})\b/.exec(output)?.[1] ?? null) : null);
 
+/** What a message_session call's own answer says of the message when no record has it (an older conversation, a record lost): its state then, or null when nothing was sent. */
+export function stateFromOutput(output: string | undefined): PeerState | null {
+  if (!output || /^The user said no/.test(output)) return null;
+  if (/^(Queued:|Not sent to its agent)/.test(output)) return 'queued';
+  if (/^Sent to/.test(output)) return 'delivered';
+  return null;
+}
+
 /**
  * An error's first line for the sending agent and the page: links, keys, addresses and paths are left out (they are
  * the other session's, and a key or address in a message to another agent is a leak), cut at a sentence's length.

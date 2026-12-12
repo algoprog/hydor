@@ -35191,5 +35191,15 @@
   "text: the sentence just finished": "Text: der soeben beendete Satz",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ganzer Satz Sätze Grammatik korrigieren Korrektur Fehler beheben Zeichensetzung beendeter Satz korrigierter Satz Label ein Tab alle Änderungen esc Vorschau Sprachmodell",
   "12 months": "12 Monate",
-  "Time period": "Zeitraum"
+  "Time period": "Zeitraum",
+  "Checked how messages to other sessions fared": "Geprüft, wie es um Nachrichten an andere Sitzungen steht",
+  "Delivered": "Zugestellt",
+  "Done, no reply": "Erledigt, keine Antwort",
+  "Looked at which sessions it can write to": "Nachgesehen, an welche Sitzungen geschrieben werden kann",
+  "Message to": "Nachricht an",
+  "Message to another session": "Nachricht an eine andere Sitzung",
+  "Sent by the app: a message you sent another session stopped": "Von der App gesendet: Eine Nachricht, die du an eine andere Sitzung geschickt hast, wurde gestoppt",
+  "Usage limit, back ~{0}": "Nutzungslimit erreicht, wieder verfügbar ca. {0}",
+  "Usage limit, not continued by itself": "Nutzungslimit erreicht, nicht von selbst fortgesetzt",
+  "it stopped on an error": "Wegen eines Fehlers gestoppt"
 }

@@ -36392,5 +36392,15 @@
   "text: the sentence just finished": "刚写完的句子",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "整句 句子 语法 纠正 更正 修改 错误 标点 写完的句子 改正后的标签 一次 Tab 所有修改 Esc 预览 语言模型 whole sentence grammar correct correction fix mistakes punctuation preview language model",
   "12 months": "12 个月",
-  "Time period": "时间段"
+  "Time period": "时间段",
+  "Checked how messages to other sessions fared": "已查看发给其他会话的消息的情况",
+  "Delivered": "已送达",
+  "Done, no reply": "已完成，无回复",
+  "Looked at which sessions it can write to": "已查看它可以向哪些会话发消息",
+  "Message to": "发消息给",
+  "Message to another session": "发给另一个会话的消息",
+  "Sent by the app: a message you sent another session stopped": "由应用发送：你发给另一个会话的消息已停止",
+  "Usage limit, back ~{0}": "已达用量上限，约 {0} 恢复",
+  "Usage limit, not continued by itself": "已达用量上限，未自动继续",
+  "it stopped on an error": "因出错而停止"
 }

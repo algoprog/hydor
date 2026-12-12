@@ -5,7 +5,8 @@ import { ChevronRight, FilePen, Globe, ListChecks, MessageSquareText, Search, Te
 import { splitRunMessage } from '@shared/automations';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
-import { memoryEndNoticeOf } from '@shared/app-notice';
+import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
+import { DeliveryNoteLabel } from '../children/DeliveryNote';
 import type { Agent, ToolItem, TimelineItem } from '@shared/types';
 import { applyTheme } from '../../lib/theme';
 import { duration } from '../../lib/format';
@@ -130,6 +131,7 @@ export function GuestItem({ it }: { it: TimelineItem }) {
       if (goal) return <div data-i18n="goal" className="px-1 text-[12.5px] text-fg-3">Goal{goal.head && <span className="text-fg-2"> · {goal.head}</span>}</div>;
       const notice = experimentNoticeOf(it.text);
       if (notice) return <div className="px-1 text-[12.5px] text-fg-3"><ExperimentNoticeLabel wrong={notice.wrong} says={notice.says} /></div>;
+      if (deliveryNoteOf(it.text)) return <div className="px-1 text-[12.5px] text-fg-3"><DeliveryNoteLabel /></div>;
       if (memoryEndNoticeOf(it.text)) return <div className="px-1 text-[12.5px] text-fg-3"><MemoryEndNoticeLabel /></div>;
       const run = splitRunMessage(it.text);
       if (run) return <div className="px-1 text-[12.5px] text-fg-3">Scheduled task <span className="text-fg-2">{run.task}</span> · {run.when}</div>;
