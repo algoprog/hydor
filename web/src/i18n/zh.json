@@ -36406,5 +36406,7 @@
   "Sent by the app: a message you sent another session stopped": "由应用发送：你发给另一个会话的消息已停止",
   "Usage limit, back ~{0}": "已达用量上限，约 {0} 恢复",
   "Usage limit, not continued by itself": "已达用量上限，未自动继续",
-  "it stopped on an error": "因出错而停止"
+  "it stopped on an error": "因出错而停止",
+  "Issue report": "问题报告",
+  "Untitled session": "未命名会话"
 }

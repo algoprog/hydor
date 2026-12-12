@@ -36408,5 +36408,7 @@
   "Sent by the app: a message you sent another session stopped": "Στάλθηκε από την εφαρμογή: ένα μήνυμα που στείλατε σε άλλη συνεδρία σταμάτησε",
   "Usage limit, back ~{0}": "Όριο χρήσης, επιστρέφει ~{0}",
   "Usage limit, not continued by itself": "Όριο χρήσης, δεν συνεχίστηκε αυτόματα",
-  "it stopped on an error": "σταμάτησε λόγω σφάλματος"
+  "it stopped on an error": "σταμάτησε λόγω σφάλματος",
+  "Issue report": "Αναφορά προβλήματος",
+  "Untitled session": "Συνεδρία χωρίς τίτλο"
 }

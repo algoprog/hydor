@@ -40,7 +40,8 @@ import { Scheduler } from './scheduler.ts';
 import { noticeGoesOut } from './notify-level.ts';
 import { parseNotifyBody } from '../shared/notify-level.ts';
 import { MAX_TITLE_RULES } from './titles.ts';
-import { accountViews, createPr, ghToken, prDescribe, prDraft, prFromUrl, refreshPr, removeAccount, reviewChanges, saveAccount, writeGuide } from './pullrequests.ts';
+import { CHIP_LIMIT } from '../shared/link-chips.ts';
+import { accountViews, createPr, ghToken, linkChips, prDescribe, prDraft, prFromUrl, refreshPr, removeAccount, reviewChanges, saveAccount, writeGuide } from './pullrequests.ts';
 import { askCommands, commandHistory, complete, migrateTermHistory, recordCommand } from './termsuggest.ts';
 import { repoInfo, WORKTREES_ROOT } from './worktrees.ts';
 import { DEFAULT_TASK_ROOT, taskRoot } from './assistants/store.ts';
@@ -2094,6 +2095,16 @@ app.post('/api/scm/accounts', async (req) => ({ account: await saveAccount(db, (
 app.delete('/api/scm/accounts/:id', async (req) => {
   removeAccount(db, (req.params as { id: string }).id);
   return { ok: true };
+});
+
+// Pull requests and issues as chips in messages: what the accounts know of the addresses and `#123`s a message holds.
+app.post('/api/chips', async (req) => {
+  const b = (req.body ?? {}) as { urls?: unknown; refs?: unknown; session?: unknown };
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length < 600).slice(0, CHIP_LIMIT) : []);
+  const key = typeof b.session === 'string' ? b.session : '';
+  const s = key ? sessions.summary(key) : null;
+  const chips = await linkChips(db, { urls: strings(b.urls), refs: strings(b.refs), session: s?.cwd ? { cwd: s.cwd, wt: sessions.worktreeOf(key) } : undefined });
+  return { chips };
 });
 
 /** The folder a session works in (its worktree's, when it has one). */

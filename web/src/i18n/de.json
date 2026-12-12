@@ -35205,5 +35205,7 @@
   "Sent by the app: a message you sent another session stopped": "Von der App gesendet: Eine Nachricht, die du an eine andere Sitzung geschickt hast, wurde gestoppt",
   "Usage limit, back ~{0}": "Nutzungslimit erreicht, wieder verfügbar ca. {0}",
   "Usage limit, not continued by itself": "Nutzungslimit erreicht, nicht von selbst fortgesetzt",
-  "it stopped on an error": "Wegen eines Fehlers gestoppt"
+  "it stopped on an error": "Wegen eines Fehlers gestoppt",
+  "Issue report": "Fehlerbericht",
+  "Untitled session": "Unbenannte Sitzung"
 }

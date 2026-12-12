@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PullRequestInfo, WorktreeInfo } from '../shared/types.ts';
+import { CHIP_LIMIT, parseIssueRef, parseIssueUrl, type LinkChip } from '../shared/link-chips.ts';
 import { HttpError } from './auth.ts';
 import { kvGet, kvSet, type DB } from './db.ts';
 import { agentBaseEnv } from './env.ts';
@@ -368,6 +369,114 @@ async function checksOf(h: Hosted, sha: string): Promise<PullRequestInfo['checks
   if (states.some((s) => s === 'failure' || s === 'error')) return 'failure';
   if (states.some((s) => s === 'pending' || s === 'warning')) return 'pending';
   return 'success';
+}
+
+// ---- chips in messages -------------------------------------------------------------------------
+
+const CHIP_TTL = 3 * 60_000;
+const CHIP_MISS_TTL = 60_000;
+const chipCache = new Map<string, { at: number; chip: LinkChip | null }>();
+const chipFlight = new Map<string, Promise<LinkChip | null>>();
+
+function chipOf(h: Hosted, issue: any, pr?: PullRequestInfo): LinkChip {
+  const base = { provider: h.account.provider, repo: `${h.owner}/${h.repo}`, number: Number(issue.number), title: String(issue.title ?? '') };
+  if (pr) return { kind: 'pr', ...base, url: pr.url, state: pr.state, checks: pr.checks };
+  return { kind: 'issue', ...base, url: String(issue.html_url ?? issue.url), state: issue.state === 'closed' ? 'closed' : 'open' };
+}
+
+/** A pull request or issue as the host has it now. `hint` is what the address said it is; a bare reference can be either. */
+async function fetchChip(h: Hosted, number: number, hint: 'pull' | 'issue' | 'any'): Promise<LinkChip> {
+  const at = `/repos/${h.owner}/${h.repo}`;
+  let isPr = hint === 'pull';
+  let issue: any = null;
+  if (!isPr) {
+    issue = await call(h.account, 'GET', `${at}/issues/${number}`);
+    isPr = !!issue?.pull_request;
+  }
+  if (!isPr) return chipOf(h, issue);
+  const p = await call(h.account, 'GET', `${at}/pulls/${number}`);
+  const info = toInfo(h, p);
+  if (info.state === 'open' || info.state === 'draft') {
+    const sha = p?.head?.sha;
+    if (sha) info.checks = await checksOf(h, sha).catch(() => undefined);
+  }
+  return chipOf(h, p, info);
+}
+
+/** The same, kept for a few minutes (a failure for one): a reply that is read again does not ask the host again. */
+function chipFor(h: Hosted, number: number, hint: 'pull' | 'issue' | 'any'): Promise<LinkChip | null> {
+  const key = `${h.account.id}:${h.owner}/${h.repo}#${number}`;
+  const hit = chipCache.get(key);
+  if (hit && Date.now() - hit.at < (hit.chip ? CHIP_TTL : CHIP_MISS_TTL)) return Promise.resolve(hit.chip);
+  let run = chipFlight.get(key);
+  if (!run) {
+    run = fetchChip(h, number, hint)
+      .catch(() => null)
+      .then((chip) => {
+        chipCache.set(key, { at: Date.now(), chip });
+        if (chipCache.size > 500) chipCache.delete(chipCache.keys().next().value!);
+        return chip;
+      })
+      .finally(() => chipFlight.delete(key));
+    chipFlight.set(key, run);
+  }
+  return run;
+}
+
+/** The repository a folder (or its worktree) is, on an account's server; null when it is no repository or no account covers its remote. */
+async function hostedOfDir(db: DB, cwd: string, wt?: WorktreeInfo): Promise<Hosted | null> {
+  try {
+    const top = await git(wt && fs.existsSync(wt.path) ? wt.path : cwd, ['rev-parse', '--show-toplevel']);
+    if (!top.ok) return null;
+    const dir = top.out.trim();
+    const head = (await git(dir, ['rev-parse', '--abbrev-ref', 'HEAD'])).out.trim();
+    const remote = await remoteOf(dir, head && head !== 'HEAD' ? head : 'HEAD');
+    return remote ? await hostedAt(db, remote.url) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the source-control accounts know of pull requests and issues, for chips in messages: `urls` are addresses as
+ * written, `refs` are `#123` or `owner/repo#123` read against `session`'s repository. Each answer is keyed as asked and is
+ * null when there is no account for the server, the reference does not fit the session's repository, or the host did not
+ * answer (the plain text stays then). Fetched here with the accounts' tokens, which never leave the server.
+ */
+export async function linkChips(db: DB, o: { urls?: string[]; refs?: string[]; session?: { cwd?: string; wt?: WorktreeInfo } }): Promise<Record<string, LinkChip | null>> {
+  const out: Record<string, LinkChip | null> = {};
+  const jobs: (() => Promise<void>)[] = [];
+  const list = accounts(db);
+  for (const url of (o.urls ?? []).slice(0, CHIP_LIMIT)) {
+    const u = typeof url === 'string' ? parseIssueUrl(url) : null;
+    const acc = u && list.find((a) => a.web === u.web);
+    if (!u || !acc) {
+      out[String(url)] = null;
+      continue;
+    }
+    jobs.push(async () => void (out[url] = await chipFor({ account: acc, owner: u.owner, repo: u.repo }, u.number, u.kind)));
+  }
+  const refs = (o.refs ?? []).slice(0, CHIP_LIMIT);
+  if (refs.length) {
+    const here = o.session?.cwd ? await hostedOfDir(db, o.session.cwd, o.session.wt) : null;
+    for (const ref of refs) {
+      const r = typeof ref === 'string' ? parseIssueRef(ref) : null;
+      // `owner/repo#12` is only the session's own repository: written next to its session, as on its host.
+      if (!r || !here || (r.repo && r.repo.toLowerCase() !== `${here.owner}/${here.repo}`.toLowerCase())) {
+        out[String(ref)] = null;
+        continue;
+      }
+      jobs.push(async () => void (out[ref] = await chipFor(here, r.number, 'any')));
+    }
+  }
+  // A few at a time: a long reply with many links does not open a crowd of connections to the host.
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(4, jobs.length) }, async () => {
+      while (next < jobs.length) await jobs[next++]();
+    }),
+  );
+  return out;
 }
 
 // ---- reviewing the changes ---------------------------------------------------------------------

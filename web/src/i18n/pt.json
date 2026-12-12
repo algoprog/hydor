@@ -34580,5 +34580,7 @@
   "Sent by the app: a message you sent another session stopped": "Enviado pelo app: uma mensagem que você enviou a outra sessão foi interrompida",
   "Usage limit, back ~{0}": "Limite de uso atingido, volta ~{0}",
   "Usage limit, not continued by itself": "Limite de uso atingido, não continuou sozinha",
-  "it stopped on an error": "parou por causa de um erro"
+  "it stopped on an error": "parou por causa de um erro",
+  "Issue report": "Relatório de problema",
+  "Untitled session": "Sessão sem título"
 }

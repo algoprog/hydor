@@ -34580,5 +34580,7 @@
   "Sent by the app: a message you sent another session stopped": "アプリからの通知：他のセッションに送ったメッセージが停止しました",
   "Usage limit, back ~{0}": "使用量の上限に達しました（{0}ごろに再開）",
   "Usage limit, not continued by itself": "使用量の上限に達したため、自動では再開されません",
-  "it stopped on an error": "エラーで停止しました"
+  "it stopped on an error": "エラーで停止しました",
+  "Issue report": "問題の報告",
+  "Untitled session": "無題のセッション"
 }

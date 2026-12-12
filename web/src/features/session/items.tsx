@@ -42,6 +42,7 @@ import { basename, clockTime, compact, duration, stripAnsi, tildify } from '../.
 import { langFromPath } from '../../lib/highlight';
 import { openFile, openSession } from '../../lib/nav';
 import { toastError, useApp, useLive, useSessions } from '../../lib/store';
+import { ChipText } from '../../components/LinkChips';
 import { CodeBlock, CopyButton, Markdown, ReplyMarkdown, useSmoothText, type TurnReads } from '../../components/Markdown';
 import { RunNumbersCtx } from '../../components/RunNumbers';
 import { spokenReply } from '@shared/citations';
@@ -932,6 +933,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   const { sessionKey } = useContext(SessionCtx);
   // Your own messages in sessions this app can drive (not ones only open elsewhere, nor a program's own subagent, whose
   // first message is its lead's brief and which never takes another).
+  const confidential = useSessions((x) => (sessionKey ? x.byKey[sessionKey]?.extra?.confidential === true : false));
   const canEdit = useSessions((x) => {
     const s = sessionKey ? x.byKey[sessionKey] : undefined;
     return !!s && !s.external && !s.subagentOf && (s.agent !== 'acp' || s.acpAgent === 'console') && !item.meta && !peerItem(item) && !item.id.startsWith('held:');
@@ -1001,7 +1003,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
                   long && !expanded && 'max-h-[6lh] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_calc(100%_-_2lh),transparent)]',
                 )}
               >
-                {text}
+                <ChipText text={text} session={sessionKey} offline={confidential} />
               </div>
             )}
             {files.length > 0 && (
