@@ -52,6 +52,34 @@ export interface Doing {
   since: number;
 }
 
+const DOING_WORDS: Record<string, string> = {
+  thinking: 'thinking',
+  writing: 'writing its reply',
+  reading: 'reading',
+  'searching-code': 'searching the code',
+  editing: 'editing',
+  running: 'running',
+  testing: 'testing',
+  checking: 'checking',
+  building: 'building',
+  installing: 'installing',
+  shipping: 'shipping',
+  'web-search': 'searching the web',
+  'reading-pages': 'reading pages',
+  'reading-papers': 'reading papers',
+  browser: 'using the browser',
+  delegating: 'working with subagents',
+  waiting: 'waiting',
+  tool: 'using a tool',
+};
+
+/** What a session is doing now, in the words sessions_at_work and the mark under a message to another session use. */
+export function doingWords(d: Pick<Doing, 'kind' | 'detail'> | undefined): string | undefined {
+  if (!d) return undefined;
+  const w = DOING_WORDS[d.kind] ?? d.kind;
+  return d.detail ? `${w}: ${d.detail.slice(0, 80)}` : w;
+}
+
 /** Why a waiting session needs you, in a word and a few words more. */
 export type NeedKind = 'approve' | 'answer' | 'plan' | 'form' | 'sign-in' | 'spending' | 'memory';
 export interface Need {

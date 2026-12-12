@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { doingWords } from '../../shared/doing.ts';
 import type { SessionSummary, TimelineItem } from '../../shared/types.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { childKeys, parentOf } from '../children/family.ts';
@@ -119,33 +120,8 @@ export function filesChanged(db: DB, keys: string[], since: number): Map<string,
 
 // ---- words for what a session does -------------------------------------------------------------------------------------
 
-const DOING: Record<string, string> = {
-  thinking: 'thinking',
-  writing: 'writing its reply',
-  reading: 'reading',
-  'searching-code': 'searching the code',
-  editing: 'editing',
-  running: 'running',
-  testing: 'testing',
-  checking: 'checking',
-  building: 'building',
-  installing: 'installing',
-  shipping: 'shipping',
-  'web-search': 'searching the web',
-  'reading-pages': 'reading pages',
-  'reading-papers': 'reading papers',
-  browser: 'using the browser',
-  delegating: 'working with subagents',
-  waiting: 'waiting',
-  tool: 'using a tool',
-};
-
-function doingOf(s: SessionSummary): string | undefined {
-  const d = s.live?.doing;
-  if (!d) return undefined;
-  const w = DOING[d.kind] ?? d.kind;
-  return d.detail ? `${w}: ${d.detail.slice(0, 80)}` : w;
-}
+/** What a session is doing now, in words (shared/doing.ts doingWords). */
+const doingOf = (s: SessionSummary): string | undefined => doingWords(s.live?.doing);
 
 function stepOf(db: DB, s: SessionSummary): string | undefined {
   if (s.step) return `${s.step.n} of ${s.step.of}: ${s.step.text.slice(0, 100)}`;

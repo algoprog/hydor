@@ -84,6 +84,7 @@ import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
 import { ancestorsOf, archiveCascade, childKeys, isRunningStatus, queueGoesOn, runningBelow, runningChildren, subagentLinks, subagentSessionsOf, workStatus } from './children/family.ts';
 import { effectiveChildMode, modeFamily } from './children/modes.ts';
+import type { PeerLog } from './children/peer-log.ts';
 import { hubDir, wikiMemoryOn, wikiSpaceOfSession } from './wiki/roots.ts';
 import { activeSessionNotes, sessionMemoryOn } from './memory/store.ts';
 import { listSessionShots } from './shots/index.ts';
@@ -1210,7 +1211,10 @@ export class SessionManager extends EventEmitter {
     // A resume is set already: it continues then.
     const resumes = this.resumeLookup?.(s.key);
     if (resumes) {
-      if (hit) this.limitAfter.set(s.key, { at: now, after: Promise.resolve({ goes: 'resume', at: resumes }) });
+      if (hit) {
+        this.limitAfter.set(s.key, { at: now, after: Promise.resolve({ goes: 'resume', at: resumes }) });
+        this.peerLog?.limited(s.key, 'resume', resumes);
+      }
       return;
     }
     const switching = autoSwitchOn(this.db) && !s.external && agent !== 'antigravity';
@@ -1237,6 +1241,8 @@ export class SessionManager extends EventEmitter {
     const read = isAcpAccountAgent(agent) ? this.limitReads.get(s.key) : undefined;
     const after: Promise<LimitAfter | null | void> = read ? read.then(carry, carry) : carry();
     this.limitAfter.set(s.key, { at: now, after: after.then((a) => a ?? null) });
+    // The messages other sessions sent this one that the limit holds: when it continues, or that it does not by itself.
+    void after.then((a) => this.peerLog?.limited(s.key, a?.goes === 'resume' ? 'resume' : a ? 'on' : 'none', a?.goes === 'resume' ? a.at : undefined)).catch(() => {});
   }
 
   /** Sessions whose turn the program turned away for its account's sign-in, until that turn's end is seen (afterSignOut). */
@@ -1869,6 +1875,7 @@ export class SessionManager extends EventEmitter {
           this.turnHeads.set(key, headOf(l.cwd));
         }
         if ((lastStatus === 'idle' || lastStatus === 'error') && busy(was)) this.endedTurns.set(key, turnBegan || Date.now());
+        this.peerLog?.status(key, lastStatus, was);
         // A turn ended: the next queued message goes out.
         if (adapter.state.status === 'idle' && (was === 'working' || was === 'waiting')) setTimeout(() => this.dispatchQueued(key), 300);
         // Resting now (idle, no background task left): its last turn is closed, even when the result's own check
@@ -4384,6 +4391,7 @@ export class SessionManager extends EventEmitter {
     st.at = 0;
     this.liveState(key);
     if (st.sig === before) return;
+    this.peerLog?.doingChanged(key);
     const now = Date.now();
     const send = () => {
       st.sendTimer = undefined;
@@ -4805,6 +4813,7 @@ export class SessionManager extends EventEmitter {
       const first = [takeFirst(l, m.text), this.takeMoveNote?.(key, m.text) ?? ''].filter(Boolean).join('\n\n');
       const pending = kvGet(this.db, `handoff_pending:${key}`);
       await l.adapter.sendMessage(await withNotes(key, (pending ?? '') + withFiles(m.text, m.files), pending ? null : m.text, first), images);
+      this.peerLog?.delivered(key, m.text);
       if (pending) this.clearPendingHandoff(key);
       this.touchApp(key);
     });
@@ -4942,7 +4951,10 @@ export class SessionManager extends EventEmitter {
     const handedAs = (as: string) => this.queues.get(key)?.find((m) => m.joins?.as === as);
     adapter.on('joined', (as: string) => {
       const m = handedAs(as);
-      if (m) this.take(key, m.id);
+      if (m) {
+        this.take(key, m.id);
+        this.peerLog?.delivered(key, m.text);
+      }
     });
     adapter.on('unjoined', (as: string) => {
       const m = handedAs(as);
@@ -5023,7 +5035,10 @@ export class SessionManager extends EventEmitter {
   /** Takes a message off the queue without sending it; its attachments go too. */
   dropQueued(key: string, id: string) {
     const m = this.take(key, id);
-    if (m) removeUploads([...m.images.map((i) => i.path), ...m.files]);
+    if (m) {
+      removeUploads([...m.images.map((i) => i.path), ...m.files]);
+      this.peerLog?.dropped(m.text);
+    }
   }
 
   private holdQueue(key: string) {
@@ -5104,6 +5119,26 @@ export class SessionManager extends EventEmitter {
   sweepDetached?: () => void;
   /** Set by the scheduler: continue this session at `at` (a usage limit stopped it). */
   onLimited?: (key: string, at: number, opts?: { hold?: boolean }) => void;
+  /** Set by the children capability: the record of messages between sessions, told how each one's turn goes (server/children/peer-log.ts). */
+  peerLog?: PeerLog;
+
+  /** The status of a session's running program ('working', 'idle'…); undefined when it does not run here. */
+  programStatus(key: string): string | undefined {
+    const a = this.lives.get(key)?.adapter;
+    return a && !a.exited ? a.state.status : undefined;
+  }
+
+  /** A usage limit stopped this session's turn and how it goes on is not settled yet (the record of messages between sessions waits for it). */
+  limitPending(key: string): boolean {
+    return this.limitHits.has(key);
+  }
+
+  /** When the app continues a session a usage limit stopped: a time; null when it will not by itself; undefined when no limit holds it. */
+  limitUntil(key: string): number | null | undefined {
+    const at = this.resumeLookup?.(key);
+    if (at) return at;
+    return this.limitHits.has(key) || this.lives.get(key)?.adapter.limitStopped ? null : undefined;
+  }
 
   /**
    * Sends now when the agent is free, or queues the message for after the running turn (which a subagent's reply joins:
@@ -5195,6 +5230,7 @@ export class SessionManager extends EventEmitter {
       const message = await withNotes(key, (pending ?? '') + withFiles(text, this.saveFiles(files)), pending ? null : text, first);
       if (subscriptionOnly && this.userStopped.has(key)) return;
       await l.adapter.sendMessage(message, this.saveImages(images));
+      this.peerLog?.delivered(key, text);
       if (pending) this.clearPendingHandoff(key);
     } catch (e) {
       // A Custom process started before the update may not know _hydor/message, and Antigravity CLI

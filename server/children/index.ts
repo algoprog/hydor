@@ -28,7 +28,7 @@ import { addNote } from '../notes.ts';
 import { lastTurn, opensTurn, turnAt, turnsOf, type Turn } from '../opinion/turns.ts';
 import { childKeys, FROM_LEAD, holdsNewsFor, parentOf, reportBegins, reportEnds, stillAtWork, stillRunning } from './family.ts';
 import { effectiveChildMode, modeFamily } from './modes.ts';
-import { MESSAGE_SESSION } from './peers.ts';
+import { MESSAGE_SESSION, peerLogOf } from './peers.ts';
 import { roleOf } from '../swarm/roles.ts';
 import { agentMode, assistantExtra, inScope, mayAsk, type Assistant } from '../../shared/assistants.ts';
 import { clampTier, isTier, lowerTier, nextTier, tierLabel, tierProgram, tierRank, TIERS, type Tier } from '../../shared/tiers.ts';
@@ -1037,11 +1037,15 @@ export const children: Feature = {
   },
 
   start(d) {
+    peerLogOf(d);
     // Once the agents are reattached and their transcripts read.
     setTimeout(() => void catchUp(d).catch(() => {}), 20_000).unref();
   },
 
   routes(d) {
+    peerLogOf(d);
+    // The messages this session's agent (or its person, with &) sent other sessions and how each fared: the marks under them.
+    d.app.get('/api/sessions/:key/peer-messages', async (req) => ({ messages: peerLogOf(d).sentBy(decodeURIComponent((req.params as { key: string }).key), 200) }));
     const settings = (): ChildSettings => ({ maxRunning: maxRunning(d.db), swarmSize: swarmSize(d.db) });
     d.app.get('/api/children/settings', async (): Promise<ChildSettings> => settings());
     d.app.put('/api/children/settings', async (req): Promise<ChildSettings> => {
