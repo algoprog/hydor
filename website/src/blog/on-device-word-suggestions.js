@@ -22,8 +22,8 @@
   HydorBlog.figure('on-device-word-suggestions-typing', (el, fig) => {
     // The card's real answers of the small model alone, at the default setting.
     const D = [
-      { lang: 'English', t: 'Please let me know if you have any ques', g: 'tions.' },
       { lang: 'Spanish', t: 'Buenos días, quería preguntarte si podrías enviarme el docu', g: 'mento' },
+      { lang: 'English', t: 'Please let me know if you have any ques', g: 'tions.' },
       { lang: 'German', t: 'Können Sie mir bitte die Unterla', g: 'gen' },
       { lang: 'French', t: 'Je vous remercie pour votre réponse rapi', g: 'de.' },
       { lang: 'Croatian', t: 'Hvala vam na pomoći, javit ću vam se uskoro s više informa', g: 'cija' },

@@ -1861,5 +1861,16 @@
   "Verdict": "结论",
   "It holds in part": "部分成立",
   "Against a baseline tuned the same way, the gain is 0.012, not 0.019. Paired test over 6,980 queries: <0>p = 0.01</0>.": "与用相同方法调优的基线相比，得分提升了 0.012，而非 0.019。对 6,980 个查询进行配对检验：<0>p = 0.01</0>。",
-  "Saved to the project’s Findings, with the control runs as evidence": "已保存到项目的“发现”中，并附上对照实验的运行记录作为依据"
+  "Saved to the project’s Findings, with the control runs as evidence": "已保存到项目的“发现”中，并附上对照实验的运行记录作为依据",
+  "What can you leave to an AI agent over lunch? How do you know it did a good job?": "吃顿午饭的工夫，你能把哪些事交给 AI 智能体？回来后，又怎么知道它做得好不好？",
+  "Pick a possible explanation to test it. The numbers in this example are fictional.": "选一种可能的解释来验证。示例中的数字均为虚构。",
+  "Choose a round to see which changes Hydor kept and which it rolled back in this simulation.": "选择一个回合，看看 Hydor 在这次模拟中保留了哪些改动，又撤销了哪些。",
+  "Choose a language to replay one of Grayling’s suggestions.": "选择一种语言，看看 Grayling 在输入时给出了什么建议。",
+  "Pick a question to see the rankings change. The notes and similarities are examples. The ranking formula is Hydor’s.": "选一个问题，看看排名怎么变。笔记和相似度仅作示例，排名公式与 Hydor 实际使用的一致。",
+  "Can Codex remember what you told Claude Code?": "跟 Claude Code 说过的事，Codex 还记得吗？",
+  "Claude Code has a question. You’re out to lunch.": "你刚去吃饭，Claude Code 就有事要问",
+  "An AI agent’s 70-second minute": "AI 智能体的一分钟有 70 秒？",
+  "What if Reviewer 2 worked for you?": "要是二号审稿人站在你这边呢？",
+  "The best part of an AI recipe is the plus button": "AI 食谱里，最好用的是那个加号",
+  "The little “o” that makes Tab worth pressing": "就为这个“o”，也值得按一下 Tab"
 }

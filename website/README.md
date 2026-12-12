@@ -53,7 +53,8 @@ server's installer and the cloud services follow. Reduced motion in the system's
 
 ## Blog
 
-`/blog/` is the blog: notes on how Hydor works. Each site language has a blog index and an Atom feed
+The stories at `/blog/` introduce Hydor through everyday tasks. The homepage’s **From the blog** links use the
+headlines from the posts. Each site language has a blog index and an Atom feed
 (`/blog/feed.xml`, `/de/blog/feed.xml`, and so on). A post is `/blog/<slug>` in English and `/<lang>/blog/<slug>`
 in each of its translations. The language menu goes to the same post where available and to the language's blog
 index otherwise. When a translation is missing, the index links to the English post. Feeds and the sitemap

@@ -1861,5 +1861,16 @@
   "Verdict": "Urteil",
   "It holds in part": "Es trifft zum Teil zu",
   "Against a baseline tuned the same way, the gain is 0.012, not 0.019. Paired test over 6,980 queries: <0>p = 0.01</0>.": "Gegenüber einer auf die gleiche Weise optimierten Baseline beträgt die Verbesserung 0.012 statt 0.019. Gepaarter Test mit 6.980 Anfragen: <0>p = 0.01</0>.",
-  "Saved to the project’s Findings, with the control runs as evidence": "Im Projekt unter „Erkenntnisse“ gespeichert, mit den Kontrollläufen als Beleg"
+  "Saved to the project’s Findings, with the control runs as evidence": "Im Projekt unter „Erkenntnisse“ gespeichert, mit den Kontrollläufen als Beleg",
+  "What can you leave to an AI agent over lunch? How do you know it did a good job?": "Was kannst du einem KI-Agenten in der Mittagspause überlassen? Und woran erkennst du, ob er gute Arbeit geleistet hat?",
+  "Pick a possible explanation to test it. The numbers in this example are fictional.": "Wähle eine mögliche Erklärung, um sie zu prüfen. Die Zahlen in diesem Beispiel sind erfunden.",
+  "Choose a round to see which changes Hydor kept and which it rolled back in this simulation.": "Wähle eine Runde und sieh dir an, welche Änderungen Hydor in dieser Simulation behalten oder rückgängig gemacht hat.",
+  "Choose a language to replay one of Grayling’s suggestions.": "Wähle eine Sprache, um einen Vorschlag von Grayling in Aktion zu sehen.",
+  "Pick a question to see the rankings change. The notes and similarities are examples. The ranking formula is Hydor’s.": "Wähle eine Frage und sieh zu, wie sich die Reihenfolge ändert. Die Notizen und Ähnlichkeitswerte sind Beispiele. Die Formel ist die, die Hydor verwendet.",
+  "Can Codex remember what you told Claude Code?": "Weiß Codex noch, was du Claude Code erzählt hast?",
+  "Claude Code has a question. You’re out to lunch.": "Claude Code hat eine Frage. Du bist gerade essen.",
+  "An AI agent’s 70-second minute": "Die 70-Sekunden-Minute eines KI-Agenten",
+  "What if Reviewer 2 worked for you?": "Und wenn Gutachter 2 für dich arbeiten würde?",
+  "The best part of an AI recipe is the plus button": "Das Beste am KI-Rezept? Das kleine Plus",
+  "The little “o” that makes Tab worth pressing": "Das kleine „o“, für das sich Tab lohnt"
 }
