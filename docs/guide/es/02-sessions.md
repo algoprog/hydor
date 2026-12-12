@@ -577,6 +577,7 @@ Cuando el plan vuelve al agente:
 
 - Después de compactar la conversación, el plan vuelve al agente en una nota breve, con tu siguiente mensaje o con su siguiente llamada a las herramientas propias de la app.
 - Una sesión que empieza de nuevo lo recibe con su primer mensaje mientras quede algún paso.
+- Los mensajes que [fijaste](#pin-messages) vuelven con él, también cuando no queda ningún paso.
 - La siguiente ejecución de una [tarea programada](/guide/tasks) recibe el plan y las notas de la última ejecución, para retomar donde se quedó, y las rondas de un [objetivo](/guide/goals#rounds-kept-or-undone) aparecen entre los pasos (el objetivo las conserva: no puedes editarlas).
 - El agente de una [sesión confidencial](#keep-a-session-confidential) no tiene herramientas de plan y su propia lista de tareas no se copia en el plan; los pasos que añadas sí le llegan.
 
@@ -788,6 +789,23 @@ Qué hace cada cambio:
 ## Citar parte de una respuesta
 
 Selecciona texto en una respuesta del agente, o en uno de tus propios mensajes: aparece un botón **Presupuesto** encima (debajo en una pantalla táctil). Pone el texto en el cuadro de mensaje como una cita, con el cursor después, para que puedas responder a esa parte o recuperar algo que dijiste antes.
+
+## Fijar mensajes
+
+Fija un mensaje que importa (una regla que diste, una decisión, el encargo) para que el agente lo conserve aunque la conversación se compacte.
+
+1. Pulsa **Fijar** debajo de cualquier mensaje: uno tuyo o una respuesta del agente. Está junto a **Copiar mensaje** y pasa a ser **Dejar de fijar** cuando el mensaje está fijado.
+2. Una línea **Fijado · 2** aparece sobre la conversación, debajo del plan (también en un teléfono, bajo el título). Está plegada como el plan; al pulsarla se abren las primeras líneas de cada mensaje fijado.
+3. **Ir al mensaje** se desplaza hasta el mensaje y lo resalta, y carga partes anteriores de la conversación si está muy atrás. **Dejar de fijar** lo quita.
+
+La app guarda una copia del texto del mensaje (hasta 4.000 caracteres) con su lugar en la conversación, de modo que un mensaje fijado se mantiene aunque la conversación cambie por debajo: tras una compactación o cuando [continúas en otro agente](#continue-in-another-agent). En una sesión se pueden fijar hasta 20 mensajes. Una [sesión confidencial](#keep-a-session-confidential) no guarda nada, así que no tiene mensajes fijados.
+
+Lo que oye el agente:
+
+- **Cuando fijas mientras trabaja**, se le avisa con tu siguiente mensaje («The user pinned a message in this session, so it matters to them: …»), para que sepa que el mensaje importa.
+- **Tras una compactación**, y cuando una sesión vuelve a empezar, los mensajes fijados vuelven a él junto con el plan, bajo «Messages the user pinned in this session:». Los largos se recortan ahí; `plan_get` los lista enteros.
+- **Una [bifurcación](#fork-a-session)** recibe una copia de los mensajes fijados, igual que recibe una copia del plan.
+- Los agentes no pueden fijar ni dejar de fijar: fijar es cosa tuya. Vaciar el plan no quita los mensajes fijados.
 
 ## Buscar texto en una sesión
 
@@ -1249,6 +1267,8 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “Haz un plan para esta refactorización y marca cada paso cuando lo termines.”
 - “¿Qué queda del plan de esta sesión y qué paso necesita de mí?”
 - “Muéstrame las versiones anteriores del plan de esta sesión y vuelve a la que había antes de mi último cambio.”
+- “¿Qué mensajes he fijado en esta sesión y qué dicen?”
+- “Fija mi primer mensaje de esta sesión.” (Los agentes no pueden fijar: te dicen que pulses **Fijar** debajo del mensaje.)
 - “Cambia la sesión ‘Limpieza de datos’ a Accept edits y envía: continúa con el siguiente archivo.”
 - “Continúa esta conversación en Codex y mantenla en la misma sesión.”
 - “¿Qué permisos usará Codex si continúo la conversación allí?”

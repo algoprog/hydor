@@ -577,6 +577,7 @@ When the plan goes back to the agent:
 
 - After the conversation is compacted, the plan goes back to the agent in a short note, with your next message or with its next call of the app's own tools.
 - A session that starts again is given it with its first message while a step is left.
+- The messages you [pinned](#pin-messages) go back with it, also when no step is left.
 - A [scheduled task](/guide/tasks)'s next run is given the last run's plan and notes, so it picks up where it left off, and the rounds of a [goal](/guide/goals#rounds-kept-or-undone) show among the steps (the goal keeps those: you can't edit them).
 - The agent of a [confidential session](#keep-a-session-confidential) has no plan tools and its own to-do list is not copied into the plan; steps you add still reach it.
 
@@ -788,6 +789,23 @@ What a change does:
 ## Quote part of a reply
 
 Select text in one of the agent's replies, or in one of your own messages: a **Quote** button appears above it (below it on a touch screen). It puts the text in the message box as a quote, with the cursor after it, so you can answer that part or bring back something you said earlier.
+
+## Pin messages
+
+Pin a message that matters (a rule you gave, a decision, the brief) so the agent keeps it even when the conversation is compacted.
+
+1. Press **Pin** under any message: your own or the agent's reply. It sits beside **Copy message**, and turns into **Unpin** once the message is pinned.
+2. A **Pinned · 2** line shows above the conversation, under the plan (on a phone too, under the title). It is folded like the plan; click it to open each pin's first lines.
+3. **Go to it** scrolls to the message and lights it up, loading older parts of the conversation when it is far back. **Unpin** takes it away.
+
+What the app keeps is a copy of the message's words (up to 4,000 characters) with its place in the conversation, so a pin stays when the conversation changes underneath it: after a compaction or when you [continue in another agent](#continue-in-another-agent). Up to 20 messages can be pinned in a session. A [confidential session](#keep-a-session-confidential) keeps nothing, so it has no pins.
+
+What the agent hears:
+
+- **When you pin while it works**, it is told with your next message ("The user pinned a message in this session, so it matters to them: …"), so it knows the message matters.
+- **After a compaction**, and when a session starts again, the pins go back to it together with the plan, under "Messages the user pinned in this session:". Long ones are cut there; `plan_get` lists them whole.
+- **A [fork](#fork-a-session)** has a copy of the pins, as it has a copy of the plan.
+- Agents cannot pin or unpin: a pin is yours. Clearing the plan leaves the pins.
 
 ## Find text in a session
 
@@ -1249,6 +1267,8 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Make a plan for this refactor, and mark each step as you finish it."
 - "What is left in the plan of this session, and which step needs me?"
 - "Show the earlier versions of this session's plan and go back to the one before my last change."
+- "Which messages have I pinned in this session, and what do they say?"
+- "Pin my first message of this session." (Agents cannot pin: they tell you to press **Pin** under it.)
 - "Switch the session 'Data cleanup' to Accept edits and send it: carry on with the next file."
 - "Continue this conversation in Codex and keep it in the same session."
 - "Which permissions will Codex use if I continue this conversation there?"

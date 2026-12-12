@@ -36394,5 +36394,9 @@
   "text: the sentence just finished": "κείμενο: η πρόταση που μόλις ολοκληρώθηκε",
   "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ολόκληρη πρόταση προτάσεις γραμματική διόρθωση διορθώνω λάθη στίξη ολοκληρωμένη πρόταση διορθωμένη ετικέτα μία tab κάθε αλλαγή esc προεπισκόπηση γλώσσα μοντέλο grammar correct fix sentence preview language model",
   "12 months": "12 μήνες",
-  "Time period": "Χρονική περίοδος"
+  "Time period": "Χρονική περίοδος",
+  "Go to it": "Μετάβαση",
+  "Pin this message: kept through compaction, and the agent is told": "Καρφίτσωμα αυτού του μηνύματος: διατηρείται κατά τη συμπύκνωση και ο πράκτορας ενημερώνεται",
+  "Pinned · {0}": "Καρφιτσωμένο · {0}",
+  "Unpin this message": "Ξεκαρφίτσωμα αυτού του μηνύματος"
 }

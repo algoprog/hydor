@@ -82,6 +82,8 @@ A plan the app keeps outside the conversation, and goals that agree what done me
   - Claude Code's to-do list and Codex's plan updates are copied into it as they are written, and every agent has `plan_get`, `plan_set`, `plan_step` and `plan_note`. A write made from an older read than your last change keeps your change and shows the agent your version first.
   - What you change reaches the agent with your next message as a short note. After a compaction, and when a stopped session starts again with a step left, the plan goes back to it in a note too.
   - A fork gets a copy; a scheduled task's next run gets the last run's plan and notes; a goal's rounds show among the steps (the goal keeps those); a confidential session's agent has no plan tools.
+- **Pinned messages.** **Pin** under any message (yours or the agent's reply) keeps a copy of its words (up to 4,000 characters, 20 per session) with the plan. A "Pinned · 2" line above the conversation, under the plan, opens to each pin's first lines with **Go to it** and **Unpin**.
+  - The agent keeps them: they go back to it with the plan after a compaction and when a session starts again ("Messages the user pinned in this session:"), a pin made while it works reaches it with your next message, and `plan_get` lists them. A fork copies them. Agents cannot pin, and a confidential session has none.
 - **Goals** (the session's menu → Set a goal, or Options → Goal on the start page) work for every agent. The person and the agent first agree what done means as checks:
   - a command that must pass;
   - a measured number with a target;
