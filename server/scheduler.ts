@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DRY_RUN_NOTE } from '../shared/outbox.ts';
-import { OUTCOME_LABEL, runHead, scheduleText, watchText, type PayloadFilter, type RunOutcome, type RunStatus, type RunTrigger, type ScheduledTask, type TaskApp, type TaskExtra, type TaskRun, type TaskSchedule, type WatchSpec } from '../shared/automations.ts';
+import { OUTCOME_LABEL, runHead, scheduleText, watchText, type PayloadFilter, type ScheduledMessage, type RunOutcome, type RunStatus, type RunTrigger, type ScheduledTask, type TaskApp, type TaskExtra, type TaskRun, type TaskSchedule, type WatchSpec } from '../shared/automations.ts';
 import type { NotifyEvent } from '../shared/types.ts';
 import { noticeShown } from '../shared/notify-level.ts';
 import { acpAgents } from './agents/acp.ts';
@@ -59,6 +59,8 @@ interface Row {
   watch_state: string | null;
   origin: string | null;
   app: string | null;
+  kind: string | null;
+  until_at: number | null;
 }
 
 /** What a watcher kept from its last look. */
@@ -71,7 +73,7 @@ export interface WatchState {
 }
 
 /** A task as saved: checked and tidied. */
-type Clean = Pick<ScheduledTask, 'name' | 'prompt' | 'agent' | 'acpAgent' | 'cwd' | 'model' | 'effort' | 'mode' | 'target' | 'schedule' | 'extra' | 'failLimit' | 'app'>;
+type Clean = Pick<ScheduledTask, 'name' | 'prompt' | 'agent' | 'acpAgent' | 'cwd' | 'model' | 'effort' | 'mode' | 'target' | 'schedule' | 'extra' | 'failLimit' | 'app' | 'kind' | 'until'>;
 
 /** What runs a template for a task: the apps feature gives it (server/apps), so tasks can run templates. */
 export interface AppRunner {
@@ -142,6 +144,8 @@ export type HookResult = { status: 'started' | 'duplicate'; runId?: string; key?
 
 /** Failures in a row before a task pauses itself, unless it says otherwise. */
 export const DEFAULT_FAIL_LIMIT = 3;
+/** Most messages one session holds to send later. */
+const MAX_MESSAGES = 20;
 const NOTEPAD_MAX = 8000;
 /** How long a session continued as soon as usage was back, and stopped at the limit again, waits before it tries again. */
 const EARLY_HOLD_MS = 15 * 60_000;
@@ -167,6 +171,8 @@ export function migrateTasks(db: DB) {
     ['watch_state', 'text'],
     ['origin', 'text'],
     ['app', 'text'],
+    ['kind', 'text'],
+    ['until_at', 'integer'],
   ]) {
     if (!cols.has(col)) db.exec(`alter table tasks add column ${col} ${type}`);
   }
@@ -324,6 +330,7 @@ export class Scheduler extends EventEmitter {
     sessions.resumeLookup = (key) => this.resumeFor(key)?.nextAt;
     sessions.on('resumeCancelled', (key: string) => this.cancelResume(key));
     sessions.noticeGate = (n) => this.gate(n);
+    sessions.scheduledLookup = (key) => this.messagesFor(key);
   }
 
   private tz = () => userTimezone(this.db);
@@ -358,6 +365,8 @@ export class Scheduler extends EventEmitter {
       recent,
       check: w?.at ? { at: w.at, ok: !!w.ok, note: w.note } : undefined,
       origin: r.origin ?? undefined,
+      ...(r.kind === 'message' ? { kind: 'message' as const } : {}),
+      ...(r.until_at ? { until: r.until_at } : {}),
       ...(app ? { app, appName: this.apps?.name(app.id) } : {}),
       ...(this.boards?.owns(r.id) ? { board: this.boards.describe(r.id) ?? undefined } : {}),
     };
@@ -389,6 +398,7 @@ export class Scheduler extends EventEmitter {
 
   /** Checks and tidies a task without saving it; throws an HttpError that says what is wrong. */
   normalize(input: Partial<ScheduledTask>): Clean {
+    if (input.kind === 'message') return this.normalizeMessage(input);
     const name = String(input.name ?? '').trim().slice(0, 120);
     const prompt = String(input.prompt ?? '').trim().slice(0, 50_000);
     // A task that runs a template needs only which one: its prompt, agent and folder go unused.
@@ -428,6 +438,33 @@ export class Scheduler extends EventEmitter {
     };
   }
 
+  /** A message sent later (Send later): its text, the session it goes into, when, and until when it repeats. */
+  private normalizeMessage(input: Partial<ScheduledTask>): Clean {
+    const prompt = String(input.prompt ?? '').trim().slice(0, 50_000);
+    if (!prompt) throw new HttpError(400, 'A message needs some text');
+    const s = this.sessions.summary(String(input.target ?? ''));
+    if (!s) throw new HttpError(404, 'That session is gone');
+    const schedule = validSchedule(input.schedule);
+    if (schedule.kind !== 'once' && schedule.kind !== 'daily' && schedule.kind !== 'cron') throw new HttpError(400, 'A message goes at a time you pick, or every day, week or month');
+    const now = Date.now();
+    if (schedule.kind === 'once' && schedule.at <= now) throw new HttpError(400, 'Pick a time in the future');
+    const until = schedule.kind !== 'once' && Number(input.until) > 0 ? Math.round(Number(input.until)) : undefined;
+    const first = nextRun(schedule, now, this.tz());
+    if (first === null) throw new HttpError(400, 'That time never comes');
+    if (until && first > until) throw new HttpError(400, 'The end date comes before the first send');
+    return {
+      name: clip(oneLine(prompt, 80), 80) || 'Message',
+      prompt,
+      agent: s.agent,
+      acpAgent: s.acpAgent,
+      cwd: s.cwd ?? os.homedir(),
+      target: s.key,
+      schedule,
+      kind: 'message',
+      until,
+    };
+  }
+
   /**
    * Creates a task, or updates it when `id` names one. `as`: the id a new task takes (a board card's refresh, whose id
    * says which card it is), or the one it updates when it is there already.
@@ -448,12 +485,13 @@ export class Scheduler extends EventEmitter {
     // Turned on again: failures count afresh.
     const fresh = !old || (enabled && (!old.enabled || !!old.paused_reason));
     const origin = String(old?.origin ?? o.origin ?? input.origin ?? '').slice(0, 60) || null;
+    if (t.kind === 'message' && !old && this.messageRows(t.target!).length >= MAX_MESSAGES) throw new HttpError(400, `A session holds at most ${MAX_MESSAGES} messages to send later`);
     this.db
       .prepare(
-        `insert into tasks (id, name, schedule, prompt, agent, acp_agent, cwd, model, effort, mode, target, extra, enabled, next_at, secret, created_at, fail_limit, fails, paused_reason, watch_state, origin, app)
-         values (@id, @name, @schedule, @prompt, @agent, @acp, @cwd, @model, @effort, @mode, @target, @extra, @enabled, @next, @secret, @now, @failLimit, 0, null, null, @origin, @app)
+        `insert into tasks (id, name, schedule, prompt, agent, acp_agent, cwd, model, effort, mode, target, extra, enabled, next_at, secret, created_at, fail_limit, fails, paused_reason, watch_state, origin, app, kind, until_at)
+         values (@id, @name, @schedule, @prompt, @agent, @acp, @cwd, @model, @effort, @mode, @target, @extra, @enabled, @next, @secret, @now, @failLimit, 0, null, null, @origin, @app, @kind, @until)
          on conflict(id) do update set name = @name, schedule = @schedule, prompt = @prompt, agent = @agent, acp_agent = @acp, cwd = @cwd, model = @model,
-           effort = @effort, mode = @mode, target = @target, extra = @extra, enabled = @enabled, next_at = @next, secret = @secret, fail_limit = @failLimit, app = @app,
+           effort = @effort, mode = @mode, target = @target, extra = @extra, enabled = @enabled, next_at = @next, secret = @secret, fail_limit = @failLimit, app = @app, kind = @kind, until_at = @until,
            fails = case when @fresh then 0 else fails end, paused_reason = case when @enabled then null else paused_reason end,
            watch_state = case when @same then watch_state else null end`,
       )
@@ -479,10 +517,13 @@ export class Scheduler extends EventEmitter {
         same: sameWatcher ? 1 : 0,
         origin,
         app: t.app ? JSON.stringify(t.app) : null,
+        kind: t.kind ?? null,
+        until: t.until ?? null,
       });
     // Turned on (again): a run that had ended its schedule no longer does.
     if (enabled && old) this.db.prepare('update task_runs set end_task = null where task_id = ? and end_task = 1').run(id);
     this.emit('changed');
+    if (t.kind === 'message' || old?.kind === 'message') this.messagesChanged(t.target ?? old?.target ?? undefined);
     return this.task(id);
   }
 
@@ -491,9 +532,11 @@ export class Scheduler extends EventEmitter {
   }
 
   remove(id: string) {
+    const was = this.db.prepare('select kind, target from tasks where id = ? and resume = 0').get(id) as { kind: string | null; target: string | null } | undefined;
     this.db.prepare('delete from tasks where id = ? and resume = 0').run(id);
     dropRuns(this.db, id);
     this.emit('changed');
+    if (was?.kind === 'message') this.messagesChanged(was.target ?? undefined);
   }
 
   /** A new webhook address; the old one stops working. */
@@ -546,6 +589,8 @@ export class Scheduler extends EventEmitter {
       watch_state: null,
       origin: null,
       app: null,
+      kind: null,
+      until_at: null,
     };
     return this.run(row, { trigger: 'manual', input: o.question });
   }
@@ -683,7 +728,111 @@ export class Scheduler extends EventEmitter {
 
   /** Tasks that post into a session. */
   targeting(key: string): ScheduledTask[] {
-    return (this.db.prepare('select * from tasks where target = ? and resume = 0').all(key) as Row[]).map((r) => this.toTask(r));
+    return (this.db.prepare(`select * from tasks where target = ? and resume = 0 and coalesce(kind, '') != 'message'`).all(key) as Row[]).map((r) => this.toTask(r));
+  }
+
+  // ---- messages sent later ------------------------------------------------------------------
+
+  /** The messages set to send later by session, soonest first; kept until a task changes. */
+  private messageCache: Map<string, ScheduledMessage[]> | null = null;
+
+  private messageRows(key: string): Row[] {
+    return this.db.prepare(`select * from tasks where kind = 'message' and target = ? and resume = 0`).all(key) as Row[];
+  }
+
+  /** A change to a session's messages: its list entry (on every device) shows them again. */
+  private messagesChanged(key?: string) {
+    this.messageCache = null;
+    if (key) this.sessions.queueSummary(key);
+  }
+
+  /** What a session shows under its queue: the messages waiting to be sent later, soonest first. */
+  messagesFor(key: string): ScheduledMessage[] | undefined {
+    if (!this.messageCache) {
+      const map = new Map<string, ScheduledMessage[]>();
+      const rows = this.db.prepare(`select * from tasks where kind = 'message' and resume = 0`).all() as Row[];
+      for (const r of rows) {
+        if (!r.target) continue;
+        const list = map.get(r.target) ?? [];
+        list.push({ id: r.id, text: r.prompt, schedule: JSON.parse(r.schedule), nextAt: r.enabled ? (r.next_at ?? undefined) : undefined, until: r.until_at ?? undefined, ...(!r.enabled && r.paused_reason ? { paused: r.paused_reason } : {}) });
+        map.set(r.target, list);
+      }
+      for (const list of map.values()) list.sort((a, b) => (a.nextAt ?? Infinity) - (b.nextAt ?? Infinity));
+      this.messageCache = map;
+    }
+    return this.messageCache.get(key);
+  }
+
+  /** A message of a session by its id (404 for another session's or a task that is no message). */
+  private messageRow(key: string, id: string): Row {
+    const r = this.db.prepare(`select * from tasks where id = ? and kind = 'message' and target = ? and resume = 0`).get(id, key) as Row | undefined;
+    if (!r) throw new HttpError(404, 'No such message');
+    return r;
+  }
+
+  /** Sets a message to send later into `key`: once at a time, or on a repeat until a day. */
+  scheduleMessage(key: string, m: { text: string; schedule: TaskSchedule; until?: number }): ScheduledTask {
+    return this.save({ kind: 'message', prompt: m.text, target: key, schedule: m.schedule, until: m.until }, { origin: 'send-later' });
+  }
+
+  /** Changes a waiting message: its text and when. */
+  editMessage(key: string, id: string, m: { text: string; schedule: TaskSchedule; until?: number }): ScheduledTask {
+    const r = this.messageRow(key, id);
+    return this.save({ ...this.toTask(r), prompt: m.text, schedule: m.schedule, until: m.until, enabled: true });
+  }
+
+  removeMessage(key: string, id: string) {
+    this.remove(this.messageRow(key, id).id);
+  }
+
+  /** Send now: the message goes at once. A one-off is done then; a repeating one goes on as before. */
+  async sendMessageNow(key: string, id: string) {
+    await this.postMessage(this.messageRow(key, id), { manual: true });
+  }
+
+  /**
+   * Posts a message into its session as the person's own words, exactly as written (no run wrapper, no run history), into the
+   * queue when the session is at work. A one-off then goes away; a repeating one is set for its next time first, and goes away
+   * after its end date. A session that is gone takes its messages with it; a failed send is tried again in two minutes
+   * (a one-off), and pauses the message after three in a row.
+   */
+  private async postMessage(r: Row, o: { manual?: boolean } = {}) {
+    if (this.starting.has(r.id)) throw new HttpError(409, 'It is sending already');
+    this.starting.add(r.id);
+    const schedule = JSON.parse(r.schedule) as TaskSchedule;
+    const key = r.target!;
+    const now = Date.now();
+    const next = schedule.kind === 'once' ? null : nextRun(schedule, now, this.tz());
+    const over = next === null || (!!r.until_at && next > r.until_at);
+    try {
+      if (!o.manual) this.db.prepare('update tasks set last_at = ?, next_at = ? where id = ?').run(now, over ? null : next, r.id);
+      const s = this.sessions.summary(key);
+      try {
+        if (!s) throw new Error('The session it was for is gone');
+        await this.sessions.deliverOrQueue(key, r.prompt, { scheduled: true });
+      } catch (e) {
+        const why = (e as Error).message || 'It could not be sent';
+        if (!s) {
+          this.remove(r.id);
+          this.noticeTask(r, undefined, `A message set to send later was dropped, its session is gone: ${clip(r.prompt, 80)}`);
+          return;
+        }
+        const fails = (r.fails ?? 0) + 1;
+        this.db.prepare('update tasks set fails = ? where id = ?').run(fails, r.id);
+        if (!o.manual && schedule.kind === 'once') this.db.prepare('update tasks set next_at = ? where id = ?').run(now + 2 * 60_000, r.id);
+        if (fails >= DEFAULT_FAIL_LIMIT && !o.manual) this.pause(r, `Not sent after ${fails} tries: ${why}`, key);
+        else this.noticeTask(r, key, `Could not send the message set for later: ${why}`);
+        this.messagesChanged(key);
+        throw new HttpError(500, why);
+      }
+      if (o.manual ? schedule.kind === 'once' : over) this.remove(r.id);
+      else {
+        if (r.fails) this.db.prepare('update tasks set fails = 0 where id = ?').run(r.id);
+        this.messagesChanged(key);
+      }
+    } finally {
+      this.starting.delete(r.id);
+    }
   }
 
   // ---- resuming after a usage limit ------------------------------------------------------
@@ -953,6 +1102,7 @@ export class Scheduler extends EventEmitter {
       const next = nextRun(s, now, this.zone);
       if (next !== r.next_at) this.db.prepare('update tasks set next_at = ? where id = ?').run(next, r.id);
     }
+    this.messageCache = null;
   }
 
   /** A watch task's look: when something changed, a run with the change quoted. */
@@ -1060,6 +1210,11 @@ export class Scheduler extends EventEmitter {
       const sch = JSON.parse(r.schedule) as TaskSchedule;
       const why = sch.kind === 'watch' && sch.perDay ? this.overDayLimit(r, sch.perDay) : null;
       if (why) throw new HttpError(409, why);
+    }
+    // A message set to send later posts as the person's own words: no run, no wrapper.
+    if (r.kind === 'message') {
+      await this.postMessage(r, { manual: o.trigger !== 'schedule' });
+      return { key: r.target ?? undefined };
     }
     if (this.starting.has(r.id)) throw new HttpError(409, `${r.name} is starting already`);
     this.starting.add(r.id);
@@ -1359,6 +1514,7 @@ export class Scheduler extends EventEmitter {
   private pause(r: Row, reason: string, key?: string) {
     this.db.prepare('update tasks set enabled = 0, next_at = null, paused_reason = ? where id = ?').run(clip(reason, 500), r.id);
     this.emit('changed');
+    if (r.kind === 'message') this.messagesChanged(r.target ?? undefined);
     this.noticeTask(r, key, reason);
   }
 

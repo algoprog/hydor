@@ -117,8 +117,8 @@ function addProposal(db: DB, p: { key: string; action: TaskProposal['action']; t
 
 /** What a draft of a task may hold; anything else in it is left out. */
 function strip(t: Partial<ScheduledTask>): TaskDraft {
-  const { name, prompt, schedule, agent, acpAgent, cwd, model, effort, mode, target, extra, failLimit, origin, app, appName } = t as ScheduledTask;
-  return JSON.parse(JSON.stringify({ name, prompt, schedule, agent, acpAgent, cwd, model, effort, mode, target, extra, failLimit, origin, app, appName }));
+  const { name, prompt, schedule, agent, acpAgent, cwd, model, effort, mode, target, extra, failLimit, origin, app, appName, kind, until } = t as ScheduledTask;
+  return JSON.parse(JSON.stringify({ name, prompt, schedule, agent, acpAgent, cwd, model, effort, mode, target, extra, failLimit, origin, app, appName, kind, until }));
 }
 
 const FIELDS: [keyof TaskDraft, string][] = [
@@ -251,6 +251,22 @@ function draftFrom(d: Deps, ctx: RunCtx, a: Record<string, any>, tz: string): Ta
   // The model given, else Automatic where this conversation is on it (or, for another program, where it is offered), else this conversation's own. Never Automatic for a confidential session.
   const auto = !isConfidential(own) && (same ? own.auto === true : autoOffered(d.db, { agent, acpAgent }));
   const model = String(a.model ?? '').trim() || (auto ? AUTO_MODEL : same ? s?.prefs?.model : undefined);
+  // A message for later: the person's own words, posted into this conversation as they are, by its own agent (a task of kind message).
+  if (a.message === true) {
+    const day = String(a.until ?? '').trim();
+    const until = day ? parseLocal(/^\d{4}-\d\d-\d\d$/.test(day) ? `${day} 23:59` : day, tz) : null;
+    return strip({
+      name: String(a.name ?? '').trim() || 'Message',
+      prompt: String(a.prompt ?? '').trim(),
+      schedule: toolSchedule(a.schedule, tz),
+      agent: ctx.agent,
+      acpAgent: ctx.acpAgent,
+      cwd: ctx.cwd,
+      target: ctx.key,
+      kind: 'message' as const,
+      until: until ?? undefined,
+    });
+  }
   return strip({
     name: String(a.name ?? '').trim(),
     prompt: String(a.prompt ?? '').trim(),
@@ -339,6 +355,7 @@ function scheduleTask(tz: string): RunTool {
       'Each run gets the prompt in a new session (or in this conversation, with where "here"), so write it as complete instructions that make sense on their own, without this conversation.',
       'For a reminder, the prompt can simply ask the agent to tell the user the reminder.',
       'A one-off schedule (once) is deleted by itself after a run that went well. For one that should stop when something happens (“until…”, “once X is out”), say so in its prompt: the run ends it with report_outcome’s end when that has happened.',
+      'To send the user\'s own words into this conversation later (“send this to the session on Monday at 9”, “every weekday at 9 ask for the build status”), set message true: the prompt is then posted here word for word, as if the user had typed it at that time (no “scheduled task” wording, no report request, nothing added), by this conversation\'s own agent, model and permissions, or queued if it is at work. It goes as one-off at the time, or on a repeat (every day, weekdays, a weekday each week, a date each month) until the optional until date; a one-off goes away after sending. The user can then see, change, send now or cancel it above the message box.',
       'To run one of the user\'s apps each time instead (Apps; app_api GET /api/apps lists them), give template (the app and its answers) in place of prompt: each run is a run of it, with the answers given.',
     ].join(' '),
     inputSchema: {
@@ -348,6 +365,8 @@ function scheduleTask(tz: string): RunTool {
         prompt: { type: 'string', description: 'What the agent does on each run.' },
         schedule: scheduleSchema(tz),
         where: { type: 'string', enum: ['new', 'here'], description: 'new (default): each run starts a new session. here: each run posts into this conversation.' },
+        message: { type: 'boolean', description: 'true: a message for later. prompt is the user\'s own text, posted into this conversation word for word at the time (where, agent, model, cwd and template are not used).' },
+        until: { type: 'string', description: 'message on a repeat: the last day it may send, a local date like "2026-12-31"; it goes away after.' },
         agent: { type: 'string', description: 'Who runs it: claude, codex, or an ACP agent’s id (console is Custom). Default: the agent of this conversation.' },
         model: { type: 'string', description: 'A model id, or "auto" for Automatic: the Best tier’s model for the agent, which may move itself to Max when a problem proves too hard. Default: Automatic when this conversation is on it, else this conversation’s model.' },
         cwd: { type: 'string', description: 'The folder runs work in; default: this conversation’s.' },
@@ -364,7 +383,8 @@ function scheduleTask(tz: string): RunTool {
       const d = ctx.deps;
       if (inRun(d, ctx)) throw new Error('A scheduled run cannot schedule more tasks. If another task would help, say so in your summary and the user can set it up.');
       const draft = draftFrom(d, ctx, a, tz);
-      if (!draft.prompt && !draft.app) throw new Error('Give the prompt each run gets (or an app to run)');
+      if (!draft.prompt && !draft.app) throw new Error(a.message === true ? 'Give the message to send' : 'Give the prompt each run gets (or an app to run)');
+      if (draft.kind === 'message' && (draft.schedule.kind === 'webhook' || draft.schedule.kind === 'watch' || draft.schedule.kind === 'every')) throw new Error('A message goes once, or every day, week or month: use once, daily (with days) or cron');
       Object.assign(draft, strip(d.scheduler.normalize(draft)));
       if (draft.app) draft.appName = d.scheduler.templateName(draft.app.id);
       if (d.scheduler.list({ boards: false }).length >= 100) throw new Error('There are 100 scheduled tasks already: the user should remove some first.');
@@ -444,7 +464,7 @@ function listTasks(tz: string): RunTool {
           t.enabled ? (t.nextAt ? `next ${localText(t.nextAt, tz)}` : 'no run to come') : `paused${t.pausedReason ? ` (${t.pausedReason})` : ''}`,
           t.recent?.[0] ? `last: ${OUTCOME_LABEL[t.recent[0].status].toLowerCase()}, ${localText(t.recent[0].at, tz)}` : 'not run yet',
           agentLabel(d.db, t),
-          t.target === ctx.key ? 'posts into this conversation' : t.target ? 'posts into another session' : `new session in ${t.cwd}`,
+          t.kind === 'message' ? (t.target === ctx.key ? 'a message the user set to send later into this conversation' : 'a message the user set to send later into another session') : t.target === ctx.key ? 'posts into this conversation' : t.target ? 'posts into another session' : `new session in ${t.cwd}`,
           ...(as ? [`runs as ${as.name}`] : []),
         ].join(' · ');
       });
