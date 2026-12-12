@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.151.2 · 12 December 2026
+
+All six articles on the Hydor blog are easier to read in all eight languages.
+
+- **Shorter introductions.** The articles get to the technical questions sooner, with the original examples, interactive figures and measurements intact.
+- **Complete summaries.** The blog index shows the whole summary for each article, even on a narrow screen.
+
 ## 0.151.1 · 11 December 2026
 
 One fix: agents hear only of the sessions that really bear on their work.

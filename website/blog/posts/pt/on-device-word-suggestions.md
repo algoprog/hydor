@@ -1,6 +1,6 @@
 ---
 title: Sugestões de palavras que nunca saem do seu computador
-description: Como o Hydor completa a palavra que você está digitando e sugere a próxima em cerca de 200 idiomas, com um modelo de 49 milhões de parâmetros que roda no seu processador e aprende como você escreve sem que nada do que você digita saia da máquina.
+description: Um modelo de 49 milhões de parâmetros no seu computador aprende como você escreve e sugere palavras em cerca de 200 idiomas.
 date: 2026-11-23
 tags: Sugestões de palavras, Pesquisa
 cover: /img/blog/on-device-word-suggestions/cover.webp
@@ -9,11 +9,11 @@ og: /img/blog/on-device-word-suggestions/og.jpg
 order: 3
 ---
 
-Digite “Please let me know if you have any ques” no Hydor e **tions.** aparece em cinza depois do cursor. Pressione <kbd>Tab</kbd> para aceitar. É só isso que uma sugestão faz: completa a palavra que você está escrevendo e mostra a próxima em um tom mais discreto. O mais interessante é o pouco que isso exige. Um modelo de 48,8 milhões de parâmetros roda no seu processador, funciona em cerca de 200 idiomas e aprende como você escreve sem que nada do que você digite saia da máquina.
+Digite “Please let me know if you have any ques” no Hydor. O trecho **tions.** aparece em cinza. Pressione <kbd>Tab</kbd> para aceitá-lo. Às vezes, a próxima palavra também aparece, num tom um pouco mais claro. Você tem até a próxima tecla para decidir se a sugestão é útil. O modelo tem ainda menos tempo para gerá-la.
 
-As sugestões de palavras do Hydor usam o [Grayling](https://github.com/algoprog/grayling), um motor de código aberto escrito em Rust (AGPL-3.0-only). Uma única instância roda no seu computador, compartilhada por todos os programas que a usam. Este artigo trata do modelo que ela roda, o [`grayling-49m`](https://huggingface.co/algoprog/grayling-49m). O Grayling também tem um app próprio para macOS, Windows e Linux ([downloads](https://github.com/algoprog/grayling/releases)), que leva as mesmas sugestões às caixas de texto de qualquer programa, e pacotes para npm (`grayling`), PyPI (`grayling`) e crates.io.
+O [Grayling](https://github.com/algoprog/grayling), motor de código aberto escrito em Rust que gera as sugestões do Hydor, roda o [`grayling-49m`](https://huggingface.co/algoprog/grayling-49m) no seu próprio processador. O modelo tem 48,8 milhões de parâmetros, funciona em cerca de 200 idiomas e aprende como você escreve. Nenhum texto sai do seu computador para gerar uma sugestão.
 
-Cada seção começa com uma explicação simples e depois entra nos detalhes, com números da [ficha publicada do modelo](https://huggingface.co/algoprog/grayling-49m). Os números são da **versão 2**, publicada em 24 de novembro de 2026 e incluída no Hydor a partir da versão 0.111.0.
+Os programas do mesmo computador compartilham uma única instância do motor (AGPL-3.0-only). O Grayling também tem um [app para computador](https://github.com/algoprog/grayling/releases) para macOS, Windows e Linux e pacotes para npm (`grayling`), PyPI (`grayling`) e crates.io. As medições a seguir são da **versão 2** do modelo, descrita na [ficha publicada do modelo](https://huggingface.co/algoprog/grayling-49m).
 
 ## O que aparece na tela
 
@@ -32,7 +32,7 @@ Outras três coisas acontecem automaticamente:
 
 <!-- figure: typing -->
 
-Funciona nas caixas de mensagens, em parágrafos de **Documentação** e também nas caixas menores, como acompanhamentos, painéis Perguntar, notas de memória e seu perfil. O recurso vem ativado. Para desligá-lo, vá até **Configurações → Recursos → Sugestões de palavras**. O app só começa a baixar os arquivos na primeira vez que você digita em uma caixa de mensagens ou em um documento. Nesse momento, ele mesmo se configura e faz um download único de cerca de 1,2 GB. Sem sugestões em cinza na tela, todas as teclas funcionam como de costume. O [guia](/docs/documents-voice#word-suggestions-as-you-type) traz mais detalhes.
+As sugestões funcionam nas caixas de mensagens, em parágrafos de **Documentação** e também nos campos menores, como os de mensagens de acompanhamento, painéis Perguntar, notas de memória e perfil. Elas vêm ativadas por padrão. Para desativá-las, vá até **Configurações → Recursos → Sugestões de palavras**. Na primeira vez que você digita em uma caixa de mensagens ou em um documento, o Hydor configura as sugestões com um download único de cerca de 1,2 GB. Sem sugestões em cinza na tela, todas as teclas funcionam como de costume. O [guia](/docs/documents-voice#word-suggestions-as-you-type) traz mais detalhes.
 
 ![A caixa de mensagens mostra o início da palavra em branco, o restante em cinza e a próxima palavra em um tom ainda mais discreto.](/img/app-suggest.webp "A caixa de mensagens do app. O restante da palavra aparece em cinza e a próxima em um tom ainda mais discreto.")
 
@@ -40,9 +40,11 @@ Funciona nas caixas de mensagens, em parágrafos de **Documentação** e também
 
 São três motivos.
 
-**Nada do que você digita sai da máquina.** Para sugerir palavras, o sistema precisa ler o que você está escrevendo. É justamente o que você talvez prefira não enviar a um servidor. Aqui, as sugestões vêm de modelos que rodam no seu computador. O modelo que aprende com você fica na pasta de dados do app e não é compartilhado. Depois do primeiro download, o recurso funciona sem baixar mais nada e dispensa placa de vídeo.
+**As sugestões são privadas.** Para completar uma palavra, o modelo precisa ler o que você está escrevendo. É justamente o que você talvez prefira não enviar a um servidor. O Hydor gera as sugestões no seu computador e guarda o modelo que aprende com você na pasta de dados do app, sem compartilhá-lo com ninguém. As sugestões exigem um único download e dispensam placa de vídeo.
 
-**Acompanha seu ritmo.** Uma sugestão que chega depois da próxima tecla mais atrapalha do que ajuda. Enquanto você digita uma palavra, o motor reaproveita os cálculos ao receber a letra seguinte. Assim, responde rápido à maioria das teclas. A primeira sugestão de uma nova palavra é a mais lenta. Em um teste com textos digitados tecla por tecla, a mediana foi de 19 ms com o modelo pequeno sozinho e 41 ms com o Qwen3.5-0.8B junto dele (90% das sugestões ficaram abaixo de 55 ms e 244 ms, respectivamente). A medição foi feita em um AMD Ryzen Threadripper PRO 9955WX com 4 threads, enquanto o computador também estava ocupado com outras tarefas.
+**Acompanha seu ritmo.** Uma sugestão que chega depois da próxima tecla mais atrapalha do que ajuda. A primeira sugestão de uma nova palavra é a mais lenta. A cada letra seguinte, o motor reaproveita os cálculos feitos para aquela palavra.
+
+Em um teste de digitação tecla por tecla só com o modelo pequeno, a mediana do tempo de espera foi de 19 ms e 90% das sugestões chegaram em menos de 55 ms. Com o Qwen3.5-0.8B junto dele, esses tempos foram de 41 ms e 244 ms. A medição foi feita em um AMD Ryzen Threadripper PRO 9955WX com 4 threads, enquanto o computador também estava ocupado com outras tarefas.
 
 **Funciona no idioma em que você escreve.** O modelo foi treinado com textos em cerca de 200 idiomas, sem se limitar ao inglês e a alguns outros idiomas.
 
@@ -50,7 +52,7 @@ São três motivos.
 <div class="stat"><b data-count-to="48.8" data-suffix="M">48.8M</b><span>de parâmetros no modelo pequeno</span></div>
 <div class="stat"><b data-count-to="202">202</b><span>idiomas nos textos de treinamento</span></div>
 <div class="stat"><b data-count-to="19" data-suffix=" ms">19 ms</b><span>tempo mediano por sugestão durante a digitação, só com o modelo pequeno, na CPU</span></div>
-<div class="stat"><b>0</b><span>palavras digitadas enviadas para fora do computador</span></div>
+<div class="stat"><b>0</b><span>palavras digitadas enviadas para fora do computador para gerar sugestões</span></div>
 </div>
 
 **Por dentro.** Os pesos ocupam 195 MB (float32). O modelo pequeno roda na CPU, no motor em Rust do Grayling. Dispensa Python, PyTorch e qualquer instalação adicional. O PyTorch é necessário só para treinar. Os tempos acima foram medidos com textos digitados tecla por tecla. A primeira sugestão de uma palavra é a mais demorada, e as teclas seguintes custam bem menos. Esse tempo inicial aparece no p90, de 55 ms com só o modelo pequeno e de 244 ms com o Qwen3.5-0.8B.
@@ -72,19 +74,21 @@ p = (1 − λ) · p(Qwen3.5) + λ · p(small model)
 - **A identificação do idioma.** O motor estima o idioma a partir dos tokens, usando os 20.000 mais frequentes de cada idioma e a probabilidade de cada um. Com os primeiros 16 tokens, acerta 88,7% das vezes. Aceita a previsão quando a probabilidade a posteriori chega a 0,9, o que acontece em 87,5% desses textos. Das previsões aceitas, 95,3% estão corretas. Os erros ocorrem principalmente entre variedades próximas (dialetos do árabe, bósnio e croata, malaio e indonésio, xhosa e zulu) e raramente têm efeito. Em 99,3% das frases completas, a decisão sobre combinar os modelos é a mesma para o idioma previsto e o idioma real.
 - **A escolha por idioma.** Para cada uma das 204 variantes linguísticas do FLORES-200, `switch.json` determina se o motor combina as previsões com as do Qwen3.5 (104 variantes) ou usa só o Qwen3.5, conforme a alternativa mais precisa na metade de desenvolvimento do FLORES-200. Inglês, espanhol, alemão e francês estão entre os idiomas em que o Qwen3.5 sozinho se sai melhor, até o modelo ter aprendido com a sua escrita ([veja abaixo](#learning-how-you-write)).
 - **Respeito às letras que você digitou.** Quando você está no meio de uma palavra, o motor mantém apenas continuações compatíveis com as letras já digitadas e usa essas opções para completá-la.
-- **A lista de palavras.** Depois que você digita duas letras de uma palavra, o motor também considera as 20 palavras mais comuns daquele idioma que começam com essas letras. A lista abrange 183 idiomas, com frequências calculadas a partir dos textos públicos de pré-treinamento. Ocupa 23 MB e é baixada uma única vez junto com o modelo pequeno. A pontuação de uma palavra candidata segue `ln P(word) + 0.25 · ln f(word)`. P é a probabilidade da palavra inteira segundo os modelos, e f é sua frequência relativa entre as palavras da lista. A decisão de mostrar a palavra continua sendo tomada pela comparação da probabilidade dos modelos com o limiar. A lista muda qual palavra aparece, sem mudar a frequência das sugestões. Nos textos reservados para a comparação, ela poupa de 3 a 6 teclas a mais em cada 100.
+- **A lista de palavras.** Depois que você digita duas letras de uma palavra, o motor também considera as 20 palavras mais comuns daquele idioma que começam com essas letras. A lista abrange 183 idiomas, com frequências calculadas a partir dos textos públicos de pré-treinamento. Ocupa 23 MB e é baixada uma única vez junto com o modelo pequeno. A pontuação de uma palavra candidata segue `ln P(word) + 0.25 · ln f(word)`. P é a probabilidade da palavra inteira segundo os modelos, e f é sua frequência relativa entre as palavras da lista. Só a probabilidade P precisa atingir o limiar. A lista muda qual palavra aparece, sem mudar a frequência das sugestões. Nos textos reservados para a comparação, ela poupa de 3 a 6 teclas a mais em cada 100.
 
 ## Quando o modelo fica em silêncio
 
 Uma sugestão errada atrapalha. Por isso, cada previsão vem com um valor de confiança, e o Hydor só a mostra se a confiança for suficiente. **Segurança antes de mostrar** define o limiar. As três opções correspondem a metas de acerto entre as sugestões exibidas. **Mais** (o padrão) busca 20%, **Equilibrado**, 40%, e **Mais seguro**, 50%.
 
-**Por dentro.** Um valor de confiança de 0,8 diz pouco até que você saiba como a confiança do modelo se relaciona com o acerto. O arquivo `calibration.json` da ficha registra, para cada modo (a combinação, só o Qwen3.5 ou só o modelo pequeno), a confiança necessária para acertar 30%, 40% ou 50% das sugestões exibidas, medida no FLORES-200. O Hydor acrescenta o limiar de 20%, medido da mesma forma. O mesmo limiar produz outras taxas de acerto em outros tipos de texto. Nas conversas de uma pessoa, o limiar de 30% acertava 41% das vezes. Por isso, **Mais** tem como meta 20%. Nessas conversas, esse limiar dá 29% de acerto e exibe sugestões em 71% dos momentos possíveis, ante 46%.
+**Por dentro.** Um nível de confiança de 0,8 diz pouco até você saber com que frequência as sugestões com essa pontuação estão certas. O arquivo `calibration.json` da ficha traz os limiares para acertar 30%, 40% ou 50% das sugestões exibidas no FLORES-200, separadamente para cada modo (a combinação, só o Qwen3.5 ou só o modelo pequeno). O Hydor mede o limiar de 20% da mesma forma. O mesmo limiar produz outras taxas de acerto em outros tipos de texto.
+
+Nas conversas de uma pessoa, o limiar de 30% resultou em 41% de acerto, mas cobriu só 46% das oportunidades de sugerir uma palavra. Com o limiar de 20%, a taxa de acerto foi de 29% e a cobertura subiu para 71%. Por isso, **Mais** usa o limiar mais baixo.
 
 A qualidade de uma configuração é medida pela **economia de digitação**, ou seja, a parcela de teclas que as sugestões poupam em relação a digitar sem ajuda. Aceitar uma sugestão custa um <kbd>Tab</kbd>, então completar a palavra com 6 letras poupa 5 teclas.
 
 <!-- figure: keystrokes -->
 
-Por isso, os sistemas são comparados na mesma taxa de acerto. Um modelo que mostra uma sugestão a cada tecla sempre poupa mais digitação, mas a maioria das previsões sai errada e atrapalha. Cada modelo é ajustado para mostrar só as previsões com confiança suficiente para chegar à mesma taxa de acerto. Assim, dá para comparar a economia de digitação em condições equivalentes. Nas frases de 193 idiomas que usam espaços (FLORES-200 devtest, 20 frases por idioma, as primeiras 16 palavras de cada uma, todas inéditas para o modelo), cada sistema atinge a taxa de acerto a que foi ajustado:
+Um modelo que mostra uma sugestão a cada tecla sempre poupa mais digitação, mas a maioria das previsões sai errada e atrapalha. Para uma comparação justa, primeiro se ajusta o limiar de cada modelo para que todos tenham a mesma taxa de acerto. Depois se contam as teclas poupadas. O teste cobriu 193 idiomas que usam espaços. Para cada idioma, foram selecionadas 20 frases do FLORES-200 devtest e usadas as primeiras 16 palavras de cada uma. O modelo nunca tinha visto essas frases. Todos os sistemas atingiram a taxa de acerto prevista:
 
 <!-- figure: threshold -->
 
@@ -94,9 +98,11 @@ No modo **Equilibrado**, a combinação poupa 10,3% das teclas, ante 9,0% do Qwe
 
 A maior parte dos sistemas de autocompletar funciona bem em inglês e em poucos outros idiomas. Um modelo grande também funciona assim. As piores sugestões são nos idiomas dos quais ele leu pouco. O modelo pequeno foi treinado para ajudar justamente nesses casos.
 
-**Por dentro.** O modelo aprendeu apenas com textos públicos. O corpus reuniu 49,4 bilhões de tokens em 202 idiomas, sobretudo do [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) e do [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu), com uma parcela da Wikipédia e do MADLAD-400 para os idiomas com pouco texto na web, além de algumas conversas. Antes do treinamento, foram removidos todos os documentos que continham alguma frase do FLORES-200, de modo que as frases de teste fossem inéditas para o modelo. O treinamento teve três etapas, cada uma partindo da anterior: cerca de 2 bilhões de tokens, depois 7,5 bilhões e, por fim, 10 bilhões.
+**Por dentro.** O modelo aprendeu apenas com textos públicos. O corpus reuniu 49,4 bilhões de tokens em 202 idiomas, sobretudo do [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) e do [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu), com uma parcela da Wikipédia e do MADLAD-400 para os idiomas com pouco texto na web, além de algumas conversas. Antes do treinamento, foram removidos todos os documentos que continham alguma frase do FLORES-200, de modo que as frases de teste fossem inéditas para o modelo. As três primeiras etapas do treinamento usaram cerca de 2 bilhões de tokens, depois 7,5 bilhões e depois 10 bilhões.
 
-A distribuição dos textos faz diferença na última etapa. Dos textos usados nela, 70% vêm dos 141 idiomas em que o Qwen3.5-0.8B tem o pior desempenho (alguns são lidos até 10 vezes), 27% vêm dos outros idiomas e 3% vêm de conversas. Ler o corpus inteiro uma vez produziu um modelo melhor na média, mas pior justamente onde o Qwen3.5 precisa de ajuda, porque os idiomas com menos dados receberam um décimo da parcela que teriam nessa etapa. A versão 2 acrescentou uma quarta etapa de 1 bilhão de tokens. Cerca de um terço veio de textos que pessoas digitaram, como mensagens a um assistente e e-mails. Por isso, a nova versão poupa mais digitação que a versão 1 em e-mails (23,4% ante 17,0% com o modelo sozinho) e no chat. Uma execução de controle que usou apenas textos da web não trouxe ganhos nesses casos.
+Na terceira etapa, 70% dos textos vêm dos 141 idiomas em que o Qwen3.5-0.8B tem o pior desempenho, 27% vêm dos outros idiomas e 3% vêm de conversas. Em alguns idiomas, o modelo lê o mesmo texto até 10 vezes. Com uma única passagem pelo corpus inteiro, os idiomas com menos dados receberam só um décimo dessa parcela. Esse modelo foi melhor na média, mas pior justamente onde o Qwen3.5 precisa de ajuda.
+
+A quarta etapa da versão 2 usa 1 bilhão de tokens. Cerca de um terço vem de mensagens que as pessoas enviaram a um assistente e de e-mails. Nos e-mails, o modelo pequeno sozinho poupa 23,4% das teclas, ante 17,0% na versão 1. Ele também poupa mais teclas nas conversas. Uma execução de controle só com textos da web não trouxe ganhos em nenhum dos dois casos.
 
 <!-- figure: languages -->
 
@@ -106,13 +112,19 @@ Em inglês, acontece o inverso. Nas mensagens digitadas para um assistente e nos
 
 ## Como o modelo aprende com a sua escrita
 
-Por padrão, o modelo pequeno também aprende seus nomes, termos e jeito de escrever. Ele lê as fontes que você deixa ativadas: suas mensagens aos agentes, as respostas dos agentes, as notas de memória que você escreveu e seus documentos. O aprendizado acontece quando o computador está ocioso (você está há dez minutos sem digitar e há memória disponível), em segundo plano, na prioridade mais baixa, toda noite, toda semana ou só quando você clica em **Treinar de novo**. O que você escreveu fica no seu computador. O modelo gerado fica na pasta de dados do app e não é compartilhado.
+Por padrão, o modelo pequeno aprende os nomes e termos que você usa e seu jeito de escrever. Ele lê as fontes que você deixa ativadas, como suas mensagens aos agentes, as respostas dos agentes, as notas de memória que você escreveu e seus documentos. Você pode treiná-lo toda noite, toda semana ou só quando clicar em **Treinar de novo**.
+
+O treinamento roda em segundo plano, na prioridade mais baixa, quando você está há dez minutos sem digitar e há memória disponível. Nenhum texto sai do computador para treinar o modelo de sugestões. O modelo fica na pasta de dados do app e não é compartilhado com ninguém.
 
 <!-- figure: learning -->
 
-Em um computador sem placa de vídeo, uma execução pode levar horas. Quando há uma placa NVIDIA com pelo menos 4 GB livres ou um Mac com Apple silicon, o treinamento usa esse hardware e roda várias vezes mais rápido. A prioridade é usar uma placa que nenhum outro programa esteja usando. Se todas estiverem ocupadas por servidores de modelos (vLLM, Ollama), a execução compartilha a placa de um servidor ocioso e deixa ainda 2 GB livres. Enquanto os servidores estão trabalhando, o treinamento roda na CPU. Durante uma execução, você pode clicar em **Pausar**, o que conserva o aprendizado até ali, inclusive após uma reinicialização, e então em **Retomar**. Você também pode clicar em **Parar**, o que descarta a execução e preserva o modelo que já tem. **Esquecer o que aprendeu** exclui o modelo criado a partir da sua escrita e volta ao que veio com o app.
+Em um computador sem placa de vídeo, uma execução pode levar horas. Quando há uma placa NVIDIA com pelo menos 4 GB livres ou um Mac com Apple silicon, o treinamento usa esse hardware e roda várias vezes mais rápido. A prioridade é usar uma placa que nenhum outro programa esteja usando. Se todas estiverem ocupadas por servidores de modelos (vLLM, Ollama), o Hydor pode compartilhar uma placa se o servidor estiver ocioso e deixar mais 2 GB livres. Enquanto os servidores estão trabalhando, o treinamento roda na CPU.
 
-**Por dentro.** O risco de aprender com os textos de uma só pessoa é esquecer o que já sabia. O Hydor lida com isso de duas formas. Primeiro, **cada execução recomeça com o modelo que veio com o app** e aprende com tudo o que você escreveu (a parte mais recente, em torno dos últimos três milhões de palavras). Antes da versão 0.110.0, cada treino curto da noite partia do resultado anterior. Ao longo das semanas, o modelo piorava em outros idiomas e, por fim, na sua própria escrita. Segundo, durante o treinamento, **o modelo revê textos públicos junto com os seus**. O modelo vem com 20 milhões de tokens de texto público, e cada execução revê trechos diferentes para conservar o que aprendeu nos outros idiomas. O que você digitou tem mais peso que o restante (**Peso das minhas próprias palavras**, 4 por padrão, com valores de 1 a 16).
+Durante uma execução, você pode clicar em **Pausar**, o que conserva o aprendizado até ali, inclusive após uma reinicialização, e então em **Retomar**. Você também pode clicar em **Parar**, o que descarta a execução e preserva o modelo que já tem. **Esquecer o que aprendeu** exclui o modelo criado a partir da sua escrita e volta ao que veio com o app.
+
+**Por dentro.** O risco de aprender com os textos de uma só pessoa é esquecer o que já sabia. Quando cada treino curto da noite partia do resultado anterior, o modelo piorava ao longo das semanas, primeiro em outros idiomas e, por fim, na sua própria escrita. O Hydor toma duas precauções. Primeiro, **cada execução recomeça com o modelo que veio com o app** e usa todas as fontes que você escolheu, até o limite aproximado dos últimos três milhões de palavras.
+
+Segundo, **o modelo revê textos públicos junto com os seus**. Cada execução usa trechos diferentes dos 20 milhões de tokens de texto público que vêm com o modelo para que ele não esqueça os outros idiomas. O que você digitou tem mais peso que o restante (**Peso das minhas próprias palavras**, 4 por padrão, com valores de 1 a 16).
 
 A cópia personalizada só é usada para os idiomas em que você escreve (segundo a ficha, depois de aprender com pelo menos 2.000 tokens de um idioma). Nos demais, o app usa o modelo original, de modo que o aprendizado não prejudique os idiomas que você não usa. Isso exige cerca de 250 MB a mais de memória enquanto o recurso de sugestões está rodando.
 
@@ -124,7 +136,7 @@ Sem ter aprendido com a pessoa, acrescentar o modelo pequeno custaria 2,1 pontos
 
 ## Código aberto e fácil de testar
 
-O modelo `grayling-49m` (chamado `hydor-suggest-49m` até 30 de novembro de 2026) está no [Hugging Face](https://huggingface.co/algoprog/grayling-49m) sob AGPL-3.0-only, assim como o Hydor (o tokenizador vem do Qwen3.5, sob Apache-2.0). Ele roda no [Grayling](https://github.com/algoprog/grayling), que gera as sugestões de palavras do Hydor. Qualquer programa no seu computador pode usar o [motor](https://github.com/algoprog/grayling/tree/main/crates/grayling), escrito em Rust. A receita pública de treinamento e os scripts de teste estão em [`training`](https://github.com/algoprog/grayling/tree/main/training), no mesmo repositório. Se você quiser receber sugestões em todos os programas, o app do Grayling para macOS, Windows e Linux, disponível na página de [versões](https://github.com/algoprog/grayling/releases), mostra as sugestões nas caixas de texto de qualquer um deles.
+O modelo `grayling-49m` está no [Hugging Face](https://huggingface.co/algoprog/grayling-49m) sob AGPL-3.0-only, assim como o Hydor. O tokenizador é o do Qwen3.5, sob Apache-2.0. O modelo roda no [Grayling](https://github.com/algoprog/grayling), e qualquer programa no seu computador pode usar o [motor](https://github.com/algoprog/grayling/tree/main/crates/grayling), escrito em Rust. A receita de treinamento e os scripts de teste ficam em [`training`](https://github.com/algoprog/grayling/tree/main/training), no mesmo repositório. Para receber sugestões nas caixas de texto de qualquer programa, baixe o app do Grayling para macOS, Windows ou Linux na página de [versões](https://github.com/algoprog/grayling/releases).
 
 O modelo é incompatível com `transformers`, por isso `AutoModel` não o carrega. O pacote Python do Grayling carrega o modelo, sem PyTorch e sem precisar compilar nada:
 
@@ -151,7 +163,7 @@ O snapshot também inclui a lista de palavras, `words.bin` (23 MB, de cerca de 3
 
 ## Comparação com teclados de celular
 
-Os teclados de celular fazem isso há anos. Como uma sugestão do Grayling se compara às deles? O teste digitou os mesmos 279 textos, tecla por tecla, em cada programa. São 60 mensagens em inglês que pessoas escreveram a um assistente (do OpenAssistant oasst2), 59 frases em inglês e 160 frases em oito outros idiomas do FLORES-200 devtest. Cada programa insere o espaço à sua maneira. O Grayling o insere depois de <kbd>Tab</kbd>, e os teclados o inserem automaticamente. O Grayling usa o limiar padrão (**Mais**, 20% de acerto). A tabela mostra quantas teclas a primeira sugestão poupou:
+Os teclados de celular fazem isso há anos. Como uma sugestão do Grayling se compara às deles? No teste, os mesmos 279 textos foram digitados tecla por tecla em cada programa. São 60 mensagens em inglês que pessoas escreveram a um assistente (do OpenAssistant oasst2), 59 frases em inglês e 160 frases em oito outros idiomas do FLORES-200 devtest. O teste manteve o espaço que o Grayling insere depois de <kbd>Tab</kbd> e o espaço automático de cada teclado. O Grayling usou o limiar padrão (**Mais**, 20% de acerto). A tabela mostra a proporção de teclas que a primeira sugestão poupou:
 
 | | Mensagens em inglês | Frases em inglês | 8 outros idiomas |
 |---|---|---|---|
@@ -170,7 +182,9 @@ Há outro detalhe na comparação. Os teclados mostram três palavras em uma fai
 
 Um modelo desse tamanho comete erros simples, como problemas de concordância e sugestões inadequadas para palavras raras e nomes. Sozinho, poupa 5,7% das teclas onde o Qwen3.5 poupa 9,0% (com 40% de acerto, no FLORES). Seu valor está na combinação e no que aprende com você.
 
-Os testes usaram frases do FLORES-200 (notícias traduzidas, textos de viagem e de wiki), duas coleções públicas de mensagens e e-mails e as conversas de uma só pessoa. A variedade de conversas e documentos testados é limitada. O limiar vem do FLORES, de modo que a taxa de acerto das sugestões muda em outros textos. Como o modelo viu a maioria das conversas do OpenAssistant no pré-treinamento, os números nessas mensagens o favorecem. A comparação com teclados de celular usou um conjunto de 279 textos em um só computador, com os teclados rodando em emuladores e simuladores. Ela indica como se comparam nessas condições. A experiência com o aparelho na mão é outra questão, e o relatório explica o que foi possível medir em cada caso.
+Os testes usaram frases do FLORES-200 (notícias traduzidas, textos de viagem e de wiki), duas coleções públicas de mensagens e e-mails e as conversas de uma só pessoa. A variedade de conversas e documentos testados é limitada. O limiar vem do FLORES, de modo que a taxa de acerto das sugestões muda em outros textos. Como o modelo viu a maioria das conversas do OpenAssistant no pré-treinamento, os números nessas mensagens o favorecem.
+
+A comparação com teclados de celular usou um conjunto de 279 textos em um só computador, com os teclados rodando em emuladores e simuladores. A comparação não mostra como é digitar com o celular na mão. O relatório explica o que foi ou não possível medir em cada caso.
 
 Para cerca de um terço dos idiomas, há pouco texto público e a precisão é baixa mesmo com esse modelo (8,6% nos 57 idiomas mais fracos). Alguns idiomas são difíceis de identificar com segurança, e para alguns poucos nem existe um perfil.
 

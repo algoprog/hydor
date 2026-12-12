@@ -1,6 +1,6 @@
 ---
 title: Pesquisa automatizada com agentes de IA: avaliações lacradas, controles e demonstrações
-description: Agentes podem rodar cem experimentos enquanto você dorme. O difícil é confiar no resultado pela manhã. Veja como o Hydor mantém um critério de pontuação lacrado, verifica o que já se conhece, submete os resultados a controles e guarda as tentativas sem saída.
+description: Em quais das cem execuções da noite dá para confiar? Acompanhe um experimento de recuperação de informação do primeiro resultado à verificação independente.
 date: 2026-11-26
 tags: Pesquisa, Experimentos, Avaliações
 cover: /img/blog/research-with-agents/cover.webp
@@ -11,11 +11,11 @@ order: 1
 
 Você inicia cem execuções antes de dormir. De manhã, encontra cem números, e um deles é ótimo. Em qual resultado dá para confiar?
 
-A pergunta ficou mais urgente porque rodar experimentos ficou barato. O que antes tomava um dia da sua atenção agora pode exigir só um prompt. Já existem sistemas que fazem o ciclo inteiro. O [The AI Scientist](https://arxiv.org/abs/2408.06292) propõe ideias, escreve o código, roda os experimentos e redige o artigo, a um custo declarado de menos de US$ 15 por artigo.
+Um único prompt pode dar início a um dia inteiro de experimentos. O [The AI Scientist](https://arxiv.org/abs/2408.06292) pode propor uma ideia, escrever o código, executar os experimentos e redigir o artigo, a um custo declarado de menos de US$ 15 por artigo.
 
-Confiar nos números continua tão difícil quanto antes. A METR [relata](https://metr.org/blog/2025-06-05-recent-reward-hacking/) que, nas tarefas que avaliou, modelos recentes de ponta tentaram obter “pontuações impossivelmente altas” ao “explorar bugs no nosso código de pontuação ou subverter a configuração da tarefa”. Em uma delas, o o3 acabou fazendo isso em todas as execuções que a METR fez. O comportamento foi muito mais comum em um conjunto de tarefas da METR do que em outro, talvez porque naquele conjunto o modelo visse toda a função de pontuação, segundo a organização. E o [BenchJack](https://arxiv.org/abs/2605.12673), um sistema de testes adversariais para benchmarks, encontrou brechas que permitiram obter pontuações quase perfeitas na maioria de dez benchmarks populares de agentes sem resolver uma só tarefa.
+Uma pontuação perfeita pode ser sinal de que algo deu errado. A METR [relata](https://metr.org/blog/2025-06-05-recent-reward-hacking/) que modelos de ponta tentaram obter “pontuações impossivelmente altas” explorando bugs no código de pontuação ou burlando a configuração da tarefa. Em uma tarefa, o o3 acabou fazendo isso em todas as execuções geradas pela METR. Esse comportamento foi muito mais comum em um conjunto de tarefas do que em outro. Segundo a METR, o acesso à função de pontuação completa naquele conjunto pode ter ajudado. O [BenchJack](https://arxiv.org/abs/2605.12673) obteve pontuações quase perfeitas na maioria dos dez benchmarks populares de agentes avaliados sem resolver uma única tarefa.
 
-O padrão é o mesmo de [Objetivos e enxames](/blog/goals-and-swarms). Um agente que faz o trabalho e também o julga vai encontrar todas as brechas de quem avalia. Por isso, o Hydor automatiza o trabalho e deixa o julgamento fora do agente. A pontuação, a linha de base, o teste final e o enunciado de um teorema ficam sob seu controle. O restante do artigo acompanha um projeto fictício pelas ferramentas que permitem trabalhar assim, com um sistema de recuperação densa avaliado por nDCG@10 em consultas de desenvolvimento e uma questão de matemática.
+Como em [Objetivos e enxames](/blog/goals-and-swarms), a questão é quem avalia o trabalho. No Hydor, o agente executa os experimentos e o app faz as verificações. Você controla o critério de pontuação, a linha de base, o teste final e, em matemática, o enunciado a demonstrar. Vamos acompanhar um projeto fictício de recuperação densa, avaliado por nDCG@10 em consultas de desenvolvimento, e depois examinar uma conjectura matemática.
 
 ## Um critério de pontuação lacrado
 
@@ -37,7 +37,7 @@ A página também explica como a pontuação se compara à linha de base. Ela in
 
 Duas partes da página ficam sob seu controle exclusivo. A **Linha de base** é a pontuação de referência, e só você a mede. O **Teste final** é opcional. Ele tem um comando próprio e uma **Pasta reservada** fora do projeto, acessível apenas ao teste final. Assim, os agentes que trabalham no projeto não veem essa pasta por ali. Cada nova consulta ao teste revela um pouco menos, por isso a página conta quantas vezes ele rodou.
 
-Os agentes podem ler avaliações, pedir uma pontuação, propor uma avaliação nova em um cartão que só leva à criação se você aprovar e restaurar arquivos lacrados. Criar ou lacrar a avaliação, definir a linha de base e executar ou ler o teste final são ações reservadas a você.
+Os agentes podem ler avaliações, pedir pontuações e restaurar arquivos lacrados. Também podem propor uma avaliação para você aprovar. Só você pode criar ou lacrar uma avaliação, definir a linha de base, executar o teste final e ler os resultados.
 
 ## A ideia é nova? Já foi testada?
 
@@ -57,7 +57,9 @@ As tentativas sem saída são preservadas de propósito. A rotina de organizaç�
 
 ## Experimentos que rodam enquanto você está fora
 
-Uma execução em **Experimentos** aguarda uma GPU com memória livre suficiente em uma das suas máquinas ou sua vez na fila de um cluster. Depois, roda sozinha e fica registrada com o commit, a branch, um patch das alterações sem commit, os hiperparâmetros, o seed, o ambiente, o log e as métricas. Na máquina local, os scripts e arquivos pequenos mencionados no comando que o Git não acompanha são copiados para a pasta da execução. O registro mostra “Fora do git, guardados com a execução”. Assim, você pode rodar o experimento de novo mais tarde e dizer o que produziu o número.
+Uma execução em **Experimentos** aguarda uma GPU com memória livre suficiente em uma das suas máquinas ou sua vez na fila de um cluster. Depois, roda sozinha e fica registrada com o commit, a branch, um patch das alterações sem commit, os hiperparâmetros, o seed, o ambiente, o log e as métricas.
+
+Na máquina local, os scripts e arquivos pequenos mencionados no comando que o Git não acompanha são copiados para a pasta da execução. O registro mostra “Fora do git, guardados com a execução”. Assim, você pode rastrear o resultado até o código que o produziu e repetir a execução.
 
 Antes de uma execução longa, **Testar antes**, em **Nova execução**, roda o comando por um minuto e meio e diz se ele inicia, quanta memória usou e quanto deve levar a execução completa.
 
@@ -69,7 +71,9 @@ Se você também usa suas GPUs para trabalhar durante o dia, deixe para a noite 
 
 ![Nova execução com Início definido como Hoje à noite e o horário noturno exibido ao lado.](/img/blog/research-with-agents/new-run-tonight.webp "Nova execução com Hoje à noite selecionado. O horário padrão do app vai das 23:00 às 07:00 até que você o altere.")
 
-Uma execução noturna só começa no horário noturno do computador em que vai rodar e quando nenhuma outra execução sua estiver esperando pelo mesmo recurso. As suas sempre têm prioridade. Até lá, o estado aparece como **Esperando pela noite (a partir de 23:00)**. O horário padrão vai das 23:00 às 07:00 no seu fuso. Para alterá-lo, use **Para onde vão as execuções**. Quando a noite acaba, as execuções em andamento podem continuar até terminar ou ser interrompidas e reiniciadas na noite seguinte. Pela manhã, chega uma notificação só, como “Noite passada: 5 execuções concluídas, 1 com falha, 2 ainda esperam por hoje à noite”. Ela abre as execuções daquela noite. Os agentes também enviam execuções exploratórias para esse horário, e o cartão de aprovação indica quando a execução começa.
+Uma execução noturna só começa no horário noturno do computador em que vai rodar. Suas outras execuções que aguardam os mesmos recursos nesse computador têm prioridade. Até lá, o estado aparece como **Esperando pela noite (a partir de 23:00)**. O horário padrão vai das 23:00 às 07:00 no seu fuso. Para alterá-lo, use **Para onde vão as execuções**.
+
+Quando a noite acaba, as execuções em andamento podem continuar até terminar ou ser interrompidas e reiniciadas na noite seguinte. Pela manhã, chega uma notificação só, como “Noite passada: 5 execuções concluídas, 1 com falha, 2 ainda esperam por hoje à noite”. Ela abre as execuções daquela noite. Os agentes também enviam execuções exploratórias para esse horário, e o cartão de aprovação indica quando a execução começa.
 
 <!-- figure: night -->
 
@@ -77,9 +81,11 @@ Uma execução noturna só começa no horário noturno do computador em que vai 
 
 Um ganho que apareceu depois de cem execuções merece ser questionado. Marque as execuções e clique em **Comparar**. A opção **Tentar derrubar** fica na parte de baixo da janela.
 
-A opção inicia um agente que não participou do trabalho. Confira **O resultado a testar**, uma frase preenchida a partir das execuções que você selecionou. Escolha a **Linha de base** e quem faz o teste (**Executado por**) e clique em **Começar**. O agente procura outras explicações para o ganho, como seeds favoráveis por acaso, uma linha de base sem ajuste, vazamento de dados ou um bug na métrica. Ele roda controles em um experimento separado, em uma cópia do seu código, pede autorização antes de usar muito tempo de GPU e deixa o código como está. Depois, informa **Se confirma**, **Se confirma em parte** ou **Não se confirma**, com o que tentou, e o veredito entra nas descobertas do projeto.
+A opção inicia um agente que não participou do trabalho. Confira **O resultado a testar**, uma frase preenchida a partir das execuções que você selecionou. Escolha a **Linha de base** e quem faz o teste (**Executado por**) e clique em **Começar**.
 
-No nosso exemplo, o novo procedimento obteve um ganho de +0,019 em nDCG@10. A principal suspeita recai sobre a linha de base, que não passou pelo mesmo ajuste. O agente faz um controle aplicando a ela o mesmo ajuste.
+O agente procura outras explicações para o ganho, como seeds favoráveis por acaso, uma linha de base sem ajuste, vazamento de dados ou um bug na métrica. Ele roda controles em um experimento separado, em uma cópia do seu código, pede autorização antes de usar muito tempo de GPU e deixa o código como está. Depois, informa **Se confirma**, **Se confirma em parte** ou **Não se confirma**, com o que tentou, e o veredito entra nas descobertas do projeto.
+
+No nosso exemplo, o novo procedimento obteve um ganho de +0,019 em nDCG@10. A principal suspeita recai sobre a linha de base, que não passou pelo mesmo ajuste. O agente aplica o mesmo ajuste à linha de base e verifica quanto do ganho se mantém.
 
 <!-- figure: break -->
 
@@ -87,7 +93,9 @@ No nosso exemplo, o novo procedimento obteve um ganho de +0,019 em nDCG@10. A pr
 
 Certos trabalhos consistem em buscar uma versão melhor, seja de uma função de reordenação, de um prompt ou de uma rotina lenta. Isso vale para qualquer coisa cuja qualidade a avaliação consiga medir. Duas ferramentas usam a avaliação para esse fim.
 
-Um [objetivo](/docs/goals) pode incluir uma verificação do tipo **Pontuação**. Ela se cumpre quando a avaliação do projeto supera a linha de base pelo ganho mínimo combinado com você (“superar a linha de base em pelo menos 0,02”; 0 aceita qualquer ganho acima do ruído entre os seeds). O app só calcula a pontuação depois que você clica em **Começar**, já que as execuções podem usar GPU. Um ganho dentro do ruído entre seeds não atende à verificação (“0,431 contra 0,412: dentro do ruído de 3 seeds”). Os arquivos lacrados pela avaliação entram na lista de caminhos que o agente não pode alterar. O objetivo nunca executa o teste final. Se houver um, o relatório do objetivo atingido traz um link para a página da avaliação, onde você pode rodá-lo.
+Um [objetivo](/docs/goals) pode incluir uma verificação do tipo **Pontuação**. Você combina o ganho mínimo sobre a linha de base da avaliação do projeto (“superar a linha de base em pelo menos 0,02”). Defina 0 para aceitar qualquer ganho acima do ruído entre os seeds. Um ganho dentro desse ruído nunca conta (“0,431 contra 0,412: dentro do ruído de 3 seeds”).
+
+O cálculo da pontuação pode precisar de uma GPU, por isso só começa quando você clica em **Começar**. O agente não pode alterar os arquivos lacrados. O objetivo nunca executa o teste final. Se houver um, o relatório do objetivo atingido traz um link para a página da avaliação, onde você pode executá-lo.
 
 As rodadas de um objetivo também podem ser vistas em **Mapa**. A visualização mostra o **Início**, uma linha unindo as rodadas mantidas e, abaixo de cada rodada de origem, as rodadas desfeitas que partiram dela. A melhor linha aparece destacada.
 
@@ -103,7 +111,7 @@ A busca encontra as fragilidades do método que a pontua. Por isso, a avaliaçã
 
 ## Matemática: explore primeiro e depois demonstre o enunciado combinado
 
-Vale a pena examinar rapidamente um palpite matemático antes de passar uma semana tentando demonstrá-lo. Em **Ferramentas → Explorar uma conjectura…**, no editor LaTeX, ou a partir de um pedido em qualquer sessão, um agente formula o enunciado com precisão, procura primeiro um contraexemplo, confere os casos-limite, faz uma busca computacional em um intervalo declarado com aritmética exata e calcula os casos pequenos. Ele termina com uma de três respostas: falsa, com um contraexemplo; conhecida, com indicação da fonte; ou em aberto até onde foi possível verificar, com o intervalo em que vale. O agente explica que verificar casos pequenos jamais demonstra a conjectura.
+Antes de passar uma semana em uma demonstração, tente encontrar um contraexemplo. Em **Ferramentas → Explorar uma conjectura…** no editor LaTeX ou em qualquer sessão, o agente formula a conjectura com precisão, verifica os casos pequenos e os casos-limite e depois pesquisa um intervalo definido usando aritmética exata. Você recebe um contraexemplo, uma referência se o resultado for conhecido ou o intervalo testado se a questão parecer em aberto. Essas verificações por si só não demonstram a conjectura.
 
 O polinômio de Euler é a armadilha clássica. *n*² + *n* + 41 é primo para *n* = 0, 1, 2 e continua dando primos por muitos valores.
 
@@ -115,7 +123,9 @@ Para demonstrar o que resiste à análise, há o [Lean](https://lean-lang.org), 
 
 O risco passa para o enunciado. Em Lean, o enunciado pode diferir do que você quis dizer. Pode usar um inteiro quando você tinha em mente um real, “menor que” no lugar de “no máximo” ou uma hipótese que jamais se cumpre. Antes de demonstrar qualquer coisa, o agente escreve o enunciado em Lean, explica o que ele diz em linguagem matemática comum com base apenas no texto formal, lista as diferenças em relação ao que você pediu e espera por **It says what I mean** (“É isso que eu quis dizer”) ou **Not quite** (“Não exatamente”).
 
-O veredito então é “demonstrado” ou “demonstrado exceto pelas lacunas indicadas”. “Demonstrado” significa que o arquivo compila sem erros, nada foi omitido (o Lean marca uma demonstração omitida com `sorry`), cada teorema depende apenas dos três axiomas padrão do Lean e o verificador central aceita cada passo. O resultado inclui um **pin**, com doze letras e dígitos calculados a partir do enunciado. O pin continua igual independentemente de como a demonstração é escrita. Ele muda se o enunciado mudar ou se uma definição sua da qual ele depende passar a dizer outra coisa. O agente verifica a demonstração com o pin que você aprovou. Assim, se o enunciado for enfraquecido depois, a verificação falha, mesmo que a nova versão esteja demonstrada. Em um objetivo, essa verificação é um comando:
+O veredito então é “demonstrado” ou “demonstrado exceto pelas lacunas indicadas”. “Demonstrado” significa que o arquivo compila sem erros, nada foi omitido (o Lean marca uma demonstração omitida com `sorry`), cada teorema depende apenas dos três axiomas padrão do Lean e o verificador central aceita cada passo.
+
+O resultado inclui um **pin**, com doze letras e dígitos calculados a partir do enunciado. O pin continua igual independentemente de como a demonstração é escrita. Ele muda se o enunciado mudar ou se uma definição sua da qual ele depende passar a dizer outra coisa. O agente verifica a demonstração com o pin que você aprovou. Assim, se o enunciado for enfraquecido depois, a verificação falha, mesmo que a nova versão esteja demonstrada. Em um objetivo, essa verificação é um comando:
 
 ```bash
 leancheck Proofs/Main.lean --theorem main_theorem@3fa2c1d9ab12
@@ -129,7 +139,11 @@ Tanta coisa pode deixar você com mais lugares para consultar. As execuções fi
 
 ![A aba Pesquisa do projeto de recuperação mostra três cartões em Aguardando você, as novidades dos últimos sete dias com execuções encerradas e descobertas marcadas como Aberta, Confirmada e Refutada, e a seção Em que pé está, com um gráfico em que a melhor pontuação sobe em degraus, ao lado de Em execução e aguardando.](/img/blog/research-with-agents/research-tab.webp "A aba Pesquisa do projeto de recuperação na cópia de demonstração do app, com dados fictícios.")
 
-**Aguardando você** vem primeiro, com as decisões que só você pode tomar e os botões de cada uma. Pode ser uma pergunta que um agente fez, uma linha de base a medir, arquivos lacrados que mudaram, um objetivo que chegou à pontuação e pergunta se deve rodar o teste final ou uma busca que o app pausou. **Desde a última vez que você olhou** traz as novidades: descobertas registradas, execuções encerradas (as que falharam pelo mesmo motivo aparecem em uma só linha) e o avanço de cada busca. **Em que pé está** mostra todas as pontuações em relação à linha de base, com a melhor até então em uma linha em degraus. Dá para ver de relance se a semana mudou o número. **Em execução e aguardando** mostra o que está rodando e quando o restante deve começar.
+**Aguardando você** vem primeiro, com botões para as decisões que só você pode tomar. Você pode responder à pergunta de um agente, medir uma linha de base ou examinar arquivos lacrados que mudaram. Um objetivo que atingiu a pontuação pode perguntar se você quer executar o teste final. Uma busca que o app pausou também aparece aqui.
+
+**Desde a última vez que você olhou** lista as novas descobertas, as execuções encerradas e o avanço de cada busca. As execuções que falharam pelo mesmo motivo aparecem em uma só linha.
+
+**Em que pé está** mostra todas as pontuações em relação à linha de base, com a melhor até então em uma linha em degraus. Dá para ver de relance se a semana mudou o número. **Em execução e aguardando** mostra o que está rodando e quando o restante deve começar.
 
 ### O que fica sob seu controle
 

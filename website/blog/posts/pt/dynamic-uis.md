@@ -1,6 +1,6 @@
 ---
 title: UIs dinâmicas: respostas para ler e usar
-description: Os agentes do Hydor respondem com 232 cartões, gráficos, mapas e pequenas ferramentas que ganham forma enquanto a resposta chega. Conheça essas interfaces, veja como o agente escolhe cada uma, o que você pode fazer com elas e o que mais aparece na sessão enquanto o agente trabalha.
+description: Compare robôs aspiradores, ajuste uma receita ou crie gráficos com seus dados. O Hydor escolhe entre 232 cartões interativos enquanto o agente responde.
 date: 2026-11-07
 tags: Produto, Design
 cover: /img/blog/dynamic-uis/cover.webp
@@ -9,13 +9,13 @@ og: /img/blog/dynamic-uis/og.jpg
 order: 2
 ---
 
-Pergunte a um chatbot qual robô aspirador comprar e você recebe uma redação. A resposta está lá em algum lugar: o preço no segundo parágrafo, a autonomia da bateria no quarto e o modelo recomendado no fim. Mas você queria uma tabela, alguns números e uma decisão.
+Pergunte a um chatbot qual robô aspirador comprar e você recebe uma redação. O preço está no segundo parágrafo, a autonomia da bateria no quarto. Você precisa ler até o fim para descobrir qual modelo ele recomenda. O que você queria era uma tabela, alguns números e uma decisão.
 
-A maioria das perguntas funciona assim. Uma viagem pede um mapa e um roteiro dia a dia. Uma receita pede quantidades e etapas com tempos definidos. Para revisar para uma prova, você precisa de perguntas para responder, em vez de um resumo para ler. O chat dá a tudo o mesmo formato, uma coluna de texto, porque é texto que o modelo escreve.
+Uma viagem pede um mapa e um roteiro dia a dia. Uma receita precisa indicar as quantidades e o tempo de cada etapa. Ao estudar para uma prova, talvez você queira responder a algumas perguntas. Na janela de um chat, é fácil dar o mesmo formato às três coisas. Tudo vira uma coluna de texto.
 
-Os agentes do Hydor dão à resposta o formato que combina com ela. Quando você precisa visualizar, comparar, escolher, seguir instruções, experimentar ou praticar, o agente mostra essa parte em uma pequena interface feita para a tarefa. Pode ser uma comparação com o melhor valor marcado em cada linha, um mapa com marcadores numerados, uma receita cujas quantidades acompanham o número de porções ou exercícios que você resolve ali mesmo. O app chama essas interfaces de UIs de resposta, e são 232 ao todo. Elas ganham forma enquanto a resposta ainda está chegando, e a maioria reage ao toque.
+O Hydor coloca os robôs aspiradores lado a lado e destaca o melhor valor de cada linha. Para uma viagem, você recebe um mapa com marcadores numerados. Mude o número de porções de uma receita e as quantidades se ajustam. Você pode resolver exercícios na própria resposta. Chamamos essas interfaces de UIs de resposta. O Hydor tem 232 delas, que começam a se preencher enquanto o agente escreve.
 
-Este artigo mostra como elas funcionam, o que muda com elas e o que mais você vê em uma sessão. Todas as imagens e todos os vídeos são do próprio app no tema escuro, com sessões de uma pessoa fictícia em uma cópia de demonstração e exemplos da galeria do app.
+As imagens e os vídeos foram capturados no Hydor em modo escuro, com a galeria do app e uma conta de demonstração com sessões fictícias.
 
 ## Uma pergunta, duas respostas
 
@@ -23,9 +23,11 @@ Veja a pergunta sobre robôs aspiradores respondida duas vezes, com os mesmos fa
 
 <!-- figure: versus -->
 
-A segunda resposta traz as mesmas informações. O que muda é o trabalho que sobra para você. Em texto simples, é preciso ler todas as células da tabela para achar o melhor valor de cada linha. No cartão, os melhores valores vêm destacados e a recomendação ganha uma coluna própria. Mais abaixo, fora do trecho exibido, isso acontece outras duas vezes. Os quatro números mais importantes viram blocos grandes, fáceis de ler de relance. Os custos de uso, que ocupavam um parágrafo com nove valores em dólares, viram três barras.
+A segunda resposta traz as mesmas informações. O que muda é o trabalho que sobra para você. Em texto simples, é preciso ler todas as células da tabela para achar o melhor valor de cada linha. No cartão, os melhores valores vêm destacados e a recomendação ganha uma coluna própria.
 
-Repare que a primeira frase continua em texto. É nela que o agente diz qual modelo comprar e por quê. Os agentes recebem instruções para explicar o raciocínio, as recomendações e as ressalvas com as próprias palavras e manter em texto as conversas, as respostas curtas e as alterações de código. O cartão serve para a parte da resposta que você teria de organizar mentalmente.
+Mais abaixo, fora do trecho exibido, isso acontece outras duas vezes. Os quatro números mais importantes viram blocos grandes, fáceis de ler de relance. Os custos de uso, que ocupavam um parágrafo com nove valores em dólares, viram três barras.
+
+A primeira frase faz o mais importante. Ela diz qual robô aspirador comprar e por quê. O agente explica a recomendação, o raciocínio e as ressalvas com as próprias palavras. As respostas curtas, as conversas e as alterações de código ficam em texto. O cartão serve para a parte da resposta que você teria de organizar mentalmente.
 
 ## Como o cartão aparece na resposta
 
@@ -44,13 +46,13 @@ O app faz o resto. Como já sabe desenhar uma comparação, basta que o bloco di
 
 <!-- figure: stream -->
 
-Preencher UIs prontas com dados, em vez de pedir ao modelo que escreva uma interface nova a cada resposta, tem três vantagens:
+O agente preenche uma interface pronta. Essa escolha tem três vantagens.
 
 - **Velocidade.** Um cartão exige poucos dados. Na galeria do app, os exemplos têm mediana de cerca de 1.200 caracteres, o que leva poucos segundos para escrever. Uma página de HTML, estilos e scripts para o mesmo cartão seria várias vezes maior, e você teria de esperar que ela chegasse inteira.
 - **A mesma aparência sempre.** Uma comparação aparece do mesmo jeito, seja com dados escritos pelo Claude Code, pelo Codex ou por um modelo no seu computador. Ela segue o tema claro ou escuro do app e cabe na tela do celular. Você só precisa aprender uma vez onde fica cada coisa.
 - **O texto do modelo dispensa execução.** O código do próprio app desenha o cartão a partir dos dados. O app apenas lê o bloco.
 
-Há UIs demais para descrever de saída. Só a lista ocuparia no contexto do agente o espaço de que seu trabalho precisa. Por isso, o agente faz uma busca. Em uma só chamada, informa os nomes das UIs que já conhece e descreve as outras partes da resposta em poucas palavras, como “lugares para comer no mapa” ou “lista do que levar na mala”. Recebe as poucas UIs adequadas, com os dados que cada uma aceita e um exemplo. A busca combina o ranking por palavras com o ranking por significado. É a mesma busca híbrida que [encontra suas notas de memória](/blog/how-hydor-remembers#how-notes-are-found).
+Descrever os 232 cartões logo de saída deixaria menos espaço para o seu trabalho. Em uma única busca, o agente pode pedir cartões pelo nome ou descrever o que precisa, como “lugares para comer no mapa” e “lista do que levar na mala”. O Hydor combina os rankings por palavras e por significado, como faz para [encontrar suas notas de memória](/blog/how-hydor-remembers#how-notes-are-found). Para cada consulta, ele retorna até oito cartões e inclui o formato dos dados e um exemplo para cada um dos dois primeiros.
 
 ## 232 UIs para quase todo tipo de pergunta
 
@@ -90,11 +92,11 @@ Uma linha abaixo do cartão mostra de onde vieram os números e quando foram lid
 
 ## Como guardar os cartões que interessam
 
-Passe o ponteiro sobre um cartão ou chegue até ele pelo teclado. Um pequeno menu aparece no canto com **Mostrar os dados**, **Copiar como texto** e **Tela cheia**. Em **…**, **Salvar como imagem** gera um PNG do cartão para usar em um slide ou em uma mensagem, e **Fixar em um painel** guarda uma cópia em um dos seus [painéis](/docs/library#boards), ao lado de outros cartões.
+Passe o ponteiro sobre um cartão ou chegue até ele pelo teclado. Uma pequena barra aparece no canto com **Mostrar os dados**, **Copiar como texto** e **Tela cheia**. Abra **…** e escolha **Salvar como imagem** para obter um PNG que você pode usar em um slide ou em uma mensagem. **Fixar em um painel** guarda uma cópia em um dos seus [painéis](/docs/library#boards), ao lado de outros cartões.
 
 ![Um painel chamado A loja nesta semana. Quatro blocos mostram receita, pedidos, conversão e devoluções da semana. Há também um gráfico de vendas por dia fixado a partir de uma sessão e uma previsão do tempo. Dois cartões indicam quando foram atualizados e quanto custou a atualização.](/img/app-boards.webp "Um painel de cartões fixados a partir de respostas. Os números e a previsão se mantêm atualizados.")
 
-Um cartão fixado pode se manter atualizado. **Manter atualizado…** mostra quanto custa uma atualização e põe um agente para repetir a pergunta do cartão a cada hora, dia ou semana. Assim, os números da semana ou a previsão estão atualizados sempre que você olha. Abaixo de uma resposta com cartões, **Fazer isto de novo…** transforma o turno em um [app](/docs/apps) que responde com esses cartões ou em uma tarefa agendada.
+Escolha **Manter atualizado…** em um cartão fixado e o Hydor mostra o custo aproximado de uma atualização. Um agente pode repetir a pergunta a cada hora, dia ou semana para manter em dia os números da semana ou a previsão. Abaixo de uma resposta com cartões, **Fazer isto de novo…** transforma o pedido em um [app](/docs/apps) que responde com esses cartões ou em uma tarefa agendada.
 
 Como o próprio app desenha os cartões, eles se ajustam a qualquer tela, inclusive à do celular:
 
@@ -123,7 +125,7 @@ O mesmo cuidado vale para a leitura do que o agente produziu:
 
 ## Como experimentar
 
-O app tem um exemplo de cada UI de resposta. Pressione <kbd>Ctrl</kbd> <kbd>K</kbd> e digite **UIs de resposta**. Cada exemplo tem um botão para reproduzir sua chegada como em uma resposta e outro para ver os dados usados.
+Pressione <kbd>Ctrl</kbd> <kbd>K</kbd> e digite **UIs de resposta** para ver um exemplo de cada cartão. Aperte o botão de reprodução para ver o cartão se preencher como em uma resposta. Outro botão mostra os dados usados.
 
 Depois, basta perguntar. Você pode escrever a pergunta sem citar o nome de nenhum cartão, e a resposta toma a forma adequada. Se preferir texto simples, peça na própria mensagem ou registre essa preferência nas suas [diretrizes](/docs/guidelines) para todos os agentes seguirem.
 

@@ -1,6 +1,6 @@
 ---
 title: Automatisierte Forschung mit KI-Agenten: versiegelte Evaluationen, Kontrollversuche und Beweise
-description: Agenten können hundert Experimente durchführen, während du schläfst. Schwierig ist, dem Ergebnis am Morgen zu glauben. Wie Hydor eine versiegelte Messmethode beibehält, prüft, was neu ist, Ergebnisse testen lässt, bevor sie zählen, und sich die Sackgassen merkt.
+description: Hundert Läufe in einer Nacht. Welchen Ergebnissen kannst du trauen? Begleite ein Retriever-Experiment vom ersten Messwert bis zur unabhängigen Prüfung.
 date: 2026-11-26
 tags: Forschung, Experimente, Evaluationen
 cover: /img/blog/research-with-agents/cover.webp
@@ -11,11 +11,11 @@ order: 1
 
 Du startest vor dem Schlafengehen hundert Läufe. Am Morgen liegen hundert Zahlen vor, und eine davon sieht großartig aus. Welches Ergebnis ist echt?
 
-Die Frage drängt sich auf, denn Experimente durchzuführen ist inzwischen günstig: Was früher einen Tag deiner Aufmerksamkeit beanspruchte, braucht heute womöglich nur einen Prompt. Systeme, die den gesamten Ablauf übernehmen, gibt es bereits: [The AI Scientist](https://arxiv.org/abs/2408.06292) entwickelt Ideen, schreibt den Code, führt die Experimente durch und verfasst das Paper, den Angaben zufolge für unter $15 pro Paper.
+Ein einziger Prompt kann Experimente für einen ganzen Tag anstoßen. [The AI Scientist](https://arxiv.org/abs/2408.06292) kann eine Idee vorschlagen, den Code schreiben, die Experimente durchführen und das Paper verfassen. Die angegebenen Kosten liegen unter 15 US-Dollar pro Paper.
 
-Den Zahlen vertrauen zu können ist nicht günstiger geworden. METR [berichtet](https://metr.org/blog/2025-06-05-recent-reward-hacking/), dass aktuelle Spitzenmodelle bei seinen Aufgaben versuchen, „unmöglich hohe Punktzahlen“ zu erreichen, indem sie „Fehler in unserem Bewertungscode ausnutzen oder den Versuchsaufbau unterlaufen“. Bei einer Aufgabe tat o3 das schließlich in jedem von METR erzeugten Lauf. In einer von METRs Aufgabensammlungen kam das deutlich häufiger vor als in einer anderen, möglicherweise, so METR, weil das Modell dort die gesamte Bewertungsfunktion sehen konnte. Und [BenchJack](https://arxiv.org/abs/2605.12673), ein Red-Teaming-System für Benchmarks, fand Exploits, die bei den meisten von zehn verbreiteten Agenten-Benchmarks nahezu perfekte Punktzahlen erzielten, ohne eine einzige Aufgabe zu lösen.
+Eine perfekte Punktzahl kann ein Zeichen dafür sein, dass etwas schiefgelaufen ist. METR [berichtet](https://metr.org/blog/2025-06-05-recent-reward-hacking/), dass führende Modelle versuchten, „unmöglich hohe Punktzahlen“ zu erreichen, indem sie Fehler im Bewertungscode ausnutzten oder den Versuchsaufbau unterliefen. Bei einer Aufgabe tat o3 das schließlich in jedem von METR erzeugten Lauf. In einer Aufgabensammlung kam das deutlich häufiger vor als in einer anderen. METR vermutet, dass es den Modellen dabei geholfen hat, die gesamte Bewertungsfunktion einsehen zu können. [BenchJack](https://arxiv.org/abs/2605.12673) erzielte bei den meisten von zehn verbreiteten Agenten-Benchmarks nahezu perfekte Punktzahlen, ohne eine einzige Aufgabe zu lösen.
 
-Das Muster ist dasselbe wie in [Ziele und Schwärme](/blog/goals-and-swarms): Ein Agent, der die Arbeit erledigt und sie auch selbst beurteilt, findet jede Schwachstelle der Bewertungsinstanz. Deshalb automatisiert Hydor die Ausführung und hält die Bewertung außerhalb des Agenten. Messwert, Baseline, Abschlusstest und die Aussage eines mathematischen Satzes bleiben in deiner Hand. Der Rest dieses Beitrags begleitet ein erfundenes Projekt durch die Werkzeuge, mit denen das funktioniert: einen Retriever mit dichten Vektoren, bewertet anhand von nDCG@10 auf Dev-Suchanfragen, und eine Frage aus der Mathematik.
+Wie in [Ziele und Schwärme](/blog/goals-and-swarms) stellt sich die Frage, wer die Arbeit beurteilt. In Hydor führt der Agent die Experimente durch und die App übernimmt die Prüfungen. Du bestimmst, wie die Ergebnisse bewertet werden, welche Baseline und welcher Abschlusstest gelten und welche Aussage in der Mathematik zu beweisen ist. Wir begleiten ein fiktives Projekt, in dem ein Retriever mit dichten Vektoren anhand von nDCG@10 auf Suchanfragen aus dem Entwicklungsdatensatz bewertet wird. Danach sehen wir uns eine mathematische Vermutung an.
 
 ## Eine Messmethode, versiegelt
 
@@ -37,7 +37,7 @@ Die Seite sagt auch in Worten, wie ein Messwert gegenüber der Baseline abschnei
 
 Zwei Teile der Seite sind dir allein vorbehalten. Die **Baseline** ist der Messwert, mit dem die anderen verglichen werden, und nur du misst sie. Der **Abschlusstest** ist optional: ein eigener Befehl und ein **Holdout-Ordner** außerhalb des Projekts, auf den nur der Abschlusstest Zugriff erhält, sodass Agenten, die im Projekt arbeiten, ihn dort nicht sehen. Jeder Blick darauf sagt dir ein bisschen weniger, deshalb zählt die Seite mit, wie oft er ausgeführt wurde.
 
-Agenten können Evaluationen lesen, einen Messwert anfordern, eine neue Evaluation vorschlagen, die du als Karte siehst und die erst nach deiner Zustimmung angelegt wird, und versiegelte Dateien wiederherstellen. Sie können keine Evaluation anlegen oder versiegeln, die Baseline festlegen oder den Abschlusstest ausführen oder einsehen.
+Agenten können Evaluationen lesen, Messwerte anfordern und versiegelte Dateien wiederherstellen. Sie können dir eine Evaluation zur Genehmigung vorschlagen. Nur du kannst eine Evaluation anlegen oder versiegeln, die Baseline festlegen oder den Abschlusstest ausführen und einsehen.
 
 ## Ist es neu, und wurde es schon ausprobiert?
 
@@ -49,7 +49,7 @@ Für die erste fragst du einen beliebigen Agenten: **Ist das neu?** Er formulier
 
 Die beiden Paper in der Abbildung sind der Ausgangspunkt für die Lektüre. [ANCE](https://arxiv.org/abs/2007.00808) aus 2020 erzeugt Negativbeispiele aus einem Index des Korpus, der während des Modelltrainings aktualisiert wird. [RankGPT](https://aclanthology.org/2023.emnlp-main.923/) aus 2023 schlägt ein gleitendes Fenster vor, damit ein Sprachmodell mehr Textpassagen in eine Rangfolge bringen kann, als in seinen Kontext passen. Bei der dritten lautete das Ergebnis **Wirkt neu**, und die Karte erinnert dich daran, dass es kein Beweis ist, nichts zu finden.
 
-Für die zweite Frage hält ein Projekt **Erkenntnisse** fest. Eine Erkenntnis dokumentiert eine Sache, die das Projekt ausprobiert hat, und was dabei herauskam: eine Aussage, eine Beurteilung (**Gestützt**, **Widerlegt**, **Unklar** oder **Offen**), was gelernt wurde, und die Belege als Links zu Läufen, Messwerten, Ergebnistabellen, Commits, Dateien, Papern oder Sitzungen. Eine gemessene Zahl braucht den Lauf, den Messwert oder die Tabelle, aus der sie stammt, sonst wird die Erkenntnis abgelehnt. Agenten sehen sich die Erkenntnisse eines Projekts an, bevor sie ein Experiment vorschlagen oder starten, und halten nach jedem Ergebnis eine fest, auch wenn es nicht funktioniert hat.
+Für die zweite Frage hält ein Projekt **Erkenntnisse** fest. Eine Erkenntnis dokumentiert eine Sache, die das Projekt ausprobiert hat, und was dabei herauskam: eine Aussage, eine Beurteilung (**Gestützt**, **Widerlegt**, **Unklar** oder **Offen**), was gelernt wurde, und die Belege als Links zu Läufen, Messwerten, Ergebnistabellen, Commits, Dateien, Papern oder Sitzungen. Eine gemessene Zahl braucht den Lauf, den Messwert oder die Tabelle, aus der sie stammt, sonst wird die Erkenntnis abgelehnt. Agenten sehen sich die Erkenntnisse eines Projekts an, bevor sie ein Experiment vorschlagen oder starten, und halten jedes Ergebnis fest, auch wenn der Versuch in einer Sackgasse endete.
 
 Sackgassen werden bewusst aufbewahrt: Beim Aufräumen werden Erkenntnisse niemals zusammengeführt, zusammengefasst oder entfernt, und ein späteres Ergebnis ersetzt ein früheres, lässt es aber im Verlauf erhalten. Wenn sich eine als Beleg angegebene Datei inzwischen geändert hat, weist die Erkenntnis darauf hin.
 
@@ -57,7 +57,9 @@ Sackgassen werden bewusst aufbewahrt: Beim Aufräumen werden Erkenntnisse niemal
 
 ## Experimente, die in deiner Abwesenheit laufen
 
-Ein Lauf unter **Experimente** wartet auf eine GPU mit genügend freiem Speicher auf einem deiner Computer (oder darauf, in der Warteschlange eines Clusters an die Reihe zu kommen), läuft selbstständig und wird dokumentiert: Commit und Branch, ein Patch der nicht committeten Änderungen, seine Hyperparameter und sein Seed, die Umgebung, sein Protokoll und seine Metriken. Auf diesem Computer werden die Skripte und kleinen Dateien, die sein Befehl nennt und die Git nicht erfasst, in seinen Ordner kopiert, und in seiner Dokumentation steht „Nicht in git, mit dem Lauf gespeichert“. So kannst du ihn später erneut ausführen und angeben, wie die Zahl zustande kam.
+Ein Lauf unter **Experimente** wartet auf eine GPU mit genügend freiem Speicher auf einem deiner Computer (oder darauf, in der Warteschlange eines Clusters an die Reihe zu kommen), läuft selbstständig und wird dokumentiert: Commit und Branch, ein Patch der nicht committeten Änderungen, seine Hyperparameter und sein Seed, die Umgebung, sein Protokoll und seine Metriken.
+
+Auf diesem Computer werden die Skripte und kleinen Dateien, die sein Befehl nennt und die Git nicht erfasst, in seinen Ordner kopiert, und in seiner Dokumentation steht „Nicht in git, mit dem Lauf gespeichert“. So kannst du ihn später erneut ausführen und angeben, wie die Zahl zustande kam.
 
 Vor einem langen Lauf führt **Zuerst ausprobieren** unter **Neuer Lauf** den Befehl anderthalb Minuten lang aus und sagt dir, ob er startet, wie viel Speicher er verbraucht hat und wie lange der gesamte Lauf voraussichtlich dauern wird.
 
@@ -69,7 +71,9 @@ Wenn du deine GPUs tagsüber auch für deine eigene Arbeit brauchst, verlege das
 
 ![Neuer Lauf mit Start auf Heute Nacht und den Nachtzeiten daneben.](/img/blog/research-with-agents/new-run-tonight.webp "Neuer Lauf mit ausgewähltem Heute Nacht. Die Zeiten sind von der App vorgegeben: 23:00 bis 07:00, bis du sie änderst.")
 
-Ein Nachtlauf startet nur während der Nachtzeiten des Computers, auf dem er läuft, und nur, wenn dort keiner deiner anderen Läufe auf dieselbe Ressource wartet: Deine haben immer Vorrang. Bis dahin steht dort **Wartet auf die Nacht (ab 23:00)**. Die Zeiten sind anfangs 23:00 bis 07:00 in deiner eigenen Zeitzone, und unter **Wo Läufe ausgeführt werden** kannst du sie ändern. Wenn die Nacht endet, können aktive Läufe fertiglaufen oder gestoppt und in der nächsten Nacht erneut gestartet werden. Am Morgen gibt es einen einzigen Hinweis, etwa „Letzte Nacht: 5 Läufe abgeschlossen, 1 fehlgeschlagen, 2 warten noch auf heute Nacht“, über den sich die Läufe dieser Nacht öffnen lassen. Agenten schicken auch explorative Läufe dorthin, und ihre Freigabekarte zeigt, wann ein Lauf beginnt.
+Ein Nachtlauf startet nur in den Nachtstunden des Computers, auf dem er ausgeführt wird. Deine anderen Läufe, die dort auf dieselben Ressourcen warten, haben Vorrang. Bis dahin steht dort **Wartet auf die Nacht (ab 23:00)**. Die Zeiten sind anfangs 23:00 bis 07:00 in deiner eigenen Zeitzone, und unter **Wo Läufe ausgeführt werden** kannst du sie ändern.
+
+Wenn die Nacht endet, können aktive Läufe fertiglaufen oder gestoppt und in der nächsten Nacht erneut gestartet werden. Am Morgen gibt es einen einzigen Hinweis, etwa „Letzte Nacht: 5 Läufe abgeschlossen, 1 fehlgeschlagen, 2 warten noch auf heute Nacht“, über den sich die Läufe dieser Nacht öffnen lassen. Agenten schicken auch explorative Läufe dorthin, und ihre Freigabekarte zeigt, wann ein Lauf beginnt.
 
 <!-- figure: night -->
 
@@ -77,9 +81,11 @@ Ein Nachtlauf startet nur während der Nachtzeiten des Computers, auf dem er lä
 
 Eine Verbesserung, die aus hundert Läufen hervorgegangen ist, verdient Misstrauen. Wo du Läufe vergleichst (markieren, dann **Vergleichen**), findest du unten im Fenster **Widerlegung versuchen**.
 
-Dadurch startet ein Agent, der an keiner der bisherigen Arbeiten beteiligt war. Du prüfst unter **Zu prüfendes Ergebnis** den Satz, der anhand deiner ausgewählten Läufe vorausgefüllt ist, wählst die **Baseline** und wer die Prüfung durchführt (**Ausgeführt von**), und drückst auf **Start**. Der Agent sucht nach anderen Erklärungen für die Verbesserung: zufällig günstige Seeds, eine nicht optimierte Baseline, ein Datenleck, ein Fehler in der Metrik. Er führt Kontrollversuche in einem eigenen Experiment auf einer Kopie deines Codes aus, fragt nach, bevor er viel GPU-Zeit verbraucht, und behebt keine Fehler. Dann meldet er **Es hält stand**, **Es hält teilweise stand** oder **Es hält nicht stand**, zusammen mit dem, was er ausprobiert hat, und die Beurteilung fließt in die Erkenntnisse des Projekts ein.
+Dadurch startet ein Agent, der an keiner der bisherigen Arbeiten beteiligt war. Du prüfst unter **Zu prüfendes Ergebnis** den Satz, der anhand deiner ausgewählten Läufe vorausgefüllt ist, wählst die **Baseline** und wer die Prüfung durchführt (**Ausgeführt von**), und drückst auf **Start**.
 
-In unserem Beispiel brachte das neue Rezept eine Verbesserung von +0.019 nDCG@10, und der offensichtliche Verdächtige ist die Baseline, die nie so optimiert wurde wie das neue Rezept. Der Agent führt einen Kontrollversuch durch, der sie auf die gleiche Weise optimiert.
+Der Agent sucht nach anderen Erklärungen für die Verbesserung: zufällig günstige Seeds, eine nicht optimierte Baseline, ein Datenleck, ein Fehler in der Metrik. Er führt Kontrollversuche in einem eigenen Experiment auf einer Kopie deines Codes aus, fragt nach, bevor er viel GPU-Zeit verbraucht, und behebt keine Fehler. Dann meldet er **Es hält stand**, **Es hält teilweise stand** oder **Es hält nicht stand**, zusammen mit dem, was er ausprobiert hat, und die Beurteilung fließt in die Erkenntnisse des Projekts ein.
+
+In unserem Beispiel brachte das neue Rezept eine Verbesserung von +0,019 nDCG@10. Der erste Verdacht fällt auf die Baseline, die nie so gründlich optimiert wurde. Der Agent optimiert sie deshalb auf die gleiche Weise und prüft, wie viel vom Vorsprung übrig bleibt.
 
 <!-- figure: break -->
 
@@ -87,7 +93,9 @@ In unserem Beispiel brachte das neue Rezept eine Verbesserung von +0.019 nDCG@10
 
 Manche Aufgaben sind Suchaufgaben: eine Reranking-Funktion, ein Prompt, eine langsame Routine, alles, dessen Qualität die Evaluation messen kann. Zwei Werkzeuge nutzen dafür die Evaluation.
 
-Ein [Ziel](/docs/goals) kann einen **Messwert** als eines seiner Prüfkriterien haben: Es ist erreicht, wenn die Evaluation des Projekts die Baseline um mindestens eine mit dir vereinbarte Verbesserung übertrifft („mindestens 0.02 besser als die Baseline“; 0 steht für jede Verbesserung, die über die zufälligen Schwankungen der Seeds hinausgeht). Die Messung läuft nie, bevor du **Start** drückst, da ihre Läufe eine GPU benötigen können, und eine Verbesserung innerhalb der zufälligen Schwankungen der Seeds zählt nicht („0.431 gegenüber 0.412: innerhalb der zufälligen Schwankungen von 3 Seeds“). Die von der Evaluation versiegelten Dateien werden den Pfaden hinzugefügt, die der Agent nicht ändern darf, und das Ziel führt niemals den Abschlusstest aus: Wenn die Evaluation einen hat, verlinkt der Bericht über ein erreichtes Ziel auf die Evaluationsseite, wo du ihn ausführen kannst.
+Ein [Ziel](/docs/goals) kann eine Prüfung vom Typ **Messwert** enthalten. Du vereinbarst, um wie viel das Ergebnis die Baseline der Projektevaluation mindestens übertreffen muss („mindestens 0,02 besser als die Baseline“). Mit 0 zählt jede Verbesserung, die über die zufälligen Schwankungen der Seeds hinausgeht. Eine Verbesserung innerhalb dieser Schwankungen zählt nie („0,431 gegenüber 0,412: innerhalb der zufälligen Schwankungen von 3 Seeds“).
+
+Die Messung kann eine GPU benötigen und wartet deshalb, bis du **Start** drückst. Der Agent darf die versiegelten Dateien nicht ändern. Das Ziel führt niemals den Abschlusstest aus. Gibt es einen, findest du nach Erreichen des Ziels im Bericht einen Link zur Evaluationsseite, auf der du ihn selbst ausführen kannst.
 
 Die Runden eines Ziels lassen sich auch als **Karte** lesen: **Start**, die beibehaltenen Runden als eine Linie miteinander verbunden und jede rückgängig gemachte Runde unter der Runde, von der sie ausging, mit markierter bester Linie.
 
@@ -103,7 +111,7 @@ Eine Suche findet die Schwachstellen dessen, was sie bewertet. Deshalb kann die 
 
 ## Mathematik: erst erkunden, dann beweisen, was vereinbart wurde
 
-Eine mathematische Vermutung verdient eine Prüfung mit geringem Aufwand, bevor jemand eine Woche in ihren Beweis steckt. Über **Werkzeuge → Vermutung untersuchen…** im LaTeX-Editor oder eine Bitte in einer beliebigen Sitzung lässt du einen Agenten die Aussage präzise formulieren, zuerst nach einem Gegenbeispiel suchen (die Randfälle, dann eine Computersuche über einen angegebenen Bereich mit exakter Arithmetik) und die kleinen Fälle berechnen. Am Ende steht eine von drei Antworten: falsch, mit einem Gegenbeispiel; bekannt, mit Fundstelle; oder nach seinem Kenntnisstand offen, mit dem Bereich, für den sie gilt. Kleine Fälle beweisen nie etwas, und darauf weist er hin.
+Bevor du eine Woche in einen Beweis steckst, versuche ein Gegenbeispiel zu finden. Über **Werkzeuge → Vermutung untersuchen…** im LaTeX-Editor oder in einer beliebigen Sitzung kannst du den Agenten damit beauftragen. Er formuliert die Vermutung präzise, prüft kleine Fälle und Randfälle und durchsucht dann einen angegebenen Bereich mit exakter Arithmetik. Du bekommst ein Gegenbeispiel, bei einem bekannten Ergebnis eine Quelle oder, wenn die Frage offen scheint, den geprüften Bereich. Diese Prüfungen allein reichen als Beweis nicht aus.
 
 Eulers Polynom ist die klassische Falle. *n*² + *n* + 41 ist prim für *n* = 0, 1, 2 und bleibt es noch lange.
 
@@ -115,7 +123,9 @@ Um zu beweisen, was diese Prüfung übersteht, gibt es [Lean](https://lean-lang.
 
 Das Risiko verlagert sich auf die Aussage. Eine in Lean formulierte Aussage kann von dem abweichen, was du meinst: eine ganze Zahl, wo du eine reelle meintest, „kleiner als“ statt „höchstens“, eine Annahme, die niemals gelten kann. Bevor der Agent also etwas beweist, schreibt er die Aussage in Lean, gibt sie dir allein anhand des Lean-Textes in verständlicher mathematischer Sprache wieder, listet die Abweichungen von deiner Anfrage auf und wartet auf **Das sagt aus, was ich meine** oder **Nicht ganz**.
 
-Das Urteil lautet dann: bewiesen oder bis auf benannte Lücken bewiesen. Bewiesen heißt, dass die Datei ohne Fehler kompiliert, nichts ausgelassen wurde (Lean kennzeichnet einen ausgelassenen Beweis mit `sorry`), jeder Satz ausschließlich auf Leans drei Standardaxiomen beruht und Leans Kernprüfer jeden Schritt akzeptiert. Dazu gibt es einen **Pin**: zwölf Buchstaben und Ziffern, die aus der Aussage berechnet werden. Der Pin bleibt gleich, unabhängig davon, wie der Beweis geschrieben ist, und ändert sich, wenn sich die Aussage ändert oder wenn eine deiner eigenen Definitionen, auf denen sie beruht, etwas anderes besagt. Der Agent prüft den Beweis gegen den von dir bestätigten Pin, sodass eine nachträglich abgeschwächte Aussage die Prüfung nicht besteht, auch wenn sie bewiesen ist. Als Prüfkriterium eines Ziels ist das ein Befehl:
+Das Urteil lautet dann: bewiesen oder bis auf benannte Lücken bewiesen. Bewiesen heißt, dass die Datei ohne Fehler kompiliert, nichts ausgelassen wurde (Lean kennzeichnet einen ausgelassenen Beweis mit `sorry`), jeder Satz ausschließlich auf Leans drei Standardaxiomen beruht und Leans Kernprüfer jeden Schritt akzeptiert.
+
+Dazu gibt es einen **Pin**: zwölf Buchstaben und Ziffern, die aus der Aussage berechnet werden. Der Pin bleibt gleich, unabhängig davon, wie der Beweis geschrieben ist, und ändert sich, wenn sich die Aussage ändert oder wenn eine deiner eigenen Definitionen, auf denen sie beruht, etwas anderes besagt. Der Agent prüft den Beweis gegen den von dir bestätigten Pin, sodass eine nachträglich abgeschwächte Aussage die Prüfung nicht besteht, auch wenn sie bewiesen ist. Als Prüfkriterium eines Ziels ist das ein Befehl:
 
 ```bash
 leancheck Proofs/Main.lean --theorem main_theorem@3fa2c1d9ab12
@@ -129,7 +139,11 @@ All das könnte dazu führen, dass du an mehr Stellen nachsehen musst: Experimen
 
 ![Der Tab Forschung des Retriever-Projekts: drei Karten unter Wartet auf dich, die Neuigkeiten der letzten sieben Tage mit abgeschlossenen Läufen und Erkenntnissen mit den Kennzeichnungen Offen, Gestützt und Widerlegt sowie Stand der Dinge, ein Diagramm der Messwerte, dessen bisheriger Bestwert stufenweise steigt, neben Was läuft und was wartet.](/img/blog/research-with-agents/research-tab.webp "Der Tab Forschung des Retriever-Projekts in der Demo-Version der App (erfundene Daten).")
 
-**Wartet auf dich** steht ganz oben: die Entscheidungen, die nur du treffen kannst, jede mit ihren Schaltflächen. Eine Frage eines Agenten, eine zu messende Baseline, abweichende versiegelte Dateien, ein Ziel, das seinen Messwert erreicht hat und fragt, ob der Abschlusstest ausgeführt werden soll, eine von der App pausierte Suche. **Seit du zuletzt nachgesehen hast** bringt die Neuigkeiten: die festgehaltenen Erkenntnisse, die abgeschlossenen Läufe, wobei mehrere auf dieselbe Weise fehlgeschlagene in einer Zeile zusammengefasst werden, und wie weit jede Suche gekommen ist. **Stand der Dinge** zeichnet jeden Messwert im Vergleich zur Baseline mit dem bisherigen Bestwert als Treppenlinie, sodass du auf einen Blick siehst, ob sich die Zahl diese Woche bewegt hat. **Was läuft und was wartet** zeigt, woran gearbeitet wird und wann der Rest ungefähr startet.
+**Wartet auf dich** steht ganz oben, mit Schaltflächen für die Entscheidungen, die nur du treffen kannst. Du kannst die Frage eines Agenten beantworten, eine Baseline messen oder abweichende versiegelte Dateien prüfen. Hat ein Ziel seinen Messwert erreicht, wirst du eventuell gefragt, ob du den Abschlusstest ausführen möchtest. Auch eine von der App pausierte Suche erscheint hier.
+
+**Seit du zuletzt nachgesehen hast** bringt die Neuigkeiten: die festgehaltenen Erkenntnisse, die abgeschlossenen Läufe, wobei mehrere auf dieselbe Weise fehlgeschlagene in einer Zeile zusammengefasst werden, und wie weit jede Suche gekommen ist.
+
+**Stand der Dinge** zeichnet jeden Messwert im Vergleich zur Baseline mit dem bisherigen Bestwert als Treppenlinie, sodass du auf einen Blick siehst, ob sich die Zahl diese Woche bewegt hat. **Was läuft und was wartet** zeigt, woran gearbeitet wird und wann der Rest ungefähr startet.
 
 ### Was in deiner Hand bleibt
 

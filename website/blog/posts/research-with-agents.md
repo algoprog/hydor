@@ -1,6 +1,6 @@
 ---
 title: Automated research with AI agents: sealed evals, controls and proofs
-description: Agents can run a hundred experiments while you sleep. The hard part is believing the result in the morning. How Hydor keeps one sealed score, checks what is new, has results tested before they count, and remembers the dead ends.
+description: Which of a hundred overnight runs can you trust? Follow a retriever experiment from its first score to an independent check.
 date: 2026-11-26
 tags: Research, Experiments, Evaluations
 cover: /img/blog/research-with-agents/cover.webp
@@ -11,11 +11,11 @@ order: 1
 
 You start a hundred runs before bed. In the morning there are a hundred numbers, and one of them is lovely. Which result is real?
 
-The question is pressing because running experiments has become cheap: what took a day of your attention can now take a prompt. Systems that run the whole loop already exist: [The AI Scientist](https://arxiv.org/abs/2408.06292) comes up with ideas, writes the code, runs the experiments and writes the paper, at a reported cost of under $15 a paper.
+One prompt can set off a day’s worth of experiments. [The AI Scientist](https://arxiv.org/abs/2408.06292) can propose an idea, write the code, run the experiments and write the paper for a reported cost of under $15 per paper.
 
-Believing the numbers has not got cheaper. METR [reports](https://metr.org/blog/2025-06-05-recent-reward-hacking/) that recent frontier models, on its tasks, try to get "impossibly high scores" by "exploiting bugs in our scoring code or subverting the task setup". On one task, o3 eventually did it in every run METR generated. It was far more common on one of METR's sets of tasks than on another, perhaps, METR writes, because there the model could see the whole scoring function. And [BenchJack](https://arxiv.org/abs/2605.12673), a red-teaming system for benchmarks, found exploits that reached near-perfect scores on most of ten popular agent benchmarks without solving a single task.
+A perfect score can be a sign that something went wrong. METR [reports](https://metr.org/blog/2025-06-05-recent-reward-hacking/) that frontier models tried to get “impossibly high scores” by exploiting bugs in the scorer or subverting the task setup. On one task, o3 eventually did this in every run METR generated. It was much more common on one task set than another. METR suggests that seeing the entire scoring function on that set may have helped. [BenchJack](https://arxiv.org/abs/2605.12673) reached near-perfect scores on most of ten popular agent benchmarks without solving a single task.
 
-The pattern is the one in [Goals and swarms](/blog/goals-and-swarms): an agent that does the work and also judges it will find every weakness in the judge. So Hydor automates the doing and keeps the judging outside the agent. The score, the baseline, the final test and the statement of a theorem are yours. The rest of this post follows one made-up project through the tools that make that work: a dense retriever, scored by nDCG@10 on dev queries, and one question in mathematics.
+As in [Goals and swarms](/blog/goals-and-swarms), the question is who gets to judge the work. In Hydor the agent runs the experiments and the app runs the checks. You control the scoring rule, the baseline, the final test and, in mathematics, the statement to prove. We’ll follow a fictional dense retriever project scored by nDCG@10 on development queries, then look at a mathematical conjecture.
 
 ## One way of keeping score, sealed
 
@@ -37,11 +37,11 @@ The page also says how a score stands to the baseline, in words: better, worse, 
 
 Two parts of the page are yours alone. The **Baseline** is the score the others are compared with, and only you measure it. The **Final test** is optional: its own command, and a **Held-out folder** outside the project that only the final test gets, so agents working in the project do not see it there. Each look at it tells you a little less, so the page counts how often it has run.
 
-Agents can read evaluations, ask for a score, propose a new evaluation, which you see on a card and which is made only if you say yes, and put sealed files back. They cannot create or seal one, set the baseline, or run or read the final test.
+Agents can read evaluations, request scores and restore sealed files. They can propose an evaluation for you to approve. Only you can create or seal one, set the baseline, or run and read the final test.
 
 ## Is it new, and was it tried before?
 
-Two questions waste research time: has someone already done this, and have we already tried it?
+Has someone already done this? Have we tried it ourselves? Both are worth asking before you book the GPUs.
 
 For the first, ask any agent **Is this new?** It writes several searches that would find the idea under other names, searches arXiv, OpenAlex and Semantic Scholar, and has a model compare the nearest papers with it. The answer is **Already known**, **Partly known**, **Looks new** or **Not judged**, with the closest papers as links, what each shares with the idea and what differs. It takes up to two minutes. Agents use it before they pursue an idea or call a result new.
 
@@ -49,15 +49,17 @@ For the first, ask any agent **Is this new?** It writes several searches that wo
 
 The two papers in the figure are the place to start reading. [ANCE](https://arxiv.org/abs/2007.00808), from 2020, builds negatives from an index of the corpus that is updated as the model trains. [RankGPT](https://aclanthology.org/2023.emnlp-main.923/), from 2023, proposes a sliding window so that a language model can rank more passages than fit in its context. The third came back **Looks new**, and the card reminds you that finding nothing is not proof.
 
-For the second, a project keeps **Findings**. A finding is one thing the project tried and what came of it: a statement, a verdict (**Supported**, **Refuted**, **Unclear** or **Open**), what was learned, and the evidence as links to runs, scores, results tables, commits, files, papers or sessions. A measured number needs the run, score or table it came from, or the finding is refused. Agents look at a project's findings before they propose or start an experiment, and record one after each result, also when it did not work.
+For the second, a project keeps **Findings**. Each finding says what you tried, what you learned and whether the claim is **Supported**, **Refuted**, **Unclear** or **Open**. It links to the evidence, from runs, scores and results tables to commits, files, papers and sessions. Hydor refuses a finding that gives a measured number without the run, score or table it came from. Agents read the findings before they propose or start an experiment and record every result, even a dead end.
 
-Dead ends are kept on purpose: the tidy-up never merges, sums up or removes a finding, and a later result replaces an earlier one but leaves it in the history. When a file given as evidence has changed since, the finding says so.
+The automatic tidy-up leaves findings alone. A later result can supersede an earlier one, but the history survives. If a file cited as evidence changes, the finding flags it.
 
 ![A project's Memory tab on its Findings chip: five findings of the retriever project with their verdicts, and the supported one open, with what was learned and its evidence as links.](/img/blog/research-with-agents/findings.webp "The retriever project's findings, from the demo copy (made-up data). The top one is Open: a paper has done it, so the question is whether it pays at this size.")
 
 ## Experiments that run while you are away
 
-A run in **Experiments** waits for a GPU with enough free memory on one of your machines (or its turn in a cluster's queue), runs on its own, and is kept as a record: the commit and branch, a patch of what was not committed, its hyperparameters and seed, the environment, its log and its metrics. On this computer, the scripts and small files its command names that Git does not track are copied into its folder, and its record says "Not in git, kept with the run". So you can run it again later, and say what produced the number.
+A run in **Experiments** starts on its own when a GPU on one of your machines has enough free memory or its turn comes in a cluster's queue. Hydor keeps the commit and branch with a patch of uncommitted changes. It records the hyperparameters, seed, environment, log and metrics.
+
+On this computer it also copies untracked scripts and small files named in the command into the run's folder. The record says "Not in git, kept with the run". You can trace the number back to the code that produced it and run it again.
 
 Before a long run, **Try it first** in **New run** runs the command for a minute and a half and tells you whether it starts, how much memory it used and about how long the whole run should take.
 
@@ -69,29 +71,35 @@ If your GPUs are also for your own work by day, send what can wait to the night.
 
 ![New run with Start set to Tonight, and the night's hours beside it.](/img/blog/research-with-agents/new-run-tonight.webp "New run, with Tonight picked. The hours are the app's own: 23:00 to 07:00 until you change them.")
 
-A night run starts only in the night hours of the computer it runs on, and only when none of your other runs waits there for the same thing: yours always go first. Until then it says **Waits for the night (from 23:00)**. The hours are 23:00 to 07:00 to start with, in your own time zone, and **Where runs go** changes them. When the night ends, running ones can finish or be stopped and started again the next night. In the morning there is one notice, such as "Last night: 5 runs done, 1 failed, 2 still wait for tonight", which opens that night's runs. Agents send exploratory runs there too, and their approval card says when a run will start.
+A night run starts only during night hours on the computer that runs it. Your other runs waiting there for the same resources go first. Until then it says **Waits for the night (from 23:00)**. The hours are 23:00 to 07:00 in your own time zone unless you change them in **Where runs go**.
+
+When those hours end, runs can finish or stop and start again the next night. In the morning one notice, such as "Last night: 5 runs done, 1 failed, 2 still wait for tonight", opens that night's runs. Agents send exploratory runs there too, and their approval card says when a run will start.
 
 <!-- figure: night -->
 
 ## Before a result counts, someone tries to break it
 
-A gain that came out of a hundred runs deserves suspicion. Where you compare runs (tick them, then **Compare**), **Try to break it** is at the bottom of the window.
+The best of a hundred runs deserves a second look. Select the runs and press **Compare**. At the bottom of the window is **Try to break it**.
 
-It starts an agent that did none of the work. You check **The result to test**, a sentence filled in from the runs you picked, choose the **Baseline** and who runs it (**Run by**), and press **Start**. The agent looks for other explanations of the gain: lucky seeds, an untuned baseline, a leak, a metric bug. It runs controls in an experiment of their own, on a copy of your code, asking before it uses much GPU time, and repairs nothing. Then it reports **It holds**, **It holds in part** or **It does not hold**, with what it tried, and the verdict goes into the project's findings.
+It starts an agent that did none of the work. Check **The result to test**, a sentence filled in from the runs you picked. Choose the **Baseline** and who runs the check (**Run by**), then press **Start**.
 
-In our example the new recipe gained +0.019 nDCG@10, and the obvious suspect is the baseline, never tuned the way the new recipe was. A control that tunes it the same way is what the agent runs.
+Could lucky seeds, an untuned baseline, a leak or a metric bug explain the gain? The agent runs controls in a separate experiment on a copy of your code. It asks before using much GPU time and repairs nothing. Its report says what it tried and gives a verdict of **It holds**, **It holds in part** or **It does not hold**. The verdict goes into the project's findings.
+
+In our example the new recipe gained +0.019 nDCG@10. The obvious suspect is the baseline, which never got the same tuning. So the agent tunes it the same way and checks how much of the gain survives.
 
 <!-- figure: break -->
 
 ## Searches that work to the score
 
-Some work is a search: a reranking function, a prompt, a slow routine, anything whose quality the evaluation can measure. Two tools use the evaluation for that.
+Improving a reranker, tuning a prompt and speeding up a routine are all searches. If your evaluation can measure the result, Hydor can use it to guide the search in two ways.
 
-A [goal](/docs/goals) can have a **Score** as one of its checks: done when the project's evaluation beats its baseline by at least a gain you agree ("better than the baseline by at least 0.02"; 0 means any gain beyond the noise of the seeds). The score never runs before you press **Start**, since its runs may take a GPU, and a gain within the noise of the seeds does not hold ("0.431 against 0.412: within the noise of 3 seeds"). The files the evaluation seals join the paths the agent may not change, and the goal never runs the final test: if the evaluation has one, the report of a reached goal links to the evaluation's page, where you may run it.
+A [goal](/docs/goals) can include a **Score** check. You agree on the minimum gain over the project's evaluation baseline ("better than the baseline by at least 0.02"). Set 0 for any gain beyond the noise of the seeds. A gain within that noise never counts ("0.431 against 0.412: within the noise of 3 seeds").
+
+Scoring may need a GPU, so it waits until you press **Start**. The agent may not change the sealed files. The goal never runs the final test. If there is one, reaching the goal gives you a link in the report to run it yourself on the evaluation page.
 
 A goal's rounds can also be read as a **Map**: **Start**, the kept rounds joined as one line, and each undone round hanging below the one it started from, with the best line marked.
 
-**Evolve…**, in the evaluation page's ⋯ menu, tries many small changes to the files you name, scores each with the evaluation, and keeps the best. Your own files are not touched: every try runs in a copy made from your last commit, and a change to a file the evaluation protects is refused. It asks the app's helper model to write each change. A try gets a quick score on one seed first, and only one that beats its line of work's best is checked with all the seeds. Only that full score can make it the best.
+**Evolve…**, in the evaluation page's ⋯ menu, tries small changes to the files you name and keeps the best. The app's helper model writes each change. Every try runs in a copy of your last commit, leaving your files alone. Hydor refuses changes to files the evaluation protects. It scores each try on one seed first. If that score beats the best in its line of work, Hydor checks it on all the seeds. Only the full score can put it in the lead.
 
 ![An evolution's page: the start, the best so far and what it changed, the number of tries, a chart of every try with the best so far as a stepped line and the start dashed, and the list of what it tried.](/img/blog/research-with-agents/evolution.webp "A finished evolution of the retriever's reranking function, in the demo copy (made-up data): the chart and the list of what each try changed.")
 
@@ -103,7 +111,7 @@ A search finds the weak spots of whatever scores it, which is why the evaluation
 
 ## Mathematics: explore first, then prove what was agreed
 
-A guess in mathematics deserves a cheap look before anyone spends a week proving it. **Tools → Explore a conjecture…** in the LaTeX editor, or a request in any session, has an agent say the statement exactly, look for a counterexample first (the edge cases, then a computer search over a stated range, in exact arithmetic), and compute the small cases. It ends with one of three answers: false, with a counterexample; known, with where; or open as far as it can tell, with the range it holds for. Small cases never prove anything, and it says so.
+Before spending a week on a proof, try to find a counterexample. In **Tools → Explore a conjecture…** in the LaTeX editor, or in any session, the agent states the conjecture precisely, checks small and edge cases, then searches a stated range using exact arithmetic. You get a counterexample, a reference if the result is known, or the range tested if the question appears open. Passing those checks alone doesn’t prove the conjecture.
 
 Euler's polynomial is the classic trap. *n*² + *n* + 41 is prime for *n* = 0, 1, 2, and keeps being prime for a long time.
 
@@ -111,11 +119,13 @@ Euler's polynomial is the classic trap. *n*² + *n* + 41 is prime for *n* = 0, 1
 
 When the guess is about a sequence of whole numbers, the agent looks it up in the [OEIS](https://oeis.org). What it looks up is sent to oeis.org, and a match on a few terms is only a lead: when we looked, the first seven Catalan numbers, 1, 1, 2, 5, 14, 42, 132, matched 37 entries, and one of those goes on with 428 where the Catalan numbers have 429. None of this needs Lean.
 
-To prove what survives there is [Lean](https://lean-lang.org), a proof checker that accepts a proof only if every step follows. Agents write proofs in words that read well and are wrong; with Lean they can check them. You set it up once, in **Settings → General → Lean (proof checker)**.
+An agent can write a convincing proof with a false step halfway through. [Lean](https://lean-lang.org) checks whether each step follows. You set it up once in **Settings → General → Lean (proof checker)**.
 
-The risk moves to the statement. A statement written in Lean can differ from what you meant: a whole number where you meant a real one, "less than" for "at most", an assumption that can never hold. So before proving anything, the agent writes the statement in Lean, says it back to you in plain mathematics from the Lean text alone, lists how it differs from what you asked, and waits for **It says what I mean** or **Not quite**.
+But is it proving the right theorem? “Less than” can slip in for “at most”, integers for real numbers, or an assumption that can never hold. The agent writes the statement in Lean, then translates that formal text alone back into ordinary mathematics. It lists any differences from your request and waits for **It says what I mean** or **Not quite**.
 
-The verdict is then proved, or proved except for named gaps. Proved means the file builds with no error, nothing is left out (Lean marks a proof left out with `sorry`), each theorem rests only on Lean's three standard assumptions, and Lean's core checker accepts every step. It comes with a **pin**: twelve letters and digits worked out from the statement. The pin stays the same however the proof is written, and changes when the statement does, or when a definition of your own that it rests on says something else. The agent checks the proof against the pin you agreed, so a statement weakened afterwards fails, even though it is proved. As a goal's check, that is a command:
+Hydor reports a verified proof or names the gaps that remain. A complete proof must build without errors or placeholders (`sorry` in Lean). Each theorem rests only on Lean's three standard assumptions and Lean's core checker accepts every step.
+
+The **pin** is twelve letters and digits computed from the statement. Rewrite the proof and the pin stays the same. It changes if you alter the statement or the meaning of a definition of yours that it uses. The agent checks against the pin you agreed, so even a valid proof of a weaker statement fails that check. A goal can run the same check with this command.
 
 ```bash
 leancheck Proofs/Main.lean --theorem main_theorem@3fa2c1d9ab12
@@ -125,11 +135,15 @@ For a proof written in words, **Tools → Check a proof…** has the agent besid
 
 ## The morning
 
-All of this could leave you with more places to look: Experiments for the runs, Memory for the findings, each session for its questions. So a project with research in it has a **Research** tab that reads like a morning brief, top to bottom.
+You could spend the morning matching runs in Experiments to findings in Memory, then opening sessions to see which agents need you. A project’s **Research** tab brings them together in a morning brief.
 
 ![The Research tab of the retriever project: three cards under Waiting for you, the news of the last seven days with runs that ended and findings marked Open, Supported and Refuted, and Where it stands, a chart of the scores whose best so far climbs in steps, beside Running and waiting.](/img/blog/research-with-agents/research-tab.webp "The Research tab of the retriever project, in the demo copy of the app (made-up data).")
 
-**Waiting for you** comes first: the decisions only you can make, each with its buttons. A question an agent asked, a baseline to measure, sealed files that differ, a goal that reached its score and asks whether to run the final test, a search the app paused. **Since you last looked** is the news: the findings recorded, the runs that ended, with several that failed the same way told as one line, and how far each search got. **Where it stands** draws every score against the baseline with the best so far as a stepped line, so one look says whether the week moved the number. **Running and waiting** says what is at work and about when the rest will start.
+**Waiting for you** comes first, with buttons for the decisions only you can make. You can answer an agent's question, measure a baseline or inspect sealed files that differ. A goal that reached its score may ask whether to run the final test. A search the app paused turns up here too.
+
+**Since you last looked** lists new findings, finished runs and how far each search got. Runs that failed the same way share a line.
+
+**Where it stands** plots every score against the baseline, with the best so far as a stepped line. One look says whether the week moved the number. **Running and waiting** shows what's running and when the rest is likely to start.
 
 ### What stays yours
 

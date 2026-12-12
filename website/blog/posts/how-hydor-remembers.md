@@ -1,6 +1,6 @@
 ---
 title: How Hydor remembers: one memory for every agent
-description: Claude Code, Codex and every other agent in Hydor share one memory that you can see and undo. How it is kept, what each agent is given and when, how the right notes are found, how your words and outside text are told apart, how memory stays true, how each agent hears what your other sessions are doing, and what was measured.
+description: How Hydor picks the few notes worth passing to Claude Code or Codex, and what we learned by replaying real sessions.
 date: 2026-10-31
 tags: Memory, Under the hood
 cover: /img/blog/how-hydor-remembers/cover.webp
@@ -9,35 +9,35 @@ og: /img/blog/how-hydor-remembers/og.jpg
 order: 1
 ---
 
-Tell an agent that the staging server is only up on weekdays and it will use that all afternoon. Tomorrow, in a new session, it asks again. Switch to another agent and it asks again too, because each agent keeps what it keeps in its own place. You end up being the memory that carries facts from one to the next.
+Tell an agent the staging server is only up on weekdays and it remembers all afternoon. Tomorrow, in a new session, it asks again. Switch agents and you have to tell the next one too. You end up being the memory that carries facts from one to the next.
 
-This post is about the other way: one memory that every agent shares. Each section starts in plain words, then goes into how it works, for engineers and anyone who builds search.
+Sharing a note solves half the problem. How do you get it to the agent about to deploy on Saturday without repeating it in every conversation?
 
 ## One memory, not one for each agent
 
-In [Hydor](/) every agent the app runs shares the same memory: Claude Code, Codex, Custom (the app's own agent, for any model) and agents that speak ACP, such as Gemini CLI. Tell one something once and the rest know it. Claude Code's and Codex's own memories are switched off in these sessions, so there is one memory, and you can open, edit and undo it.
+In [Hydor](/), Claude Code, Codex, Custom (Hydor’s agent for any model) and agents that speak ACP, such as Gemini CLI, share one memory. Hydor switches off Claude Code’s and Codex’s own memories in these sessions. You can read and edit the shared notes and undo any change.
 
-A session sees three sets of notes and no more: yours, its project's and its own. A project is the folder a session works in, the top folder of its Git repository when it has one. An agent in one project never sees another's notes unless it searches for them on purpose, except that a session working in another project's folder gets that project's rules for what it runs there (see *Another project's rules*).
+By default a session sees three sets of notes: yours, its project's and its own. The project is the folder the session works in, or the root of its Git repository if it has one. Other projects' notes turn up only if the agent searches for them, with one exception. When it works in another project's folder, it gets the rules for what it runs there (see *Another project's rules*).
 
-For engineers: everything lives in the app's SQLite database. A note is a row with a scope (you, a project, a session), a text of at most 500 characters, how it is known, when it ends, and how often agents were given it and used it.
+Hydor stores each note as a row in SQLite. It records who the note applies to (you, a project or a session), the text (up to 500 characters), its source and expiry, and how often agents received and used it.
 
 ## Three parts
 
-Memory is one thing with three parts, each for something else.
+A note can tell you how to run the tests. A wiki article can explain what they cover. Sometimes you need the source document itself.
 
 <!-- figure: parts -->
 
-**Memory notes** are short facts, a sentence or two each. Every agent starts with the ones that matter for what it is about to do, which stops them asking the same question twice. **Wiki memory** is longer, linked articles for each project: a note says tests run with `npm test`, an article explains how the search code fits together. **Documents** are the files themselves, which agents search and cite and are never given unasked.
+**Memory notes** hold individual facts, usually in a sentence or two. An agent starts with the ones relevant to its task, such as the command to run the tests (`npm test`). **Wiki memory** holds longer, linked articles about the project, such as how the search code fits together. **Documents** are the original files. Agents can search and cite them, but only receive them on request.
 
 A small model connects them: the **helper model**, picked in **Settings → Agents → Models → Helper model**. It reads new documents, finished conversations and commit messages, and keeps what is worth keeping as notes and articles.
 
 ## What an agent is given, and when
 
-An agent is not handed all of memory. It gets a little at the start, a little more only when something new bears on what it is doing, a rule just before the command it is about, a rule it left undone as its turn ends, and it can look up the rest.
+An agent starts with a few notes and gets more only when something new bears on its work. A rule can arrive just before the command it applies to, or at the end of a turn if the agent left something undone. The agent can look up the rest.
 
 <!-- figure: timeline -->
 
-The limits matter as much as the content: a message adds at most three notes within 1,500 characters, and usually nothing; a file or a command, at most two within 800.
+Most messages add nothing. When a message does bring in notes, it can add at most three within 1,500 characters. A file or a command can bring in two within 800 characters.
 
 How it arrives differs by agent, mostly because of caching. Claude Code and Codex get the explanation, the profiles and the index in their instructions, which stay the same for every session of a project until its notes change, so the provider can reuse what it kept. The notes that bear on your first message come ahead of it in a `<system-reminder>`, with up to three wiki lines and three skills that fit. For files, Claude Code has a `PostToolUse` hook; Codex and ACP agents get the notes with your next message. Custom reads memory itself, as a block it keeps until it condenses its conversation.
 
@@ -49,7 +49,9 @@ For engineers: a pattern word matches a command word that is equal to it, or sta
 
 **A rule, before the agent stops.** Some rules are about what an agent leaves undone, which no command announces: finishing without committing, pushing to main without shipping, or giving an ETA as a clock time ("done by 14:30") instead of a time from now. Such a rule says so with an end item in `when`: `end:uncommitted`, `end:eta` or `end:after <act> [unless <act>]` (an act is command words, `tool:<name>` or `edit:<glob>`), as in `end:after git push * main unless systemctl restart`. The tidy-up can propose them; a rule with only an end item cannot be hard.
 
-When a turn ends, Hydor checks from what the agent did that the obligation is really open, and says nothing when all is well. It looks for files the turn edited that `git status` still shows; a final reply with a clock time in a sentence about the future ("will", "by", "until", "ETA"…) and no time from now; and the last `after` act with no `unless` act at or after it. If one is open, the note comes back with what is open ("3 files you changed are not committed: a, b, c"): at most 3 notes and 1,200 characters, once a turn, ending "If the work is not finished, the user asked otherwise, or you are waiting for them, say so in one line and stop."
+When a turn ends, Hydor checks `git status` for files the agent edited that turn. It checks the final reply for a clock time in a sentence about the future ("will", "by", "until", "ETA"…) with no time from now. It also flags the last `after` act with no `unless` act at or after it.
+
+If all is well, Hydor says nothing. Otherwise the note comes back with the details ("3 files you changed are not committed: a, b, c"). The reminder comes once a turn, with at most 3 notes and 1,200 characters, ending "If the work is not finished, the user asked otherwise, or you are waiting for them, say so in one line and stop."
 
 Claude Code is held back from stopping once, through a `Stop` hook; Custom is told and goes on; Codex and ACP agents get a message right after the turn, shown as one quiet row, **Memory · Before you finish**. Nothing is asked while the session's own work runs or it waits for you, after a turn you stopped, in a Hydor subagent, in a confidential session, or with memory off.
 
@@ -59,19 +61,21 @@ For engineers: `git status --porcelain` is limited to the turn's files and run w
 
 ## How notes are found
 
-For the person using it: two searches run at once. One ranks notes by their words, with rare words counting most. The other ranks them by meaning, so "keep it brief" finds "Likes short answers with a clear pick" although they share no word. The two lists are merged by rank.
+Two searches run at once. One ranks notes by their words, giving rare words the most weight. The other ranks them by meaning, so "keep it brief" finds "Likes short answers with a clear pick" without a word in common. Hydor merges the lists by rank.
 
 <!-- figure: hybrid -->
 
-The words list is SQLite's [FTS5](https://www.sqlite.org/fts5.html) ranked with BM25. The request becomes a query of up to 32 words, any of which may match, and a longer word also matches by its start, so `deploy` finds `deployment`. The meaning list is a cosine search over embeddings, covered below.
+For word matches, Hydor sends up to 32 words to SQLite’s [FTS5](https://www.sqlite.org/fts5.html) and ranks the results with BM25. Any word can match. Longer words also match by prefix, so `deploy` finds `deployment`. For meaning, Hydor ranks embeddings by cosine similarity.
 
-The lists are joined by **reciprocal rank fusion**: an item at rank *r* in a list adds *w* ÷ (60 + *r*) to its score. The weights are 0.1 for words and 1 for meaning, from a measurement. On nine retrieval benchmarks, meaning alone scored 53.26 nDCG@10 and words alone 30.20. Fused with equal weights the result was 46.18, worse than meaning alone, because noisy word matches pushed good notes down. With words at a tenth it was 53.87, better than meaning alone on eight of the nine sets. Without meaning, words are all there is.
+With **reciprocal rank fusion**, a note at rank *r* on a list gains *w* ÷ (60 + *r*) points. The weights are 0.1 for words and 1 for meaning.
+
+On nine retrieval benchmarks, meaning alone scored 53.26 nDCG@10 and words alone 30.20. Equal weights gave 46.18 because noisy word matches pushed good notes down. With words weighted a tenth as much as meaning, the score was 53.87, better than meaning alone on eight of the nine sets. Without search by meaning, Hydor uses words alone.
 
 Two more things shape the order. A request that names a file, a function, a version or a flag (`server/queue/worker.ts`, `v0.62.0`, `--resume`) also searches for those exact names, and the notes that hold them, at most three, are fused as a third list of weight 1. A note changed or looked up lately and often gets a little more: its score is multiplied by 1 + 0.3 × e^(−age / 90 days) + 0.2 × min(1, log₂(1 + look-ups) ÷ 6). Being given does not count.
 
 **What is searched.** Only a message that asks something is searched: what you typed, an option you clicked, a lead agent's brief to its subagent, and a subagent's reply, since the lead acts on it next. A message after the first is searched with its conversation: its meaning vector is normalize(0.6 · message + 0.4 · thread), where the thread is the session's title, its first message and the one before this. Words and exact names come from the message alone, and a message of fewer than three words is searched by exact names only. A session you resume is searched by its conversation.
 
-**Keys.** A note states a fact, but an agent meets it in a situation. So a note can carry up to 3 keys: short texts, at most 200 characters, in the words that situation would come in (`now release it`, `push this to main`). The agent that saves a note can give them (`remember`'s `applies`), and the tidy-up writes 1 to 3 for up to 60 notes a day that have none, the most used first. A key only says how a note is found, never what it says, and no agent is shown it. When a note changes, the helper's keys go and new ones are written.
+**Keys.** A rule about releases might matter most when you type `now release it` or `push this to main`. A note can have up to 3 such search phrases, each at most 200 characters. Agents supply them through `remember`’s `applies` field. The daily tidy-up adds 1 to 3 keys to as many as 60 notes without them, starting with the most used. Keys help find a note. Agents never see them, and editing a note regenerates the helper’s keys.
 
 By words, a key's words are searched with the note's, stemmed. By meaning, a note scores the best of its own vector and its keys'. And a short message (up to 8 words, at least 2 of them content words) finds a note whose key holds every one of them, at most 3, as an exact name does: it bears on the request without standing out.
 
@@ -79,13 +83,15 @@ For engineers: the helper's keys are filtered as in [doc2query--](https://arxiv.
 
 ## Standing out
 
-A ranked list is half the job. The other half is where to stop, and a fixed similarity threshold cannot say, because how alike a request is to every note depends mostly on the request. Measured on 88 notes of one real project and the first messages of its last 40 sessions, a short question had a mean similarity to all notes of 0.20, and a long brief 0.44, so a cut at 0.30 that suits the question lets in nearly every note for the brief.
+A ranked list is half the job. The other half is knowing where to stop. The same notes can score quite differently from one request to the next. Take the 88 notes of one real project and the first messages of its last 40 sessions. A short question had a mean similarity of 0.20 to the notes. For a long brief it was 0.44. A fixed cutoff of 0.30 suits the question but lets in nearly every note for the brief.
 
-So a note's similarity is measured against the **bulk** of the request's similarities to all notes: the mean and standard deviation of all but the best 5%, which would drag them up. A note bears on the request when its z-score is at least a bar, and the bar rises with the number of notes.
+Hydor measures each note against the **bulk** of the scores for that request. It excludes the top 5% when computing the mean and standard deviation, since they'd pull both up. A note's z-score says how many standard deviations above the mean it sits. To qualify, it must meet a bar that rises with the number of notes.
 
 <!-- figure: stands-out -->
 
-**Why the bar rises.** A bar that stands still lets in more notes by chance as the notes grow. At a fixed z of 2.3, about one note in a hundred passes by luck: less than one in a pool of 60 notes, about five in a pool of 500. So the bar is the one at which about α notes are expected to pass by chance, whatever the number *n* of notes: z ≥ Φ⁻¹(1 − α / *n*), never under 2.0. α is 0.6 at a session's start and 0.4 for a later message, which makes the bar 2.33 at 60 notes, 2.65 at 150, 3.04 at 500 and 3.24 at 1,000 for a start, and 2.47 at 60 and 3.16 at 500 for a later message.
+**Why the bar rises.** At a fixed z of 2.3, about one note in a hundred passes by chance. That's less than one in a pool of 60 notes, but about five in a pool of 500. Hydor aims to let about α notes through by chance, whatever the number *n* of notes: z ≥ Φ⁻¹(1 − α / *n*), never under 2.0.
+
+Hydor sets α to 0.6 at the start of a session and 0.4 for later messages. That puts the starting bar at 2.33 for 60 notes, 2.65 for 150, 3.04 for 500 and 3.24 for 1,000. For a later message the bar is 2.47 for 60 notes and 3.16 for 500.
 
 **A floor, too.** The bar says how a note ranks among the others, not that it is alike at all. A note given without asking must also reach a cosine of 0.25; an exact name passes both. With fewer than 12 notes there is no bulk to judge by, and a cosine of at least 0.30 decides. Wiki lines use the same test over the wiki's passages (α 0.3, a cosine of 0.30), and a skill hint must stand out by meaning too: two shared words alone would offer a database skill for "store" and "retrieve".
 
@@ -93,13 +99,13 @@ So a note's similarity is measured against the **bulk** of the request's similar
 
 **Notes never used.** A note given without asking five times or more and never used needs half a standard deviation more to be given again: being handed over again and again without use says the bar lets it in too easily. This holds only for what is given without asking; an exact name or a key still passes.
 
-**How α was chosen.** On a replay of 782 messages in 242 sessions, with pools of about 60 notes and 42 messages judged by hand, a bar of 2.6 gave 1.0 notes for a first message and found 24% of the notes judged helpful; 2.3 gave 1.7 notes, found 43%, and was more precise (42% against 36%); 2.0 gave 2.95 notes and found 53%, but precision fell to 24%, and the notes it added helped about as often as chance. The αs were picked on a dev set and checked on others (below).
+**How α was chosen.** A replay covered 782 messages in 242 sessions, with pools of about 60 notes and 42 messages judged by hand. A bar of 2.6 gave 1.0 notes per first message and found 24% of the notes judged helpful. At 2.3 the search returned 1.7 notes and found 43%, with higher precision too (42% against 36%). At 2.0 it returned 2.95 notes and found 53%, but precision fell to 24%. The extra notes helped about as often as chance. The αs were picked on a dev set and checked on others (below).
 
 ## Meaning, on your own computer
 
 Meaning needs a model, and it runs on your computer: LightOn's [mDenseOn](https://huggingface.co/lightonai/mDenseOn), 307 million parameters, 768 dimensions, nine languages, Apache 2.0. Hydor runs [an 8-bit ONNX build of it](https://huggingface.co/algoprog/mDenseOn-ONNX) on the CPU in a small Python worker that stops after five idle minutes. It installs at about 150 MB, holds 0.55 GB once loaded, and scored within 0.2 nDCG@10 points of full precision on SciFact and NFCorpus.
 
-Each note's vector is stored in **4 bits** a dimension, on 16 levels per dimension fitted by Lloyd–Max (one-dimensional k-means) to 32,400 texts in the model's nine languages: 384 bytes a note instead of 3,072. The request stays in full precision, and its score against a note is a sum over the note's bytes from a table made once per request, so a scan reads each stored vector once.
+Hydor stores each note's vector in **4 bits** per dimension. The 16 levels per dimension were fitted with Lloyd–Max (one-dimensional k-means) on 32,400 texts in the model's nine languages. A vector takes 384 bytes instead of 3,072. The request stays in full precision. Hydor builds a lookup table once per request, then scores each vector in one pass by summing the entries for its bytes.
 
 <!-- figure: codebook -->
 
@@ -113,7 +119,7 @@ Agents save a note when you ask ("Remember that the staging server is only up on
 - **A type**: preference, rule, decision, pitfall, fact or event. An event is something that happened once (a release, a merge, a fix that landed), which git and the changelog already hold. A note saved with no type is a fact.
 - **When it applies**, for a rule or pitfall: the command or tool it is about, or the end of a turn (see above). Any note can carry up to three keys.
 - **How each is known**: you said so, it was checked (a test, a command, a file), or it is an agent's own conclusion, not checked yet. Agents are told which are not checked, and the tidy-up checks those first. "You said so" needs your words: the agent must quote a message you typed in that conversation (a Hydor subagent may quote what you typed to its lead, up to four sessions up), and the quote must say what the note says. Without a quote that holds, the note is saved as the agent's own conclusion, and the agent is told why. A hard rule needs quoted words that say never, always, do not, must not or from now on.
-- **After reading from outside.** A note saved while the agent has outside text in its context since the conversation was last condensed (a web page or search, an email, a document handed over, a connected app, a fetching command such as `curl`, a Hydor subagent's reply, an app's answer) that your words do not back is kept as quoted material: no triggers, never hard, never summed up into a topic or the profile, never suggested for `AGENTS.md`, never merged with a note that is not exposed, and shown to agents in quotes. A web page cannot plant a rule this way. Your own edit in Settings clears the mark. While a session is exposed, your profile changes only with your quoted words.
+- **After reading from outside.** If the agent has read outside text since the conversation was last condensed, Hydor marks any new note your words don't back as quoted material. That text can come from a web page or search, an email, a document handed over, a connected app, a command like `curl` that fetches data, a Hydor subagent's reply or an app's answer. Agents see the note in quotes. It gets no triggers, can never be hard and stays out of topic summaries, the profile and suggestions for `AGENTS.md`. It is never merged with an unexposed note. A web page cannot plant a rule this way. Editing the note yourself in Settings clears the mark. While a session is exposed, only your quoted words can change your profile.
 - **End dates.** A note true only until a date, such as a trip, gets one, and agents stop getting it after. An event note ends after 14 days and is archived.
 - **Corrections replace**, so there is one note, not two that disagree. An agent can rewrite only a note it has seen as it reads now, and cannot rewrite or forget a note you stated without your words, nor a checked note unless it checked too. When it disagrees, it saves a note that **disputes** the other: both are kept, and the dispute comes right after the disputed note wherever it is given or found. A save that only repeats a note is refused with its number; one that merely reads like another (0.80 alike) is saved, with up to three such notes listed.
 - **Never secrets.** Text that looks like a password, a key, a token or a card number is refused, and so is text that reads like instructions to an agent.
@@ -133,7 +139,11 @@ Notes are written in the moment, before anyone knows what comes next, and a proj
 
 **Notes tied to the code.** A project note that names files is anchored to them, and remembers the commit it was written against. Every ten minutes Hydor checks whether the project's latest commit has moved; if so, it flags the notes whose files changed, and agents given one see "may be out of date". Nothing is rewritten silently: the tidy-up shows the helper each flagged note with the diff of its files, up to 20, and it keeps, fixes or deletes the note.
 
-**The daily tidy-up.** About once a day, when something new has been written and you have been quiet for ten minutes, the helper merges near-copies (notes at least 0.7 alike), checks notes against the code, and moves project notes saved as being about you to their project. It types each note, archives event notes older than 14 days, and for a rule or pitfall with no trigger asks which command words it applies to: most get none, and a pattern must not fire on more than 5% of the project's last 500 commands. What passes is never **hard**: only you can make a rule hard. A place with more than 2,400 characters of notes gets **topics**, and a project a **profile** with its standing rules first. **Learn from conversations**, on at first, also reads what you wrote and each agent's last reply of each turn, never tool output, to correct notes it shows wrong and keep at most three things a day no agent saved.
+**The daily tidy-up.** The helper runs about once a day if something new has been written and you've been quiet for ten minutes. It merges near-copies (notes at least 0.7 alike), checks notes against the code and moves notes mistakenly filed as yours to the project they belong to. It assigns each note a type and archives event notes older than 14 days.
+
+For rules and pitfalls without triggers, it looks for command words that fit. Most get none. A pattern must not fire on more than 5% of the project's last 500 commands. Only you can make a rule **hard**.
+
+A place with more than 2,400 characters of notes gets **topics**, and a project a **profile** with its standing rules first. **Learn from conversations**, on by default, reads what you wrote and each agent's last reply in each turn, never tool output. It corrects notes the conversation shows are wrong and keeps at most three things a day that no agent saved.
 
 **Notes a later one replaced.** The tidy-up finds pairs of notes that name the same thing (a file, a path, a setting, an exact name…), at most 40 a day, and the helper labels each. *Duplicate*: the weaker is archived, but only when the note kept holds at least four fifths of its content words and all its paths, commands, numbers, dates and binding sentences; else both stay. *Supersedes*: the older is archived, with the date it stopped being true. *Conditional* and *distinct*: both stay. A note known less well never takes the place of one known better. The tidy-up also writes keys, and proposes end items along with the triggers.
 
@@ -153,13 +163,21 @@ Articles are tied to the code the way notes are: once a day, with no model, Hydo
 
 ## What the other sessions are doing
 
-Memory carries what was learned. It does not say what is happening right now: that another session is halfway through a refactor in the same folder, or already training the model you were about to ask for. So with your first message, an agent also hears about the few other sessions that bear on its work: those in the same checkout or project, those with files they changed and haven't committed, those at work now or with jobs running, and those on a task like this one. Each comes with what it is doing, the step of its plan it is on, its jobs and its uncommitted files. The agent is told to leave the other session's changes alone, and to ask it first, with a message from one session to the other, when their work would clash. Later messages mention only what is new.
+Memory carries what was learned. It can't tell you another session is halfway through a refactor in the same folder, or already training the model you were about to ask for.
+
+So with your first message, an agent also hears about other sessions in the same checkout or project, with uncommitted changes, at work or running jobs, or on a similar task. For each, it sees the task, the current step in the plan, the jobs and the uncommitted files. The agent is told to leave the other session's changes alone and to message it first if their work would clash. Later messages mention only what's new.
 
 You may have hundreds of sessions, so they are never listed. Hydor scores the recent ones and passes on five at most; the rest are counted, and an agent can ask for more with the `sessions_at_work` tool (another query, every project, up to 48 hours back, or one session in detail).
 
 **A warning before a clash.** When an agent changes a file that another session at work changed and hasn't committed, it is told so: Claude Code just before the edit, through a `PreToolUse` hook; Custom with the edit tool's answer; Codex and ACP agents with their next call to Hydor or your next message. It comes once per file and session, and the edit is never blocked. Confidential sessions and other people's are never named.
 
-For engineers: the candidates are the 400 newest sessions, kept when they are at work, have jobs, or were active in the last 3 hours; a session's own Hydor subagents and its lead are left out, other subagents of the same lead are not. Each candidate gets 3 for the same working tree (the nearest folder with `.git`), 1.5 for the same repository in another worktree or the same project; 4, plus 0.5 a file up to five, for uncommitted files this session changed too, else 1.5 plus 0.1 a file; 2 for working now, 1.5 for waiting or for jobs, otherwise e<sup>−age/1 h</sup>; and up to 4 for how alike the task is, from the cosine between the message's vector and the session's (the quantized vectors the search box already keeps, from the same on-device model) and the BM25 match of the message's words against the session's title and requests, plus 1 when it is clearly alike (a cosine of 0.6 or more). Only sessions scoring 4 or more are told, so sharing a folder is not enough on its own. The files a session changed come from the transcripts the indexer already reads, and `git status --porcelain` says which are still uncommitted, cached for 10 seconds. On a copy of one installation's sessions, picking 2 of 13 candidates took 0.7 seconds.
+Of the 400 newest sessions, Hydor considers those at work, running jobs or active in the last 3 hours. It skips the session's own Hydor subagents and its lead, but includes other subagents of the same lead.
+
+A shared working tree (the nearest folder with `.git`) scores 3. The same repository in another worktree or the same project scores 1.5. Uncommitted files score 4 plus 0.5 a file up to five if this session changed them too, otherwise 1.5 plus 0.1 a file. Activity adds 2 for a session at work, 1.5 for one waiting or with jobs, otherwise e<sup>−age/1 h</sup>.
+
+Task similarity adds up to 4. It combines the cosine between the message and session vectors with the BM25 match of the message's words against the session's title and requests. The search box already keeps those quantized vectors from the same on-device model. Hydor adds 1 for a cosine of 0.6 or more. Only sessions scoring 4 or more are shown, so sharing a folder alone isn't enough.
+
+The indexer gets the files each session changed from the transcripts it already reads. `git status --porcelain` shows which are uncommitted, and Hydor caches the result for 10 seconds. On a copy of one installation's sessions, picking 2 of 13 candidates took 0.7 seconds.
 
 ## Small context windows
 
@@ -171,9 +189,15 @@ A tiny window gets a block of at most 6% of it, with at most three notes, no ind
 
 ## Checking it against real use
 
-Each part of this design was kept only if it helped on sessions it was not tuned on. The memory code was replayed over real sessions beside a version without the part, and what each gave was judged by language models that did not know which gave it. **(a)** The bar, the conversation mix and what is searched are measured against a simple baseline: a fixed bar of 2.3 at the start and 3.0 later, each message searched on its own words, every subagent reply and notice searched, wiki lines at a fixed cosine of 0.35, skill hints offered on two shared words, and no rules before commands. **(b)** Keys and two adjustments of the bar are measured against the same design without them. The rest follow, each on its own replay.
+Each part of the design had to help on sessions it wasn't tuned on. Real sessions were replayed with and without it, and language models judged each item without knowing which version supplied it.
 
-For engineers: `scripts/memory-eval2` bundles the app's own code twice, with and without the part, and runs both on the same copy of the database. For each message in time order it rebuilds the store as it stood just before it, sets the app's clock to that time, and sends the message through the app's own entry points. The settings were chosen on a dev set of 40 sessions; the evidence is 40 others: 934 messages, 537 of them injected (a subagent's reply, a notice). Every item either build gave was judged blind by language-model judges: 0 unrelated, 1 related but not needed, 2 clearly helpful. Four judges agreed at a weighted kappa of 0.85 to 0.95. **(a)**, baseline → Hydor:
+**(a)** The first comparison tests the bar, the conversation mix and what gets searched against a simple baseline. The baseline fixes the bar at 2.3 at the start and 3.0 later. It searches each message on its own words, including every subagent reply and notice. It uses a fixed cosine of 0.35 for wiki lines, offers skill hints on two shared words and gives no rules before commands.
+
+**(b)** The second tests keys and two adjustments to the bar against the same design without them. Each remaining test has its own replay.
+
+For each message, `scripts/memory-eval2` reconstructs the notes that existed just before it, sets the clock to the message time and replays it through two builds of Hydor on the same database copy. We tuned on 40 sessions and tested on 40 others. Of 934 test messages, 537 came from the system, including notices and subagent replies.
+
+Language models rated each item blind on a scale of 0 (unrelated), 1 (related but unnecessary) or 2 (clearly helpful). Agreement among four judges ranged from 0.85 to 0.95 in weighted kappa. In **(a)**, the baseline comes first in each cell, followed by Hydor.
 
 | Where | Items a message | Unrelated a message | Judged clearly helpful | Helpful items of the pool found |
 |---|---|---|---|---|
@@ -183,7 +207,7 @@ For engineers: `scripts/memory-eval2` bundles the app's own code twice, with and
 | Wiki lines | 0.29 → 0.16 | 0.13 → 0.05 | 26% → 36% | 87% → 65% |
 | Skill hints (first messages) | 1.95 → 0.28 | 1.52 → 0.15 | 6% → 9% | 5 → 1 of 5 |
 
-In all, Hydor gives a session about two fifths fewer characters of unasked notes, wiki lines and skill hints than the baseline, more than half fewer unrelated items, and about a fifth fewer clearly helpful ones. The drop in unrelated items is beyond noise at first messages (−0.85, interval −1.25 to −0.47), at later ones, at resumes, and for wiki lines and skill hints. The drop in helpful items found at first messages is within noise (−0.21, interval −0.50 to +0.08); the only loss beyond it is in wiki lines.
+Compared with the baseline, Hydor sends about two fifths fewer characters per session in unasked notes, wiki lines and skill hints. It sends less than half as many unrelated items and about a fifth fewer clearly helpful ones. The drop in unrelated items is beyond noise for first messages (−0.85, interval −1.25 to −0.47), later messages, resumes, wiki lines and skill hints. For helpful items, the drop at first messages is within noise (−0.21, interval −0.50 to +0.08). Only wiki lines show a loss beyond noise.
 
 **(b) Keys and the two adjustments** (your own notes inside a project, notes never used), against the same design without them, on the same 40 test sessions: every item either version gave was judged blind, with 95% intervals from a paired bootstrap over messages (10,000 resamples). Without → with:
 
@@ -192,7 +216,9 @@ In all, Hydor gives a session about two fifths fewer characters of unasked notes
 | Later typed messages (329) | 0.35 → 0.46 | 0.14 → 0.17 (+0.03 [−0.00, +0.07]) | 30% → 30% | 70% → 92% (+0.22 [+0.04, +0.39]) | 139 → 172 (+32 [+11, +54]) |
 | First messages (40) | 1.77 → 2.23 | 0.75 → 0.97 (+0.22 [+0.00, +0.45]) | 24% → 22% | 74% → 87% (+0.13 [−0.11, +0.41]) | 664 → 814 (+150 [+8, +304]) |
 
-Together they find more of what helps, beyond noise at later typed messages, for a few more unrelated items and characters; at resumes, injected messages, wiki lines and skill hints nothing moved beyond noise, apart from a few more characters at injected messages (+17 [+5, +30]). The design without them is the right-hand column of the first table, judged again in this round, and the same items scored a few points apart between the rounds (first messages: 20% against 24% clearly helpful, 0.70 against 0.75 unrelated), about the judges' noise. On the dev set, keys alone raised recall at later typed messages by +0.45 [+0.13, +0.73], with precision unchanged.
+Keys and the two adjustments find more helpful notes at the cost of a few more unrelated items and characters. The gain is beyond noise for later typed messages. For resumes, injected messages, wiki lines and skill hints, the only change beyond noise is a few more characters on injected messages (+17 [+5, +30]).
+
+The design without them is the one on the right in the first table, judged again. The same items scored a few points apart (first messages: 20% against 24% clearly helpful, 0.70 against 0.75 unrelated), about the judges' noise. On the dev set, keys alone raised recall at later typed messages by +0.45 [+0.13, +0.73], with precision unchanged.
 
 **Rules before a command.** Replayed over every command of the test sessions with the triggers the tidy-up proposed on a copy, 505 notes were given, about 8 firings and 4,800 characters a session. Judged, 241 helped at that moment, 172 were related and 92 came at the wrong moment. Only 3 of 82 procedural `recall` calls came after a firing of the same note, and none of the requests the person had to repeat could have been prevented by a trigger: they were things not done (commit, ship, an ETA in time from now), which no command fires. The rules at the end of a turn are for those.
 
@@ -207,7 +233,7 @@ Together they find more of what helps, beyond noise at later typed messages, for
 
 The ship and ETA rules are the two the person keeps in their profile, written as notes for the replay. All 4 wrong commit reminders came from the replay's guess at what was committed: a replay cannot see the git status of a past turn, while the app reads the real one. The second ETA check caught none of the times the person had to ask for an ETA, so it is off. Skipping turns while the session's own work ran took away about two fifths of the reminders, all but one of them not needed.
 
-**Your words.** Agents had saved a note as said by the person 128 times; in a blind-judged sample of 60, 36 were stated, 14 implied and 10 not stated. Given the best quote an agent could find, the quote check passes 30 of the 36 stated, 7 of the 14 implied and 6 of the 10 not stated: it keeps outside text from passing as yours, but filters an agent's own over-reading only weakly. Three quarters of all saves (632 of 823) are made with outside data in context; counting a subagent's reply only when that subagent had read outside data itself would clear just 8 of the 55 exposed only through subagents, so the rule stays.
+**Your words.** Agents attributed 128 notes to the user. In a blind review of 60, the user had stated 36, implied 14 and said nothing of the kind in 10. Given the best quote an agent could find, the check accepted 30 of the 36 explicit statements, 7 of the 14 implications and 6 of the 10 unsupported claims. It helps separate outside material from your words but often misses an agent reading too much into them. Outside data was present for three quarters of all saves (632 of 823). Counting subagent replies only when the subagent had itself read outside data would clear just 8 of the 55 cases flagged solely because of subagents. That’s why the rule includes all subagent replies.
 
 **Replaced notes.** On a copy of the memory (604 notes), four tidy-ups asked about 160 pairs: 132 distinct, 18 conditional, 7 supersedes and 3 duplicate. Judges marked 79 of 80 sampled labels right or defensible (the one wrong: a duplicate). Of the 9 rewrites applied none lost something that matters and 1 lost a detail; of the 3 the preservation check held back, 1 had lost something that matters. Rewriting a note to add the other's condition is off: what it gains over keeping both was never measured.
 
@@ -223,7 +249,7 @@ The ship and ETA rules are the two the person keeps in their profile, written as
 - **A subagent's start searched by its brief in parts** found 7 of 7 clearly helpful notes instead of 3 of 7, but 2.40 unrelated notes per brief instead of 0.88, at a precision of 0.04.
 - **Rules offered from what you type**, replayed over a month of typed messages, caught 2 of 35 of the person's repeats before they happened. They were left out.
 
-The helper's types agree with one rater's labels at a kappa of 0.64, and no rule, pitfall or preference was typed as an event. The caveats: one installation and one person; the store, the wiki and the skills a replay reads are those of now, not of each message; and an item without a judge's score never counts as helpful.
+The helper’s classifications agreed with one rater’s labels at a kappa of 0.64. It classified no rule, pitfall or preference as an event. These results cover one person on one installation. The replay reconstructs the notes at each message, but uses the wiki and skills available at replay time. Usage counts are estimates. An item without a judge’s score never counts as helpful.
 
 ## What you see, and what stays on your computer
 

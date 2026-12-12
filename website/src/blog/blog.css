@@ -381,10 +381,6 @@
 }
 
 .post-card-text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
   font-size: 15.5px;
   line-height: 1.6;
   color: var(--fg-2);
@@ -452,7 +448,6 @@
 }
 
 .post-card.featured .post-card-text {
-  -webkit-line-clamp: 5;
   font-size: clamp(1rem, 1.3vw, 1.1rem);
 }
 

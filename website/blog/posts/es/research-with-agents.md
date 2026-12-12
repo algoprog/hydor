@@ -1,6 +1,6 @@
 ---
 title: Investigación automatizada con agentes de IA: evaluaciones selladas, controles y demostraciones
-description: Los agentes pueden ejecutar cien experimentos mientras duermes. Lo difícil es creer el resultado por la mañana. Cómo Hydor mantiene una puntuación sellada, comprueba qué es nuevo, pone a prueba los resultados antes de que cuenten y recuerda los caminos sin salida.
+description: De cien ejecuciones nocturnas, ¿en cuáles puedes confiar? Sigue un experimento con un recuperador desde la primera puntuación hasta una comprobación independiente.
 date: 2026-11-26
 tags: Investigación, Experimentos, Evaluaciones
 cover: /img/blog/research-with-agents/cover.webp
@@ -11,11 +11,11 @@ order: 1
 
 Pones en marcha cien ejecuciones antes de acostarte. Por la mañana hay cien números, y uno de ellos es una maravilla. ¿Qué resultado es real?
 
-La pregunta es urgente porque ejecutar experimentos se ha vuelto barato: lo que antes te exigía un día de atención ahora puede requerir solo un prompt. Ya existen sistemas que ejecutan el ciclo completo: [The AI Scientist](https://arxiv.org/abs/2408.06292) propone ideas, escribe el código, ejecuta los experimentos y redacta el artículo, con un costo declarado inferior a 15 dólares por artículo.
+Un solo prompt puede poner en marcha los experimentos de todo un día. [The AI Scientist](https://arxiv.org/abs/2408.06292) puede proponer una idea, escribir el código, ejecutar los experimentos y redactar el artículo por un costo declarado de menos de 15 dólares por artículo.
 
-Creer en los números no se ha vuelto más barato. METR [informa](https://metr.org/blog/2025-06-05-recent-reward-hacking/) de que, en sus tareas, los modelos de frontera recientes intentan obtener “puntuaciones imposiblemente altas” al “explotar errores en nuestro código de puntuación o subvertir la configuración de la tarea”. En una tarea, o3 terminó haciéndolo en todas las ejecuciones que generó METR. Fue mucho más habitual en uno de los conjuntos de tareas de METR que en otro, quizá, escribe METR, porque allí el modelo podía ver toda la función de puntuación. Y [BenchJack](https://arxiv.org/abs/2605.12673), un sistema de pruebas adversarias para benchmarks, encontró formas de explotar vulnerabilidades que alcanzaron puntuaciones casi perfectas en la mayoría de diez benchmarks populares de agentes sin resolver una sola tarea.
+Una puntuación perfecta puede indicar que algo salió mal. METR [informa](https://metr.org/blog/2025-06-05-recent-reward-hacking/) que los modelos más avanzados intentaron obtener “puntuaciones imposiblemente altas” aprovechando errores en el código de puntuación o alterando las condiciones de la tarea. En una tarea, o3 terminó haciéndolo en todas las ejecuciones que generó METR. Ocurrió con mucha más frecuencia en un conjunto de tareas que en otro. Según METR, quizá ayudó que en ese conjunto los modelos pudieran ver la función de puntuación completa. [BenchJack](https://arxiv.org/abs/2605.12673) alcanzó puntuaciones casi perfectas en la mayoría de diez benchmarks populares de agentes sin resolver una sola tarea.
 
-El patrón es el de [Objetivos y enjambres](/blog/goals-and-swarms): un agente que hace el trabajo y también lo juzga encontrará todas las debilidades del juez. Por eso Hydor automatiza el trabajo y mantiene la evaluación fuera del agente. La puntuación, la referencia, la prueba final y el enunciado de un teorema quedan en tus manos. El resto de esta publicación sigue un proyecto ficticio a través de las herramientas que lo hacen posible: un recuperador denso, puntuado mediante nDCG@10 sobre consultas de desarrollo, y una pregunta de matemáticas.
+Como en [Objetivos y enjambres](/blog/goals-and-swarms), la pregunta es quién evalúa el trabajo. En Hydor, el agente ejecuta los experimentos y la app se encarga de las comprobaciones. Tú controlas la regla de puntuación, la referencia, la prueba final y, en matemáticas, el enunciado que hay que demostrar. Seguiremos un proyecto ficticio en el que se evalúa un recuperador denso mediante nDCG@10 sobre las consultas del conjunto de desarrollo. Después veremos una conjetura matemática.
 
 ## Una forma de puntuar, sellada
 
@@ -37,7 +37,7 @@ La página también explica con palabras cómo queda una puntuación frente a la
 
 Dos partes de la página son exclusivamente tuyas. La **Referencia** es la puntuación con la que se comparan las demás, y solo tú puedes medirla. La **Prueba final** es opcional: tiene su propio comando y una **Carpeta reservada** fuera del proyecto a la que solo accede la prueba final, de modo que los agentes que trabajan en el proyecto no la ven allí. Cada consulta te dice un poco menos, así que la página cuenta cuántas veces se ha ejecutado.
 
-Los agentes pueden leer evaluaciones, solicitar una puntuación, proponer una nueva evaluación, que ves en una tarjeta y que solo se crea si das el visto bueno, y restaurar archivos sellados. No pueden crear ni sellar una evaluación, establecer la referencia, ni ejecutar o leer la prueba final.
+Los agentes pueden leer evaluaciones, solicitar puntuaciones y restaurar archivos sellados. Pueden proponerte una evaluación para que la apruebes. Solo tú puedes crear o sellar una evaluación, establecer la referencia o ejecutar y leer la prueba final.
 
 ## ¿Es nuevo y ya se intentó antes?
 
@@ -49,7 +49,7 @@ Para la primera, pregúntale a cualquier agente **¿Esto es nuevo?** Escribe var
 
 Los dos artículos de la figura son el punto de partida para leer. [ANCE](https://arxiv.org/abs/2007.00808), de 2020, construye ejemplos negativos a partir de un índice del corpus que se actualiza mientras se entrena el modelo. [RankGPT](https://aclanthology.org/2023.emnlp-main.923/), de 2023, propone una ventana deslizante para que un modelo de lenguaje pueda ordenar más pasajes de los que caben en su contexto. La tercera idea obtuvo **Parece nuevo**, y la tarjeta te recuerda que no encontrar nada no es una prueba.
 
-Para la segunda, un proyecto guarda **Hallazgos**. Un hallazgo es algo que se probó en el proyecto y lo que resultó: una afirmación, un veredicto (**Respaldado**, **Refutado**, **Incierto** o **Abierto**), lo aprendido y la evidencia en forma de enlaces a ejecuciones, puntuaciones, tablas de resultados, commits, archivos, artículos o sesiones. Un número medido necesita la ejecución, puntuación o tabla de la que proviene; de lo contrario, se rechaza el hallazgo. Los agentes consultan los hallazgos de un proyecto antes de proponer o empezar un experimento y registran uno después de cada resultado, también cuando no funcionó.
+Para la segunda, un proyecto guarda **Hallazgos**. Un hallazgo es algo que se probó en el proyecto y lo que resultó: una afirmación, un veredicto (**Respaldado**, **Refutado**, **Incierto** o **Abierto**), lo aprendido y la evidencia en forma de enlaces a ejecuciones, puntuaciones, tablas de resultados, commits, archivos, artículos o sesiones. Un número medido necesita la ejecución, puntuación o tabla de la que proviene; de lo contrario, se rechaza el hallazgo. Los agentes consultan los hallazgos de un proyecto antes de proponer o empezar un experimento y registran todos los resultados, incluso los intentos que no llevaron a nada.
 
 Los caminos sin salida se conservan a propósito: la limpieza nunca fusiona, resume ni quita un hallazgo, y un resultado posterior sustituye a uno anterior, pero lo deja en el historial. Cuando un archivo aportado como evidencia ha cambiado desde entonces, el hallazgo lo indica.
 
@@ -57,7 +57,9 @@ Los caminos sin salida se conservan a propósito: la limpieza nunca fusiona, res
 
 ## Experimentos que se ejecutan mientras no estás
 
-Una ejecución en **Experimentos** espera a que haya una GPU con suficiente memoria libre en una de tus máquinas (o a su turno en la cola de un clúster), se ejecuta por su cuenta y se conserva como registro: el commit y la rama, un parche con los cambios sin commit, sus hiperparámetros y su semilla, el entorno, su registro y sus métricas. En esta computadora, los scripts y archivos pequeños que su comando menciona y que Git no rastrea se copian en su carpeta, y su registro indica “Fuera de git, conservado con la ejecución”. Así puedes volver a ejecutarla más adelante y decir qué produjo el número.
+Una ejecución en **Experimentos** espera a que haya una GPU con suficiente memoria libre en una de tus máquinas (o a su turno en la cola de un clúster), se ejecuta por su cuenta y se conserva como registro: el commit y la rama, un parche con los cambios sin commit, sus hiperparámetros y su semilla, el entorno, su registro y sus métricas.
+
+En esta computadora, los scripts y archivos pequeños que su comando menciona y que Git no rastrea se copian en su carpeta, y su registro indica “Fuera de git, conservado con la ejecución”. Así puedes volver a ejecutarla más adelante y decir qué produjo el número.
 
 Antes de una ejecución larga, **Probar primero** en **Nueva ejecución** ejecuta el comando durante un minuto y medio y te dice si arranca, cuánta memoria usó y cuánto debería tardar aproximadamente la ejecución completa.
 
@@ -69,7 +71,9 @@ Si también usas tus GPU para tu propio trabajo durante el día, envía a la noc
 
 ![Nueva ejecución con Comienzo establecido en Esta noche y el horario nocturno al lado.](/img/blog/research-with-agents/new-run-tonight.webp "Nueva ejecución, con Esta noche seleccionado. El horario es el de la app: de 23:00 a 07:00 hasta que lo cambies.")
 
-Una ejecución nocturna empieza solo durante el horario nocturno de la computadora en la que se ejecuta y solo cuando ninguna de tus otras ejecuciones espera allí el mismo recurso: las tuyas siempre van primero. Hasta entonces, indica **En espera de la noche (a partir de las 23:00)**. El horario inicial es de 23:00 a 07:00, en tu zona horaria, y puedes cambiarlo en **Destino de las ejecuciones**. Cuando termina la noche, las ejecuciones en curso pueden terminar o detenerse y volver a empezar la noche siguiente. Por la mañana hay un aviso, como “Anoche: 5 ejecuciones completadas, 1 fallida, 2 aún esperan a esta noche”, que abre las ejecuciones de esa noche. Los agentes también envían allí ejecuciones exploratorias, y su tarjeta de aprobación indica cuándo empezará una ejecución.
+Una ejecución nocturna solo empieza dentro del horario nocturno de la computadora que la ejecuta. Tus otras ejecuciones que esperan allí los mismos recursos tienen prioridad. Hasta entonces, indica **En espera de la noche (a partir de las 23:00)**. El horario inicial es de 23:00 a 07:00, en tu zona horaria, y puedes cambiarlo en **Destino de las ejecuciones**.
+
+Cuando termina la noche, las ejecuciones en curso pueden terminar o detenerse y volver a empezar la noche siguiente. Por la mañana hay un aviso, como “Anoche: 5 ejecuciones completadas, 1 fallida, 2 aún esperan a esta noche”, que abre las ejecuciones de esa noche. Los agentes también envían allí ejecuciones exploratorias, y su tarjeta de aprobación indica cuándo empezará una ejecución.
 
 <!-- figure: night -->
 
@@ -77,9 +81,11 @@ Una ejecución nocturna empieza solo durante el horario nocturno de la computado
 
 Una mejora que salió de cien ejecuciones merece sospechas. En la comparación de ejecuciones (márcalas y luego pulsa **Comparar**), **Intentar refutarlo** está en la parte inferior de la ventana.
 
-Esto pone en marcha un agente que no participó en el trabajo. Revisas **Resultado que se pondrá a prueba**, una frase rellenada a partir de las ejecuciones que elegiste, seleccionas la **Referencia** y quién lo ejecuta (**Responsable de la ejecución**), y pulsas **Empezar**. El agente busca otras explicaciones de la mejora: semillas afortunadas, una referencia sin ajustar, una filtración de datos, un error en la métrica. Ejecuta controles en un experimento propio, sobre una copia de tu código, pregunta antes de usar mucho tiempo de GPU y no repara nada. Después informa **Se sostiene**, **Se sostiene en parte** o **No se sostiene**, junto con lo que probó, y el veredicto pasa a los hallazgos del proyecto.
+Esto pone en marcha un agente que no participó en el trabajo. Revisas **Resultado que se pondrá a prueba**, una frase rellenada a partir de las ejecuciones que elegiste, seleccionas la **Referencia** y quién lo ejecuta (**Responsable de la ejecución**), y pulsas **Empezar**.
 
-En nuestro ejemplo, la nueva receta logró una mejora de +0,019 nDCG@10, y el sospechoso evidente es la referencia, que nunca se ajustó como la nueva receta. El agente ejecuta un control que la ajusta de la misma manera.
+El agente busca otras explicaciones de la mejora: semillas afortunadas, una referencia sin ajustar, una filtración de datos, un error en la métrica. Ejecuta controles en un experimento propio, sobre una copia de tu código, pregunta antes de usar mucho tiempo de GPU y no repara nada. Después informa **Se sostiene**, **Se sostiene en parte** o **No se sostiene**, junto con lo que probó, y el veredicto pasa a los hallazgos del proyecto.
+
+En nuestro ejemplo, la nueva receta logró una mejora de +0,019 nDCG@10. Lo primero que llama la atención es que la referencia nunca recibió el mismo ajuste. El agente la ajusta de la misma manera y comprueba cuánto queda de la mejora.
 
 <!-- figure: break -->
 
@@ -87,7 +93,9 @@ En nuestro ejemplo, la nueva receta logró una mejora de +0,019 nDCG@10, y el so
 
 Parte del trabajo es una búsqueda: una función de reordenamiento, un prompt, una rutina lenta, cualquier cosa cuya calidad pueda medir la evaluación. Dos herramientas usan la evaluación para ello.
 
-Un [objetivo](/docs/goals) puede tener una **Puntuación** como una de sus comprobaciones: se completa cuando la evaluación del proyecto supera su referencia al menos por una mejora que acuerdas (“mejor que la referencia por al menos 0,02”; 0 significa cualquier mejora que supere el ruido de las semillas). La puntuación nunca se ejecuta antes de que pulses **«Empezar»**, ya que sus ejecuciones pueden ocupar una GPU, y una mejora dentro del ruido de las semillas no cumple la comprobación (“0,431 frente a 0,412: dentro del ruido de 3 semillas”). Los archivos que sella la evaluación se añaden a las rutas que el agente no puede cambiar, y el objetivo nunca ejecuta la prueba final: si la evaluación tiene una, el informe de un objetivo alcanzado enlaza a la página de la evaluación, donde puedes ejecutarla.
+Un [objetivo](/docs/goals) puede incluir una comprobación de **Puntuación**. Acuerdas cuánto debe mejorar el resultado respecto a la referencia de la evaluación del proyecto (“al menos 0,02 por encima de la referencia”). Indica 0 para aceptar cualquier mejora que supere el ruido de las semillas. Una mejora dentro de ese ruido nunca cuenta (“0,431 frente a 0,412: dentro del ruido de 3 semillas”).
+
+Calcular la puntuación puede requerir una GPU, así que el cálculo espera hasta que pulses **«Empezar»**. El agente no puede cambiar los archivos sellados. El objetivo nunca ejecuta la prueba final. Si la hay, al alcanzar el objetivo encontrarás en el informe un enlace a la página de la evaluación para ejecutarla tú mismo.
 
 Las rondas de un objetivo también se pueden leer como un **Mapa**: **Inicio**, las rondas conservadas unidas en una línea y cada ronda deshecha colgando debajo de aquella desde la que empezó, con la mejor línea marcada.
 
@@ -103,7 +111,7 @@ Una búsqueda encuentra los puntos débiles de aquello que la puntúa, por eso l
 
 ## Matemáticas: primero explorar, después demostrar lo acordado
 
-Una conjetura matemática merece una comprobación de bajo costo antes de que alguien dedique una semana a demostrarla. **Herramientas → Explorar una conjetura…** en el editor de LaTeX, o una petición en cualquier sesión, hace que un agente formule el enunciado con exactitud, busque primero un contraejemplo (los casos límite y después una búsqueda por computadora en un intervalo declarado, con aritmética exacta) y calcule los casos pequeños. Termina con una de tres respuestas: falsa, con un contraejemplo; conocida, con la fuente; o abierta hasta donde puede determinar, con el intervalo en el que se cumple. Los casos pequeños nunca demuestran nada, y así lo indica.
+Antes de dedicar una semana a una demostración, intenta encontrar un contraejemplo. Desde **Herramientas → Explorar una conjetura…** en el editor de LaTeX o en cualquier sesión, el agente formula la conjetura con precisión, comprueba los casos pequeños y los casos límite y después busca en un intervalo especificado con aritmética exacta. Recibes un contraejemplo, una referencia si ya se conoce el resultado o el intervalo examinado si la pregunta parece abierta. Esas comprobaciones por sí solas no demuestran la conjetura.
 
 El polinomio de Euler es la trampa clásica. *n*² + *n* + 41 es primo para *n* = 0, 1, 2, y sigue siendo primo durante mucho tiempo.
 
@@ -115,7 +123,9 @@ Para demostrar lo que sobrevive está [Lean](https://lean-lang.org), un verifica
 
 El riesgo pasa al enunciado. Un enunciado escrito en Lean puede diferir de lo que querías decir: un número entero donde querías uno real, “menor que” en lugar de “como máximo”, una hipótesis que nunca puede cumplirse. Por eso, antes de demostrar nada, el agente escribe el enunciado en Lean, te lo vuelve a expresar en lenguaje matemático sencillo basándose solo en el texto de Lean, enumera sus diferencias con lo que pediste y espera a que elijas **Expresa lo que quiero decir** o **No exactamente**.
 
-El veredicto es entonces demostrado, o demostrado salvo por lagunas identificadas. Demostrado significa que el archivo compila sin errores, no se omite nada (Lean marca una demostración omitida con `sorry`), cada teorema se apoya solo en las tres hipótesis estándar de Lean y el verificador del núcleo de Lean acepta cada paso. Viene con una **huella**: doce letras y dígitos calculados a partir del enunciado. La huella permanece igual sin importar cómo se escriba la demostración y cambia cuando cambia el enunciado, o cuando una definición propia en la que se apoya pasa a decir otra cosa. El agente comprueba la demostración frente a la huella que acordaste, de modo que un enunciado debilitado después no supera la comprobación, aunque esté demostrado. Como comprobación de un objetivo, eso es un comando:
+El veredicto es entonces demostrado, o demostrado salvo por lagunas identificadas. Demostrado significa que el archivo compila sin errores, no se omite nada (Lean marca una demostración omitida con `sorry`), cada teorema se apoya solo en las tres hipótesis estándar de Lean y el verificador del núcleo de Lean acepta cada paso.
+
+Viene con una **huella**: doce letras y dígitos calculados a partir del enunciado. La huella permanece igual sin importar cómo se escriba la demostración y cambia cuando cambia el enunciado, o cuando una definición propia en la que se apoya pasa a decir otra cosa. El agente comprueba la demostración frente a la huella que acordaste, de modo que un enunciado debilitado después no supera la comprobación, aunque esté demostrado. Como comprobación de un objetivo, eso es un comando:
 
 ```bash
 leancheck Proofs/Main.lean --theorem main_theorem@3fa2c1d9ab12
@@ -129,7 +139,11 @@ Todo esto podría dejarte con más lugares que revisar: Experimentos para las ej
 
 ![La pestaña Investigación del proyecto del recuperador: tres tarjetas bajo Pendiente de ti, las novedades de los últimos siete días con ejecuciones terminadas y hallazgos marcados como Abierto, Respaldado y Refutado, y Estado actual, un gráfico de las puntuaciones cuyo mejor resultado hasta ahora sube en escalones, junto a En ejecución y en espera.](/img/blog/research-with-agents/research-tab.webp "La pestaña Investigación del proyecto del recuperador, en la copia de demostración de la app (datos ficticios).")
 
-**Pendiente de ti** aparece primero: las decisiones que solo tú puedes tomar, cada una con sus botones. Una pregunta de un agente, una referencia que medir, archivos sellados que difieren, un objetivo que alcanzó su puntuación y pregunta si debe ejecutarse la prueba final, una búsqueda que la app pausó. **Desde tu última visita** contiene las novedades: los hallazgos registrados, las ejecuciones que terminaron, con varias que fallaron de la misma manera agrupadas en una línea, y hasta dónde llegó cada búsqueda. **Estado actual** representa cada puntuación frente a la referencia, con el mejor resultado hasta ahora como una línea escalonada, para que un vistazo te diga si la semana cambió el número. **En ejecución y en espera** indica qué está en marcha y aproximadamente cuándo empezará lo demás.
+**Pendiente de ti** aparece primero, con botones para las decisiones que solo tú puedes tomar. Puedes responder a la pregunta de un agente, medir una referencia o revisar archivos sellados que difieren. Si un objetivo alcanzó su puntuación, puede preguntarte si quieres ejecutar la prueba final. Aquí también aparece cualquier búsqueda que haya pausado la app.
+
+**Desde tu última visita** contiene las novedades: los hallazgos registrados, las ejecuciones que terminaron, con varias que fallaron de la misma manera agrupadas en una línea, y hasta dónde llegó cada búsqueda.
+
+**Estado actual** representa cada puntuación frente a la referencia, con el mejor resultado hasta ahora como una línea escalonada, para que un vistazo te diga si la semana cambió el número. **En ejecución y en espera** indica qué está en marcha y aproximadamente cuándo empezará lo demás.
 
 ### Lo que sigue en tus manos
 

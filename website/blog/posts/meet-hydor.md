@@ -1,6 +1,6 @@
 ---
 title: Meet Hydor: a home for your AI agents
-description: What Hydor is, what a day with it looks like and how to start: Claude Code, Codex or any model on your own computer, with the plans you already pay for, one memory for all of them and every session on your phone.
+description: Use Claude Code and Codex on your existing plans. Share project notes between agents and follow their work from your phone.
 date: 2026-10-30
 tags: Product, Introduction
 cover: /img/blog/meet-hydor/cover.webp
@@ -9,31 +9,31 @@ og: /img/blog/meet-hydor/og.jpg
 order: 5
 ---
 
-If you use AI agents every day, you know the scatter. Claude Code lives in one terminal, Codex in another, a chat app in a browser tab. Each has its own memory, or none, so you explain yourself again every time. Each runs on its own subscription. And when you leave your desk, the work either stops, or carries on where you cannot see it.
+Claude Code is open in one terminal, Codex in another, and the conversation where you explained the project is in a browser tab. Switching agents takes a second. Then you have to explain the project all over again.
 
-Hydor gives them one home. It is free and open source, and it runs on your own computer: a Mac, a Windows PC, a Linux machine, or a server you rent. It runs the agents and models you already use, with the plans and keys you already have. Then it gives all of them the same memory, the same way of asking for your approval, and the same app on your phone.
+Hydor gives them one home. Run Claude Code on your Claude plan, Codex on your ChatGPT plan, or another model with your own key. They share a memory, ask for approval in the same place and stay within reach on your phone. Hydor is free and open source. It runs on a Mac, a Windows PC, a Linux machine or a server you rent.
 
-The name is *ὕδωρ*, “water” in ancient Greek: it takes the shape of whatever holds it. The Ω in the logo is that water.
+Hydor takes its name from ὕδωρ, the ancient Greek word for water. Water takes the shape of whatever holds it, including the Ω in our logo.
 
 ## One home for many agents
 
-An agent is a program that works on a task for you: it reads and writes files, runs commands, searches the web and tells you what it did. Hydor runs several kinds, side by side:
+An agent can read and write files, run commands, search the web and report back to you. Hydor runs several kinds side by side.
 
 - **Claude Code and Codex**, the official programs, on the plans you already pay for. Sign in with a Claude plan (Pro, Max or Team) or a ChatGPT plan (Plus, Pro, Business or Enterprise), and Hydor runs them on it.
 - **Other agents** such as Gemini CLI, and any that speak the Agent Client Protocol, a shared way for apps to talk to coding agents: OpenCode, Qwen Code, Goose, Kimi CLI and Auggie.
 - **Custom**, Hydor’s own agent, which gives any model the same tools: through OpenRouter, through Ollama, or through vLLM on your own graphics card.
 
-Each conversation with an agent is a session, and you choose the agent and the model when you start one. You can hand a conversation over to another agent later. Nothing about how you work changes when the agent does.
+Each conversation is a session. Choose an agent and a model to start, then hand the conversation to another agent whenever you like.
 
 <!-- figure: home -->
 
 ## A request, start to finish
 
-Here is what a request looks like, using a job from Hydor’s own home page: some checkout tests have started failing, and you want them fixed.
+“The checkout tests have been failing since yesterday’s change. Find out why and fix them.”
 
-You write it in plain words, as you would to a colleague. Before the agent starts, Hydor adds the notes from memory that bear on the request. Then the agent works, and every step shows in plain words as it happens: what it read, what it ran, which file it edited, with the change counted. When it wants to run a command, a card asks first, with **Allow**, **Always allow** and **Deny**. Every change comes with its diff, and you can add a note while the agent works. If a step goes the wrong way, go back to any message and try again, files and all.
+Before the agent starts, Hydor supplies the project notes that explain how to run the tests. You can follow the agent into `total.ts` and see the exact lines it changed. In this session, it needs your permission to run the full suite. The card offers **Allow**, **Always allow** and **Deny**. You can add a note as it works or go back to any message and try again, files and all.
 
-The answer comes back in whatever form suits it best: a sentence, a table, a chart, a document. All of it is kept in the project, the folder the work belongs to, with its sessions, files and memory together. If you have left the desk, a notification reaches your phone.
+The fix fits in one sentence. Apply the discount before tax and round the total once. A chart shows both tests passing. Hydor keeps the session, the diff and what the agent learned together in your project. If you’ve left your desk, you get a notification on your phone.
 
 <!-- figure: request -->
 
@@ -41,7 +41,7 @@ The answer comes back in whatever form suits it best: a sentence, a table, a cha
 
 ## One memory for every agent
 
-Most agents remember you on their own terms, or not at all. Hydor keeps one memory for all of them. It holds a profile of you and notes on your projects, and each session starts with the ones that bear on your request, found by their words and by their meaning. Tell one agent that you are vegetarian, or that payments in your shop go through Stripe, and every agent knows it from then on.
+Tell one agent you’re vegetarian. Tell it your shop uses Stripe. The first fact matters when you plan a trip. The second belongs with the shop. Hydor keeps a personal profile and separate notes for each project, shared across agents. It searches by words and by meaning to pick the notes that fit each request.
 
 You can see, edit or undo every note. The search by meaning runs on your own computer, and the notes stay there. Your guidelines work the same way: written once, followed by every agent.
 
@@ -49,12 +49,12 @@ You can see, edit or undo every note. The search by meaning runs on your own com
 
 ## Help with anything, not just code
 
-If you do code, Hydor has what that needs: a terminal beside the agent, files, Git, and every change as a diff. But you do not have to code to use it. Start a session as a Researcher, Writer, Tutor, Planner or Analyst, and ask in plain words. The agent searches and reads the web, cites the pages it used, and hands you a spreadsheet or a document when that is the answer.
+If you write code, you have a terminal beside the agent, your files, Git and a diff for every change. You do not need to write code to use Hydor. Start a session as a Researcher, Writer, Tutor, Planner or Analyst and ask in plain words. The agent searches and reads the web, cites the pages it used and hands you a spreadsheet or a document when that is what you need.
 
-A few things worth knowing about:
+Here’s what that looks like in practice.
 
 - **Answers as cards.** When a card is clearer than a paragraph, you get one: charts, maps, tables, quizzes and small tools, 232 kinds. Pin the ones you want to keep to a **board**, and an agent can keep each one current on a schedule. [Dynamic UIs](/blog/dynamic-uis) shows them at work.
-- **Apps.** For a job you do again and again, such as a trip plan, a product comparison or a quiz, an app asks a few questions and opens its answer in a view of its own, with maps, charts and pictures. 45 ready-made apps come with Hydor. You can also describe a job, and an agent builds an app for it: a sketch first, which you can change before anything is made.
+- **Apps.** For jobs you do often, such as planning a trip, comparing products or making a quiz, an app asks a few questions and opens the answer in its own view, with maps, charts and pictures. Hydor comes with 45 ready-made apps. Describe a job of your own and an agent will sketch an app for it. You can change the sketch before the agent builds anything.
 - **Documents you keep.** Pages, slides, documents, spreadsheets and LaTeX, edited right in the app and exported to PDF, Word, PowerPoint or Excel. Pictures, video, music and voice-overs made with AI are kept in the project too.
 - **Deep research.** Rounds of searching and reading that end in a report with its sources.
 - **A browser you can watch.** Agents can work in a browser while you look on, and you can take over to sign in or to pay. In the desktop apps, Hydor has a browser of its own, with tabs and an ad blocker.
@@ -67,25 +67,25 @@ Every tab above is a real screenshot of the app in its dark theme. The [guide](/
 
 An agent does not have to wait for you to open the app.
 
-A **scheduled task** is a request with a trigger: at a time of day, every few minutes or hours, once, or when something changes. A watcher can look at a web page, a feed, a value, a folder, a command’s output or a new email, and it does so without a model, so checking costs nothing in tokens: the agent wakes only when something has changed. A webhook can start one too. If the computer was off at the time, the run happens at the next chance. [The tasks guide](/docs/tasks) has the full list.
+A **scheduled task** can run once, at regular intervals or when something changes. A watcher can check a page, feed, value, folder, command output or inbox without spending any model tokens. Only a change wakes the agent. A webhook can trigger a task too. If your computer was off, Hydor runs the task at the next opportunity. [The tasks guide](/docs/tasks) covers the options.
 
-A **goal** is for work that takes many rounds. You and the agent first agree what “done” means, as a short list of checks: a command that must pass, a number to reach, a sentence a reviewer must find true, or something only you can confirm. After every round the app itself runs the checks, and decides whether things got closer. The agent saying it is done changes nothing: only the checks can end a goal. You set the limits: rounds (30 unless you change it), money and time. [The goals guide](/docs/goals) says how, and for a hard problem a goal can drive a whole swarm of agents: [Goals and swarms](/blog/goals-and-swarms) explains how, and what this year's reports on agent swarms show.
+A **goal** keeps an agent working across several rounds. Agree on the checks first. A command must pass, a number must reach a target, a reviewer must confirm a claim, or you must approve the result. Hydor runs the checks after each round. You set the time, cost and round limits (30 rounds by default). See [the goals guide](/docs/goals) for setup and [Goals and swarms](/blog/goals-and-swarms) for how a team of agents can work towards the same goal.
 
-For researchers, **Experiments** are training and evaluation runs that wait for a free GPU, then run on their own and are kept: their code, settings, log and metrics. You get live charts, sweeps over settings, and a results table with significance tests for your paper, as LaTeX too. Agents can start and watch runs for you. See [Experiments](/docs/experiments).
+For researchers, **Experiments** are training and evaluation runs. They wait for a free GPU, then run on their own. Hydor keeps the code, settings, log and metrics for each run. You get live charts, sweeps over settings and a results table with significance tests that you can export as LaTeX for your paper. Agents can start and watch runs for you. See [Experiments](/docs/experiments).
 
 ## On your phone
 
-Hydor works from any browser, so it works on your phone. Add it to the home screen and it opens like an app, with notifications. **Settings → App → Use on your phone** reaches it privately through Tailscale, and shows a QR code to scan; [remote access](/docs/remote-access) has other ways, such as a tunnel of your own.
+Hydor works in any browser, including the one on your phone. Add it to the home screen and it opens like an app, with notifications. For a private connection through Tailscale, go to **Settings → App → Use on your phone** and scan the QR code. The [remote access](/docs/remote-access) guide covers other ways to connect, including a tunnel of your own.
 
-Sessions keep running when you close the tab. A notification arrives when a session finishes, fails or needs your answer, and a plain yes or no has **Approve** and **Deny** right on it. One inbox shows everything waiting on you, across sessions, tasks and machines. You can talk to an agent and hear its answers, and add your other computers to switch between them. You can also message your agents from Telegram, Discord or Slack.
+Close the tab and your sessions keep running. You get a notification when one finishes, fails or needs you. Where the browser supports it, you can tap **Approve** or **Deny** right on the notification. One inbox collects requests across sessions, tasks and computers. You can switch machines, speak to an agent, hear its answers or message it through Telegram, Discord or Slack.
 
 <!-- figure: phone -->
 
 ## Words as you type
 
-While you write, the rest of the word shows in grey after the cursor, and the next word dimmer still. <kbd>Tab</kbd> takes it. It works in the message box, in documents and in notes, in whatever language you write.
+As you type a message, document or note, the rest of the word appears in grey. Sometimes the next word follows in a lighter shade. Press <kbd>Tab</kbd> to accept a word. The model follows the language you’re writing in.
 
-A small model on your own computer makes the suggestions, and it learns how you write. Nothing you type leaves your computer. It is on from the start, with one switch to turn it off. [Word suggestions that never leave your computer](/blog/on-device-word-suggestions) goes into how the model is made.
+A small model on your computer learns how you write and suggests words locally. It sends no keystrokes to a server. Suggestions are on by default and take one switch to turn off. [Word suggestions that never leave your computer](/blog/on-device-word-suggestions) explains how the model works.
 
 ## Yours: your computer, your plans, your data
 
@@ -103,11 +103,11 @@ Hydor is an independent project, not affiliated with or endorsed by Anthropic or
 
 ## Getting started
 
-Download the app for [Mac, Windows or Linux](/#download); it brings what it needs and keeps itself up to date. On Windows, install [Git for Windows](https://git-scm.com/download/win) too, since agents run their commands in it. There is also a Docker image and a Linux server installer, and the [install guide](/docs/install) has the details. A short tour then sets up the plans or models you want to use.
+Download the app for [Mac, Windows or Linux](/#download). It comes with what it needs and keeps itself up to date. On Windows, install [Git for Windows](https://git-scm.com/download/win) too, since agents run their commands in it. The [install guide](/docs/install) also covers the Docker image and Linux server installer. A short tour helps you set up your plans or models.
 
-If you are coming from ChatGPT or Claude, keep your plan and bring what it knows about you. Ask them for your data export, then add the file under **Settings → Capabilities → Memory → Bring in…**. Hydor reads your custom instructions or memory and what you wrote in your chats, not the replies or the files you attached, and proposes notes. You pick what to keep. [How it works](/docs/memory#bring-in-from-other-assistants), and [how Hydor compares](/compare/chatgpt-and-claude) with their apps, with sources, if you want to see where each is stronger.
+You can bring your history from ChatGPT or Claude along with your plan. Request a data export, then add the file under **Settings → Capabilities → Memory → Bring in…**. Hydor suggests notes from your custom instructions, saved memories and messages. It skips replies and attachments. You choose what to keep. See [how imports work](/docs/memory#bring-in-from-other-assistants) and [how Hydor compares](/compare/chatgpt-and-claude) with the two apps.
 
-Then watch the tour, two minutes of it, to see these parts at work.
+The two-minute tour shows how the pieces fit together.
 
 <!-- figure: film -->
 

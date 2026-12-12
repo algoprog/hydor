@@ -1,6 +1,6 @@
 ---
 title: Dynamische UIs: Antworten, die du nutzen und nicht nur lesen kannst
-description: Die Agenten von Hydor antworten mit 232 vorgefertigten Karten, Diagrammen, Landkarten und kleinen Werkzeugen, die sich aufbauen, während die Antwort eintrifft. Was sie sind, wie ein Agent eine davon auswählt, was du darin tun kannst und was dir eine Sitzung sonst noch zeigt, während ein Agent arbeitet.
+description: Vergleiche Saugroboter, passe ein Rezept an oder zeichne ein Diagramm mit deinen Daten. Während der Agent antwortet, wählt Hydor aus 232 interaktiven Karten.
 date: 2026-11-07
 tags: Produkt, Design
 cover: /img/blog/dynamic-uis/cover.webp
@@ -9,13 +9,13 @@ og: /img/blog/dynamic-uis/og.jpg
 order: 2
 ---
 
-Frag einen Chatbot, welchen Saugroboter du kaufen sollst, und du bekommst einen Aufsatz. Die Antwort steckt irgendwo darin: ein Preis im zweiten Absatz, die Akkulaufzeit im vierten, die Empfehlung am Ende. Aber du hast nie nach einem Aufsatz gefragt. Sondern nach einer Tabelle, ein paar Zahlen und einer Entscheidung.
+Frag einen Chatbot, welchen Saugroboter du kaufen sollst, und du bekommst einen Aufsatz. Der Preis steht im zweiten Absatz, die Akkulaufzeit im vierten. Welches Modell er empfiehlt, erfährst du erst ganz am Ende. Dabei wolltest du eine Tabelle, ein paar Zahlen und eine Entscheidung.
 
-Bei den meisten Fragen ist das so. Bei einer Reise sind es eine Karte und eine Liste der Reisetage. Bei einem Rezept Mengenangaben und Schritte mit Zeitangaben. Beim Lernen für eine Prüfung brauchst du Fragen zum Beantworten, keine Zusammenfassung zum Lesen. Im Chat bekommt all das dieselbe Form, eine Textspalte, weil Text das ist, was ein Modell schreibt.
+Für eine Reise brauchst du eine Karte und einen Plan für jeden Tag. Bei einem Rezept kommt es auf Mengen und Zeiten an. Wenn du für eine Prüfung lernst, möchtest du vielleicht Übungsfragen beantworten. Im Chat sieht all das schnell gleich aus. Du bekommst eine Spalte voller Text.
 
-Die Agenten von Hydor antworten in der Form, die zur Antwort passt. Wo es in einer Antwort etwas anzusehen, zu vergleichen, auszuwählen, zu befolgen, auszuprobieren oder zu üben gibt, zeigt der Agent diesen Teil in einer kleinen, dafür gemachten Oberfläche: einen Vergleich, in dem der beste Wert jeder Zeile markiert ist, eine Karte mit nummerierten Markierungen, ein Rezept, dessen Mengen sich nach der Portionszahl richten, Übungsaufgaben, die du direkt dort beantwortest. Die App nennt sie Antwort-UIs, und es gibt 232 davon. Sie bauen sich auf, während die Antwort noch eintrifft, und die meisten reagieren, wenn du sie antippst.
+Hydor stellt die Saugroboter nebeneinander und markiert in jeder Zeile den besten Wert. Für eine Reise bekommst du eine Landkarte mit nummerierten Markierungen. Änderst du bei einem Rezept die Anzahl der Portionen, passen sich die Mengen an. Übungsaufgaben kannst du direkt in der Antwort lösen. Wir nennen diese Oberflächen Antwort-UIs. Hydor hat 232 davon, und sie füllen sich, während der Agent schreibt.
 
-Dieser Beitrag zeigt, wie sie funktionieren und was sie verändern, und führt dich dann durch alles Weitere, was dir eine Sitzung zeigt. Jedes Bild und jeder Clip darin zeigt die App selbst im dunklen Design: eine Demo-Version mit den Sitzungen einer erfundenen Person und die Beispiele aus der Galerie der App.
+Die Bilder und Clips stammen aus Hydor im dunklen Design. Sie zeigen die Galerie der App und ein Demokonto mit fiktiven Sitzungen.
 
 ## Eine Frage, zwei Antworten
 
@@ -23,9 +23,11 @@ Hier ist die Frage nach dem Saugroboter, zweimal mit denselben Fakten beantworte
 
 <!-- figure: versus -->
 
-Der zweiten Antwort wurde nichts hinzugefügt. Geändert hat sich, wie viel Arbeit sie dir überlässt. In der reinen Textantwort liest du jede Zelle der Tabelle, um den besten Wert jeder Zeile zu finden. In der Karte sind die besten Werte markiert, und die Empfehlung hat ihre eigene Spalte. Weiter unten in der Antwort, unterhalb des gezeigten Ausschnitts, passiert dasselbe noch zweimal: Die vier wichtigen Zahlen werden zu Kacheln, die groß genug sind, um sie auf einen Blick zu erfassen. Und die laufenden Kosten, ein Absatz mit neun Dollarbeträgen, werden zu drei Balken.
+Die zweite Antwort enthält dieselben Informationen. Der Unterschied liegt darin, wie viel Arbeit du selbst erledigen musst. Im reinen Text liest du jede Zelle, um den besten Wert jeder Zeile zu finden. Die Karte markiert diese Werte und gibt der Empfehlung eine eigene Spalte. Weiter unten in der Antwort, außerhalb des Bildausschnitts, passiert das noch zweimal.
 
-Beachte, was nicht zu einer Karte geworden ist: der erste Satz, der sagt, welchen du kaufen solltest und warum. Agenten sind angewiesen, die Begründung, die Ratschläge und die Einschränkungen in eigenen Worten zu formulieren und Gespräche, kurze Antworten und Codeänderungen als Text zu belassen. Eine Karte ist für den Teil einer Antwort gedacht, den du dir sonst im Kopf selbst zusammenbauen müsstest.
+Die vier wichtigen Zahlen bekommen je eine Kachel, auf der du sie auf einen Blick ablesen kannst. Aus dem Absatz zu den laufenden Kosten mit seinen neun Dollarbeträgen werden drei Balken.
+
+Das Wichtigste steht im ersten Satz. Er sagt dir, welchen Saugroboter du kaufen solltest und warum. Der Agent formuliert seine Empfehlung, die Gründe und mögliche Einschränkungen in eigenen Worten. Kurze Antworten, Gespräche und Codeänderungen bleiben Text. Eine Karte zeigt dir den Teil, den du dir sonst im Kopf selbst zusammensetzen müsstest.
 
 ## Wie eine Karte in eine Antwort kommt
 
@@ -40,17 +42,17 @@ Der Agent schreibt keine Webseite. Er schreibt den Namen einer UI und die Daten,
 ```
 ````
 
-Den Rest erledigt die App. Sie weiß bereits, wie ein Vergleich dargestellt wird, also muss der Block nur angeben, was verglichen wird. Und sie zeichnet ihn, während die Antwort eintrifft: Die Karte erscheint, sobald ihre ersten Werte da sind, und füllt sich, während der Rest ankommt. So liest du schon die heutige Wettervorhersage, während der Agent noch das Ende der Woche schreibt.
+Hydor weiß bereits, wie ein Vergleich dargestellt wird. Im Block muss nur stehen, was verglichen werden soll. Sobald die ersten Werte eintreffen, erscheint die Karte und füllt sich nach und nach. So kannst du schon die Wettervorhersage für heute lesen, während der Agent noch die für das Ende der Woche schreibt.
 
 <!-- figure: stream -->
 
-Vorgefertigte UIs, die mit Daten gefüllt werden, statt eines Modells, das jedes Mal eine neue Oberfläche schreibt, bringen drei Vorteile:
+Der Agent füllt eine vorgefertigte Oberfläche mit Daten. Das hat drei Vorteile.
 
 - **Geschwindigkeit.** Die Datenmenge für eine Karte ist klein. Die Beispiele in der Galerie der App liegen im Median bei etwa 1,200 Zeichen, die in wenigen Sekunden geschrieben sind. Eine Seite aus HTML, Stilen und Skripten für dieselbe Karte wäre um ein Mehrfaches länger, und du müsstest auf alles warten.
 - **Jedes Mal dasselbe Aussehen.** Ein Vergleich bleibt derselbe Vergleich, egal ob Claude Code, Codex oder ein Modell auf deinem eigenen Computer seine Daten geschrieben hat. Er folgt dem hellen oder dunklen Design der App und passt auf ein Smartphone. Du lernst einmal, wo alles ist.
 - **Nichts, was das Modell geschrieben hat, muss ausgeführt werden.** Eine Karte ist der eigene Code der App, der Daten darstellt. Der Block wird gelesen, niemals ausgeführt.
 
-Es gibt zu viele UIs, um sie einem Agenten vorab alle zu beschreiben: Schon die Liste allein würde Platz in seinem Kontext belegen, den deine Arbeit braucht. Also schlägt der Agent sie nach. In einem einzigen Aufruf nennt er diejenigen, die er bereits kennt, und beschreibt die anderen Teile seiner Antwort mit wenigen Worten, etwa „Restaurants auf einer Karte“ oder „eine Packliste“. Zurück bekommt er die wenigen passenden UIs, jeweils mit den Daten, die sie erwarten, und einem Beispiel. Die Suche berücksichtigt Wörter und Bedeutung und führt beide Ranglisten zusammen – dieselbe hybride Suche, die [deine Memory-Notizen findet](/blog/how-hydor-remembers#how-notes-are-found).
+Würde Hydor dem Agenten vorab alle 232 Karten beschreiben, bliebe weniger Platz für deine Arbeit. Der Agent kann in einer einzigen Anfrage Karten beim Namen nennen oder beschreiben, was er braucht, etwa „Restaurants auf einer Karte“ und „eine Packliste“. Hydor kombiniert die Ranglisten der Wort- und der Bedeutungssuche, genau wie bei der [Suche nach deinen Memory-Notizen](/blog/how-hydor-remembers#how-notes-are-found). Pro Suchanfrage liefert Hydor bis zu acht passende Karten. Für die ersten beiden gibt es jeweils das Datenformat und ein Beispiel dazu.
 
 ## 232 davon, für die meisten Arten von Fragen
 
@@ -70,7 +72,7 @@ Eine Tabelle im Chat ist fertig, sobald sie geschrieben ist. Um sie anders sorti
 
 <!-- figure: use -->
 
-Sortiere und filtere eine Tabelle. Wechsle von einem Diagramm zu seinen Zahlen. Hake eine Checkliste ab, starte die Timer eines Rezepts, drehe Lernkarten um. Passe per Ziehen die Gewichtungen einer Entscheidung an und beobachte, wie sich die Rangfolge ändert, oder verschiebe die Regler eines Diagramms, bis die Kurve passt. Nichts davon geht zurück an das Modell. Es passiert direkt auf der Seite, sofort, und was du abgehakt oder beantwortet hast, ist noch da, wenn du auf diesem Gerät zur Unterhaltung zurückkehrst.
+Sortiere und filtere eine Tabelle. Wechsle von einem Diagramm zu seinen Zahlen. Hake eine Checkliste ab, starte die Timer eines Rezepts, drehe Lernkarten um. Passe per Ziehen die Gewichtungen einer Entscheidung an und beobachte, wie sich die Rangfolge ändert, oder verschiebe die Regler eines Diagramms, bis die Kurve passt. Alles passiert sofort auf der Seite. Nichts davon geht zurück an das Modell. Wenn du die Unterhaltung auf demselben Gerät wieder öffnest, ist alles, was du abgehakt oder beantwortet hast, noch da.
 
 Manche Karten antworten dem Agenten für dich. Wähle eine Option aus, und **Meine Auswahl senden** verschickt sie als deine nächste Nachricht, als hättest du sie eingetippt. Ein Quiz sendet deinen Punktestand, Übungsaufgaben senden deine Ergebnisse, und **Weiterführende Fragen** am Ende einer Antwort sind die wahrscheinlichen nächsten Fragen, als Schaltflächen.
 
@@ -84,7 +86,7 @@ Einige gehen weiter, als du es von einer Karte vielleicht erwarten würdest:
 
 ## Karten, die deine Daten lesen
 
-Eine Karte muss ihre Zahlen nicht selbst enthalten. Eine Tabelle, ein Diagramm, Kennzahlen, eine Rangliste, ein Histogramm oder Werte auf einer Landkarte können sie aus einer deiner [Tabellen](/docs/library#spreadsheets) oder aus einer CSV- oder JSON-Datei im Ordner der Unterhaltung lesen und selbst summieren, gruppieren, filtern und sortieren. Der Agent schreibt, wo die Daten liegen und was davon gezeigt werden soll, nicht die Zahlen selbst. So wird unterwegs nichts erneut abgetippt.
+Eine Karte kann ihre Zahlen direkt aus einer deiner [Tabellen](/docs/library#spreadsheets) oder aus einer CSV- oder JSON-Datei im Ordner der Unterhaltung lesen. Tabellen, Diagramme, Kennzahlen, Ranglisten, Histogramme und Landkarten können die Daten selbst summieren, gruppieren, filtern und sortieren. Der Agent gibt nur an, wo die Daten liegen und was die Karte zeigen soll. Er muss die Zahlen nie in die Antwort kopieren.
 
 Eine Zeile unter einer solchen Karte sagt, woher ihre Zahlen stammen und wann sie gelesen wurden. **Erneut lesen** liest sie noch einmal ein, und wenn du die Tabelle speicherst, wird die Karte neu gezeichnet.
 
@@ -94,7 +96,7 @@ Fahre mit dem Mauszeiger über eine Karte oder wähle sie per Tastatur an, und i
 
 ![Ein Board namens The shop this week: vier Kacheln mit dem Umsatz, den Bestellungen, der Conversion und den Retouren der Woche, ein aus einer Sitzung angeheftetes Diagramm der Umsätze nach Tagen und eine Wettervorhersage. Zwei der Karten zeigen, wann sie zuletzt aktualisiert wurden und was das gekostet hat.](/img/app-boards.webp "Ein Board mit angehefteten Karten aus Antworten. Die Zahlen und die Vorhersage halten sich selbst aktuell.")
 
-Eine angeheftete Karte kann sich selbst aktuell halten. Mit **Aktuell halten…** stellt ein Agent die Frage der Karte jede Stunde, jeden Tag oder jede Woche erneut, nachdem du erfahren hast, was eine Aktualisierung kostet. So sind die Zahlen der Woche oder die Vorhersage immer aktuell, wenn du nachsiehst. Und unter einer Antwort mit Karten macht **Noch einmal ausführen…** aus dem Gesprächsschritt eine [App](/docs/apps), deren Antwort aus diesen Karten besteht, oder eine geplante Aufgabe.
+Wählst du auf einer angehefteten Karte **Aktuell halten…**, zeigt dir Hydor, was eine Aktualisierung ungefähr kostet. Ein Agent kann dieselbe Frage stündlich, täglich oder wöchentlich stellen, damit die Zahlen der Woche oder die Wettervorhersage aktuell bleiben. Unter einer Antwort mit Karten kannst du mit **Noch einmal ausführen…** aus deiner Anfrage eine [App](/docs/apps) machen, die mit diesen Karten antwortet, oder eine geplante Aufgabe.
 
 Weil die App die Karten zeichnet, passen sie auf jeden Bildschirm, auch auf ein Smartphone:
 
@@ -123,7 +125,7 @@ Genauso viel Sorgfalt steckt darin, wie du lesen kannst, was ein Agent erstellt 
 
 ## Probier es aus
 
-Jede Antwort-UI ist mit einem Beispiel in der App zu finden. Drücke <kbd>Ctrl</kbd> <kbd>K</kbd> und tippe **Antwort-UIs** ein: Jede hat eine Wiedergabetaste, die zeigt, wie sie wie in einer Antwort nach und nach eintrifft, und eine Schaltfläche für die Daten dahinter.
+Drücke <kbd>Ctrl</kbd> <kbd>K</kbd> und gib **Antwort-UIs** ein, um für jede Karte ein Beispiel zu sehen. Mit der Wiedergabetaste siehst du, wie sich die Karte im Verlauf einer Antwort füllt. Eine weitere Schaltfläche zeigt die Daten dahinter.
 
 Dann frag einfach. Du musst keine Karte benennen. Stell die Frage, und die Antwort nimmt ihre Form an. Wenn du lieber reinen Text möchtest, sag es in deiner Nachricht oder einmal in deinen [Richtlinien](/docs/guidelines), und jeder Agent hält sich daran.
 

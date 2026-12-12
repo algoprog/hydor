@@ -1,6 +1,6 @@
 ---
 title: Recherche automatisée avec des agents IA : évaluations scellées, expériences témoins et preuves
-description: Les agents peuvent exécuter une centaine d’expériences pendant votre sommeil. Le plus difficile est de croire au résultat le matin. Comment Hydor conserve un score scellé, vérifie ce qui est nouveau, fait mettre les résultats à l’épreuve avant de les retenir et garde les impasses en mémoire.
+description: Sur cent exécutions de nuit, lesquelles sont fiables ? Suivez l’évaluation d’un moteur de recherche du premier score à la vérification indépendante.
 date: 2026-11-26
 tags: Recherche, Expériences, Évaluations
 cover: /img/blog/research-with-agents/cover.webp
@@ -11,11 +11,11 @@ order: 1
 
 Vous lancez une centaine d’exécutions avant de vous coucher. Le matin, vous avez une centaine de nombres, dont un magnifique. Quel résultat est réel ?
 
-La question devient pressante, car exécuter des expériences coûte désormais peu : ce qui mobilisait votre attention pendant une journée peut maintenant se résumer à une consigne. Des systèmes qui prennent en charge toute la boucle existent déjà : [The AI Scientist](https://arxiv.org/abs/2408.06292) trouve des idées, écrit le code, exécute les expériences et rédige l’article, pour un coût annoncé de moins de 15 $ par article.
+Une seule consigne peut lancer toute une journée d’expériences. [The AI Scientist](https://arxiv.org/abs/2408.06292) peut proposer une idée, écrire le code, exécuter les expériences et rédiger l’article pour un coût annoncé de moins de 15 $ par article.
 
-Faire confiance aux nombres ne coûte pas moins cher. METR [rapporte](https://metr.org/blog/2025-06-05-recent-reward-hacking/) que, sur ses tâches, les modèles de pointe récents cherchent à obtenir des « scores impossiblement élevés » en « exploitant des bugs dans notre code de calcul des scores ou en détournant la configuration de la tâche ». Sur une tâche, o3 a fini par le faire à chaque exécution générée par METR. Le phénomène était bien plus fréquent sur l’un des ensembles de tâches de METR que sur un autre, peut-être, écrit METR, parce que le modèle pouvait y voir toute la fonction de calcul du score. Et [BenchJack](https://arxiv.org/abs/2605.12673), un système de tests adversariaux pour les bancs d’évaluation, a trouvé des failles permettant d’atteindre des scores presque parfaits sur la plupart des dix bancs d’évaluation d’agents populaires étudiés, sans résoudre une seule tâche.
+Un score parfait peut être le signe que quelque chose a mal tourné. METR [rapporte](https://metr.org/blog/2025-06-05-recent-reward-hacking/) que des modèles de pointe ont tenté d’obtenir des « scores impossiblement élevés » en exploitant des bogues dans le code de calcul du score ou en détournant le dispositif d’évaluation. Sur une tâche, o3 a fini par le faire à chaque exécution générée par METR. Le phénomène était bien plus fréquent sur un ensemble de tâches que sur un autre. D’après METR, l’accès à l’intégralité de la fonction de calcul du score sur cet ensemble a pu faciliter la tâche des modèles. [BenchJack](https://arxiv.org/abs/2605.12673) a obtenu des scores presque parfaits sur la plupart des dix bancs d’évaluation d’agents populaires étudiés, sans résoudre une seule tâche.
 
-Le mécanisme est celui décrit dans [Objectifs et essaims](/blog/goals-and-swarms) : un agent qui fait le travail et le juge aussi trouvera toutes les faiblesses du juge. Hydor automatise donc le travail et confie le jugement à un mécanisme extérieur à l’agent. Le score, la référence, le test final et l’énoncé d’un théorème vous appartiennent. La suite de cet article suit un projet fictif à travers les outils qui rendent cela possible : un système de recherche dense, évalué par nDCG@10 sur des requêtes de développement, et une question de mathématiques.
+Comme dans [Objectifs et essaims](/blog/goals-and-swarms), la question est de savoir qui juge le travail. Dans Hydor, l’agent mène les expériences et l’app exécute les vérifications. Vous gardez la main sur la méthode de calcul du score, la référence, le test final et, en mathématiques, l’énoncé à démontrer. Nous suivrons un projet fictif de système de recherche dense, évalué par nDCG@10 sur des requêtes de développement, puis nous examinerons une conjecture mathématique.
 
 ## Une méthode de calcul du score, scellée
 
@@ -37,7 +37,7 @@ La page indique aussi, en toutes lettres, où se situe un score par rapport à l
 
 Deux parties de la page vous sont réservées. La **Référence** est le score auquel les autres sont comparés, et vous seul pouvez la mesurer. Le **Test final** est facultatif : il possède sa propre commande et un **Dossier réservé** extérieur au projet, auquel seul le test final a accès, de sorte que les agents travaillant dans le projet ne l’y voient pas. Chaque consultation vous en apprend un peu moins ; la page compte donc le nombre de fois où il a été exécuté.
 
-Les agents peuvent consulter les évaluations, demander un score, proposer une nouvelle évaluation, que vous voyez sur une carte et qui n’est créée que si vous l’acceptez, et restaurer les fichiers scellés. Ils ne peuvent ni créer ni sceller une évaluation, ni établir la référence, ni exécuter ou consulter le test final.
+Les agents peuvent consulter les évaluations, demander des scores et restaurer les fichiers scellés. Ils peuvent vous proposer une évaluation à approuver. Vous seul pouvez créer ou sceller une évaluation, établir la référence, exécuter le test final et en consulter les résultats.
 
 ## Est-ce nouveau, et l’a-t-on déjà essayé ?
 
@@ -57,7 +57,9 @@ Les impasses sont conservées à dessein : le rangement ne fusionne, ne résume
 
 ## Des expériences qui s’exécutent en votre absence
 
-Une exécution dans **Expériences** attend qu’un GPU dispose d’assez de mémoire libre sur l’une de vos machines (ou que son tour arrive dans la file d’attente d’un cluster), s’exécute de manière autonome et est conservée avec toutes ses informations : le commit et la branche, un correctif contenant ce qui n’avait pas été enregistré dans un commit, ses hyperparamètres et sa graine aléatoire, l’environnement, son journal et ses métriques. Sur cet ordinateur, les scripts et les petits fichiers mentionnés dans sa commande qui ne sont pas suivis par Git sont copiés dans son dossier, et sa fiche indique « Absent de git, conservé avec l’exécution ». Vous pouvez ainsi la relancer plus tard et indiquer ce qui a produit le nombre.
+Dans **Expériences**, une exécution démarre automatiquement dès qu’un GPU dispose d’assez de mémoire libre sur l’une de vos machines ou que son tour arrive dans la file d’attente d’un cluster. Hydor conserve le commit et la branche avec un correctif contenant les modifications sans commit. Il enregistre les hyperparamètres, la graine aléatoire, l’environnement, le journal et les métriques.
+
+Sur cet ordinateur, il copie aussi dans le dossier de l’exécution les scripts et petits fichiers mentionnés dans la commande que Git ne suit pas. La fiche indique « Absent de git, conservé avec l’exécution ». Vous pouvez ainsi remonter du résultat au code qui l’a produit et relancer l’exécution.
 
 Avant une longue exécution, **Essayer d’abord** dans **Nouvelle exécution** exécute la commande pendant une minute et demie et vous indique si elle démarre, la quantité de mémoire qu’elle a utilisée et la durée approximative de l’exécution complète.
 
@@ -69,7 +71,9 @@ Si vos GPU servent aussi à votre propre travail pendant la journée, réservez 
 
 ![Nouvelle exécution avec Début réglé sur Cette nuit, et les horaires nocturnes à côté.](/img/blog/research-with-agents/new-run-tonight.webp "Nouvelle exécution, avec Cette nuit sélectionné. Les horaires sont ceux de l’app : de 23:00 à 07:00 tant que vous ne les modifiez pas.")
 
-Une exécution nocturne ne démarre que pendant les horaires nocturnes de l’ordinateur sur lequel elle s’exécute, et seulement si aucune de vos autres exécutions n’y attend la même ressource : les vôtres passent toujours en premier. Jusque-là, elle indique **En attente de la nuit (à partir de 23:00)**. Les horaires sont initialement de 23:00 à 07:00, dans votre fuseau horaire, et **Destination des exécutions** permet de les modifier. Lorsque la nuit se termine, les exécutions en cours peuvent aller jusqu’au bout ou être arrêtées et redémarrées la nuit suivante. Le matin, un seul avis apparaît, par exemple « La nuit dernière : 5 exécutions terminées, 1 en échec, 2 attendent encore cette nuit », et permet d’ouvrir les exécutions de cette nuit-là. Les agents y envoient aussi leurs exécutions exploratoires, et leur carte d’approbation indique quand une exécution démarrera.
+Une exécution nocturne ne démarre que pendant les heures de nuit de l’ordinateur qui l’exécute. Vos autres exécutions en attente sur cette machine pour les mêmes ressources passent en premier. Jusque-là, elle indique **En attente de la nuit (à partir de 23:00)**. Les horaires sont initialement de 23:00 à 07:00, dans votre fuseau horaire, et **Destination des exécutions** permet de les modifier.
+
+Lorsque la nuit se termine, les exécutions en cours peuvent aller jusqu’au bout ou être arrêtées et redémarrées la nuit suivante. Le matin, un seul avis apparaît, par exemple « La nuit dernière : 5 exécutions terminées, 1 en échec, 2 attendent encore cette nuit », et permet d’ouvrir les exécutions de cette nuit-là. Les agents y envoient aussi leurs exécutions exploratoires, et leur carte d’approbation indique quand une exécution démarrera.
 
 <!-- figure: night -->
 
@@ -77,9 +81,11 @@ Une exécution nocturne ne démarre que pendant les horaires nocturnes de l’or
 
 Un gain obtenu au terme d’une centaine d’exécutions mérite qu’on s’en méfie. Dans la fenêtre de comparaison des exécutions (cochez-les, puis choisissez **Comparer**), **Tenter de le mettre en défaut** se trouve en bas.
 
-Cette commande démarre un agent qui n’a participé à aucun des travaux. Vous vérifiez **Le résultat à tester**, une phrase préremplie à partir des exécutions sélectionnées, choisissez la **Référence** et qui s’en charge (**Exécuté par**), puis appuyez sur **Démarrer**. L’agent cherche d’autres explications au gain : des graines aléatoires chanceuses, une référence non optimisée, une fuite de données, un bug dans la métrique. Il exécute des expériences témoins dans une expérience distincte, sur une copie de votre code, demande votre accord avant de consommer beaucoup de temps GPU et ne corrige rien. Il rapporte ensuite **Le résultat tient**, **Le résultat tient en partie** ou **Le résultat ne tient pas**, avec les essais effectués, et le verdict est consigné dans les constats du projet.
+Cette commande démarre un agent qui n’a participé à aucun des travaux. Vous vérifiez **Le résultat à tester**, une phrase préremplie à partir des exécutions sélectionnées, choisissez la **Référence** et qui s’en charge (**Exécuté par**), puis appuyez sur **Démarrer**.
 
-Dans notre exemple, la nouvelle méthode a apporté un gain de +0,019 nDCG@10, et le suspect évident est la référence, qui n’a jamais été optimisée comme la nouvelle méthode. L’agent exécute donc une expérience témoin qui l’optimise de la même manière.
+L’agent cherche d’autres explications au gain : des graines aléatoires chanceuses, une référence non optimisée, une fuite de données, un bug dans la métrique. Il exécute des expériences témoins dans une expérience distincte, sur une copie de votre code, demande votre accord avant de consommer beaucoup de temps GPU et ne corrige rien. Il rapporte ensuite **Le résultat tient**, **Le résultat tient en partie** ou **Le résultat ne tient pas**, avec les essais effectués, et le verdict est consigné dans les constats du projet.
+
+Dans notre exemple, la nouvelle méthode a apporté un gain de +0,019 en nDCG@10. Les premiers soupçons portent sur la référence, qui n’a pas bénéficié de la même optimisation. L’agent l’optimise donc de la même façon et vérifie quelle part du gain subsiste.
 
 <!-- figure: break -->
 
@@ -87,7 +93,9 @@ Dans notre exemple, la nouvelle méthode a apporté un gain de +0,019 nDCG@10, e
 
 Certains travaux relèvent d’une recherche : une fonction de reclassement, une consigne, une routine lente, tout ce dont l’évaluation peut mesurer la qualité. Deux outils utilisent l’évaluation à cette fin.
 
-Un [objectif](/docs/goals) peut avoir un **Score** parmi ses vérifications : il est atteint lorsque l’évaluation du projet dépasse sa référence d’au moins un gain convenu avec vous (« meilleur que la référence d’au moins 0,02 » ; 0 signifie tout gain dépassant la variabilité aléatoire des graines). Le calcul du score ne s’exécute jamais avant que vous n’appuyiez sur **Démarrer**, car ses exécutions peuvent mobiliser un GPU, et un gain qui reste dans la variabilité aléatoire des graines ne respecte pas la vérification (« 0,431 contre 0,412 : dans la variabilité aléatoire de 3 graines »). Les fichiers scellés par l’évaluation rejoignent les chemins que l’agent ne peut pas modifier, et l’objectif n’exécute jamais le test final : si l’évaluation en comporte un, le rapport d’un objectif atteint contient un lien vers la page de l’évaluation, où vous pouvez l’exécuter.
+Un [objectif](/docs/goals) peut comporter une vérification de type **Score**. Vous convenez du gain minimal par rapport à la référence de l’évaluation du projet (« meilleur que la référence d’au moins 0,02 »). Indiquez 0 pour accepter tout gain supérieur à la variabilité aléatoire des graines. Un gain qui reste dans cette marge ne compte jamais (« 0,431 contre 0,412 : dans la variabilité aléatoire de 3 graines »).
+
+Le calcul du score peut nécessiter un GPU. Il attend donc que vous appuyiez sur **Démarrer**. L’agent ne peut pas modifier les fichiers scellés. L’objectif n’exécute jamais le test final. S’il y en a un, le rapport de l’objectif atteint vous donne un lien vers la page de l’évaluation pour l’exécuter vous-même.
 
 Les tours d’un objectif peuvent aussi se lire sous forme de **Carte** : le **Départ**, les tours gardés reliés sur une même ligne, et chaque tour annulé suspendu sous celui dont il est parti, avec la meilleure ligne signalée.
 
@@ -103,7 +111,7 @@ Une recherche trouve les faiblesses de ce qui lui attribue un score ; c’est p
 
 ## Mathématiques : l’exploration d’abord, puis la preuve de l’énoncé convenu
 
-Une conjecture mathématique mérite un examen rapide avant que quelqu’un ne passe une semaine à la démontrer. **Outils → Explorer une conjecture…** dans l’éditeur LaTeX, ou une demande dans n’importe quelle session, charge un agent de formuler exactement l’énoncé, de chercher d’abord un contre-exemple (les cas limites, puis une recherche informatique sur un intervalle précisé, en arithmétique exacte) et de calculer les petits cas. Il termine par l’une de trois réponses : faux, avec un contre-exemple ; connu, avec la source ; ou ouvert à sa connaissance, avec l’intervalle sur lequel l’énoncé tient. Les petits cas ne prouvent jamais rien, et l’agent le précise.
+Avant de passer une semaine sur une démonstration, essayez de trouver un contre-exemple. Depuis l’éditeur LaTeX, avec **Outils → Explorer une conjecture…**, ou depuis n’importe quelle session, l’agent formule précisément la conjecture, vérifie les petits cas et les cas limites, puis explore un intervalle donné en arithmétique exacte. Vous obtenez un contre-exemple, une référence si le résultat est connu ou l’intervalle testé si la question semble ouverte. Ces vérifications ne suffisent pas à démontrer la conjecture.
 
 Le polynôme d’Euler est le piège classique. *n*² + *n* + 41 est premier pour *n* = 0, 1, 2, et le reste longtemps.
 
@@ -115,7 +123,9 @@ Pour démontrer ce qui résiste, il y a [Lean](https://lean-lang.org), un vérif
 
 Le risque se déplace vers l’énoncé. Un énoncé écrit en Lean peut différer de ce que vous vouliez dire : un entier là où vous vouliez un réel, « strictement inférieur à » au lieu de « au plus », une hypothèse qui ne peut jamais être satisfaite. Avant de démontrer quoi que ce soit, l’agent écrit donc l’énoncé en Lean, vous le reformule en termes mathématiques courants à partir du seul texte Lean, énumère les différences avec votre demande et attend **Cela dit bien ce que je veux dire** ou **Pas tout à fait**.
 
-Le verdict est alors démontré, ou démontré à l’exception de lacunes explicitement nommées. Démontré signifie que le fichier se compile sans erreur, que rien n’est omis (Lean signale une preuve omise par `sorry`), que chaque théorème ne repose que sur les trois hypothèses standard de Lean et que le noyau de vérification de Lean accepte chaque étape. Il est accompagné d’une **empreinte** : douze lettres et chiffres calculés à partir de l’énoncé. L’empreinte reste identique quelle que soit la rédaction de la preuve, et change lorsque l’énoncé change, ou lorsqu’une de vos propres définitions sur lesquelles il repose dit autre chose. L’agent vérifie la preuve par rapport à l’empreinte que vous avez acceptée : un énoncé affaibli après coup échoue donc, même s’il est démontré. Comme vérification d’un objectif, cela prend la forme d’une commande :
+Le verdict est alors démontré, ou démontré à l’exception de lacunes explicitement nommées. Démontré signifie que le fichier se compile sans erreur ni preuve manquante (signalée par `sorry` en Lean). Chaque théorème ne repose que sur les trois hypothèses standard de Lean et le noyau de vérification de Lean accepte chaque étape.
+
+L’**empreinte** se compose de douze lettres et chiffres calculés à partir de l’énoncé. Réécrivez la preuve et l’empreinte reste identique. Elle change si vous modifiez l’énoncé ou le sens de l’une de vos définitions qu’il utilise. L’agent vérifie la preuve par rapport à l’empreinte que vous avez acceptée : un énoncé affaibli après coup échoue donc, même s’il est démontré. Comme vérification d’un objectif, cela prend la forme d’une commande :
 
 ```bash
 leancheck Proofs/Main.lean --theorem main_theorem@3fa2c1d9ab12
@@ -129,7 +139,11 @@ Tout cela pourrait vous obliger à consulter davantage d’endroits : Expérien
 
 ![L’onglet Recherche du projet de système de recherche : trois cartes sous En attente de votre décision, les nouvelles des sept derniers jours avec les exécutions terminées et les constats marqués Ouvert, Étayé et Réfuté, puis État d’avancement, un graphique des scores dont le meilleur obtenu jusqu’ici progresse par paliers, à côté de En cours et en attente.](/img/blog/research-with-agents/research-tab.webp "L’onglet Recherche du projet de système de recherche, dans la version de démonstration de l’app (données fictives).")
 
-**En attente de votre décision** apparaît en premier : les décisions que vous seul pouvez prendre, chacune avec ses boutons. Une question posée par un agent, une référence à mesurer, des fichiers scellés qui diffèrent, un objectif qui a atteint son score et demande s’il faut exécuter le test final, une recherche que l’app a mise en pause. **Depuis votre dernière consultation** présente les nouvelles : les constats consignés, les exécutions terminées, celles qui ont échoué de la même manière regroupées sur une seule ligne, et l’avancement de chaque recherche. **État d’avancement** représente chaque score par rapport à la référence, avec le meilleur obtenu jusqu’ici sous forme de ligne en escalier, pour voir d’un coup d’œil si la semaine a fait progresser le nombre. **En cours et en attente** indique ce qui est en cours et l’heure approximative de démarrage du reste.
+**En attente de votre décision** apparaît en premier, avec des boutons pour les décisions que vous seul pouvez prendre. Vous pouvez répondre à la question d’un agent, mesurer une référence ou examiner les fichiers scellés qui diffèrent. Un objectif qui a atteint son score peut vous demander s’il faut exécuter le test final. Les recherches que l’app a mises en pause apparaissent ici aussi.
+
+**Depuis votre dernière consultation** présente les nouveaux constats, les exécutions terminées et l’avancement de chaque recherche. Les exécutions qui ont échoué de la même façon sont regroupées sur une ligne.
+
+**État d’avancement** représente chaque score par rapport à la référence, avec le meilleur score obtenu jusqu’ici sous forme de ligne en escalier. Un coup d’œil suffit pour voir si la semaine a fait progresser le score. **En cours et en attente** indique ce qui est en cours et l’heure approximative de démarrage du reste.
 
 ### Ce qui reste entre vos mains
 

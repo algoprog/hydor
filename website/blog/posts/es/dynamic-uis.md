@@ -1,6 +1,6 @@
 ---
 title: UI dinámicas: respuestas que puedes usar, no solo leer
-description: Los agentes de Hydor responden con 232 tarjetas, gráficos, mapas y pequeñas herramientas prediseñados que se dibujan a medida que llega la respuesta. Qué son, cómo elige uno un agente, qué puedes hacer con ellos y qué más te muestra una sesión mientras trabaja un agente.
+description: Compara robots aspiradores, ajusta una receta o grafica tus datos. Hydor elige entre 232 tarjetas interactivas mientras el agente responde.
 date: 2026-11-07
 tags: Producto, Diseño
 cover: /img/blog/dynamic-uis/cover.webp
@@ -9,13 +9,13 @@ og: /img/blog/dynamic-uis/og.jpg
 order: 2
 ---
 
-Pregúntale a un chatbot qué robot aspirador comprar y recibirás un ensayo. La respuesta está ahí, en alguna parte: un precio en el segundo párrafo, la duración de la batería en el cuarto, el que recomienda al final. Pero tú nunca pediste un ensayo. Pediste una tabla, unas cuantas cifras y una decisión.
+Pregúntale a un chatbot qué robot aspirador comprar y recibirás un ensayo. El precio está en el segundo párrafo y la duración de la batería en el cuarto. Tienes que leer hasta el final para saber cuál te recomienda. Tú querías una tabla, unas cuantas cifras y una decisión.
 
-La mayoría de las preguntas son así. Un viaje es un mapa y una lista de días. Una receta son cantidades y pasos con tiempos. Repasar para un examen son preguntas que responder, no un resumen que leer. El chat les da a todas la misma forma, una columna de texto, porque el texto es lo que escribe un modelo.
+Para un viaje necesitas un mapa y un plan para cada día. Una receta requiere cantidades y tiempos. Si repasas para un examen, quizá quieras practicar con preguntas que puedas responder. En una ventana de chat es fácil que todo acabe con el mismo formato, una columna de texto.
 
-Los agentes de Hydor responden con la forma que tiene la respuesta. Cuando una parte de la respuesta es algo que puedes mirar, comparar, elegir, seguir, probar o practicar, el agente muestra esa parte en una pequeña interfaz hecha para ello: una comparación con el mejor valor de cada fila marcado, un mapa con marcadores numerados, una receta cuyas cantidades se ajustan a las porciones, ejercicios que respondes ahí mismo. La app las llama UI de respuesta, y hay 232. Se dibujan mientras la respuesta sigue llegando, y la mayoría hace algo cuando las tocas.
+Hydor pone los robots aspiradores uno al lado del otro y destaca el mejor valor de cada fila. Para un viaje te muestra un mapa con marcadores numerados. Si cambias el número de porciones de una receta, las cantidades se ajustan. Puedes resolver ejercicios en la propia respuesta. A estas interfaces las llamamos UI de respuesta. Hydor tiene 232 y empiezan a llenarse de datos mientras el agente escribe.
 
-Esta publicación muestra cómo funcionan y qué cambian, y después recorre el resto de lo que te muestra una sesión. Todas las imágenes y los videos que contiene muestran la propia app, con su tema oscuro: una copia de demostración con las sesiones de una persona ficticia y los ejemplos de la galería de la propia app.
+Las imágenes y los videos se tomaron en Hydor con el tema oscuro, usando la galería de la app y una cuenta de demostración con sesiones ficticias.
 
 ## Una pregunta, dos respuestas
 
@@ -23,9 +23,11 @@ Aquí está la pregunta sobre el robot aspirador, respondida dos veces con los m
 
 <!-- figure: versus -->
 
-No se añadió nada a la segunda respuesta. Lo que cambió es cuánto trabajo te deja a ti. En la de texto sin formato, lees cada celda de la tabla para encontrar lo mejor de cada fila. En la tarjeta, los mejores valores están marcados y la opción recomendada tiene su propia columna. Más abajo en la respuesta, debajo de lo que muestra la figura, ocurre lo mismo dos veces más: las cuatro cifras que importan se convierten en recuadros lo bastante grandes para leerlos de un vistazo, y los costos de uso, un párrafo con nueve importes en dólares, se convierten en tres barras.
+La segunda respuesta no añade información. Lo que cambia es cuánto trabajo te deja a ti. En el texto sin formato tienes que leer cada celda para encontrar el mejor valor de cada fila. La tarjeta destaca esos valores y le da a la opción recomendada su propia columna. Más abajo en la respuesta, fuera de la imagen, pasa lo mismo dos veces más.
 
-Fíjate en lo que no se convirtió en tarjeta: la primera frase, que dice cuál comprar y por qué. Los agentes tienen instrucciones de mantener el razonamiento, los consejos y las salvedades en sus propias palabras, y de dejar las conversaciones, las respuestas breves y los cambios de código como texto. Una tarjeta sirve para la parte de una respuesta que, de otro modo, tendrías que reconstruir en tu cabeza.
+Cada una de las cuatro cifras clave ocupa un recuadro lo bastante grande para leerla de un vistazo. El párrafo sobre los costos de uso, con sus nueve importes en dólares, se convierte en tres barras.
+
+La primera frase hace lo más importante. Te dice qué robot aspirador comprar y por qué. El agente explica la recomendación, los motivos y las salvedades con sus propias palabras. Las respuestas breves, las conversaciones y los cambios de código quedan en texto. Una tarjeta muestra la parte que, de otro modo, tendrías que reconstruir mentalmente.
 
 ## Cómo llega una tarjeta a una respuesta
 
@@ -40,17 +42,17 @@ El agente no escribe una página web. Escribe el nombre de una UI y los datos pa
 ```
 ````
 
-La app hace el resto. Ya sabe cómo se dibuja una comparación, así que el bloque solo tiene que decir qué se compara. Y la dibuja a medida que llega la respuesta: la tarjeta aparece en cuanto llegan sus primeros valores y se completa conforme llega el resto, así que puedes leer el pronóstico de hoy mientras el agente todavía está escribiendo el del final de la semana.
+Hydor ya sabe cómo mostrar una comparación. El bloque solo tiene que indicar qué comparar. En cuanto llegan los primeros valores, aparece la tarjeta y empieza a llenarse. Puedes leer el pronóstico de hoy mientras el agente escribe el de finales de semana.
 
 <!-- figure: stream -->
 
-Las UI prediseñadas que se rellenan con datos, en lugar de que un modelo escriba una interfaz nueva cada vez, ofrecen tres ventajas:
+El agente rellena una interfaz prediseñada con los datos. Esto tiene tres ventajas.
 
 - **Rapidez.** Los datos de una tarjeta ocupan poco. Los ejemplos de la galería de la propia app tienen una mediana de unos 1.200 caracteres, unos pocos segundos de escritura. Una página de HTML, estilos y scripts para la misma tarjeta ocuparía varias veces más, y tendrías que esperar a que estuviera completa.
 - **El mismo aspecto cada vez.** Una comparación es la misma comparación tanto si Claude Code, Codex o un modelo en tu propia computadora escribió sus datos. Sigue el tema de la app, claro u oscuro, y se adapta a un teléfono. Solo tienes que aprender una vez dónde está cada cosa.
 - **No hace falta ejecutar nada de lo que escribió el modelo.** Una tarjeta es el código de la propia app dibujando datos. El bloque se lee, nunca se ejecuta.
 
-Hay demasiadas UI como para describírselas todas a un agente de antemano: la lista por sí sola ocuparía espacio de su contexto que tu trabajo necesita. Así que el agente las busca. En una sola llamada nombra las que ya conoce y describe las otras partes de su respuesta en pocas palabras, como “lugares para comer en un mapa” o “una lista de equipaje”, y recibe las pocas que encajan, cada una con los datos que acepta y un ejemplo. La búsqueda se hace por palabras y por significado y combina las dos clasificaciones, la misma búsqueda híbrida que [encuentra tus notas de Memoria](/blog/how-hydor-remembers#how-notes-are-found).
+Describir de antemano las 232 tarjetas al agente dejaría menos espacio para tu trabajo. En una sola consulta, el agente puede pedir tarjetas por su nombre o describir lo que necesita, como “lugares para comer en un mapa” y “una lista de equipaje”. Hydor combina las clasificaciones por palabras y por significado, igual que cuando [busca tus notas de Memoria](/blog/how-hydor-remembers#how-notes-are-found). Por cada consulta devuelve hasta ocho tarjetas y, para las dos primeras, el formato de los datos y un ejemplo de cada una.
 
 ## 232, para la mayoría de los tipos de preguntas
 
@@ -84,7 +86,7 @@ Algunas van más allá de lo que esperarías de una tarjeta:
 
 ## Tarjetas que leen tus datos
 
-Una tarjeta no tiene que contener sus cifras. Una tabla, un gráfico, unas cifras clave, una clasificación, un histograma o unos valores en un mapa pueden leerlas de una de tus [hojas de cálculo](/docs/library#spreadsheets), o de un archivo CSV o JSON en la carpeta de la conversación, y sumarlas, agruparlas, filtrarlas y ordenarlas por su cuenta. El agente escribe dónde están los datos y qué mostrar de ellos, no las cifras, así que no se vuelve a escribir nada por el camino.
+Una tarjeta puede leer las cifras directamente de una de tus [hojas de cálculo](/docs/library#spreadsheets) o de un archivo CSV o JSON en la carpeta de la conversación. Las tablas, los gráficos, las cifras clave, las clasificaciones, los histogramas y los mapas pueden sumar, agrupar, filtrar y ordenar los datos por su cuenta. El agente solo tiene que indicar dónde están los datos y qué mostrar. Nunca tiene que copiar las cifras en la respuesta.
 
 Una línea debajo de una tarjeta de este tipo indica de dónde salieron sus cifras y cuándo se leyeron. **Volver a leer** las lee una vez más, y cuando guardas la hoja de cálculo, la tarjeta se vuelve a dibujar.
 
@@ -94,7 +96,7 @@ Coloca el puntero sobre una tarjeta, o llega a ella con el teclado, y aparecerá
 
 ![Un tablero llamado La tienda esta semana: cuatro recuadros con los ingresos, los pedidos, la conversión y las devoluciones de la semana, un gráfico de ventas por día fijado desde una sesión y un pronóstico del tiempo. Dos de las tarjetas indican cuándo se actualizaron por última vez y cuánto costó.](/img/app-boards.webp "Un tablero de tarjetas fijadas desde las respuestas. Las cifras y el pronóstico se mantienen actualizados.")
 
-Una tarjeta fijada puede mantenerse al día. **Mantener actualizada…** hace que un agente vuelva a plantear la pregunta de la tarjeta cada hora, cada día o cada semana, después de informarte sobre cuánto cuesta una actualización, para que las cifras de la semana o el pronóstico estén al día cada vez que los mires. Y debajo de una respuesta que haya mostrado tarjetas, **Volver a hacer esto…** convierte el turno en una [app](/docs/apps) cuya respuesta son esas tarjetas, o en una tarea programada.
+Elige **Mantener actualizada…** en una tarjeta fijada y Hydor te dirá cuánto cuesta aproximadamente cada actualización. Un agente puede repetir la pregunta cada hora, cada día o cada semana para mantener al día las cifras de la semana o el pronóstico. Debajo de una respuesta con tarjetas, **Volver a hacer esto…** convierte tu solicitud en una [app](/docs/apps) que responde con esas tarjetas o en una tarea programada.
 
 Como la app dibuja las tarjetas, se adaptan a cualquier pantalla en la que estén, incluida la de un teléfono:
 
@@ -116,14 +118,14 @@ Se pone el mismo cuidado en la lectura de lo que hizo un agente:
 
 <!-- figure: more -->
 
-- **Los documentos se abren junto a la conversación.** Cuando un turno crea o modifica un documento, como un informe, una hoja de cálculo o una página, este se abre junto a la conversación en una pantalla ancha mientras se está escribiendo. Ciérralo y permanecerá cerrado hasta que el agente vuelva a escribir en él.
+- **Los documentos se abren junto a la conversación.** En una pantalla ancha, un informe, una hoja de cálculo o una página se abre mientras el agente escribe, siempre que sea el único documento que cree o edite en ese turno. Si lo cierras, permanecerá cerrado hasta que el agente vuelva a escribir en él.
 - **El zoom pertenece a la conversación.** <kbd>Ctrl</kbd> con <kbd>+</kbd> y <kbd>−</kbd> (<kbd>⌘</kbd> en una Mac), o un gesto de pellizco en el panel táctil, aumenta o reduce el tamaño del texto, el código, las tarjetas y las imágenes, del 67% al 200%, mientras que la barra lateral y el cuadro de mensajes se mantienen como están.
 - **Las tablas, el código y los diagramas se abren a pantalla completa**, donde también puedes ampliar o reducir la vista, y desplazarte arrastrando.
 - **Cada cambio es un diff.** Debajo de una respuesta se enumeran los archivos que el turno modificó, con las líneas añadidas y eliminadas. Haz clic en uno para leer exactamente qué cambió.
 
 ## Prueba
 
-Todas las UI de respuesta están en la app con un ejemplo. Pulsa <kbd>Ctrl</kbd> <kbd>K</kbd> y escribe **UI de respuesta**: cada una tiene un botón de reproducción que muestra cómo va llegando tal como lo haría en una respuesta, y un botón para ver los datos que hay detrás.
+Pulsa <kbd>Ctrl</kbd> <kbd>K</kbd> y escribe **UI de respuesta** para ver un ejemplo de cada tarjeta. Pulsa el botón de reproducción para ver cómo se va llenando la tarjeta durante una respuesta. Otro botón muestra los datos que hay detrás.
 
 Después, solo pregunta. No necesitas nombrar una tarjeta. Haz la pregunta y la respuesta tomará su forma. Si prefieres texto sin formato, dilo en tu mensaje, o una sola vez en tus [pautas](/docs/guidelines), y todos los agentes lo respetarán.
 
