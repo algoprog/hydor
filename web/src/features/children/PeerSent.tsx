@@ -42,7 +42,7 @@ export function PeerSentRow({ item, sessionKey }: { item: ToolItem; sessionKey: 
         className={cx('group flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-bg-2', open && 'bg-bg-2')}
       >
         <Send size={14} className="shrink-0 text-accent" />
-        <span className="max-w-[50%] shrink-0 truncate text-[13px] text-fg-2">
+        <span className="max-w-[50%] min-w-0 truncate text-[13px] text-fg-2 max-sm:max-w-none max-sm:flex-1">
           Message to{' '}
           <span
             role="link"
@@ -63,7 +63,7 @@ export function PeerSentRow({ item, sessionKey }: { item: ToolItem; sessionKey: 
             {title}
           </span>
         </span>
-        <span translate="no" className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3">{!open && head && `· ${head}`}</span>
+        <span translate="no" className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3 max-sm:hidden">{!open && head && `· ${head}`}</span>
         <span className="shrink-0 text-[11px] text-fg-3">{clockTime(item.ts)}</span>
         <ChevronRight size={14} className={cx('shrink-0 text-fg-3 transition-transform duration-200', open && 'rotate-90')} />
       </button>
