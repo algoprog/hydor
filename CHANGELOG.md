@@ -3,6 +3,18 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.152.0 · 12 December 2026
+
+Your sessions work together more like a team: you see how messages between them go, address several at once with &, schedule messages and pin the ones that matter.
+
+- **Know how a message to another session fares.** Under each message one session sends another, a mark shows whether it is queued, delivered, being worked on (with what the other session is doing), answered, done with no reply, stopped on an error or held by a usage limit, and it updates as it goes. The sending agent is told when the other session stops or hits its limit, and can ask how its messages fared.
+- **Agents stop talking among themselves sooner.** Two sessions may now exchange at most six messages in a row until you write in one of them; the old limit of 20 messages an hour is now a backstop of 60.
+- **Address other sessions with &.** Type & in the message box to pick other sessions (those at work in the same folder first) or your agents that keep a conversation. Each gets a copy of your message as your own request, with its delivery mark, and its answer comes back into this conversation.
+- **Send later and repeat.** The arrow beside the send button sends a message in an hour, this evening, tomorrow morning, next Monday or at a time you pick, or repeats it every day, weekday, week or month. Scheduled messages wait above the message box with **Send now**, **Edit** and **Cancel**, and show in **Scheduled tasks**.
+- **Pin messages.** **Pin** under any message, yours or the agent's, keeps it in a **Pinned** line above the conversation. The agent gets the pinned messages back after its conversation is compacted and when the session starts again, so instructions you gave early are not lost.
+- **See how much the agents do for each message you send.** **Usage → Activity** shows **Agent time** (subagents included) and **Work per prompt**, the agent minutes each message you typed bought, and, when sessions opened pull requests, how many were opened and merged, the merge rate and the median time to merge. Hydor reads your past transcripts once after the update to fill these in.
+- **Pull requests, issues and sessions as chips.** A link to a GitHub or Gitea pull request or issue in a message or reply shows its state, title, number and checks; a #123 next to a session in that repository does too, and a link to another session shows its title and whether it is at work.
+
 ## 0.151.1 · 11 December 2026
 
 One fix: agents hear only of the sessions that really bear on their work.
