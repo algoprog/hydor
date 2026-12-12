@@ -754,7 +754,7 @@ Cómo se cuenta:
 - Cada Tab o → ahorra las letras que añade, menos la tecla que pulsaste. Las palabras tomadas dentro de un texto también cuentan.
 - Una vez que se ha marcado una palabra mal escrita, una línea añade cuántos **errores de escritura** corregiste con Tab o un toque, de los marcados.
 
-**Mostrar los detalles** añade hoy, esta semana y el total desde que empezaron los números, y **[Reiniciar los números](/settings?s=suggest&find=Reset%20the%20numbers)** los vuelve a empezar desde cero, después de que lo confirmes. Solo se guardan recuentos, nunca lo que escribiste. Reiniciar también vuelve a empezar el [ajuste de qué tan segura debe ser](#how-sure-it-must-be).
+**Mostrar los detalles** añade un selector de **Período de tiempo**: **Hoy**, **7 días**, **30 días**, **12 meses** y **Todo el tiempo**, con los mismos números del que elijas (**Todo el tiempo** dice desde cuándo se cuenta; los 7 días, los 30 días y los 12 meses cuentan hoy y los días anteriores). Este navegador recuerda tu última elección. Con un motor de Grayling más antiguo, que no tiene 30 días ni 12 meses, solo se ofrecen los períodos que tiene. **[Reiniciar los números](/settings?s=suggest&find=Reset%20the%20numbers)** los vuelve a empezar desde cero, después de que lo confirmes. Solo se guardan recuentos, nunca lo que escribiste. Reiniciar también vuelve a empezar el [ajuste de qué tan segura debe ser](#how-sure-it-must-be).
 
 ## Dictar un mensaje
 

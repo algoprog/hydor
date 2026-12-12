@@ -9,7 +9,7 @@ import { paths } from 'grayling/node';
 export type Frame = Record<string, any>;
 export type Reply = Frame | { error: { code: string; message: string } } | 'ignore' | void;
 
-const counts = (n = 0): Frame => ({ shown: n, taken: n, typed_through: n, wrong: n, saved: n, typed_chars: n, mid_shown: n, mid_taken: n, mid_through: n, mid_wrong: n, mid_saved: n, fix_shown: n, fix_taken: n, fix_kept: n });
+export const counts = (n = 0): Frame => ({ shown: n, taken: n, typed_through: n, wrong: n, saved: n, typed_chars: n, mid_shown: n, mid_taken: n, mid_through: n, mid_wrong: n, mid_saved: n, fix_shown: n, fix_taken: n, fix_kept: n });
 
 export const defaultStatus = (engine: string): Frame => ({
   state: 'ready',

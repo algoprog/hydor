@@ -754,7 +754,7 @@ Comment c’est compté :
 - Chaque Tab ou → économise les lettres qu’il ajoute, moins la touche que vous avez pressée. Les mots pris à l’intérieur d’un texte comptent aussi.
 - Dès qu’un mot mal tapé a été signalé, une ligne ajoute combien de **fautes de frappe** vous avez corrigées avec Tab ou un appui, parmi celles signalées.
 
-**Afficher les détails** ajoute aujourd’hui, cette semaine et le total depuis le début des compteurs, et **[Réinitialiser les compteurs](/settings?s=suggest&find=Reset%20the%20numbers)** les remet à zéro, après confirmation. Seuls des décomptes sont conservés, jamais ce que vous avez tapé. La réinitialisation relance aussi [l’ajustement de la certitude exigée](#how-sure-it-must-be).
+**Afficher les détails** ajoute un sélecteur de **Période** : **Aujourd’hui**, **7 jours**, **30 jours**, **12 mois** et **Depuis toujours**, avec les mêmes chiffres pour celle que vous choisissez (**Depuis toujours** dit depuis quand on compte ; les 7 jours, les 30 jours et les 12 mois comptent aujourd’hui et les jours d’avant). Ce navigateur retient votre dernier choix. Avec un ancien moteur Grayling, qui n’a ni 30 jours ni 12 mois, seules les périodes qu’il a sont proposées. **[Réinitialiser les compteurs](/settings?s=suggest&find=Reset%20the%20numbers)** les remet à zéro, après confirmation. Seuls des décomptes sont conservés, jamais ce que vous avez tapé. La réinitialisation relance aussi [l’ajustement de la certitude exigée](#how-sure-it-must-be).
 
 ## Dicter un message
 

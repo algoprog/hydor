@@ -754,7 +754,7 @@ How it counts:
 - Each Tab or → saves the letters it adds, less the one key you pressed. The words taken inside a text count too.
 - Once a word typed wrong has been marked, a line adds how many **typos** you put right with Tab or a tap, of those marked.
 
-**Show the details** adds today, this week and the total since the numbers began, and **[Reset the numbers](/settings?s=suggest&find=Reset%20the%20numbers)** starts them again from nothing, after you confirm. Only counts are kept, never what you typed. Resetting also starts [fitting how sure it must be](#how-sure-it-must-be) again.
+**Show the details** adds a **Time period** switch: **Today**, **7 days**, **30 days**, **12 months** and **All time**, with the same numbers for the one you pick (**All time** says when the counting began; 7 days, 30 days and 12 months count today and the days before it). It remembers your last choice in this browser. With an older Grayling engine that has no 30 days or 12 months, only the periods it has are offered. **[Reset the numbers](/settings?s=suggest&find=Reset%20the%20numbers)** starts them again from nothing, after you confirm. Only counts are kept, never what you typed. Resetting also starts [fitting how sure it must be](#how-sure-it-must-be) again.
 
 ## Dictate a message
 

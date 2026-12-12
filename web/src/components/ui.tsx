@@ -704,7 +704,8 @@ export function useConfirm() {
 
 // ---- segmented ------------------------------------------------------------------------
 
-export function Segmented<T extends string>({ value, options, onChange, size = 'md' }: { value: T; options: { value: T; label: ReactNode; icon?: ReactNode; disabled?: boolean; title?: string }[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
+/** With `label`, the options are a radio group a screen reader names so: one tab stop, the arrow keys move the choice (Home and End to the first and last). */
+export function Segmented<T extends string>({ value, options, onChange, size = 'md', label }: { value: T; options: { value: T; label: ReactNode; icon?: ReactNode; disabled?: boolean; title?: string }[]; onChange: (v: T) => void; size?: 'sm' | 'md'; label?: string }) {
   // The chosen option's pill glides to the next one (placed at once the first time).
   const box = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number; glide: boolean } | null>(null);
@@ -723,7 +724,25 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
   }, [value, options.length]);
   return (
     // Too wide for its row (a phone, a long translation), the options go on to a second line rather than off the card.
-    <div ref={box} className="relative inline-flex max-w-full flex-wrap rounded-[10px] bg-bg-2 p-0.5">
+    <div
+      ref={box}
+      role={label ? 'radiogroup' : undefined}
+      aria-label={label}
+      onKeyDown={
+        label
+          ? (e) => {
+              const on = options.filter((o) => !o.disabled);
+              const at = on.findIndex((o) => o.value === value);
+              const next = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? on[(at + 1) % on.length] : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? on[(at - 1 + on.length) % on.length] : e.key === 'Home' ? on[0] : e.key === 'End' ? on[on.length - 1] : undefined;
+              if (!next) return;
+              e.preventDefault();
+              onChange(next.value);
+              requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-seg="${next.value}"]`)?.focus());
+            }
+          : undefined
+      }
+      className="relative inline-flex max-w-full flex-wrap rounded-[10px] bg-bg-2 p-0.5"
+    >
       {pill && (
         <span
           aria-hidden
@@ -736,6 +755,9 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
           key={o.value}
           data-seg={o.value}
           type="button"
+          role={label ? 'radio' : undefined}
+          aria-checked={label ? value === o.value : undefined}
+          tabIndex={label && value !== o.value ? -1 : undefined}
           onClick={() => onChange(o.value)}
           disabled={o.disabled}
           title={o.title}

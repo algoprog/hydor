@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Fastify from 'fastify';
 import { connect } from 'grayling/node';
-import { SUGGEST_DEFAULTS, type SuggestState } from '../../shared/suggest.ts';
+import { SUGGEST_DEFAULTS, usageCounts, usagePeriodShown, usagePeriodsOf, type SuggestState } from '../../shared/suggest.ts';
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import { kvGet, kvSet, openDb } from '../db.ts';
@@ -20,7 +20,7 @@ import { memorySchema } from '../memory/store.ts';
 import { initPages } from '../pages/store.ts';
 import { adopt, endLeftovers, pruneEmpty, whatToAdopt } from './adopt.ts';
 import { cleanJudged, cleanUsage, cleanWord } from './clean.ts';
-import { FakeHost } from './tests/fake-host.ts';
+import { counts as wireCounts, FakeHost } from './tests/fake-host.ts';
 import { suggest, suggestService, cleanRequest, cleanSentence } from './index.ts';
 import { CLAIM, CORRECT_RETRY_MS, engineEnv, instanceOf, retryAfter, SuggestService, testing } from './service.ts';
 import { merge, readSettings, writeSettings } from './settings.ts';
@@ -794,6 +794,29 @@ test('usage routes: counts are checked here (whole numbers from 0 to 5,000, know
   const reset = await del('/api/suggest/usage');
   assert.equal(reset.statusCode, 200);
   assert.equal(host.frames('usage.reset').length, 1);
+});
+
+test('usage periods: the engine’s 30 days and 12 months come through, an older engine leaves them out, and only the periods it has are offered', async () => {
+  const before = host.status;
+  // An older engine: today, the last 7 days and the total only.
+  host.status = { ...before, usage: { since: 1, total: wireCounts(5), today: wireCounts(1), week: wireCounts(2) } };
+  const old = (await get()).status.usage;
+  assert.equal(old.month, undefined);
+  assert.equal(old.year, undefined);
+  assert.deepEqual(usagePeriodsOf(old), ['today', 'week', 'all']);
+  assert.equal(usagePeriodShown('year', old), 'today', 'a period the engine lacks falls back to today');
+  assert.equal(usagePeriodShown('week', old), 'week');
+  // Grayling 0.1.15 and later: the last 30 days and 365 days as well.
+  host.status = { ...before, usage: { since: 1, total: wireCounts(5), today: wireCounts(1), week: wireCounts(2), month: wireCounts(3), year: wireCounts(4) } };
+  const now = (await get()).status.usage;
+  assert.equal(now.month?.typedThrough, 3);
+  assert.equal(now.year?.midShown, 4);
+  assert.deepEqual(usagePeriodsOf(now), ['today', 'week', 'month', 'year', 'all']);
+  assert.equal(usagePeriodShown('year', now), 'year');
+  assert.equal(usageCounts(now, 'all')?.shown, 5, 'all time is the total');
+  assert.equal(usageCounts(now, 'today')?.shown, 1);
+  assert.equal(usageCounts(undefined, 'today'), undefined);
+  host.status = before;
 });
 
 test('the texts the engine learns from: it asks, the person’s texts are written in its file, private, and counted', async () => {

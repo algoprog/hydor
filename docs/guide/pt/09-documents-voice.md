@@ -754,7 +754,7 @@ Como é a contagem:
 - Cada Tab ou → economiza as letras que acrescenta, menos a única tecla que você pressionou. As palavras aceitas no meio de um texto também contam.
 - Depois que uma palavra digitada errado foi marcada, uma linha acrescenta quantos **erros de digitação** você corrigiu com Tab ou um toque, entre os marcados.
 
-**Mostrar os detalhes** acrescenta hoje, esta semana e o total desde que os números começaram, e **[Zerar os números](/settings?s=suggest&find=Reset%20the%20numbers)** os recomeça do nada, depois que você confirma. Só contagens são guardadas, nunca o que você digitou. Zerar também recomeça o [ajuste de quão seguro precisa ser](#how-sure-it-must-be).
+**Mostrar os detalhes** acrescenta um seletor de **Período de tempo**: **Hoje**, **7 dias**, **30 dias**, **12 meses** e **Todo o período**, com os mesmos números do que você escolher (**Todo o período** diz desde quando se conta; os 7 dias, os 30 dias e os 12 meses contam hoje e os dias anteriores). Este navegador lembra a sua última escolha. Com um motor Grayling mais antigo, que não tem 30 dias nem 12 meses, só são oferecidos os períodos que ele tem. **[Zerar os números](/settings?s=suggest&find=Reset%20the%20numbers)** os recomeça do nada, depois que você confirma. Só contagens são guardadas, nunca o que você digitou. Zerar também recomeça o [ajuste de quão seguro precisa ser](#how-sure-it-must-be).
 
 ## Ditar uma mensagem
 

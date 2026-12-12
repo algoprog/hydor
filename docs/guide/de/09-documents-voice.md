@@ -754,7 +754,7 @@ So wird gezählt:
 - Jedes Tab oder → spart die Buchstaben, die es hinzufügt, abzüglich der einen gedrückten Taste. Die Wörter, die mitten im Text übernommen werden, zählen ebenfalls.
 - Sobald ein falsch getipptes Wort markiert wurde, ergänzt eine Zeile, wie viele **Tippfehler** du mit Tab oder per Tippen korrigiert hast, von den markierten.
 
-**Details anzeigen** ergänzt heute, diese Woche und die Gesamtsumme seit Beginn der Zählung, und **[Zahlen zurücksetzen](/settings?s=suggest&find=Reset%20the%20numbers)** beginnt nach deiner Bestätigung wieder bei null. Es werden nur Zähler gespeichert, nie, was du getippt hast. Das Zurücksetzen startet auch das [Anpassen, wie sicher es sein muss](#how-sure-it-must-be) neu.
+**Details anzeigen** ergänzt einen Schalter **Zeitraum**: **Heute**, **7 Tage**, **30 Tage**, **12 Monate** und **Gesamter Zeitraum**, mit denselben Zahlen für den gewählten (**Gesamter Zeitraum** nennt, seit wann gezählt wird; 7 Tage, 30 Tage und 12 Monate zählen heute und die Tage davor). Deine letzte Wahl merkt sich dieser Browser. Bei einer älteren Grayling-Engine ohne 30 Tage und 12 Monate werden nur die Zeiträume angeboten, die sie hat. **[Zahlen zurücksetzen](/settings?s=suggest&find=Reset%20the%20numbers)** beginnt nach deiner Bestätigung wieder bei null. Es werden nur Zähler gespeichert, nie, was du getippt hast. Das Zurücksetzen startet auch das [Anpassen, wie sicher es sein muss](#how-sure-it-must-be) neu.
 
 ## Eine Nachricht diktieren
 

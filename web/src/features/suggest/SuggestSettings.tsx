@@ -5,7 +5,7 @@
 // way); then every option, in groups.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearch } from 'wouter';
-import { SUGGEST_LIMITS, type SuggestCounts, type SuggestSettings as Settings, type SuggestStatus } from '@shared/suggest';
+import { SUGGEST_LIMITS, usageCounts, usagePeriodShown, usagePeriodsOf, type SuggestCounts, type SuggestSettings as Settings, type SuggestStatus, type UsagePeriod } from '@shared/suggest';
 import { Button, Segmented, Switch, Throbber, useConfirm } from '../../components/ui';
 import { DownloadBar } from '../../components/DownloadBar';
 import { ago } from '../../lib/format';
@@ -15,6 +15,7 @@ import { Group, Notice, Row, Select, Stack, Stepper } from '../settings/kit';
 import { hasCounts, summarise } from 'grayling/web';
 import { forgetKept, forgetPersonal, pauseTraining, resetUsage, resumeTraining, retrainNow, setSuggest, stopTraining, useSuggest, useSuggestOpen } from './store';
 import { discardUsage, flushUsage } from './usage';
+import { chooseUsagePeriod, useUsagePeriod } from './period';
 
 const automatic = (n: number) => (n === 0 ? 'Automatic' : String(n));
 
@@ -204,7 +205,10 @@ function Numbers({ counts }: { counts: SuggestCounts }) {
   );
 }
 
-/** How it is helping: the keystrokes saved and the suggestions that were right, always in view; today, this week and the date it started behind a button. */
+/** The periods' names on the switch. */
+const PERIOD_LABELS: Record<UsagePeriod, string> = { today: 'Today', week: '7 days', month: '30 days', year: '12 months', all: 'All time' };
+
+/** How it is helping: the keystrokes saved and the suggestions that were right, always in view; the same numbers for a period you pick (today, 7 days, 30 days, 12 months, all time) behind a button. */
 function Helping({ status, off }: { status: SuggestStatus; off: boolean }) {
   const u = status.usage;
   const [open, setOpen] = useState(false);
@@ -217,9 +221,10 @@ function Helping({ status, off }: { status: SuggestStatus; off: boolean }) {
   }, [find]);
   const counted = !!u && hasCounts(u.total);
   const total = u ? summarise(u.total) : null;
-  const period = (label: string, c: SuggestCounts) => (
-    <Row label={label} hint={hasCounts(c) ? <Numbers counts={c} /> : 'Nothing counted.'} />
-  );
+  // The period shown is the one this browser chose last, or Today when the engine has no counts for it (an older engine sends no 30 days or 12 months).
+  const chosen = useUsagePeriod();
+  const period = usagePeriodShown(chosen, u);
+  const counts = usageCounts(u, period);
   return (
     <Group title="How it's helping">
       {confirmNode}
@@ -243,9 +248,15 @@ function Helping({ status, off }: { status: SuggestStatus; off: boolean }) {
       )}
       {open && u && (
         <>
-          {counted && period('Today', u.today)}
-          {counted && period('This week', u.week)}
-          {counted && <Row label={`Since ${day(u.since)}`} hint={<Numbers counts={u.total} />} />}
+          {counted && (
+            <Row
+              label="Time period"
+              hint={period === 'all' ? `Since ${day(u.since)}` : undefined}
+              control={<Segmented<UsagePeriod> size="sm" label="Time period" value={period} onChange={chooseUsagePeriod} options={usagePeriodsOf(u).map((p) => ({ value: p, label: PERIOD_LABELS[p] }))} />}
+            >
+              <div className="text-[12.5px] leading-snug text-fg-3">{counts && hasCounts(counts) ? <Numbers counts={counts} /> : 'Nothing counted.'}</div>
+            </Row>
+          )}
           <Row
             label="Reset the numbers"
             hint="Starts counting again from nothing, and learns again how sure a suggestion must be"

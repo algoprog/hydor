@@ -34564,5 +34564,7 @@
   "before: text": "前のテキスト",
   "text: at most {0} characters": "テキスト：最大{0}文字",
   "text: the sentence just finished": "入力を終えたばかりの文",
-  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "文全体 文 文章 文法 訂正 修正 校正 間違い ミス 句読点 句点 読点 書き終えた文 修正後 ラベル Tab Esc すべての変更 プレビュー 言語モデル whole sentence grammar correct correction fix mistakes punctuation preview language model"
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "文全体 文 文章 文法 訂正 修正 校正 間違い ミス 句読点 句点 読点 書き終えた文 修正後 ラベル Tab Esc すべての変更 プレビュー 言語モデル whole sentence grammar correct correction fix mistakes punctuation preview language model",
+  "12 months": "12か月",
+  "Time period": "期間"
 }

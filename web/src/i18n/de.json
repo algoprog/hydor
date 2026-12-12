@@ -35189,5 +35189,7 @@
   "before: text": "davor: Text",
   "text: at most {0} characters": "Text: höchstens {0} Zeichen",
   "text: the sentence just finished": "Text: der soeben beendete Satz",
-  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ganzer Satz Sätze Grammatik korrigieren Korrektur Fehler beheben Zeichensetzung beendeter Satz korrigierter Satz Label ein Tab alle Änderungen esc Vorschau Sprachmodell"
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "ganzer Satz Sätze Grammatik korrigieren Korrektur Fehler beheben Zeichensetzung beendeter Satz korrigierter Satz Label ein Tab alle Änderungen esc Vorschau Sprachmodell",
+  "12 months": "12 Monate",
+  "Time period": "Zeitraum"
 }

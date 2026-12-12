@@ -34563,5 +34563,7 @@
   "before: text": "avant : texte",
   "text: at most {0} characters": "texte : {0} caractères au maximum",
   "text: the sentence just finished": "texte : la phrase qui vient d’être terminée",
-  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "phrase entière phrases grammaire corriger correction corriger erreurs ponctuation phrase terminée phrase corrigée étiquette une seule tab toutes les modifications esc échap aperçu preview langue modèle de langage"
+  "whole sentence sentences grammar correct correction fix mistakes punctuation finished sentence corrected label one tab every change esc preview language model": "phrase entière phrases grammaire corriger correction corriger erreurs ponctuation phrase terminée phrase corrigée étiquette une seule tab toutes les modifications esc échap aperçu preview langue modèle de langage",
+  "12 months": "12 mois",
+  "Time period": "Période"
 }
