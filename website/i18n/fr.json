@@ -1861,16 +1861,5 @@
   "Verdict": "Verdict",
   "It holds in part": "Respecté en partie",
   "Against a baseline tuned the same way, the gain is 0.012, not 0.019. Paired test over 6,980 queries: <0>p = 0.01</0>.": "Avec une référence réglée de la même façon, le gain est de 0.012 au lieu de 0.019. Test apparié sur 6 980 requêtes : <0>p = 0.01</0>.",
-  "Saved to the project’s Findings, with the control runs as evidence": "Enregistré dans les Résultats du projet, avec les exécutions de contrôle à l’appui",
-  "What can you leave to an AI agent over lunch? How do you know it did a good job?": "Que pouvez-vous confier à un agent IA pendant votre pause déjeuner ? Et comment savoir s’il a fait du bon travail ?",
-  "Pick a possible explanation to test it. The numbers in this example are fictional.": "Choisissez une hypothèse à tester. Les chiffres de cet exemple sont fictifs.",
-  "Choose a round to see which changes Hydor kept and which it rolled back in this simulation.": "Choisissez un tour pour voir les modifications que Hydor a conservées ou annulées dans cette simulation.",
-  "Choose a language to replay one of Grayling’s suggestions.": "Choisissez une langue pour voir une suggestion de Grayling en cours de frappe.",
-  "Pick a question to see the rankings change. The notes and similarities are examples. The ranking formula is Hydor’s.": "Choisissez une question pour voir le classement changer. Les notes et les scores de similarité sont donnés à titre d’exemple. La formule est celle qu’utilise Hydor.",
-  "Can Codex remember what you told Claude Code?": "Codex peut-il retenir ce que vous dites à Claude Code ?",
-  "Claude Code has a question. You’re out to lunch.": "Claude Code a une question. Vous êtes à table.",
-  "An AI agent’s 70-second minute": "La minute de 70 secondes d’un agent IA",
-  "What if Reviewer 2 worked for you?": "Et si le relecteur n° 2 travaillait pour vous ?",
-  "The best part of an AI recipe is the plus button": "Le meilleur d’une recette d’IA ? Le bouton « + »",
-  "The little “o” that makes Tab worth pressing": "Ce petit « o » qui donne envie d’appuyer sur Tab"
+  "Saved to the project’s Findings, with the control runs as evidence": "Enregistré dans les Résultats du projet, avec les exécutions de contrôle à l’appui"
 }

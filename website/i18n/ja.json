@@ -1861,16 +1861,5 @@
   "Verdict": "判定",
   "It holds in part": "一部は成立しています",
   "Against a baseline tuned the same way, the gain is 0.012, not 0.019. Paired test over 6,980 queries: <0>p = 0.01</0>.": "同じ方法で調整したベースラインと比べると、改善幅は0.019ではなく0.012です。6,980件のクエリを対象とした対応のある検定では、<0>p = 0.01</0>でした。",
-  "Saved to the project’s Findings, with the control runs as evidence": "対照実験の実行結果を根拠として添え、プロジェクトの「発見」に保存しました",
-  "What can you leave to an AI agent over lunch? How do you know it did a good job?": "お昼を食べている間に、AIエージェントに何を任せますか？ 戻ってきたら、仕事の出来をどう確かめますか？",
-  "Pick a possible explanation to test it. The numbers in this example are fictional.": "どの仮説を検証するか選んでください。この例の数値は架空のものです。",
-  "Choose a round to see which changes Hydor kept and which it rolled back in this simulation.": "ラウンドを選ぶと、このシミュレーションでHydorがどの変更を残し、どの変更を取り消したかがわかります。",
-  "Choose a language to replay one of Grayling’s suggestions.": "言語を選ぶと、入力中にGraylingが単語を提案する様子を再生できます。",
-  "Pick a question to see the rankings change. The notes and similarities are examples. The ranking formula is Hydor’s.": "質問を選ぶと順位が変わります。メモと類似度の値は架空の例です。順位の計算にはHydorと同じ式を使っています。",
-  "Can Codex remember what you told Claude Code?": "Claude Codeに話したこと、Codexも覚えてる？",
-  "Claude Code has a question. You’re out to lunch.": "ランチに出たら、Claude Codeから質問が",
-  "An AI agent’s 70-second minute": "AIエージェントの1分は70秒？",
-  "What if Reviewer 2 worked for you?": "査読者2が味方だったら？",
-  "The best part of an AI recipe is the plus button": "AIのレシピ、主役は「＋」ボタン",
-  "The little “o” that makes Tab worth pressing": "Tabを押したくなる、最後の「o」"
+  "Saved to the project’s Findings, with the control runs as evidence": "対照実験の実行結果を根拠として添え、プロジェクトの「発見」に保存しました"
 }

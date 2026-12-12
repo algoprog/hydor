@@ -22,7 +22,7 @@ import { codeBlock, shellOf } from './docs.mjs';
 import { SITE, TAGS, dataBlock, detectScript, esc, headLinks, localHref, makeTranslator, pathIn, switcher, translateTree } from './i18n.mjs';
 
 const REPO = 'https://github.com/algoprog/hydor';
-const BLOG_LINE = 'What can you leave to an AI agent over lunch? How do you know it did a good job?';
+const BLOG_LINE = 'How Hydor works, why it is built the way it is, and what is new.';
 const TITLE = 'Notes from Hydor';
 const DEFAULT_OG = { path: '/img/og.jpg', width: 1200, height: 630 };
 const RESERVED = new Set(['blog', 'feed', 'index']);
