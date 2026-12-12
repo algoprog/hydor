@@ -122,7 +122,7 @@ interface Remote {
   url: string;
 }
 
-interface Hosted {
+export interface Hosted {
   account: Account;
   owner: string;
   repo: string;
@@ -264,7 +264,12 @@ async function openPrFor(h: Hosted, head: string): Promise<PullRequestInfo | nul
   return pr ? toInfo(h, pr) : null;
 }
 
-function toInfo(h: Hosted, p: any): PullRequestInfo {
+const date = (v: unknown): number | undefined => {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) ? t : undefined;
+};
+
+export function toInfo(h: Hosted, p: any): PullRequestInfo {
   const merged = !!(p.merged_at || p.merged);
   const wip = h.account.provider === 'gitea' && /^\s*(WIP:|\[WIP\])/i.test(String(p.title ?? ''));
   return {
@@ -275,6 +280,10 @@ function toInfo(h: Hosted, p: any): PullRequestInfo {
     state: merged ? 'merged' : p.state === 'closed' ? 'closed' : p.draft || wip ? 'draft' : 'open',
     repo: `${h.owner}/${h.repo}`,
     updatedAt: p.updated_at ? Date.parse(p.updated_at) : Date.now(),
+    // The host's dates for when it was opened, merged and closed (GitHub and Gitea both give them).
+    ...(date(p.created_at) ? { createdAt: date(p.created_at) } : {}),
+    ...(merged && date(p.merged_at) ? { mergedAt: date(p.merged_at) } : {}),
+    ...(!merged && p.state === 'closed' && date(p.closed_at) ? { closedAt: date(p.closed_at) } : {}),
   };
 }
 

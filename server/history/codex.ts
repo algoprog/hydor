@@ -10,6 +10,7 @@ import {
   addFileStats,
   clip,
   emptyStats,
+  isTypedPrompt,
   failedAnswer,
   firstLine,
   GEN_MS_CAP,
@@ -40,6 +41,7 @@ interface CodexState {
   turnId?: string;
   turnForkable?: boolean;
   turnStart?: number;
+  turnLast?: number;
   turnItems: boolean;
   turnModel?: string;
   lastTotals?: Json | null;
@@ -95,6 +97,8 @@ export class CodexParser {
   /** Only a turn ID supplied by Codex can be used as a fork boundary. */
   private turnForkable = false;
   private turnStart?: number;
+  /** The latest event of the running turn: agent time is added up to it as events come. */
+  private turnLast?: number;
   /** The current turn has item_completed records, so raw response items are ignored. */
   private turnItems = false;
   /** The turn that has had the message that began it: one after that joined it. */
@@ -129,6 +133,7 @@ export class CodexParser {
     p.turnId = s.turnId;
     p.turnForkable = !!s.turnForkable;
     p.turnStart = s.turnStart;
+    p.turnLast = s.turnLast;
     p.turnItems = !!s.turnItems;
     p.turnModel = s.turnModel;
     p.lastTotals = s.lastTotals ?? null;
@@ -152,6 +157,7 @@ export class CodexParser {
       turnId: this.turnId,
       turnForkable: this.turnForkable,
       turnStart: this.turnStart,
+      turnLast: this.turnLast,
       turnItems: this.turnItems,
       turnModel: this.turnModel,
       lastTotals: this.lastTotals,
@@ -244,6 +250,11 @@ export class CodexParser {
       if (!this.summary.createdAt || ts < this.summary.createdAt) this.summary.createdAt = ts;
       if (!this.summary.updatedAt || ts > this.summary.updatedAt) this.summary.updatedAt = ts;
     }
+    // Agent time per hour as the turn goes on, so a turn still running counts up to its last event.
+    if (ts && this.turnId && this.turnLast && ts > this.turnLast) {
+      this.act?.span(this.turnLast, ts);
+      this.turnLast = ts;
+    }
     const p: Json = m.payload ?? {};
     const isUserItem = m.type === 'event_msg' && p.type === 'item_completed' && p.item?.type === 'UserMessage';
     if (this.heldPrompt && !isUserItem) this.flushHeld();
@@ -294,6 +305,7 @@ export class CodexParser {
     this.turnId = id;
     this.turnForkable = forkable;
     this.turnStart = ts;
+    this.turnLast = ts;
     this.turnItems = false;
     this.turnTokens = { in: 0, out: 0, cached: 0 };
     this.stats.turns++;
@@ -304,6 +316,7 @@ export class CodexParser {
     if (!this.turnId) return;
     const id = this.turnId;
     this.turnId = undefined;
+    this.turnLast = undefined;
     this.turnForkable = false;
     this.turnItems = false;
     const dur = durationMs ?? (ts && this.turnStart ? ts - this.turnStart : undefined);
@@ -349,10 +362,17 @@ export class CodexParser {
     this.turnAsked = this.turnId;
     this.stats.userMessages++;
     this.act?.bump(ts, 'prompts');
+    this.countTyped(text, ts);
     if (!this.summary.firstPrompt && text) this.summary.firstPrompt = firstLine(text, 300);
     if (text) this.summary.lastPrompt = firstLine(text, 300);
     this.chunk('user', text, ts);
     this.upsert({ kind: 'user', id, seq: 0, ts, text, images: images || undefined, handoff: ho?.handoff, imageAt: images ? at : undefined, turn: this.turnId, ...(joined ? { meta: 'queued' as const } : {}) });
+  }
+
+  /** Counts a message as one the person typed, unless a program wrote it. */
+  private countTyped(text: string, ts?: number) {
+    if (!isTypedPrompt(text) || ((this.opts.programStarted || this.opts.sidechain) && this.stats.userMessages <= 1)) return;
+    this.act?.bump(ts, 'typed');
   }
 
   private flushHeld() {

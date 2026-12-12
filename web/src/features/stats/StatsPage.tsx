@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, BarChart3, ChevronRight, CircleDollarSign, FileDiff, Gauge, MessageSquare, Minus, Plus, SquareTerminal, Table2, TextCursorInput, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart3, ChevronRight, CircleDollarSign, Clock, FileDiff, Gauge, GitMerge, GitPullRequest, MessageSquare, Minus, Percent, Plus, SquareTerminal, Table2, TextCursorInput, Timer, Users, X } from 'lucide-react';
 import type { SpaceView } from '@shared/spaces';
-import type { ProjectUsage, StatsGranularity, StatsResponse, StatsTotals } from '@shared/types';
+import type { ProjectUsage, PullRequestStats, StatsGranularity, StatsResponse, StatsTotals } from '@shared/types';
 import { api } from '../../lib/api';
 import { useCountUp } from '../../lib/motion';
 import { AT_API_PRICES, compact, usd } from '../../lib/format';
@@ -12,7 +12,7 @@ import { Count } from '../../components/Count';
 import { Columns, DivergingColumns, Legend, StackedColumns } from '../../components/charts';
 import { cx, Throbber, Segmented, useIsMobile } from '../../components/ui';
 import { LOCALE } from '../../i18n/locale';
-import { tr } from '../../i18n/runtime';
+import { tr, trWith } from '../../i18n/runtime';
 import { SpaceMark } from '../spaces/parts';
 import { useSpaces } from '../spaces/state';
 import { ModelPricesDialog } from './ModelPrices';
@@ -117,11 +117,85 @@ function periodLabel(g: StatsGranularity, key: string, label: string): string {
 /** Average output throughput (tokens/sec) over a bucket's reply-generation time. */
 const tps = (t: { tokensOut: number; genMs: number }) => (t.genMs > 0 ? Math.round(t.tokensOut / (t.genMs / 1000)) : 0);
 
-function totalsRow(t: StatsTotals) {
-  return [t.sessions, t.prompts, t.commands, t.fileEdits, t.linesAdded, t.linesRemoved, t.tokensIn, t.tokensCached, t.tokensOut, tps(t)];
+/** Agent time as the tiles and tables show it: "42m", "5h 12m", "3d 5h" (from milliseconds). */
+function agentTime(ms: number): string {
+  const m = Math.round(ms / 60_000);
+  if (m < 1) return ms > 0 ? '<1m' : '0m';
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 10) return `${h}h ${m % 60}m`;
+  if (h < 48) return `${h}h`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
 }
 
-const COLS = ['Sessions', 'Prompts', 'Commands', 'File edits', 'Lines +', 'Lines −', 'Input', 'Cached input', 'Output', 'Tok/s'];
+/** The minutes of agent work for each message the person typed, in milliseconds; 0 when none was typed (it reads as "–"). */
+const perPrompt = (t: { workMs: number; typed: number }) => (t.typed > 0 ? Math.round(t.workMs / t.typed) : 0);
+
+/** A time per prompt: "42 s", "4.2 min", "36 min", "1h 12m". */
+function perPromptText(ms: number): string {
+  if (ms <= 0) return '–';
+  if (ms < 60_000) return `${Math.max(1, Math.round(ms / 1000))} s`;
+  const m = ms / 60_000;
+  if (m < 9.95) return `${m.toFixed(1)} min`;
+  if (m < 60) return `${Math.round(m)} min`;
+  return agentTime(ms);
+}
+
+/** The table's columns: Agent time and the work for each typed prompt first, then the counts. */
+const CELLS: { label: string; get: (t: StatsTotals) => number; show?: (v: number) => string; tone?: 'add' | 'del' }[] = [
+  { label: 'Agent time', get: (t) => t.workMs, show: agentTime },
+  { label: 'Typed prompts', get: (t) => t.typed },
+  { label: 'Work per prompt', get: perPrompt, show: perPromptText },
+  { label: 'Sessions', get: (t) => t.sessions },
+  { label: 'Prompts', get: (t) => t.prompts },
+  { label: 'Commands', get: (t) => t.commands },
+  { label: 'File edits', get: (t) => t.fileEdits },
+  { label: 'Lines +', get: (t) => t.linesAdded, tone: 'add' },
+  { label: 'Lines −', get: (t) => t.linesRemoved, tone: 'del' },
+  { label: 'Input', get: (t) => t.tokensIn },
+  { label: 'Cached input', get: (t) => t.tokensCached },
+  { label: 'Output', get: (t) => t.tokensOut },
+  { label: 'Tok/s', get: tps },
+];
+
+/** A chart's values for agent time: hours, or minutes while the busiest period is under two hours (so the axis has round numbers). */
+function timeUnit(values: number[]): { unit: 'h' | 'min'; of: (ms: number) => number; axis: (v: number) => string } {
+  const hours = values.length && Math.max(...values) >= 2 * 3_600_000;
+  const of = (ms: number) => (hours ? ms / 3_600_000 : ms / 60_000);
+  return { unit: hours ? 'h' : 'min', of, axis: (v) => `${Number.isInteger(v) ? v : v.toFixed(1)} ${hours ? 'h' : 'min'}` };
+}
+
+/** The pull request tiles' numbers: what each shows now and before, as the tile reads them. */
+/** A date as the page shows it ("Nov 9, 2026"), in the app's language. */
+const startDate = (ms: number) => new Date(ms).toLocaleDateString(LOCALE, { year: 'numeric', month: 'short', day: 'numeric' });
+
+function PullRequestTiles({ now, before }: { now: PullRequestStats; before: PullRequestStats }) {
+  const hasBefore = before.opened + before.merged + before.closed > 0;
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <Tile i={0} icon={<GitPullRequest size={13} />} label="Pull requests opened" format={whole} cur={now.opened} prev={hasBefore ? before.opened : undefined} />
+      <Tile i={1} icon={<GitMerge size={13} />} label="Pull requests merged" format={whole} cur={now.merged} prev={hasBefore ? before.merged : undefined} />
+      <Tile
+        i={2}
+        icon={<Percent size={13} />}
+        label="Merge rate"
+        format={(n) => (now.mergedShare == null ? '–' : `${Math.round(n)}%`)}
+        sub={now.mergedShare == null ? 'none closed yet' : `of ${num(now.merged + now.closed)} closed`}
+        cur={(now.mergedShare ?? 0) * 100}
+        prev={before.mergedShare != null ? before.mergedShare * 100 : undefined}
+      />
+      <Tile
+        i={3}
+        icon={<Timer size={13} />}
+        label="Median time to merge"
+        format={(n) => (now.medianMergeMs == null ? '–' : agentTime(n))}
+        sub="from opened to merged"
+        cur={now.medianMergeMs ?? 0}
+        prev={before.medianMergeMs ?? undefined}
+      />
+    </div>
+  );
+}
 
 /** Daily to yearly activity: filters, totals, charts and tables. Scrolls with its page. */
 export function StatsBody({ project: projectProp = null }: { project?: string | null }) {
@@ -165,6 +239,9 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
       .finally(() => setLoading(false));
   }, [g, agent, model, project, rev]);
 
+  const bucketsAll = data?.buckets ?? [];
+  const tu = timeUnit(bucketsAll.map((x) => x.workMs));
+  const pu = timeUnit(bucketsAll.map(perPrompt));
   const sz = useIsMobile() ? 'sm' : 'md';
   const t = data?.totals;
   const p = data?.previous;
@@ -255,10 +332,28 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Tile i={0} icon={<Plus size={13} />} label="Lines added" format={whole} cur={t!.linesAdded} prev={hasPrev ? p!.linesAdded : undefined} />
-                <Tile i={1} icon={<Minus size={13} />} label="Lines removed" format={whole} cur={t!.linesRemoved} prev={hasPrev ? p!.linesRemoved : undefined} />
                 <Tile
-                  i={2}
+                  i={0}
+                  icon={<Clock size={13} />}
+                  label="Agent time"
+                  format={agentTime}
+                  sub={t!.workMs > 0 ? 'agents at work together add up' : undefined}
+                  cur={t!.workMs}
+                  prev={hasPrev && p!.workMs > 0 ? p!.workMs : undefined}
+                />
+                <Tile
+                  i={1}
+                  icon={<Timer size={13} />}
+                  label="Work per prompt"
+                  format={(n) => perPromptText(n)}
+                  sub={t!.typed === 0 ? 'no prompt typed' : t!.typed === 1 ? '1 typed prompt' : `${compact(t!.typed)} typed prompts`}
+                  cur={perPrompt(t!)}
+                  prev={hasPrev && perPrompt(p!) > 0 ? perPrompt(p!) : undefined}
+                />
+                <Tile i={2} icon={<Plus size={13} />} label="Lines added" format={whole} cur={t!.linesAdded} prev={hasPrev ? p!.linesAdded : undefined} />
+                <Tile i={3} icon={<Minus size={13} />} label="Lines removed" format={whole} cur={t!.linesRemoved} prev={hasPrev ? p!.linesRemoved : undefined} />
+                <Tile
+                  i={4}
                   icon={<TextCursorInput size={13} />}
                   label="Input tokens"
                   format={whole}
@@ -266,9 +361,9 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                   cur={t!.tokensIn + t!.tokensCached}
                   prev={hasPrev ? p!.tokensIn + p!.tokensCached : undefined}
                 />
-                <Tile i={3} icon={<MessageSquare size={13} />} label="Output tokens" format={whole} cur={t!.tokensOut} prev={hasPrev ? p!.tokensOut : undefined} />
+                <Tile i={5} icon={<MessageSquare size={13} />} label="Output tokens" format={whole} cur={t!.tokensOut} prev={hasPrev ? p!.tokensOut : undefined} />
                 <Tile
-                  i={4}
+                  i={6}
                   icon={<Gauge size={13} />}
                   label="Output speed"
                   format={(n) => `${num(Math.round(n))} tok/s`}
@@ -276,13 +371,27 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                   cur={tps(t!)}
                   prev={hasPrev ? tps(p!) : undefined}
                 />
-                <Tile i={5} icon={<CircleDollarSign size={13} />} label="API cost (est.)" format={dollars} sub="the same tokens at API prices" cur={t!.cost ?? 0} prev={hasPrev ? (p!.cost ?? 0) : undefined} />
-                <Tile i={6} icon={<TextCursorInput size={13} />} label="Prompts" format={whole} sub={`${compact(t!.turns)} turns`} cur={t!.prompts} prev={hasPrev ? p!.prompts : undefined} />
-                <Tile i={7} icon={<Users size={13} />} label="Sessions" format={whole} cur={t!.sessions} prev={hasPrev ? p!.sessions : undefined} />
-                <Tile i={8} icon={<SquareTerminal size={13} />} label="Commands" format={whole} sub={`${compact(t!.toolCalls)} tool calls`} cur={t!.commands} prev={hasPrev ? p!.commands : undefined} />
-                <Tile i={9} icon={<FileDiff size={13} />} label="File edits" format={whole} cur={t!.fileEdits} prev={hasPrev ? p!.fileEdits : undefined} />
+                <Tile i={7} icon={<CircleDollarSign size={13} />} label="API cost (est.)" format={dollars} sub="the same tokens at API prices" cur={t!.cost ?? 0} prev={hasPrev ? (p!.cost ?? 0) : undefined} />
+                <Tile i={8} icon={<TextCursorInput size={13} />} label="Prompts" format={whole} sub={`${compact(t!.turns)} turns`} cur={t!.prompts} prev={hasPrev ? p!.prompts : undefined} />
+                <Tile i={9} icon={<Users size={13} />} label="Sessions" format={whole} cur={t!.sessions} prev={hasPrev ? p!.sessions : undefined} />
+                <Tile i={10} icon={<SquareTerminal size={13} />} label="Commands" format={whole} sub={`${compact(t!.toolCalls)} tool calls`} cur={t!.commands} prev={hasPrev ? p!.commands : undefined} />
+                <Tile i={11} icon={<FileDiff size={13} />} label="File edits" format={whole} cur={t!.fileEdits} prev={hasPrev ? p!.fileEdits : undefined} />
               </div>
+              {/* Older history was read before agent time and typed prompts were kept: they count from when they are known. */}
+              {data.firstAt != null && (data.workFrom == null || data.workFrom - data.firstAt > 86_400_000) && (
+                <p className="mt-2 text-[11.5px] text-fg-3">
+                  {data.workFrom == null
+                    ? tr('Agent time and typed prompts are not known yet: they count from when the app next reads a session.')
+                    : trWith('Agent time and typed prompts count from {0}: earlier history was read before the app kept them.', startDate(data.workFrom))}
+                </p>
+              )}
             </div>
+            {data.pullRequests && (
+              <div>
+                <h2 className="mb-2.5 text-[14px] font-semibold">Pull requests</h2>
+                <PullRequestTiles now={data.pullRequests.totals} before={data.pullRequests.previous} />
+              </div>
+            )}
 
             {view === 'table' ? (
               <Card title="Per period" sub={`${b.length} periods, newest first`}>
@@ -291,9 +400,9 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                     <thead>
                       <tr className="text-left text-[11px] text-fg-3">
                         <th className="py-1.5 pr-4 font-medium">Period</th>
-                        {COLS.map((c) => (
-                          <th key={c} className="py-1.5 pr-4 text-right font-medium whitespace-nowrap">
-                            {c}
+                        {CELLS.map((c) => (
+                          <th key={c.label} className="py-1.5 pr-4 text-right font-medium whitespace-nowrap">
+                            {c.label}
                           </th>
                         ))}
                       </tr>
@@ -302,18 +411,21 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                       {[...b].reverse().map((r) => (
                         <tr key={r.key} className="border-t border-line">
                           <td className="py-1.5 pr-4 whitespace-nowrap">{r.label}</td>
-                          {totalsRow(r).map((v, i) => (
-                            <td key={i} className={cx('py-1.5 pr-4 text-right', i === 4 && v ? 'text-add' : i === 5 && v ? 'text-del' : !v && 'text-fg-3')}>
-                              {num(v)}
-                            </td>
-                          ))}
+                          {CELLS.map((c) => {
+                            const v = c.get(r);
+                            return (
+                              <td key={c.label} className={cx('py-1.5 pr-4 text-right', c.tone === 'add' && v ? 'text-add' : c.tone === 'del' && v ? 'text-del' : !v && 'text-fg-3')}>
+                                {c.show ? c.show(v) : num(v)}
+                              </td>
+                            );
+                          })}
                         </tr>
                       ))}
                       <tr className="border-t border-line-2 font-semibold">
                         <td className="py-1.5 pr-4">Total</td>
-                        {totalsRow(w!).map((v, i) => (
-                          <td key={i} className="py-1.5 pr-4 text-right">
-                            {num(v)}
+                        {CELLS.map((c) => (
+                          <td key={c.label} className="py-1.5 pr-4 text-right">
+                            {c.show ? c.show(c.get(w!)) : num(c.get(w!))}
                           </td>
                         ))}
                       </tr>
@@ -342,6 +454,14 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                     down={{ label: 'removed', color: 'var(--del)' }}
                   />
                 </Card>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <Card title="Agent time" sub={agentTime(t!.workMs)}>
+                    <Columns label="Agent time" data={b.map((x) => ({ key: x.key, value: tu.of(x.workMs), label: x.label }))} format={(v) => `${+v.toFixed(1)} ${tu.unit}`} axisFormat={tu.axis} height={170} />
+                  </Card>
+                  <Card title="Work per prompt" sub={t!.typed > 0 ? `${perPromptText(perPrompt(t!))} per typed prompt` : undefined}>
+                    <Columns label="Work per prompt" data={b.map((x) => ({ key: x.key, value: pu.of(perPrompt(x)), label: x.label }))} format={(v) => `${+v.toFixed(1)} ${pu.unit}`} axisFormat={pu.axis} height={170} />
+                  </Card>
+                </div>
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Card
                     title="Input tokens"
@@ -397,7 +517,8 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                       <th className="py-1.5 pr-3 font-medium">Agent</th>
                       <th className="py-1.5 pr-3 text-right font-medium">Sessions</th>
                       <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Prompts</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">Lines</th>
+                      <th className="py-1.5 pr-3 text-right font-medium">Agent time</th>
+                      <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Lines</th>
                       <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Input</th>
                       <th className="py-1.5 text-right font-medium">Output</th>
                     </tr>
@@ -414,7 +535,8 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                           </td>
                           <td className="py-1.5 pr-3 text-right">{num(v.sessions)}</td>
                           <td className="hidden py-1.5 pr-3 text-right sm:table-cell">{num(v.prompts)}</td>
-                          <td className="py-1.5 pr-3 text-right whitespace-nowrap">
+                          <td className={cx('py-1.5 pr-3 text-right', !v.workMs && 'text-fg-3')}>{agentTime(v.workMs)}</td>
+                          <td className="hidden py-1.5 pr-3 text-right whitespace-nowrap sm:table-cell">
                             <span className="text-add">+{compact(v.linesAdded)}</span> <span className="text-del">−{compact(v.linesRemoved)}</span>
                           </td>
                           <td className="hidden py-1.5 pr-3 text-right sm:table-cell">{compact(v.tokensIn + v.tokensCached)}</td>
@@ -442,6 +564,7 @@ export function StatsBody({ project: projectProp = null }: { project?: string | 
                       <tr className="text-left text-[11px] text-fg-3">
                         <th className="py-1.5 pr-3 font-medium">Project</th>
                         <th className="w-[64px] py-1.5 pr-3 text-right font-medium sm:w-auto">Sessions</th>
+                        <th className="w-[64px] py-1.5 pr-3 text-right font-medium sm:w-auto">Agent time</th>
                         <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Lines</th>
                         <th className="hidden py-1.5 pr-3 text-right font-medium sm:table-cell">Input</th>
                         <th className="w-[64px] py-1.5 pr-3 text-right font-medium sm:w-auto">Output</th>
@@ -600,6 +723,7 @@ function ProjectRows({ pr, open, alone, spaces, onToggle, onAlone }: { pr: Proje
           </button>
         </td>
         <td className="py-1.5 pr-3 text-right">{num(pr.sessions)}</td>
+        <td className={cx('py-1.5 pr-3 text-right', !pr.workMs && 'text-fg-3')}>{agentTime(pr.workMs)}</td>
         <td className="hidden py-1.5 pr-3 text-right whitespace-nowrap sm:table-cell">
           <span className="text-add">+{compact(pr.linesAdded)}</span> <span className="text-del">−{compact(pr.linesRemoved)}</span>
         </td>
@@ -617,6 +741,7 @@ function ProjectRows({ pr, open, alone, spaces, onToggle, onAlone }: { pr: Proje
                 {m.model}
               </td>
               <td className="py-1 pr-3 text-right text-fg-2">{num(m.sessions ?? 0)}</td>
+              <td />
               <td className="hidden sm:table-cell" />
               <td className="hidden py-1 pr-3 text-right text-fg-2 sm:table-cell" title={tr(`${compact(m.tokensIn)} fresh · ${compact(m.tokensCached)} cached`)}>
                 {compact(m.tokensIn + m.tokensCached)}
@@ -634,6 +759,7 @@ function ProjectRows({ pr, open, alone, spaces, onToggle, onAlone }: { pr: Proje
                   {none ? 'Show these sessions alone' : 'Show this project alone'}
                 </button>
               </td>
+              <td />
               <td />
               <td className="hidden sm:table-cell" />
               <td className="hidden sm:table-cell" />

@@ -1,12 +1,17 @@
 import type { ActivityCounters, FileChange, SessionStats, TimelineItem, ToolInfo } from '../../shared/types.ts';
 import { forPeople, misfitted } from '../../shared/tool-notes.ts';
 import { isOwnTool } from '../features/registry.ts';
+import { isAppNotice } from '../../shared/app-notice.ts';
+import { splitRunMessage } from '../../shared/automations.ts';
+import { isChildNews } from '../../shared/children.ts';
+import { isInjectedMessage } from '../../shared/injected-message.ts';
 
 /**
  * Raising an agent's version re-reads all of its transcripts from the start (Claude 6: background tasks; 13, Codex 8,
- * ACP 2: the time each session worked; Claude 14 and Codex 9: one-off scripted runs left out of the list).
+ * ACP 2: the time each session worked; Claude 14 and Codex 9: one-off scripted runs left out of the list; Claude 15,
+ * Codex 10 and ACP 3: agent time and the messages the person typed, per hour).
  */
-export const PARSE_VERSION = { claude: 14, codex: 9, acp: 2 } as const;
+export const PARSE_VERSION = { claude: 15, codex: 10, acp: 3 } as const;
 
 export function emptyCounters(): ActivityCounters {
   return {
@@ -22,7 +27,20 @@ export function emptyCounters(): ActivityCounters {
     tokensCached: 0,
     tokensOut: 0,
     genMs: 0,
+    workMs: 0,
+    typed: 0,
   };
+}
+
+/**
+ * Whether a message of a session's user turn is one the person typed. A message from another session, a run's task
+ * (scheduled, webhook, watcher or app), a notice of the app, a subagent's reply or a program's note is not. Peer
+ * messages never get here (the parsers show them as "From <session>"). The first message of a session that a program
+ * started (a subagent's brief, an app's) is the program's too: the indexer leaves it out (server/indexer/worker.ts).
+ */
+export function isTypedPrompt(text: string): boolean {
+  const t = text.trim();
+  return !!t && !splitRunMessage(t) && !isAppNotice(t) && !isInjectedMessage(t) && !isChildNews(t);
 }
 
 /** Per-hour activity (UTC epoch hours), so stats can be cut by any local day/week/month/year. */
@@ -35,6 +53,16 @@ export class ActivityLog {
     let c = this.hours.get(h);
     if (!c) this.hours.set(h, (c = emptyCounters()));
     c[field] += n;
+  }
+
+  /** Agent time for the span from one instant to another, split over the hours it covers. */
+  span(from: number | undefined, to: number | undefined) {
+    if (!from || !to || to <= from) return;
+    for (let t = from; t < to; ) {
+      const next = Math.min(to, (Math.floor(t / 3_600_000) + 1) * 3_600_000);
+      this.bump(t, 'workMs', next - t);
+      t = next;
+    }
   }
 
   files(ts: number | undefined, changes: FileChange[] | undefined) {

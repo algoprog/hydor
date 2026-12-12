@@ -6,7 +6,7 @@ import { ACP_PRESETS, acpAgents, CONSOLE_ID } from './agents/acp.ts';
 import { rateFor } from './prices.ts';
 import { sessionFacts } from './sessionFacts.ts';
 import { allSpaces } from './spaces/index.ts';
-import type { Agent, ModelUsage, ProjectUsage, StatsBucket, StatsGranularity, StatsResponse, StatsTotals } from '../shared/types.ts';
+import type { Agent, ModelUsage, ProjectUsage, PullRequestInfo, PullRequestStats, StatsBucket, StatsGranularity, StatsResponse, StatsTotals } from '../shared/types.ts';
 import type { DB } from './db.ts';
 
 interface Row {
@@ -26,6 +26,8 @@ interface Row {
   tokens_cached: number;
   tokens_out: number;
   gen_ms: number;
+  work_ms: number;
+  typed: number;
 }
 
 const DEFAULT_COUNT: Record<StatsGranularity, number> = { day: 30, week: 26, month: 12, year: 10 };
@@ -46,6 +48,8 @@ function emptyTotals(): StatsTotals {
     tokensCached: 0,
     tokensOut: 0,
     genMs: 0,
+    workMs: 0,
+    typed: 0,
   };
 }
 
@@ -63,6 +67,8 @@ function add(t: StatsTotals, r: Row, cost = 0) {
   t.tokensCached += r.tokens_cached;
   t.tokensOut += r.tokens_out;
   t.genMs += r.gen_ms;
+  t.workMs += r.work_ms;
+  t.typed += r.typed;
 }
 
 /** Local calendar date and hour (y, m 1-12, d, h 0-23) of an instant in `tz`. */
@@ -175,6 +181,26 @@ function agentName(db: DB, id: string): string {
   return [...acpAgents(db), ...ACP_PRESETS].find((a) => a.id === acp)?.name ?? acp;
 }
 
+
+const median = (xs: number[]): number | null => {
+  if (!xs.length) return null;
+  const v = [...xs].sort((a, b) => a - b);
+  const m = v.length >> 1;
+  return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
+};
+
+/** The pull requests of sessions (the app's own links to them) as stats counts them: only those the host dated when the app read them. */
+function pullRequestStats(opened: number[], ended: { at: number; merged: boolean; ms?: number }[]): PullRequestStats {
+  const merged = ended.filter((e) => e.merged);
+  return {
+    opened: opened.length,
+    merged: merged.length,
+    closed: ended.length - merged.length,
+    mergedShare: ended.length ? merged.length / ended.length : null,
+    medianMergeMs: median(merged.flatMap((e) => (e.ms != null ? [e.ms] : []))),
+  };
+}
+
 /**
  * `period`: "current" (the period that holds now) or a period's key (periodKey) makes the totals, the breakdowns and
  * `previous` cover that period alone rather than the whole window; `previous` is then the period before it, up to the
@@ -280,21 +306,27 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
   const winAgents = new Map<string, number>();
   // Each hour's period, and how far into it the hour is.
   const hourKey = new Map<number, { k: string; into: number }>();
-
-  for (const r of rows) {
-    let hk = hourKey.get(r.hour);
+  const slot = (hour: number) => {
+    let hk = hourKey.get(hour);
     if (hk === undefined) {
-      const [y, m, d, h] = localDate(fmt, r.hour * 3_600_000);
+      const [y, m, d, h] = localDate(fmt, hour * 3_600_000);
       const key = keyFor(g, y, m, d);
       hk = { k: key, into: hoursInto(g, key, y, m, d, h) };
-      hourKey.set(r.hour, hk);
+      hourKey.set(hour, hk);
     }
+    return hk;
+  };
+  // What the totals and breakdowns count, and what they are compared with: the window and the same number of
+  // periods before it, or the period asked for and the one before it.
+  const isCounted = (k: string) => (pKey ? k === pKey : buckets.has(k));
+  const isBefore = (k: string, into: number) => (pKey ? k === pPrev && (!running || into <= nowInto) : prevKeys.has(k));
+
+  for (const r of rows) {
+    const hk = slot(r.hour);
     const k = hk.k;
     const b = buckets.get(k);
-    // What the totals and breakdowns count, and what they are compared with: the window and the same number of
-    // periods before it, or the period asked for and the one before it.
-    const counted = pKey ? k === pKey : !!b;
-    const before = pKey ? k === pPrev && (!running || hk.into <= nowInto) : prevKeys.has(k);
+    const counted = isCounted(k);
+    const before = isBefore(k, hk.into);
     if (!b && !counted && !before) continue;
     const model = modelOf.get(r.key) ?? '(unknown)';
     const rt = rate(model);
@@ -351,6 +383,43 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
     }
   }
 
+  // Pull requests opened from sessions (the app's links to them: server/pullrequests.ts), by the time their host dated them.
+  // The same filters as the rest; one linked from two sessions counts once; one the app read before it kept dates is left out.
+  const prOpened = { totals: [] as number[], previous: [] as number[] };
+  const prEnded = { totals: [] as { at: number; merged: boolean; ms?: number }[], previous: [] as { at: number; merged: boolean; ms?: number }[] };
+  let prKnown = 0;
+  const seenPr = new Set<string>();
+  const place = (ms: number): 'totals' | 'previous' | null => {
+    const hk = slot(Math.floor(ms / 3_600_000));
+    return isCounted(hk.k) ? 'totals' : isBefore(hk.k, hk.into) ? 'previous' : null;
+  };
+  for (const r of db.prepare('select key, pr from app_sessions where pr is not null').all() as { key: string; pr: string }[]) {
+    let pr: PullRequestInfo;
+    try {
+      pr = JSON.parse(r.pr);
+    } catch {
+      continue;
+    }
+    if (!pr?.url || !pr.createdAt || seenPr.has(pr.url)) continue;
+    const pid = spaceOf.get(r.key) ?? null;
+    if (
+      (kind !== 'all' && !r.key.startsWith(`${kind}:`)) ||
+      (agent.startsWith('acp:') && `acp:${acpOf.get(r.key) ?? '?'}` !== agent) ||
+      (onlyModel && (modelOf.get(r.key) ?? '(unknown)') !== onlyModel) ||
+      (onlyProject && (pid && knownProjects.has(pid) ? pid : null) !== (onlyProject === 'none' ? null : onlyProject))
+    )
+      continue;
+    seenPr.add(pr.url);
+    prKnown++;
+    const o = place(pr.createdAt);
+    if (o) prOpened[o].push(pr.createdAt);
+    const endAt = pr.state === 'merged' ? pr.mergedAt : pr.state === 'closed' ? pr.closedAt : undefined;
+    const e = endAt ? place(endAt) : null;
+    if (e && endAt) prEnded[e].push({ at: endAt, merged: pr.state === 'merged', ms: pr.state === 'merged' ? Math.max(0, endAt - pr.createdAt) : undefined });
+  }
+  // Agent time and typed messages are known from when the app first read them (older history was indexed before it kept them).
+  const workFirst = (db.prepare(`select min(hour) as h from activity where work_ms > 0${kind === 'all' ? '' : ' and agent = ?'}`).get(...(kind === 'all' ? [] : [kind])) as { h: number | null }).h;
+
   totals.sessions = totalRoots.size;
   previous.sessions = prevRoots.size;
   for (const a of ['claude', 'codex', 'acp'] as const) byAgent[a].sessions = agentRoots[a].size;
@@ -365,6 +434,8 @@ export function computeStats(db: DB, q: { granularity: StatsGranularity; tz?: st
     project: onlyProject,
     firstAt: first.h != null ? first.h * 3_600_000 : undefined,
     firstByAgent,
+    workFrom: workFirst != null ? workFirst * 3_600_000 : undefined,
+    pullRequests: prKnown ? { totals: pullRequestStats(prOpened.totals, prEnded.totals), previous: pullRequestStats(prOpened.previous, prEnded.previous) } : undefined,
     period: pKey ? { key: pKey, label: labelFor(g, pKey), start: keyStart(g, pKey), current: running } : undefined,
     window: pKey ? { ...win, sessions: winRoots.size } : undefined,
     buckets: [...buckets.values()].map(({ roots, ...b }) => ({ ...b, sessions: roots.size })),

@@ -633,6 +633,10 @@ export interface PullRequestInfo {
   /** The repository on the host, "owner/name". */
   repo: string;
   updatedAt?: number;
+  /** When it was opened, merged and closed without merging (ms), as its host says; the Activity page's pull request figures use them. */
+  createdAt?: number;
+  mergedAt?: number;
+  closedAt?: number;
 }
 
 /** An account added for an agent, beside the CLI's own (Settings → Accounts). */
@@ -1097,6 +1101,13 @@ export interface ActivityCounters {
   tokensOut: number;
   /** Active reply-generation time (ms) in the bucket. Output throughput = tokensOut / (genMs/1000). */
   genMs: number;
+  /**
+   * Agent time (ms): the time the agents worked, from each turn's first event to its last, summed over every session
+   * (agents at work together add up). Counted from when the app first read it; see StatsResponse.workFrom.
+   */
+  workMs: number;
+  /** The messages the person typed (`prompts` also counts what the app and programs sent a session: a run's task, a subagent's reply). */
+  typed: number;
 }
 
 /** Deleting sessions nobody used for a while (Settings → General → Delete inactive sessions). */
@@ -1151,10 +1162,29 @@ export interface StatsBucket extends StatsTotals {
   start: number;
 }
 
+/** Pull requests opened from sessions (server/pullrequests.ts) over what the totals cover. */
+export interface PullRequestStats {
+  /** Opened in it, merged in it, closed without merging in it. */
+  opened: number;
+  merged: number;
+  closed: number;
+  /** Of those closed in it (merged or not), the share that was merged (0-1); null when none was closed. */
+  mergedShare: number | null;
+  /** The median time from opened to merged, for those merged in it (ms); null when none was. */
+  medianMergeMs: number | null;
+}
+
 export interface StatsResponse {
   /** When the history starts, overall and per agent (ms). */
   firstAt?: number;
   firstByAgent?: Partial<Record<Agent, number>>;
+  /**
+   * When agent time (workMs) and typed messages start to be known (ms): older history was read before the app kept them, and
+   * counts as zero. Undefined when there is no history yet.
+   */
+  workFrom?: number;
+  /** Pull requests in what the totals cover and in what `previous` covers; absent when the app knows of none. */
+  pullRequests?: { totals: PullRequestStats; previous: PullRequestStats };
   granularity: StatsGranularity;
   tz: string;
   /** The agent shown: all, one of the three kinds, or one ACP agent ("acp:console" is Custom). */

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openDb } from './db.ts';
+import { toInfo, type Hosted } from './pullrequests.ts';
 import { setPriceOverrides } from './prices.ts';
 import { setSessionExtra } from './sessionExtra.ts';
 import { allSpaces } from './spaces/index.ts';
@@ -240,6 +241,107 @@ test('the project filter: one project alone, "none" for the sessions in no proje
   assert.equal(computeStats(db, { ...q, project: '   ' }).project, undefined, 'blank means every project');
   assert.equal(computeStats(db, { ...q, project: '   ' }).totals.prompts, 15);
   setPriceOverrides(db, {});
+});
+
+// ---- agent time, messages typed, pull requests ---------------------------------------------------------------------
+
+test('agent time and typed messages: per period, per agent and project, with the period before; counted from when they are first known', () => {
+  db.exec('delete from activity');
+  db.prepare('delete from app_sessions').run();
+  const put = (key: string, hour: number, o: { prompts?: number; typed?: number; work?: number }) => {
+    const agent = key.split(':')[0];
+    db.prepare('insert into activity (key, root, agent, hour, prompts, typed, work_ms) values (?, ?, ?, ?, ?, ?, ?)').run(key, key, agent, hour, o.prompts ?? 0, o.typed ?? 0, o.work ?? 0);
+  };
+  const min = 60_000;
+  // Old history: read before agent time was kept (no work_ms).
+  put('claude:a', at(2026, 10, 20, 9), { prompts: 5, typed: 0, work: 0 });
+  // Last week, Mon-Wed 15:00 (compared), and Thursday (after the same point, not compared).
+  put('claude:a', at(2026, 11, 9, 10), { prompts: 2, typed: 2, work: 30 * min });
+  put('codex:b', at(2026, 11, 11, 14), { prompts: 1, typed: 1, work: 10 * min });
+  put('claude:a', at(2026, 11, 12, 10), { prompts: 9, typed: 9, work: 600 * min });
+  // This week: a person's two messages and a scheduled run's one; the scheduled run's time counts, its message does not.
+  put('claude:a', at(2026, 11, 16, 10), { prompts: 3, typed: 2, work: 45 * min });
+  put('codex:b', at(2026, 11, 17, 8), { prompts: 1, typed: 0, work: 15 * min });
+  const s = computeStats(db, { granularity: 'week', tz: 'UTC', period: 'current', now: NOW });
+  assert.equal(s.totals.workMs, 60 * min);
+  assert.equal(s.totals.typed, 2);
+  assert.equal(s.totals.prompts, 4);
+  assert.equal(s.previous.workMs, 40 * min, 'last week up to the same point in it');
+  assert.equal(s.previous.typed, 3);
+  assert.equal(s.buckets[s.buckets.length - 1].workMs, 60 * min);
+  assert.equal(s.buckets.find((b) => b.key === '2026-11-09')!.workMs, 640 * min);
+  assert.equal(s.buckets.find((b) => b.key === '2026-11-09')!.typed, 12);
+  assert.deepEqual(s.agents.map((a) => [a.id, a.workMs]), [['claude', 45 * min], ['codex', 15 * min]]);
+  assert.equal(s.byAgent.claude.workMs, 45 * min);
+  assert.equal(s.workFrom, at(2026, 11, 9, 10) * 3_600_000, 'from the first hour with agent time');
+  assert.equal(computeStats(db, { granularity: 'week', tz: 'UTC', agent: 'codex', period: 'current', now: NOW }).workFrom, at(2026, 11, 11, 14) * 3_600_000, 'for one agent, from its own first');
+  assert.equal(computeStats(db, { granularity: 'day', tz: 'UTC', now: NOW }).workFrom, at(2026, 11, 9, 10) * 3_600_000);
+  db.exec('delete from activity');
+  assert.equal(computeStats(db, { granularity: 'day', tz: 'UTC', now: NOW }).workFrom, undefined, 'no history, no start');
+});
+
+test('agent time by project: the project rows carry it, a subagent counts for its lead’s project', () => {
+  db.exec('delete from activity');
+  db.prepare('delete from app_sessions').run();
+  db.prepare("insert into app_sessions (key, agent, created_at, updated_at, extra) values ('claude:a', 'claude', 1, 1, '{\"space\":\"spw\"}')").run();
+  db.prepare("insert into app_sessions (key, agent, created_at, updated_at, extra) values ('claude:sub', 'claude', 1, 1, '{\"parent\":\"claude:a\"}')").run();
+  db.prepare('insert or replace into spaces (id, data, created_at) values (?, ?, ?)').run('spw', JSON.stringify({ id: 'spw', name: 'Work' }), 3);
+  const hour = at(2026, 11, 18, 10);
+  db.prepare('insert into activity (key, root, agent, hour, prompts, typed, work_ms) values (?, ?, ?, ?, 1, 1, ?)').run('claude:a', 'claude:a', 'claude', hour, 20 * 60_000);
+  db.prepare('insert into activity (key, root, agent, hour, prompts, typed, work_ms) values (?, ?, ?, ?, 1, 0, ?)').run('claude:sub', 'claude:a', 'claude', hour, 40 * 60_000);
+  const s = computeStats(db, { granularity: 'day', tz: 'UTC', period: 'current', now: NOW });
+  const w = s.byProject.find((p) => p.id === 'spw');
+  assert.ok(w, 'the project is listed');
+  assert.equal(w!.workMs, 60 * 60_000, 'a lead’s own time and its subagent’s add up');
+  assert.equal(w!.typed, 1);
+  assert.equal(s.totals.sessions, 1);
+  db.prepare('delete from app_sessions').run();
+});
+
+test('pull requests: opened, merged and the share of the closed ones that were merged, the median time to merge, the period before; left out when none', () => {
+  db.exec('delete from activity');
+  db.prepare('delete from app_sessions').run();
+  assert.equal(computeStats(db, { granularity: 'week', tz: 'UTC', period: 'current', now: NOW }).pullRequests, undefined, 'no pull requests, no figures');
+  const D = (d: number, h = 12) => Date.UTC(2026, 10, d, h);
+  const give = (key: string, pr: object, extra = '{}') => db.prepare('insert into app_sessions (key, agent, created_at, updated_at, pr, extra) values (?, ?, 1, 1, ?, ?)').run(key, key.split(':')[0], JSON.stringify(pr), extra);
+  const info = (n: number, state: string, createdAt: number | undefined, end?: { mergedAt?: number; closedAt?: number }) => ({ provider: 'github', url: `https://github.com/o/r/pull/${n}`, number: n, title: `PR ${n}`, state, repo: 'o/r', createdAt, ...end });
+  // This week (from Mon 16 Nov): two opened; one merged after 2 hours, one still open; one from last week merged now (10 hours).
+  give('claude:a', info(1, 'merged', D(16, 8), { mergedAt: D(16, 10) }));
+  give('claude:b', info(2, 'open', D(17, 9)));
+  give('codex:c', info(3, 'merged', D(13, 8), { mergedAt: D(17, 18) }), '{}');
+  give('claude:d', info(4, 'closed', D(10, 8), { closedAt: D(16, 9) }));
+  // Last week (compared up to Wed 15:30): opened Mon 9 and merged Tue 10 after 24 hours, and PR 4 (opened Tue 10); one opened Thu 12 is after the point.
+  give('claude:e', info(5, 'merged', D(9, 8), { mergedAt: D(10, 8) }));
+  give('claude:f', info(6, 'open', D(12, 8)));
+  // The same pull request linked from two sessions counts once; one the app has no dates for is left out.
+  give('claude:g', info(1, 'merged', D(16, 8), { mergedAt: D(16, 10) }));
+  give('claude:h', info(7, 'merged', undefined));
+  const s = computeStats(db, { granularity: 'week', tz: 'UTC', period: 'current', now: NOW });
+  assert.deepEqual(s.pullRequests!.totals, { opened: 2, merged: 2, closed: 1, mergedShare: 2 / 3, medianMergeMs: 54 * 3_600_000 });
+  assert.deepEqual(s.pullRequests!.previous, { opened: 2, merged: 1, closed: 0, mergedShare: 1, medianMergeMs: 24 * 3_600_000 });
+  const codex = computeStats(db, { granularity: 'week', tz: 'UTC', agent: 'codex', period: 'current', now: NOW });
+  assert.deepEqual(codex.pullRequests!.totals, { opened: 0, merged: 1, closed: 0, mergedShare: 1, medianMergeMs: 106 * 3_600_000 }, 'one agent’s own');
+  assert.equal(computeStats(db, { granularity: 'week', tz: 'UTC', agent: 'acp', period: 'current', now: NOW }).pullRequests, undefined);
+  const none = computeStats(db, { granularity: 'week', tz: 'UTC', period: '2026-10-05', now: NOW });
+  assert.deepEqual(none.pullRequests!.totals, { opened: 0, merged: 0, closed: 0, mergedShare: null, medianMergeMs: null }, 'a period with none: zeros, no share');
+  db.prepare('delete from app_sessions').run();
+});
+
+test('a pull request keeps the dates its host gives: opened, merged, or closed without merging', () => {
+  const h = { account: { provider: 'github' }, owner: 'o', repo: 'r' } as unknown as Hosted;
+  const raw = { html_url: 'https://github.com/o/r/pull/1', number: 1, title: 'T', state: 'closed', created_at: '2026-11-16T08:00:00Z', closed_at: '2026-11-16T10:00:00Z', updated_at: '2026-11-16T10:00:00Z' };
+  const merged = toInfo(h, { ...raw, merged_at: '2026-11-16T10:00:00Z' });
+  assert.equal(merged.state, 'merged');
+  assert.equal(merged.createdAt, Date.UTC(2026, 10, 16, 8));
+  assert.equal(merged.mergedAt, Date.UTC(2026, 10, 16, 10));
+  assert.equal(merged.closedAt, undefined, 'a merged one is not also closed');
+  const closed = toInfo(h, raw);
+  assert.equal(closed.state, 'closed');
+  assert.equal(closed.closedAt, Date.UTC(2026, 10, 16, 10));
+  assert.equal(closed.mergedAt, undefined);
+  const open = toInfo(h, { ...raw, state: 'open', closed_at: null });
+  assert.deepEqual([open.createdAt, open.mergedAt, open.closedAt], [Date.UTC(2026, 10, 16, 8), undefined, undefined]);
+  assert.equal(toInfo(h, { ...raw, created_at: 'nonsense' }).createdAt, undefined, 'a date that does not parse is left out');
 });
 
 for (const [name, fn] of tests) {

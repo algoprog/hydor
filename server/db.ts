@@ -108,6 +108,8 @@ create table if not exists activity (
   tokens_cached integer not null default 0,
   tokens_out integer not null default 0,
   gen_ms integer not null default 0,
+  work_ms integer not null default 0,
+  typed integer not null default 0,
   primary key (key, hour)
 ) without rowid;
 create index if not exists activity_hour on activity(hour);
@@ -264,6 +266,13 @@ export function openDb(file = paths.db, o: { cacheMb?: number } = {}): DB {
   if (!actCols.has('gen_ms')) {
     try {
       db.exec('alter table activity add column gen_ms integer not null default 0');
+    } catch {}
+  }
+  // Agent time and the messages the person typed, per hour (history/common.ts): read again from the transcripts that are still there.
+  for (const c of ['work_ms', 'typed']) {
+    if (actCols.has(c)) continue;
+    try {
+      db.exec(`alter table activity add column ${c} integer not null default 0`);
     } catch {}
   }
   // A deleted session's ACP agent (Custom, Gemini CLI…), so Activity still names it.
