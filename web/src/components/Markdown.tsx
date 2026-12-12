@@ -26,6 +26,8 @@ import { runsInPlace } from './live-html';
 import { machineBase, mu } from '../lib/machine';
 import { tr } from '../i18n/runtime';
 import { CopyMark } from './CopyMark';
+import { PrLink, SessionChip } from './LinkChips';
+import { bareWords, ISSUE_REF_RE, parseIssueUrl } from '@shared/link-chips';
 
 /** While a reply comes, an equation shown apart that is not finished yet waits for its end (not drawn as an error meanwhile). */
 function holdOpenMaths(src: string): string {
@@ -543,7 +545,7 @@ function ReplyCode({ node, className, children }: { node?: any; className?: stri
  * report.tex) is a file too: from the session's folder, or the conversation's file of that name.
  */
 function ReplyLink(props: { href?: string; title?: string; children?: ReactNode; [k: string]: any }) {
-  const { cwd } = useContext(MdCtx);
+  const { cwd, offline } = useContext(MdCtx);
   const known = useContext(ReplyFilesCtx);
   const home = useApp((s) => s.boot?.home);
   const h = props.href ?? '';
@@ -555,14 +557,23 @@ function ReplyLink(props: { href?: string; title?: string; children?: ReactNode;
     if (path) file = { ...ref, path };
   }
   const Link = plainLink!;
+  const plain = <Link {...props} />;
+  // A pull request, an issue or another session of the app: a chip with what the app knows of it, when it is known.
+  const bare = bareWords(hastText(props.node), h);
+  const issue = !file && /^https?:\/\//i.test(h) && parseIssueUrl(h);
+  const session = !file && !issue ? /^\/s\/([^/?#]+)$/.exec((appPath(h) ?? '').split(/[?#]/)[0])?.[1] : undefined;
   return (
     <InLinkCtx.Provider value>
       {file ? (
         <FileAnchor path={file.path} line={file.line} title={props.title ?? undefined}>
           {props.children}
         </FileAnchor>
+      ) : issue ? (
+        <PrLink url={h} words={bare ? undefined : props.children} offline={offline} fallback={plain} />
+      ) : session && bare ? (
+        <SessionChip sessionKey={decodeURIComponent(session)} fallback={plain} />
       ) : (
-        <Link {...props} />
+        plain
       )}
     </InLinkCtx.Provider>
   );
@@ -735,6 +746,42 @@ function remarkFilePaths() {
   return (tree: any) => visit(tree);
 }
 
+/**
+ * A `#123` or `owner/repo#123` in a reply's plain text: marked, so the component below can show the pull request or issue
+ * of the session's repository when there is one. Not inside code, links or maths; text it does not resolve stays as it was.
+ */
+function remarkIssueRefs() {
+  const SKIP = new Set(['link', 'linkReference', 'inlineCode', 'code', 'definition', 'math', 'inlineMath', 'html', 'heading']);
+  const visit = (node: any) => {
+    if (!node.children || SKIP.has(node.type)) return;
+    const out: any[] = [];
+    for (const child of node.children) {
+      if (child.type !== 'text' || !child.value.includes('#')) {
+        visit(child);
+        out.push(child);
+        continue;
+      }
+      const v: string = child.value;
+      let at = 0;
+      for (const m of v.matchAll(ISSUE_REF_RE)) {
+        if (m.index! > at) out.push({ type: 'text', value: v.slice(at, m.index) });
+        out.push({ type: 'issueRef', data: { hName: 'hydor-ref', hProperties: { dataRef: m[0] }, hChildren: [{ type: 'text', value: m[0] }] } });
+        at = m.index! + m[0].length;
+      }
+      if (at === 0) out.push(child);
+      else if (at < v.length) out.push({ type: 'text', value: v.slice(at) });
+    }
+    node.children = out;
+  };
+  return (tree: any) => visit(tree);
+}
+
+/** The element remarkIssueRefs makes: the chip of that session's pull request or issue, else the text as written. */
+function IssueRef(props: any) {
+  const { sessionKey, offline } = useContext(MdCtx);
+  return <PrLink issueRef={String(props['data-ref'] ?? '')} session={sessionKey} offline={offline} fallback={props.children} />;
+}
+
 const remarkPlugins = [remarkGfm, [remarkMath, { singleDollarTextMath: true }]] as any;
 const remarkBreaks = [...remarkPlugins, remarkLineBreaks] as any;
 const rehypePlugins = [[rehypeKatex, katexOpts]] as any;
@@ -855,7 +902,7 @@ export const Markdown = memo(function Markdown({
       ...components,
       ...(nums ? nums.components : {}),
       a: rich ? (ReplyLink as Components['a']) : makeLink(baseDir, app),
-      ...(rich ? { code: ReplyCode as Components['code'] } : {}),
+      ...(rich ? { code: ReplyCode as Components['code'], 'hydor-ref': IssueRef } : {}),
       ...(cites ? citeComponents(cites, rich ? (ReplyLink as Components['a']) : makeLink(baseDir, app)) : {}),
     };
     if (resolveImage)
@@ -877,7 +924,7 @@ export const Markdown = memo(function Markdown({
     return rich ? { ...base, img: ReplyPicture as Components['img'] } : base;
   }, [resolveImage, renderImage, baseDir, app, cites, rich, nums]);
   const remark = useMemo(() => {
-    const list = [...(breaks ? remarkBreaks : remarkPlugins), ...(rich ? [remarkFilePaths] : [])];
+    const list = [...(breaks ? remarkBreaks : remarkPlugins), ...(rich ? [remarkFilePaths, remarkIssueRefs] : [])];
     const withCites = cites?.size ? [...list, [remarkCites, { known: new Set(cites.keys()) }]] : list;
     return nums ? [...withCites, nums.remark] : withCites;
   }, [breaks, cites, rich, nums]);

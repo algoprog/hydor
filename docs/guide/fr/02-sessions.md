@@ -347,6 +347,10 @@ La conversation se lit comme un chat. Chaque tour se compose de votre message, d
 - **Vérifications et git** : à côté, une pastille indique le résultat des vérifications du tour (tests, vérification de typage, lint, construction), en ne comptant que celles exécutées après sa dernière modification : **Vérifications réussies**, « 2 tests en échec », « 3 erreurs de typage », ou **Non relancé après la dernière modification** quand il a modifié des fichiers après sa dernière vérification.
   - Cliquez dessus pour aller à cette commande : le travail s’ouvre, ainsi que l’étape, sur celle qui a échoué en premier.
   - Sur le dernier tour de la session, une seconde pastille indique où en sont les changements dans git, d’après git à la fin du tour et uniquement pour les fichiers que le tour a modifiés (une autre session peut travailler dans le même dépôt) : **Non commité**, « 2 commits · non poussés », **Commit effectué** ou **Poussé**. Elle s’affiche quand la session se trouve dans un dépôt git et que le tour a modifié des fichiers ou fait un commit.
+- **Pull requests, tickets et sessions en toutes lettres** : un lien vers une pull request ou un ticket sur GitHub ou Gitea, dans une réponse ou dans votre propre message, s’affiche sous la forme d’une petite pastille : l’icône et la couleur de l’état (ouverte, brouillon, fusionnée ou fermée), le titre, le numéro, et un point pour les vérifications (vert, rouge ou en cours). Elle ouvre la page sur son hôte. Un `#123` (ou `owner/repo#123` pour le même dépôt) dans une réponse ou dans votre message s’affiche de la même façon lorsque le dossier de la session est un dépôt git dont le dépôt distant se trouve sur l’un de vos comptes. Un lien vers une autre session de l’app (`/s/…`) s’affiche sous la forme d’une pastille avec le titre de cette session et un point qui pulse tant qu’elle travaille ; elle ouvre cette session ici.
+  - Cela nécessite un compte pour ce serveur dans [Paramètres → Source control](/settings?s=scm) (ou la CLI GitHub connectée). L’app interroge elle-même l’hôte et conserve la réponse quelques minutes ; votre jeton n’atteint jamais le navigateur.
+  - Les liens dont l’auteur a écrit le texte (`[the dark mode change](…)`) conservent ce texte, précédé de l’icône de l’état.
+  - Sans compte, avec un serveur inconnu ou sans réponse, le lien ou le `#123` reste exactement tel qu’il a été écrit. Dans une [session confidentielle](#keep-a-session-confidential), aucune requête n’est envoyée à un hôte.
 - **Documents créés** : sous la réponse, les documents que l’agent a créés ou modifiés pendant le tour (PDF, Word, Excel, PowerPoint, LaTeX, notebooks, Markdown et bien d’autres) s’affichent sous forme de cartes marquées **Nouveau** ou **Mise à jour**, qu’il vous les ait remis ou non.
   - Les noms de fichiers et les chemins dans la réponse sont des liens qui ouvrent le fichier dans une fenêtre au-dessus de la conversation ([Documents créés ou modifiés](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - Sur un grand écran, quand le tour n’en a créé ou modifié qu’un seul, il s’ouvre aussi à côté de la conversation.
@@ -1043,6 +1047,8 @@ Un worktree est une copie séparée des fichiers d’un dépôt sur une nouvelle
 - La branche est poussée quand vous appuyez sur **Ouvrir la pull request**.
 - **Lier une pull request existante…** lie une pull request ouverte ailleurs.
 
+Les liens vers les pull requests et les tickets des serveurs de vos comptes s’affichent aussi sous forme de pastilles dans [les réponses et les messages](#turns-steps-and-replies).
+
 Une fois liée, son état et ses vérifications s’affichent sous forme de badge dans la barre latérale et dans l’en-tête, et sont mis à jour toutes les quelques minutes, avec une notification quand elle est fusionnée ou que ses vérifications se terminent. Le même élément de menu, qui devient alors **Pull request #12**, propose **Ouvrir sur GitHub** (ou Gitea), **Relire les modifications**, **Vérifier maintenant** et **Dissocier**. **Relire les modifications** dans le sous-menu passe en revue ce que la branche modifie, fichier par fichier. Voir [Fichiers, Git, Terminal et Aperçu](/guide/files-git).
 
 ## Quand une limite d’utilisation arrête une session
@@ -1327,6 +1333,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Ouvre le sous-agent qui a écrit les tests. »
 - « Préviens la session que le retriever a été déplacé par les scripts d’évaluation, et dis-moi si elle s’arrête ou atteint sa limite. »
 - « La session à laquelle j’ai écrit tout à l’heure a-t-elle répondu à mon message ? »
+- « Lie la pull request que tu as ouverte dans ta réponse, pour que je voie si elle est fusionnée et si ses vérifications passent. »
 - « Une autre session travaille-t-elle en ce moment dans ce dépôt, et l’une d’elles modifie-t-elle des fichiers que je m’apprête à éditer ? »
 - « Laquelle de mes sessions des dernières 24 heures a touché aux fichiers de `server/` ? Montre-moi celle qui ressemble le plus à cette tâche. »
 - « Explique comment fonctionne une pompe à chaleur, avec un diagramme du cycle et une image d’une pompe. »

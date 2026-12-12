@@ -347,6 +347,10 @@ The conversation reads like a chat. Each turn is your message, the agent's work,
 - **Checks and git**: next to it, a chip says what the turn's checks (tests, type check, lint, build) came to, counting only those that ran after its last edit: **Checks pass**, "2 tests failing", "3 type errors", or **Not re-run after the last edit** when it changed files after its last check.
   - Click it to go to that command: the work opens, and the step with it, on the one that failed first.
   - On the session's latest turn a second chip says where the changes stand in git, asked of git when the turn ended and only about the files the turn changed (another session may work in the same repository): **Not committed**, "2 commits · not pushed", **Committed** or **Pushed**. It shows when the session is in a git repository and the turn changed files or made a commit.
+- **Pull requests, issues and sessions in words**: a link to a pull request or issue on GitHub or Gitea in a reply or in your own message shows as a small chip: the state's icon and colour (open, draft, merged or closed), the title, the number, and a dot for its checks (green, red or running). It opens the page on its host. A `#123` (or `owner/repo#123` for the same repository) in a reply or in your message shows the same way when the session's folder is a git repository whose remote is on one of your accounts. A link to another session of the app (`/s/…`) shows as a chip with that session's title and a pulsing dot while it is at work; it opens that session here.
+  - It needs an account for that server in [Settings → Source control](/settings?s=scm) (or the GitHub CLI signed in). The app asks the host itself and keeps the answer for a few minutes; your token never reaches the browser.
+  - Links the author wrote words for (`[the dark mode change](…)`) keep their words, with the state's icon in front.
+  - With no account, an unknown server or no answer, the link or the `#123` stays exactly as written. In a [confidential session](#keep-a-session-confidential) nothing is asked of a host.
 - **Documents made**: under the reply, the documents the agent made or changed in the turn (PDF, Word, Excel, PowerPoint, LaTeX, notebooks, Markdown and more) show as cards marked **New** or **Updated**, whether or not it handed them over.
   - File names and paths in the reply are links that open the file in a window over the conversation ([Documents it made or changed](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - On a wide screen, when the turn made or changed just one, it also opens beside the conversation.
@@ -1043,6 +1047,8 @@ From a session's branch, the session's menu (⋯) → **Folder and code** → **
 - The branch is pushed when you press **Open pull request**.
 - **Link a pull request that already exists…** links one opened elsewhere.
 
+Links to pull requests and issues of your accounts' servers also show as chips in [replies and messages](#turns-steps-and-replies).
+
 Once linked, its state and checks show as a badge in the sidebar and the header, and update every few minutes, with a notice when it is merged or its checks finish. The same menu item, now **Pull request #12**, has **Open on GitHub** (or Gitea), **Review the changes**, **Check now** and **Unlink**. **Review the changes** in the submenu goes through what the branch changes, file by file. See [Files, Git, Terminal and Preview](/guide/files-git).
 
 ## When a usage limit stops a session
@@ -1327,6 +1333,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Open the subagent that wrote the tests."
 - "Tell the session about the retriever that the eval scripts moved, and let me know if it stops or hits its limit."
 - "Did the session I wrote to earlier answer my message?"
+- "Link the pull request you opened in your reply, so I can see whether it is merged and its checks pass."
 - "Is any other session working in this repo right now, and are any of them changing files I'm about to edit?"
 - "Which of my sessions in the last day touched the files in `server/`? Show me the one that looks most like this task."
 - "Explain how a heat pump works, with a diagram of the cycle and a picture of one."

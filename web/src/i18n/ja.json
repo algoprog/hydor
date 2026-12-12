@@ -34646,5 +34646,7 @@
   "into": "送信先：",
   "into a session that is gone": "送信先のセッションはなくなりました",
   "· until": "· 終了日",
-  "· until {0}": "· {0}まで"
+  "· until {0}": "· {0}まで",
+  "Issue report": "問題の報告",
+  "Untitled session": "無題のセッション"
 }

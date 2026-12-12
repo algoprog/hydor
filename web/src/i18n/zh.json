@@ -36470,5 +36470,7 @@
   "Will send {0}": "将于 {0} 发送",
   "Write a message first": "请先写一条消息",
   "into": "发到",
-  "into a session that is gone": "发到一个已不存在的会话"
+  "into a session that is gone": "发到一个已不存在的会话",
+  "Issue report": "问题报告",
+  "Untitled session": "未命名会话"
 }

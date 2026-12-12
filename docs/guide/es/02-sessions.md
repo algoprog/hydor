@@ -347,6 +347,10 @@ La conversación se lee como un chat. Cada turno consta de tu mensaje, el trabaj
 - **Comprobaciones y git**: junto a él, un chip indica en qué quedaron las comprobaciones del turno (pruebas, revisión de tipos, lint, compilación), contando solo las que se ejecutaron después de su última edición: **Las comprobaciones pasan**, «2 pruebas fallando», «3 errores de tipos», o **No se volvió a ejecutar tras la última edición** cuando cambió archivos después de su última comprobación.
   - Haz clic en él para ir a ese comando: se abre el trabajo, y el paso con él, en el que falló primero.
   - En el último turno de la sesión, un segundo chip indica cómo están los cambios en git, consultado a git al terminar el turno y solo sobre los archivos que cambió el turno (otra sesión puede trabajar en el mismo repositorio): **Sin commit**, «2 commits · sin enviar», **Commit hecho** o **Enviado**. Aparece cuando la sesión está en un repositorio git y el turno cambió archivos o hizo un commit.
+- **Pull requests, issues y sesiones en las palabras**: un enlace a un pull request o a un issue de GitHub o Gitea en una respuesta o en tu propio mensaje se muestra como una pequeña etiqueta: el icono y el color del estado (abierto, borrador, fusionado o cerrado), el título, el número y un punto para sus comprobaciones (verde, rojo o en curso). Abre la página en su servidor. Un `#123` (o `owner/repo#123` para el mismo repositorio) en una respuesta o en tu mensaje se muestra igual cuando la carpeta de la sesión es un repositorio git cuyo remoto está en una de tus cuentas. Un enlace a otra sesión de la app (`/s/…`) se muestra como una etiqueta con el título de esa sesión y un punto que parpadea mientras está trabajando; la abre aquí.
+  - Necesita una cuenta para ese servidor en [Configuración → Control de código fuente](/settings?s=scm) (o la CLI de GitHub con la sesión iniciada). La app consulta al servidor por su cuenta y conserva la respuesta unos minutos; tu token nunca llega al navegador.
+  - Los enlaces a los que el autor puso texto (`[the dark mode change](…)`) conservan su texto, con el icono del estado delante.
+  - Sin cuenta, con un servidor desconocido o sin respuesta, el enlace o el `#123` queda exactamente como se escribió. En una [sesión confidencial](#keep-a-session-confidential) no se consulta a ningún servidor.
 - **Documentos creados**: debajo de la respuesta, los documentos que el agente creó o cambió en el turno (PDF, Word, Excel, PowerPoint, LaTeX, cuadernos, Markdown y más) se muestran como tarjetas marcadas como **Nueva** o **Actualizada**, tanto si los entregó como si no.
   - Los nombres de archivo y las rutas de la respuesta son enlaces que abren el archivo en una ventana sobre la conversación ([Documentos que creó o cambió](/guide/documents-voice#documents-it-made-or-changed-and-file-names-in-its-reply)).
   - En una pantalla ancha, cuando el turno creó o cambió solo uno, también se abre junto a la conversación.
@@ -1043,6 +1047,8 @@ Desde la rama de una sesión, el menú de la sesión (⋯) → **Carpeta y códi
 - La rama se sube cuando pulsas **Abrir pull request**.
 - **Vincular un pull request que ya existe…** vincula uno abierto en otro lugar.
 
+Los enlaces a pull requests e issues de los servidores de tus cuentas también se muestran como etiquetas en [respuestas y mensajes](#turns-steps-and-replies).
+
 Una vez vinculado, su estado y sus comprobaciones aparecen como una insignia en la barra lateral y en el encabezado, y se actualizan cada pocos minutos, con un aviso cuando se fusiona o terminan sus comprobaciones. La misma opción del menú, que ahora se llama **Pull request #12**, tiene **Abrir en GitHub** (o Gitea), **Revisar los cambios**, **Comprobar ahora** y **Desvincular**. **Revisar los cambios** en el submenú recorre, archivo por archivo, lo que cambia la rama. Consulta [Archivos, Git, Terminal y vista previa](/guide/files-git).
 
 ## Cuando un límite de uso detiene una sesión
@@ -1327,6 +1333,7 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - “Abre el subagente que escribió las pruebas.”
 - "Cuéntale a la sesión que los scripts de evaluación movieron el retriever, y avísame si se detiene o llega a su límite."
 - "¿Respondió la sesión a la que escribí antes a mi mensaje?"
+- "Vincula el pull request que abriste en tu respuesta, para que pueda ver si se fusionó y si sus comprobaciones pasan."
 - “¿Hay alguna otra sesión trabajando ahora en este repo, y alguna está cambiando archivos que estoy a punto de editar?”
 - “¿Cuál de mis sesiones de las últimas 24 horas tocó los archivos de `server/`? Muéstrame la que más se parece a esta tarea.”
 - “Explícame cómo funciona una bomba de calor, con un diagrama del ciclo y una imagen de una.”

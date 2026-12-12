@@ -9,14 +9,14 @@ import { toast, toastError } from '../../lib/store';
 import { Button, cx, Dialog, Throbber, inputCls } from '../../components/ui';
 import { RefreshIcon } from '../../components/RefreshIcon';
 
-const STATE: Record<PullRequestInfo['state'], { icon: typeof GitPullRequest; label: string; cls: string }> = {
+export const STATE: Record<PullRequestInfo['state'], { icon: typeof GitPullRequest; label: string; cls: string }> = {
   open: { icon: GitPullRequest, label: 'Open', cls: 'text-ok' },
   draft: { icon: GitPullRequestDraft, label: 'Draft', cls: 'text-fg-3' },
   merged: { icon: GitMerge, label: 'Merged', cls: 'text-codex' },
   closed: { icon: GitPullRequestClosed, label: 'Closed', cls: 'text-err' },
 };
 
-const CHECKS: Record<NonNullable<PullRequestInfo['checks']>, { label: string; cls: string }> = {
+export const CHECKS: Record<NonNullable<PullRequestInfo['checks']>, { label: string; cls: string }> = {
   pending: { label: 'checks running', cls: 'bg-busy' },
   success: { label: 'checks passed', cls: 'bg-ok' },
   failure: { label: 'checks failed', cls: 'bg-err' },

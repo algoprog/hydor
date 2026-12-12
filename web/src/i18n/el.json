@@ -36472,5 +36472,7 @@
   "Will send {0}": "Θα αποσταλεί {0}",
   "Write a message first": "Γράψτε πρώτα ένα μήνυμα",
   "into": "προς",
-  "into a session that is gone": "προς μια συνεδρία που δεν υπάρχει πια"
+  "into a session that is gone": "προς μια συνεδρία που δεν υπάρχει πια",
+  "Issue report": "Αναφορά προβλήματος",
+  "Untitled session": "Συνεδρία χωρίς τίτλο"
 }

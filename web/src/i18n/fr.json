@@ -34645,5 +34645,7 @@
   "into": "dans",
   "into a session that is gone": "dans une session qui n’existe plus",
   "· until": "· jusqu’au",
-  "· until {0}": "· jusqu’au {0}"
+  "· until {0}": "· jusqu’au {0}",
+  "Issue report": "Rapport de problème",
+  "Untitled session": "Session sans titre"
 }
