@@ -15218,6 +15218,7 @@
   "Stop {0} subagent{1} and {2} background task{3}": "Parar {0} subagente(s) e {2} tarefa(s) em segundo plano",
   "Stop?": "Parar?",
   "Stopped": "Interrompida",
+  "Stopped at its spending cap": "Parou no limite de gastos dela",
   "Stopped at the spending cap:": "Parou no limite de gastos:",
   "Stopped at {0} of {1}": "Parou em {0} de {1}",
   "Stopped before it finished. Resume, or send a message, to go on.": "Parou antes de terminar. Retome ou envie uma mensagem para continuar.",

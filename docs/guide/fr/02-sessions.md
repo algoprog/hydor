@@ -1223,7 +1223,7 @@ Au-dessus de la zone de message, **Travail en arrière-plan** indique combien d�
 - Une session ouverte dans VS Code ou dans un terminal liste ses tâches dans le panneau mais ne peut pas les arrêter.
 - Les membres d’un essaim ou d’une campagne s’affichent sur leur tableau de bord, pas ici.
 
-Les agents peuvent utiliser `session_dependencies` pour consulter l’état de leur équipe et signaler qu’ils attendent une session de leur équipe Hydor, un de leurs travaux ou une réponse à un message qu’ils ont envoyé à une autre session. Un nouveau tour efface ce signalement. Hydor continue de suivre les sous-agents, les travaux, les approbations et les messages.
+Les agents peuvent utiliser `session_dependencies` pour consulter l’état de leur équipe et signaler qu’ils attendent une session de leur équipe Hydor, un de leurs travaux ou une réponse à un message qu’ils ont envoyé à une autre session. Tant que cette attente dure, vous ne recevez pas d’avis **Terminées**. Un nouveau tour efface ce signalement. Hydor continue de suivre les sous-agents, les travaux, les approbations et les messages.
 
 ### Combien tournent à la fois
 

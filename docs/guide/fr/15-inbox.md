@@ -271,6 +271,16 @@ Il s’affiche même avec Ne pas déranger ou un mode Concentration activé, et 
 
 Vous ne recevez aucun avis pour la session que vous regardez en ce moment. Une session n’est terminée que lorsque plus rien de ce qu’elle a démarré ne tourne : tant que ses tâches d’arrière-plan (une commande comme un serveur de développement, un moniteur), ses sous-agents ou les jobs qu’elle a lancés (avec la commande `job`, ou une exécution d’Expériences) sont encore à l’œuvre, l’avis attend, et il arrive une fois qu’ils sont finis.
 
+Ce que vous avez demandé donne lieu à un seul avis, à la fin. Ces cas n’en envoient pas :
+
+- **Un sous-agent Hydor qui termine ou échoue.** Son responsable l’apprend, et c’est par le responsable que vous l’apprenez. Vous êtes toujours averti quand un sous-agent a besoin de vous, et de la façon dont il a fini quand vous lui avez écrit vous-même.
+- **Un tour arrêté par une limite d’utilisation**, tant que la session continue d’elle-même : avec un autre compte, ou dès que la limite est levée. Vous recevez l’avis quand le travail est fait, ou **Échec** quand elle reste arrêtée.
+- **Un tour qui s’est terminé pour attendre** la réponse d’une autre session, un sous-agent ou un job, quand l’agent a signalé ce qu’il attend.
+- **Un tour lancé par le message d’une autre session**, comme « J’ai poussé sur main ». Une réponse que votre session a demandée n’en fait pas partie.
+- **Un tour que vous avez arrêté.**
+
+Deux autres cas :
+
 - Une session que vous avez reportée et qui a besoin de vous revient aussitôt de son report.
 - En mode mains libres, l’app dit aussi à voix haute quand la session qu’elle suit se termine ou a besoin de vous ([Documents, images, vidéos et voix](/guide/documents-voice)).
 
@@ -285,7 +295,7 @@ Le titre d’une notification est le nom de la session (abrégé s’il est long
   - pour son navigateur, ce dont le navigateur a besoin : « A besoin de vous dans le navigateur : … », « Arrêtée avant de payer : … », « Demande d’ouvrir … » ou « La page demande : … » ;
   - pour une session dans VS Code ou un terminal, « Vous attend dans VS Code », envoyée seulement si elle attend encore une minute plus tard (vous êtes probablement juste à côté) ;
   - pour un appel retenu dans la Boîte d’envoi, « Attend votre accord dans la Boîte d’envoi : », le compte et l’outil, et le destinataire. Toucher la notification ouvre la Boîte de réception.
-- **Échec**, puis l’erreur.
+- **Échec**, puis l’erreur, la limite d’utilisation à laquelle elle reste arrêtée, ou « Arrêtée à son plafond de dépenses ».
 
 ### Les notifications d’un objectif
 

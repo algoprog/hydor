@@ -271,6 +271,16 @@ Sie erscheint auch bei „Bitte nicht stören“ oder aktivem Fokus und verschwi
 
 Zu der Sitzung, die du gerade ansiehst, bekommst du keine Mitteilung. Eine Sitzung ist erst dann fertig, wenn nichts mehr läuft, was sie gestartet hat: Solange ihre Hintergrundaufgaben (ein Befehl wie ein Dev-Server, ein Monitor), ihre Subagenten oder die von ihr gestarteten Jobs (mit dem Befehl `job` oder ein Lauf in Experimente) noch arbeiten, wartet die Mitteilung und kommt, sobald sie enden.
 
+Für das, worum du gebeten hast, bekommst du eine einzige Mitteilung, und zwar am Ende. Diese Fälle senden keine eigene:
+
+- **Ein Hydor-Subagent, der fertig wird oder scheitert.** Sein Leiter erfährt es, und du hörst vom Leiter. Du erfährst weiterhin, wenn ein Subagent dich braucht, und wie es ausging, wenn du ihm selbst geschrieben hast.
+- **Ein Durchgang, den ein Nutzungslimit gestoppt hat**, solange die Sitzung von selbst weitermacht: mit einem anderen Konto oder sobald das Limit aufgehoben ist. Du bekommst die Mitteilung, wenn die Arbeit erledigt ist, oder **Fehlgeschlagen**, wenn sie gestoppt bleibt.
+- **Ein Durchgang, der endete, um zu warten**: auf die Antwort einer anderen Sitzung, einen Subagenten oder einen Job, wenn der Agent gemeldet hat, worauf er wartet.
+- **Ein Durchgang, den die Nachricht einer anderen Sitzung ausgelöst hat**, etwa „Ich habe auf main gepusht“. Eine Antwort, um die deine Sitzung gebeten hat, zählt nicht dazu.
+- **Ein Durchgang, den du gestoppt hast.**
+
+Zwei weitere Fälle:
+
 - Eine zurückgestellte Sitzung, die dich braucht, kommt sofort aus der Zurückstellung zurück.
 - Im Freihändig-Modus sagt die App außerdem laut, wenn die Sitzung, der sie folgt, fertig wird oder dich braucht ([Dokumente, Bilder, Videos und Sprache](/guide/documents-voice)).
 
@@ -285,7 +295,7 @@ Der Titel einer Benachrichtigung ist der Name der Sitzung (gekürzt, wenn er lan
   - bei ihrem Browser, was der Browser braucht: „Braucht dich im Browser: …“, „Vor dem Bezahlen angehalten: …“, „Bittet darum, … zu öffnen“ oder „Die Seite fragt: …“;
   - bei einer Sitzung in VS Code oder in einem Terminal „Wartet in VS Code auf dich“, nur gesendet, wenn sie eine Minute später immer noch wartet (du sitzt wahrscheinlich direkt davor);
   - bei einem Aufruf, der im Postausgang festgehalten wird, „Wartet im Postausgang auf dein OK:“, das Konto und das Tool sowie an wen er geht. Ein Tippen darauf öffnet den Posteingang.
-- **Fehlgeschlagen**, danach der Fehler.
+- **Fehlgeschlagen**, danach der Fehler, das Nutzungslimit, an dem die Sitzung stehen bleibt, oder „Am Ausgabenlimit gestoppt“.
 
 ### Benachrichtigungen zu einem Ziel
 

@@ -17462,6 +17462,7 @@
   "Stop writing, leave a group, pick nothing": "Schreiben beenden, Gruppe verlassen, Auswahl aufheben",
   "Stopped": "Angehalten",
   "stopped at a usage or token limit": "bei einem Nutzungs- oder Token-Limit gestoppt",
+  "Stopped at its spending cap": "Am Ausgabenlimit gestoppt",
   "Stopped at the spending cap:": "Am Ausgabenlimit gestoppt:",
   "Stopped before it finished. Resume, or send a message, to go on.": "Vor Abschluss gestoppt. Setze die Sitzung fort oder sende eine Nachricht, um weiterzumachen.",
   "Stopped before it was made": "Angehalten, bevor es gemacht wurde",

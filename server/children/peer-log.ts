@@ -220,6 +220,11 @@ export class PeerLog {
     }
   }
 
+  /** Whether a message answers one its receiver had sent. */
+  isAnswer(id: string): boolean {
+    return !!this.db.prepare('select 1 from peer_messages where answer = ?').get(id);
+  }
+
   /** Messages the session's agent was just handed (the text it got carries each one's id): they went into its turn. */
   delivered(key: string, text: string) {
     for (const id of peerIdsIn(text)) this.deliveredId(key, id);

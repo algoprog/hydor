@@ -1223,7 +1223,7 @@ Acima da caixa de mensagem, **Trabalho em segundo plano** mostra quantos itens e
 - Uma sessão aberta no VS Code ou em um terminal lista as tarefas dela na bandeja, mas não pode pará-las.
 - Os membros de enxames e de campanhas aparecem no painel deles, não aqui.
 
-Os agentes podem usar `session_dependencies` para ver o estado da equipe e informar que aguardam uma sessão da equipe do Hydor, um trabalho próprio ou a resposta a uma mensagem que enviaram a outra sessão. Um novo turno limpa essa informação. O Hydor continua acompanhando os registros de subagentes, trabalhos, aprovações e mensagens.
+Os agentes podem usar `session_dependencies` para ver o estado da equipe e informar que aguardam uma sessão da equipe do Hydor, um trabalho próprio ou a resposta a uma mensagem que enviaram a outra sessão. Enquanto essa espera durar, você não recebe o aviso **Concluídas**. Um novo turno limpa essa informação. O Hydor continua acompanhando os registros de subagentes, trabalhos, aprovações e mensagens.
 
 ### Quantos executam ao mesmo tempo
 

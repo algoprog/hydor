@@ -204,7 +204,7 @@ export function dependencyWaiters(db: DB, changed: ReadonlySet<string>, peers?: 
 
 export const SESSION_DEPENDENCIES: RunTool = {
   name: 'session_dependencies',
-  description: 'Read the current work state of this session and its Hydor lead, subagents or siblings. Pass waits to replace what your session explicitly waits for, or an empty array to clear it. Report waits just before yielding so the user and lead know what must happen next. Use session for a Hydor family session key, job for an ID of one of your Jobs, or peer for a message_session message ID you sent and need a reply to. Omit waits to only read. This reports state without sending any messages or changing how a session runs.',
+  description: 'Read the current work state of this session and its Hydor lead, subagents or siblings. Pass waits to replace what your session explicitly waits for, or an empty array to clear it. Report waits just before yielding so the user and lead know what must happen next: while one is pending, the session counts as not finished and the user gets no Finished notification. Use session for a Hydor family session key, job for an ID of one of your Jobs, or peer for a message_session message ID you sent and need a reply to. Omit waits to only read. This reports state without sending any messages or changing how a session runs.',
   inputSchema: {
     type: 'object',
     properties: { waits: { type: 'array', maxItems: MAX_WAITS, items: {
@@ -245,5 +245,5 @@ export const SESSION_DEPENDENCIES: RunTool = {
 export const sessionDependencies: Feature = {
   id: 'session-dependencies',
   tools: () => [SESSION_DEPENDENCIES],
-  spawn: () => ({ instructions: ['When yielding on a specific Hydor family session, job, or peer reply, use session_dependencies to record the wait or inspect what your team is waiting for. A new turn clears the declaration, so report any wait that still applies before yielding again.'] }),
+  spawn: () => ({ instructions: ['When yielding on a specific Hydor family session, job, or peer reply, use session_dependencies to record the wait or inspect what your team is waiting for. When your turn ends with no wait recorded and nothing of yours running, the user is notified that you finished. A new turn clears the declaration, so report any wait that still applies before yielding again.'] }),
 };

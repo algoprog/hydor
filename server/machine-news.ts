@@ -21,6 +21,8 @@ export interface Brief {
   hidden?: boolean;
   /** Its child sessions still run: it is not done. */
   busy?: boolean;
+  /** A Hydor subagent: its lead hears how it ended, so that is no news here (what it asks you is). */
+  child?: boolean;
   /** Its notifications are on Only when it needs me or None (shared/notify-level.ts): None counts nothing, the other only what waits and what failed. */
   notify?: 'needs' | 'none';
 }
@@ -37,6 +39,7 @@ export function briefOf(s: SessionSummary): Brief {
     failed: status === 'error' || undefined,
     hidden: !!s.archived || !!s.subagentOf || undefined,
     busy: !!s.helpers || undefined,
+    child: !!s.extra?.parent || undefined,
     notify: s.notify?.level,
   };
 }
@@ -54,7 +57,7 @@ export function newsOf(sessions: Iterable<Brief>, lookedAt: number): Required<Ma
     if (s.status === 'waiting') {
       if (s.notify !== 'none') waiting++;
     } else if (s.status === 'working' || s.status === 'starting') working++;
-    if (s.status === 'waiting' || s.status === 'working' || s.status === 'starting' || s.busy) continue;
+    if (s.status === 'waiting' || s.status === 'working' || s.status === 'starting' || s.busy || s.child) continue;
     // A muted session's end is news only when it failed, and only on Only when it needs me.
     if (s.notify === 'none' || (s.notify === 'needs' && !s.failed)) continue;
     // A failed end is not a `doneAt`: its time is when the turn ended.

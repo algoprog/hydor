@@ -84,6 +84,7 @@ import { noteModels } from './assistants/tiers.ts';
 import { CALL_TOOL, CALL_TOOL_NOTE } from './mcp-fit.ts';
 import { AUTO_MODEL, tierProgram, type Tier, type TierNote, type TierPick } from '../shared/tiers.ts';
 import { opensTurn } from './opinion/turns.ts';
+import { cutShort, personHears, waitsOnOthers } from './finished.ts';
 import { gitReceipt, headOf, lastTurn, parseReceipt, ranCommit, receiptOf, recordReceipt } from './receipt/index.ts';
 import { filesOf, sessionEnd } from '../shared/ending.ts';
 import { recordEnding } from './away/index.ts';
@@ -240,14 +241,31 @@ export interface FileInput {
 
 type Phase = 'working' | 'waiting' | 'idle' | 'error' | 'off';
 
-/** How long after the work a held "Finished" notice waited on ended it goes out, when no turn follows first. */
-const HELD_GRACE_MS = 15_000;
+/** When a session's "Finished" notice goes out (the tests make these short). */
+export const noticeTiming = {
+  /** After a turn's end, or after what was settled since: its last lines are in by then. */
+  settled: 1500,
+  /** After the work a held notice waited on ended, when no turn follows first. */
+  grace: 15_000,
+  /** How often the held notices are looked at again, for one whose wait ended with no word of it. */
+  look: 30_000,
+};
 
 /** Where a session stands for notifications: running here, running elsewhere, or not running. */
 /** A session's title: the one given here, its subagent's, its transcript's, or its first message. */
 function titleOfRow(r: Row, sub: { title?: string } | null): string {
   const title = r.app_title || sub?.title || r.title || r.first_prompt || r.app_first_prompt || 'New session';
   return title.length > 200 ? title.slice(0, 199) + '…' : title;
+}
+
+/** What the latest turn went wrong on, as its transcript says. */
+function errorLine(items: TimelineItem[]): string | undefined {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind === 'system' && it.level === 'error' && !it.peer && it.text.trim()) return it.text;
+    if (opensTurn(it)) return undefined;
+  }
+  return undefined;
 }
 
 function phaseOf(s: SessionSummary): Phase {
@@ -1086,11 +1104,41 @@ export class SessionManager extends EventEmitter {
   /** The commit each running turn's folder was at when it began (server/receipt), asked for when it began. */
   private turnHeads = new Map<string, Promise<string | undefined>>();
   /**
-   * "Finished" notices held back because the session was still at work when its turn ended (stillAtWork), by key: when
-   * the latest turn held ended. Each goes out once that work is over: at the end of the next turn, however short (the
+   * "Finished" notices held back because the session had not finished when its turn ended (unsettled), by key: when the
+   * latest turn held ended, and whether the person hears of it (personHears; once a turn they asked for is held, the
+   * turns after it are part of it). Each goes out once all is over: at the end of the next turn, however short (the
    * agent woken by what it waited on), or a moment after the work ended when no turn follows (releaseHeld). In memory only.
    */
-  private heldDone = new Map<string, number>();
+  private heldDone = new Map<string, { at: number; heard: boolean }>();
+  /** Checks under way that may send a session on after its turn ended (beforeFinished), by key: how many. */
+  private settling = new Map<string, number>();
+  /** Sessions a usage limit, a sign-out or a refused subscription stopped, while how each goes on is being settled. */
+  private recovering = new Map<string, Promise<unknown>>();
+  /** Sessions whose running turn was stopped (interrupt), until that turn's end is seen: it has no "Finished" notice. */
+  private cutTurns = new Set<string>();
+  private heldLook: NodeJS.Timeout | undefined;
+
+  /**
+   * Something looks at a turn that ended and may send the session on (memory's reminder before it is done, an app run's
+   * reminder to hand in its result): its "Finished" notice waits until the function this returns is called.
+   */
+  beforeFinished(key: string): () => void {
+    this.settling.set(key, (this.settling.get(key) ?? 0) + 1);
+    let over = false;
+    const end = () => {
+      if (over) return;
+      over = true;
+      clearTimeout(late);
+      const left = (this.settling.get(key) ?? 1) - 1;
+      if (left > 0) return void this.settling.set(key, left);
+      this.settling.delete(key);
+      if (this.heldDone.has(key)) this.releaseHeld(key, noticeTiming.settled);
+    };
+    // A check that never says it is over does not keep the notice for good.
+    const late = setTimeout(end, 2 * 60_000);
+    late.unref();
+    return end;
+  }
 
   /**
    * Turns that end (after running a while), sessions that start waiting for an answer or approval, and
@@ -1135,8 +1183,9 @@ export class SessionManager extends EventEmitter {
           if (this.signedOutHits.delete(s.key)) this.afterSignOut(s, now);
           // A notice held from an earlier turn goes out at the end of this one, once nothing it started still runs.
           if (prev) this.finishedNotice(s, st, false, now);
-        } else if (prev && (st === 'idle' || st === 'off') && this.heldDone.has(s.key) && !this.stillAtWork(s)) {
-          // What a held notice waited on ended (its background tasks, its subagents, its jobs) with no turn after it yet.
+        } else if (prev && (st === 'idle' || st === 'error' || st === 'off') && this.heldDone.has(s.key) && !this.unsettled(this.summary(s.key) ?? s)) {
+          // What a held notice waited on ended (its background tasks, its subagents, its jobs, what it said it waits for)
+          // with no turn after it yet.
           this.releaseHeld(s.key);
         }
         continue; // the first sighting is only a baseline
@@ -1167,11 +1216,16 @@ export class SessionManager extends EventEmitter {
           }, 60_000);
         }
       } else if (st === 'error') {
-        this.notify({ ...base, kind: 'failed', body: s.live?.error ? s.live.error.slice(0, 200) : 'Stopped with an error' } satisfies NotifyEvent);
+        // One its account stopped may go on by itself: finishedNotice tells of it, once that is settled.
+        if (this.stoppedByAccount(s.key)) {
+          if (!busy(prev.status)) this.finishedNotice(s, st, true, now);
+        } else this.notify({ ...base, kind: 'failed', body: s.live?.error ? s.live.error.slice(0, 200) : 'Stopped with an error', ...(this.heard(s) ? {} : { quiet: true }) } satisfies NotifyEvent);
       } else if (st === 'off') {
         // Its process ended, and what it started with it: a notice held for that work no longer comes. Its jobs outlive
-        // it: a notice held for them goes out when they end.
-        if (!s.jobs) this.heldDone.delete(s.key);
+        // it, and so do what it said it waits for and a move to another account or a wait for its usage limit: a notice
+        // held for them goes out when they end.
+        if (!s.jobs && !this.outlivesProcess(this.summary(s.key) ?? s)) this.heldDone.delete(s.key);
+        this.cutTurns?.delete(s.key);
       }
       // Only the turn's own limit error proves interruption: an account can reach 100% as work finishes.
       // Consume hits only when the turn actually ends (never during working <-> waiting or idle -> working transitions).
@@ -1204,46 +1258,114 @@ export class SessionManager extends EventEmitter {
         this.queueSummary(s.key);
       }
       // Its "Finished" notice (a turn of 10 s or more), or one held from an earlier turn, unless it is still at work.
-      if ((st === 'idle' || st === 'error') && busy(prev.status)) this.finishedNotice(s, st, now - prev.turnStart >= 10_000 || s.extra?.quick === true, now);
+      if ((st === 'idle' || st === 'error') && busy(prev.status)) this.finishedNotice(s, st, now - prev.turnStart >= 10_000 || s.extra?.quick === true || st === 'error', now);
     }
   }
 
   /**
    * A turn of `s` ended as `st` (`long`: it ran 10 s or more, as a "Finished" notice needs). Its notice, or one held from
-   * an earlier turn, goes out unless the session is still at work: background tasks or Hydor subagents it started still
-   * run, and their end wakes it again, so it has not finished (a command left running, such as a dev server, holds it
-   * too); then it waits (heldDone). A failed turn has a notice of its own, and a goal the app's loop drives (not over yet)
-   * sends its own, one for each turn that matters (reached, needs you, at its limit), instead of one for every round.
+   * an earlier turn, goes out unless the session has not finished (unsettled); then it waits (heldDone), so what was asked
+   * has one notice, at its end. A turn that was stopped has none, a failed turn has a notice of its own, and a goal the app's
+   * loop drives (not over yet) sends its own, one for each turn that matters (reached, needs you, at its limit), instead
+   * of one for every round.
    */
   private finishedNotice(s: SessionSummary, st: Phase, long: boolean, now: number) {
     const held = this.heldDone.get(s.key);
-    if (st !== 'idle' || goalHoldsNotices(s.goal)) {
+    // How a turn its account stopped goes on: on another account, after the reset, or not at all.
+    const after = this.limitAfter?.get(s.key);
+    const going = this.subscriptionRecoveries?.get(s.key) ?? (after?.at === now ? after.after : undefined);
+    const cut = this.cutTurns?.delete(s.key);
+    if ((st !== 'idle' && !going) || cut || goalHoldsNotices(s.goal)) {
       this.heldDone.delete(s.key);
       return;
     }
-    if (!long && held === undefined) return;
+    if (!long && held === undefined && !going) return;
     // A process may have detached since the adapter's last event.
     if (!s.jobs) this.sweepDetached?.();
     // The transcript can land late. Keep the notice cancellable and recheck work even for a clean turn end.
-    this.heldDone.set(s.key, now);
-    if (!this.stillAtWork(s)) this.releaseHeld(s.key, 1500);
+    this.heldDone.set(s.key, { at: now, heard: !!held?.heard || this.heard(s) });
+    this.lookAtHeld();
+    if (going) {
+      (this.recovering ??= new Map()).set(s.key, going);
+      const settled = (goes?: unknown) => {
+        if (this.recovering.get(s.key) !== going) return;
+        this.recovering.delete(s.key);
+        // A quick turn that only met the limit and stays stopped on it has no notice, as any quick turn.
+        if (!goes && !long && held === undefined) this.heldDone.delete(s.key);
+        else this.releaseHeld(s.key, noticeTiming.settled);
+      };
+      void going.then(settled, () => settled());
+    } else if (!this.unsettled(s)) this.releaseHeld(s.key, noticeTiming.settled);
+  }
+
+  /**
+   * While notices are held, looks at them now and then: most waits end with a change of the session that watchStatus sees,
+   * but one that ends in silence must not keep its notice for good.
+   */
+  private lookAtHeld() {
+    if (this.heldLook) return;
+    this.heldLook = setTimeout(() => {
+      this.heldLook = undefined;
+      for (const key of [...this.heldDone.keys()]) {
+        const s = this.summary(key);
+        if (!s) this.heldDone.delete(key);
+        else if (!['working', 'waiting'].includes(phaseOf(s)) && !this.unsettled(s)) this.releaseHeld(key);
+      }
+      if (this.heldDone.size) this.lookAtHeld();
+    }, noticeTiming.look);
+    this.heldLook.unref();
+  }
+
+  /** Whether the person hears how the latest turn of `s` ended, or only who asked for it: a subagent's lead, another session (personHears). */
+  private heard(s: SessionSummary): boolean {
+    const parent = s.extra?.parent;
+    const child = typeof parent === 'string' && !!parent && this.exists(parent);
+    return personHears(this.timelines?.get(s.key)?.parser.items ?? [], { child, answers: (id) => !!this.peerLog?.isAnswer(id) });
+  }
+
+  /** Whether the session's turn was stopped by its account (a usage limit, a sign-out, a refused subscription), and how it goes on is not settled. */
+  private stoppedByAccount(key: string): boolean {
+    return !!this.limitHits?.has(key) || !!this.signedOutHits?.has(key) || !!this.subscriptionRecoveries?.has(key);
+  }
+
+  /**
+   * Whether a session between turns has not finished: it is still at work (stillAtWork), it said what it waits for
+   * (session_dependencies), a check may send it on (beforeFinished), or its account stopped it and it goes on by itself
+   * (on another account, or once its usage limit lifts).
+   */
+  private unsettled(s: SessionSummary): boolean {
+    return this.stillAtWork(s) || !!this.settling?.has(s.key) || this.stoppedByAccount(s.key) || this.outlivesProcess(s);
+  }
+
+  /** What a session waits for that goes on without its agent's process: what it said, or its account's recovery. */
+  private outlivesProcess(s: SessionSummary): boolean {
+    return waitsOnOthers(s.workState) || !!this.recovering?.has(s.key) || !!this.switching?.has(s.key) || this.resumeLookup?.(s.key) !== undefined;
   }
 
   /**
    * What a held "Finished" notice waited on is over and no turn followed yet: it goes out a moment later (the agent
-   * usually takes a turn on its end at once; that turn's end sends it then), unless the session is at work again.
+   * usually takes a turn on its end at once; that turn's end sends it then), unless the session is at work again. It says
+   * how the turn ended: Failed when it stopped with an error, and nothing when it was cut short.
    */
-  private releaseHeld(key: string, grace = HELD_GRACE_MS) {
-    const at = this.heldDone.get(key);
+  private releaseHeld(key: string, grace = noticeTiming.grace) {
+    const held = this.heldDone.get(key);
     setTimeout(() => {
-      if (at === undefined || this.heldDone.get(key) !== at) return;
+      if (held === undefined || this.heldDone.get(key) !== held) return;
       const s = this.summary(key);
       if (!s) return void this.heldDone.delete(key);
       // One whose process ended is still held only for its jobs (watchStatus): it goes out once they end too.
       const st = phaseOf(s);
-      if ((st !== 'idle' && st !== 'off') || s.live?.status === 'starting' || s.live?.status === 'stopping' || this.stillAtWork(s)) return;
+      if (st === 'working' || st === 'waiting' || s.live?.status === 'starting' || s.live?.status === 'stopping' || this.unsettled(s)) return;
       this.heldDone.delete(key);
-      this.notify({ key, title: s.title, agent: s.agent, at: Date.now(), kind: 'done', body: this.lastReply(key) ?? 'Finished' } satisfies NotifyEvent);
+      const items = this.timelines?.get(key)?.parser.items ?? [];
+      if (cutShort(items)) return;
+      // Its account stopped it (a limit's or a sign-out's words can be its last reply), and it stays stopped.
+      const a = this.lives.get(key)?.adapter;
+      const account = !!a?.limitStopped || !!a?.signedOut;
+      const failed = account || st === 'error' || sessionEnd(items)?.ended === 'failed';
+      const said = this.lastReply(key);
+      const body = failed ? (errorLine(items) ?? s.live?.error ?? (account ? said : undefined) ?? 'Stopped with an error').slice(0, 200) : (said ?? 'Finished');
+      this.notify({ key, title: s.title, agent: s.agent, at: Date.now(), kind: failed ? 'failed' : 'done', body, ...(held.heard ? {} : { quiet: true }) } satisfies NotifyEvent);
     }, grace);
   }
 
@@ -1555,15 +1677,7 @@ export class SessionManager extends EventEmitter {
     const items = this.timelines.get(key)?.parser.items ?? [];
     const end = items.length ? sessionEnd(items) : null;
     const ended = end?.ended ?? (st === 'error' ? 'failed' : 'done');
-    let line = ended === 'failed' ? undefined : this.lastReply(key);
-    if (ended === 'failed') {
-      for (let i = items.length - 1; i >= 0 && !line; i--) {
-        const it = items[i];
-        if (it.kind === 'system' && it.level === 'error' && !it.peer && it.text.trim()) line = it.text;
-        if (opensTurn(it)) break;
-      }
-      line ??= error;
-    }
+    const line = ended === 'failed' ? (errorLine(items) ?? error) : this.lastReply(key);
     const files = filesOf(items);
     try {
       recordEnding(this.db, key, agent, { ended, at, line, made: files.made, changed: files.changed.length });
@@ -1933,6 +2047,7 @@ export class SessionManager extends EventEmitter {
         if (!busy(lastStatus)) this.doingForget?.(key);
         if (busy(lastStatus) && !busy(was)) {
           turnBegan = Date.now();
+          this.cutTurns?.delete(key);
           // Where git stood when it began, for the commits it makes (server/receipt).
           this.turnHeads.set(key, headOf(l.cwd));
         }
@@ -4286,6 +4401,9 @@ export class SessionManager extends EventEmitter {
       a.limitStopped = false;
       a.signedOut = false;
     }
+    // It was stopped: no "Finished" notice comes for this turn, nor for what an earlier one waited on.
+    this.heldDone?.delete(key);
+    if (a && isRunningStatus(a.state.status)) (this.cutTurns ??= new Set()).add(key);
     this.emit('resumeCancelled', key);
     this.holdQueue(key);
     await this.live(key).adapter.interrupt();

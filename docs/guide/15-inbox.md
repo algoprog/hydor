@@ -271,6 +271,16 @@ It shows even with Do Not Disturb or a Focus on, and goes as soon as you bring t
 
 You get no notice about the session you are looking at right now. A session has finished only when nothing it started still runs: while its background tasks (a command such as a dev server, a monitor), its subagents or the jobs it started (with the `job` command, or a run of Experiments) are still at work, the notice waits, and it comes once they end.
 
+What you asked for gets one notice, at its end. These send none of their own:
+
+- **A Hydor subagent that finishes or fails.** Its lead hears it, and you hear from the lead. You still hear when a subagent needs you, and how it ended when you wrote to it yourself.
+- **A turn a usage limit stopped**, while the session goes on by itself: with another account, or once the limit lifts. You hear when the work is done, or **Failed** when it stays stopped.
+- **A turn that ended to wait** for another session's answer, a subagent or a job, when the agent has said what it waits for.
+- **A turn another session's message started**, such as "I pushed to main". An answer your session asked for is not one of these.
+- **A turn you stopped.**
+
+Two more cases:
+
 - A session you snoozed that needs you comes back from its snooze at once.
 - In hands-free mode, the app also says out loud when the session it follows finishes or needs you ([Documents, images, videos and voice](/guide/documents-voice)).
 
@@ -285,7 +295,7 @@ A notification's title is the session's name (cut short when it is long). Its te
   - for its browser, what the browser needs: "Needs you in the browser: …", "Stopped before paying: …", "Asks to open …" or "The page asks: …";
   - for a session in VS Code or a terminal, "Waiting for you in VS Code", sent only if it still waits a minute later (you are likely right there);
   - for a call held in the Outbox, "Waits for your OK in the Outbox:", the account and tool, and who it goes to. Tapping it opens the inbox.
-- **Failed**, then the error.
+- **Failed**, then the error, the usage limit it stays stopped at, or "Stopped at its spending cap".
 
 ### A goal's notices
 

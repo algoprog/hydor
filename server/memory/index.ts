@@ -299,7 +299,11 @@ export const memory: Feature = {
     if (t.external || t.status !== 'idle') return;
     schedule(d, t.key);
     // Codex and ACP agents have no hook that holds a turn open: what a rule asks before it is done comes as a message.
-    void endNotice(d, t).catch((e) => console.warn(`[memory] ${t.key}: end of a turn: ${(e as Error)?.message ?? e}`));
+    // Its "Finished" notice waits for this: with a reminder sent, the session goes on.
+    const over = d.sessions.beforeFinished?.(t.key);
+    void endNotice(d, t)
+      .catch((e) => console.warn(`[memory] ${t.key}: end of a turn: ${(e as Error)?.message ?? e}`))
+      .finally(over);
   },
   start(d) {
     watchNotes(d.db);

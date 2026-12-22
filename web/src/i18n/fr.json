@@ -15218,6 +15218,7 @@
   "Stop {0} subagent{1} and {2} background task{3}": "Arrêter les sous-agents ({0}) et les tâches en arrière-plan ({2})",
   "Stop?": "Arrêter ?",
   "Stopped": "Arrêtées",
+  "Stopped at its spending cap": "Arrêtée à son plafond de dépenses",
   "Stopped at the spending cap:": "Arrêtée au plafond de dépenses :",
   "Stopped at {0} of {1}": "Arrêté à {0} sur {1}",
   "Stopped before it finished. Resume, or send a message, to go on.": "Arrêtée avant la fin. Reprenez, ou envoyez un message, pour continuer.",

@@ -137,6 +137,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
   m.afterTurn = proto.afterTurn.bind(m);
   m.finishedNotice = proto.finishedNotice.bind(m);
   m.releaseHeld = proto.releaseHeld.bind(m);
+  for (const part of ['unsettled', 'outlivesProcess', 'stoppedByAccount', 'heard', 'lookAtHeld']) m[part] = proto[part].bind(m);
   m.afterLimit = proto.afterLimit.bind(m);
   m.afterSignOut = proto.afterSignOut.bind(m);
   m.afterSubscriptionRefusal = proto.afterSubscriptionRefusal.bind(m);

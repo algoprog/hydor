@@ -8,7 +8,7 @@
 // budgets across all sessions watch what everything spends (limits.ts).
 import { parseCap, parseCheckAt, usd, type BudgetNote, type BudgetState } from '../../shared/budget.ts';
 import type { InboxItem } from '../../shared/inbox.ts';
-import type { SessionSummary } from '../../shared/types.ts';
+import type { NotifyEvent, SessionSummary } from '../../shared/types.ts';
 import type { ModelCall } from '../agents/live.ts';
 import { HttpError } from '../auth.ts';
 import { childKeys, parentOf } from '../children/family.ts';
@@ -116,6 +116,8 @@ async function stop(d: Deps, key: string, n: BudgetNote) {
   } catch {}
   addNote(d.db, { key, kind: 'budget', anchor, data: n satisfies BudgetNote });
   d.broadcast({ t: 'toast', level: 'info', text: `Stopped at its spending cap · ${s.title}` });
+  // A turn that was stopped has no "Finished" notice: away from the page, this one says why it stopped (a subagent's lead hears it).
+  if (!n.parent && !parentOf(d.db, key)) d.sessions.emit('notify', { key, title: s.title, agent: s.agent, at: Date.now(), kind: 'failed', body: 'Stopped at its spending cap' } satisfies NotifyEvent);
 }
 
 /** Checks a session against its cap and its parent's: tells their pages, and stops what runs past a cap. */

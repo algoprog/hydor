@@ -449,6 +449,8 @@ for (const f of ['server/automations/carry.ts', 'server/automations/move.ts', 's
 for (const line of fs.readFileSync(path.join(ROOT, 'server/spaces/transfer/hub.ts'), 'utf8').split('\n')) if (/\bno\((folder|null), |\{ why: `/.test(line)) for (const s of literals(line)) add(s, 'server/spaces/transfer/hub.ts');
 // What the server tells people in the app's own words through appWords' tr (server/index.ts: a machine asks to open this one).
 for (const m of fs.readFileSync(path.join(ROOT, 'server/index.ts'), 'utf8').matchAll(/\btr\(\s*((['"`])(?:(?!\2)[^\\]|\\.)*\2)\s*\)/g)) for (const s of literals(m[1])) add(s, 'server/index.ts');
+// What the notice of a session stopped at its spending cap says (server/budget/index.ts).
+for (const m of fs.readFileSync(path.join(ROOT, 'server/budget/index.ts'), 'utf8').matchAll(/kind: 'failed', body: ('(?:[^'\\]|\\.)*')/g)) for (const s of literals(m[1])) add(s, 'server/budget/index.ts');
 // What background work says when there is no model at all (server/oneshot.ts), a constant the helper passes on.
 for (const m of fs.readFileSync(path.join(ROOT, 'server/oneshot.ts'), 'utf8').matchAll(/^export const NOTHING_SET_UP = ('(?:[^'\\]|\\.)*');$/gm)) for (const s of literals(m[1])) add(s, 'server/oneshot.ts');
 // The goal loop's own sentences that people read on a screen (a goal's reason, a limit, a round's why and the report's

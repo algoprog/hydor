@@ -271,6 +271,16 @@ Ela aparece mesmo com Não Perturbe ou um Foco ativado, e some assim que você t
 
 Você não recebe aviso sobre a sessão que está olhando agora. Uma sessão só terminou quando nada do que ela iniciou ainda está em execução: enquanto as tarefas em segundo plano dela (um comando como um servidor de desenvolvimento, um monitor), os subagentes ou os jobs que ela iniciou (com o comando `job`, ou uma execução de Experimentos) ainda estão trabalhando, o aviso espera e chega quando terminarem.
 
+O que você pediu recebe um único aviso, no final. Estes casos não enviam um aviso próprio:
+
+- **Um subagente do Hydor que termina ou falha.** O agente principal fica sabendo, e você fica sabendo por ele. Você ainda recebe aviso quando um subagente precisa de você, e de como ele terminou quando foi você que escreveu para ele.
+- **Um turno interrompido por um limite de uso**, enquanto a sessão continua sozinha: com outra conta, ou assim que o limite acabar. Você recebe o aviso quando o trabalho estiver pronto, ou **Falhou** se ela continuar parada.
+- **Um turno que terminou para esperar** a resposta de outra sessão, um subagente ou um job, quando o agente informou o que está esperando.
+- **Um turno iniciado pela mensagem de outra sessão**, como “Fiz push para a main”. Uma resposta que a sua sessão pediu não entra aqui.
+- **Um turno que você parou.**
+
+Mais dois casos:
+
 - Uma sessão que você adiou e que precisa de você volta do adiamento na mesma hora.
 - No modo mãos livres, o app também diz em voz alta quando a sessão que ele acompanha termina ou precisa de você ([Documentos, imagens, vídeos e voz](/guide/documents-voice)).
 
@@ -285,7 +295,7 @@ O título de uma notificação é o nome da sessão (abreviado quando é longo).
   - para o navegador, o que ele precisa: “Precisa de você no navegador: …”, “Parou antes de pagar: …”, “Pede para abrir …” ou “A página pergunta: …”;
   - para uma sessão no VS Code ou em um terminal, “Esperando por você no VS Code”, enviada só se ela ainda estiver esperando um minuto depois (você provavelmente está bem ali);
   - para uma chamada retida na Caixa de saída, “Aguarda seu OK na Caixa de saída:”, a conta e a ferramenta, e para quem vai. Tocar nela abre a caixa de entrada.
-- **Falhou**, seguido do erro.
+- **Falhou**, seguido do erro, do limite de uso em que ela continua parada ou de “Parou no limite de gastos dela”.
 
 ### Avisos de um objetivo
 

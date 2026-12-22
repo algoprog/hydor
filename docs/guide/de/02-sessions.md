@@ -1223,7 +1223,7 @@ Unter **Hintergrundarbeit** über dem Nachrichtenfeld siehst du, wie viele Vorg�
 - Eine Sitzung, die in VS Code oder einem Terminal geöffnet ist, listet ihre Aufgaben im Tray auf, kann sie aber nicht stoppen.
 - Mitglieder von Schwärmen und Kampagnen werden auf ihrem Board angezeigt, nicht hier.
 
-Agenten können mit `session_dependencies` den Stand ihres Teams abrufen und melden, dass sie auf eine Hydor-Sitzung ihres Teams, ihren eigenen Job oder die Antwort auf eine gesendete Nachricht an eine andere Sitzung warten. Ein neuer Durchgang löscht die Meldung. Hydor verfolgt weiterhin die Einträge zu Subagenten, Jobs, Genehmigungen und Nachrichten.
+Agenten können mit `session_dependencies` den Stand ihres Teams abrufen und melden, dass sie auf eine Hydor-Sitzung ihres Teams, ihren eigenen Job oder die Antwort auf eine gesendete Nachricht an eine andere Sitzung warten. Solange sie wartet, bekommst du keine Mitteilung **Abgeschlossen**. Ein neuer Durchgang löscht die Meldung. Hydor verfolgt weiterhin die Einträge zu Subagenten, Jobs, Genehmigungen und Nachrichten.
 
 ### Wie viele gleichzeitig laufen
 

@@ -15219,6 +15219,7 @@
   "Stop {0} subagent{1} and {2} background task{3}": "サブエージェント{0}件とバックグラウンドタスク{2}件を停止",
   "Stop?": "停止しますか？",
   "Stopped": "停止",
+  "Stopped at its spending cap": "支出上限で停止しました",
   "Stopped at the spending cap:": "支出上限で停止しました：",
   "Stopped at {0} of {1}": "{1}件中{0}件で停止しました",
   "Stopped before it finished. Resume, or send a message, to go on.": "完了前に停止しました。再開するかメッセージを送信して続けてください。",

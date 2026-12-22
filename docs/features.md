@@ -3221,6 +3221,8 @@ A table, a chart, key figures, a ranking, a histogram with box plots or values o
 
 - **Notifications** when a session finishes, fails or needs you: in the app, as a system notification, or as a push notification on your phone with the app closed.
   - Finished means nothing it started still runs: while its background tasks, such as a command or a monitor, or its subagents are still at work, the notice waits until they end.
+  - What you asked for gets one notice. Hydor subagents report to their lead and send you none unless they need you; a turn stopped by a usage limit sends none while the session goes on with another account or waits for the reset; nor does a turn that ended to wait for something the agent declared, one another session's message started, or one you stopped.
+  - A turn that ended with an error says Failed, not Finished.
   - A desktop app shows the system's own notifications, with its window in front, behind or closed, none for the session you are looking at, and a click opens the session.
   - Agents and apps' steps can also send you one themselves (notify_user) for what cannot wait.
   - A plain yes-or-no approval has Approve and Deny right on the notification (where the browser shows buttons; a desktop app's have none: click to open the session).

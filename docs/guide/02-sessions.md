@@ -1223,7 +1223,7 @@ Above the message box, **Background work** shows how many items are running, wai
 - A session open in VS Code or a terminal lists its tasks in the tray but cannot stop them.
 - Swarm and campaign members are shown on their board, not here.
 
-Agents can use `session_dependencies` to see their team's state and to report that they are waiting on a Hydor family session, their own job, or a reply to a peer message they sent. A new turn clears the reported wait. Hydor keeps following the child, job, approval and message records.
+Agents can use `session_dependencies` to see their team's state and to report that they are waiting on a Hydor family session, their own job, or a reply to a peer message they sent. While that wait lasts, you get no **Finished** notice. A new turn clears the reported wait. Hydor keeps following the child, job, approval and message records.
 
 ### How many run at once
 

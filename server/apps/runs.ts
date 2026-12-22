@@ -106,6 +106,8 @@ interface Follow {
   stopping?: boolean;
   /** Followed again for a follow-up: whether this turn handed in a result. */
   ask?: { submitted: boolean };
+  /** While its ended turn is looked at (it may be reminded to hand in its result): lets the session's "Finished" notice go. */
+  over?: () => void;
 }
 const followed = new Map<string, Follow>();
 /** Runs being looked at right now, so two looks never both remind the agent. */
@@ -696,23 +698,30 @@ async function check(id: string) {
   const t = followed.get(id);
   const { db, sessions } = d();
   const r = getRun(db, id);
-  if (!t || !r || !isActive(r.status)) return void followed.delete(id);
+  if (!t || !r || !isActive(r.status)) {
+    lookedAt(t);
+    return void followed.delete(id);
+  }
   if (!r.key) return;
   const s = sessions.summary(r.key);
   const st = s?.live?.status;
   if (st === 'working' || st === 'starting' || st === 'stopping') {
     t.idleSince = 0;
+    lookedAt(t);
     if (r.status !== 'running') (updateRun(db, id, { status: 'running' }), changed(getRun(db, id)));
     return;
   }
   if (st === 'waiting') {
     t.idleSince = 0;
+    lookedAt(t);
     if (r.status !== 'waiting') (updateRun(db, id, { status: 'waiting' }), changed(getRun(db, id)));
     return;
   }
   // The turn ended (or the agent is gone): give the transcript a moment to land.
   if (!t.idleSince) {
     t.idleSince = Date.now();
+    // The session's "Finished" notice waits until it is known whether the agent is reminded, and goes on.
+    t.over ??= sessions.beforeFinished?.(r.key);
     setTimeout(() => void check(id), 1700);
     return;
   }
@@ -722,7 +731,14 @@ async function check(id: string) {
     await turnEnded(id, t, r, st, s?.live?.error);
   } finally {
     checking.delete(id);
+    lookedAt(t);
   }
+}
+
+/** The look at a followed run's ended turn is over: its session's "Finished" notice may go. */
+function lookedAt(t: Follow | undefined) {
+  t?.over?.();
+  if (t) t.over = undefined;
 }
 
 /** A followed run's turn ended: a reminder when the result is missing (once), else the run ends. */
@@ -945,6 +961,7 @@ export function finish(id: string, status: RunStatus, error?: string, got?: { re
   if (ending.has(id)) return;
   const { db, sessions } = d();
   const ask = followed.get(id)?.ask;
+  lookedAt(followed.get(id));
   followed.delete(id);
   const r = getRun(db, id);
   if (!r || !isActive(r.status)) return;

@@ -271,6 +271,16 @@ Se muestra incluso con No molestar o un Foco activados, y desaparece en cuanto t
 
 No recibes ningún aviso sobre la sesión que estás mirando ahora mismo. Una sesión ha terminado solo cuando nada de lo que inició sigue en marcha: mientras sus tareas en segundo plano (un comando como un servidor de desarrollo, un monitor), sus subagentes o los trabajos que inició (con el comando `job`, o una ejecución de Experimentos) siguen activos, el aviso espera, y llega cuando terminan.
 
+Lo que pediste recibe un solo aviso, al final. Estos casos no envían uno propio:
+
+- **Un subagente de Hydor que termina o falla.** Se entera su responsable, y tú te enteras por el responsable. Sigues recibiendo aviso cuando un subagente te necesita, y de cómo terminó cuando le escribiste tú.
+- **Un turno que detuvo un límite de uso**, mientras la sesión sigue por sí sola: con otra cuenta, o en cuanto se levanta el límite. Recibes el aviso cuando el trabajo está hecho, o **Fallido** si se queda detenida.
+- **Un turno que terminó para esperar** la respuesta de otra sesión, a un subagente o un trabajo, cuando el agente ha indicado qué espera.
+- **Un turno que inició el mensaje de otra sesión**, como “Hice push a main”. Una respuesta que tu sesión pidió no cuenta como uno de estos.
+- **Un turno que detuviste tú.**
+
+Dos casos más:
+
 - Una sesión que pospusiste y que te necesita vuelve de su pausa de inmediato.
 - En modo manos libres, la app también dice en voz alta cuándo la sesión que sigue termina o te necesita ([Documentos, imágenes, videos y voz](/guide/documents-voice)).
 
@@ -285,7 +295,7 @@ El título de una notificación es el nombre de la sesión (se acorta si es larg
   - para su navegador, lo que el navegador necesita: “Te necesita en el navegador: …”, “Se detuvo antes de pagar: …”, “Pide abrir …” o “La página pregunta: …”;
   - para una sesión en VS Code o en una terminal, “Te espera en VS Code”, que se envía solo si sigue esperando un minuto después (es probable que estés justo ahí);
   - para una llamada retenida en la Bandeja de salida, “Espera tu visto bueno en la Bandeja de salida:”, la cuenta y la herramienta, y a quién va dirigida. Al tocarla se abre la bandeja de entrada.
-- **Fallido**, y luego el error.
+- **Fallido**, y luego el error, el límite de uso en el que sigue detenida o “Detenida por su límite de gasto”.
 
 ### Avisos de un objetivo
 

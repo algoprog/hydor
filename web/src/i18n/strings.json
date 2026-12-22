@@ -26258,6 +26258,7 @@
 "Stopped at the end of the night: it carries on from its checkpoint tonight":"server/experiments/night.ts",
 "Stopped at the limit midway":"server/goals/driver.ts",
 "Stopped at the limit midway; a command the agent started was still running":"server/goals/driver.ts",
+"Stopped at its spending cap":"server/budget/index.ts",
 "Stopped at the spending cap:":"web/src/features/budget/feature.tsx",
 "Stopped before it finished. Resume, or send a message, to go on.":"web/src/features/session/SessionView.tsx",
 "Stopped before it was made":"server/mediaedit/audio-make.ts",
