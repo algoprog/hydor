@@ -2571,6 +2571,7 @@ flowchart TD
 ```
 
 - **Model arena**: under Options (start page only: it sends the first message to the other models), send the same prompt to one or two more models.
+  - The models start together and work side by side. Every one works with the settings you picked: the same effort (or the nearest it has), the same permissions in its program's own terms (never freer), and the account on the same program.
   - Their answers show side by side, you keep the best one and the others are archived. Usage → Arena shows which models win on your own tasks, as a rating over the matches you decided.
 - **Debate.** On the compare page, **Debate** (one to three rounds) has each model read the others' answers, under letters without the models' names, say where it disagrees and revise its own, in its own session.
   - The columns show each round with what changed marked, and a strip lists what is agreed and still disputed (the helper model writes the lists, and the debate ends early when nothing is disputed or nothing changes).

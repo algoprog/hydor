@@ -36,14 +36,16 @@ function autoLine(team: TeamSettings | null, tiers: TierMap | null, cat: AgentCa
 /**
  * Automatic for an agent program: `on` whether it is offered; `hint` the line under it for the model menu's `auto` prop
  * (only while offered); `line` the same line whenever the program has tiers (a task that is on Automatic still shows it
- * once Automatic is off); `bestModel` the model whose efforts the effort menu offers while Automatic is picked.
+ * once Automatic is off); `bestModel` the model whose efforts the effort menu offers while Automatic is picked, and
+ * `bestEffort` the effort it runs at when none is picked.
  */
 export function useAutoModel(o: { agent: Agent; acpId?: string | null; cat?: AgentCatalog; confidential?: boolean }) {
   const tiers = useTierMap();
   const team = useTeam();
   const on = autoOfferedFor(team, tiers, o.agent, o.acpId, !!o.confidential);
   const { best, line } = autoLine(team, tiers, o.cat, o.agent, o.acpId);
-  return { on, hint: on ? line : undefined, line, bestModel: best, tiers, team };
+  const prog = tierProgram(o.agent, o.acpId ?? undefined);
+  return { on, hint: on ? line : undefined, line, bestModel: best, bestEffort: (prog && tiers?.[prog].best.effort) || undefined, tiers, team };
 }
 
 /** A task's model as people read it: "Automatic" for Automatic, else the program's name for it. */

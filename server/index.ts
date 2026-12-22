@@ -641,13 +641,18 @@ app.post('/api/sessions', async (req) => {
     if (task && (policy || !opts.person || isConfidential(extra) || typeof task.id !== 'string' || !prompt?.trim())) {
       throw new HttpError(400, 'Start this suggestion as a regular session with a message.');
     }
-    const start = () => sessions.create(opts);
-    const key = task ? await delegate(featureDeps(), task.id, task.rule, start) : await start();
-    if (policy) setSessionOwner(db, key, user.id);
-    // What a person typed names the programs its Hydor subagents may run on besides its own (server/children/asked.ts).
-    if (opts.person) noteAsked(db, key, prompt);
-    if (others) await startMatch({ db, sessions, broadcast }, { key, agent: b.agent, ...(opts.acpAgent ? { acpAgent: opts.acpAgent } : {}), ...(opts.model ? { model: opts.model } : {}) }, opts, others, debateOf(extra));
-    return key;
+    const start = async () => {
+      const make = () => sessions.create(opts);
+      const key = task ? await delegate(featureDeps(), task.id, task.rule, make) : await make();
+      if (policy) setSessionOwner(db, key, user.id);
+      // What a person typed names the programs its Hydor subagents may run on besides its own (server/children/asked.ts).
+      if (opts.person) noteAsked(db, key, prompt);
+      return key;
+    };
+    if (!others) return start();
+    // An arena: the other models start beside it, not after it.
+    const main = { agent: opts.agent, ...(opts.acpAgent ? { acpAgent: opts.acpAgent } : {}), ...(opts.model ? { model: opts.model } : {}) };
+    return (await startMatch({ db, sessions, broadcast }, main, start, opts, others, debateOf(extra))).entries[0].key;
   });
   return { key };
 });

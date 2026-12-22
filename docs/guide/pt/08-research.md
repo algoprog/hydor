@@ -437,7 +437,7 @@ Na primeira vez que você escolhe **Comparar modelos** ou **Debater**, uma caixa
 
 Diferente de uma pesquisa profunda ou de um enxame, a arena é uma escolha apenas da página inicial: ela envia a sua primeira mensagem aos outros modelos, então não pode ser adicionada a uma sessão que já está em andamento.
 
-Cada modelo trabalha em uma sessão própria, com o mesmo prompt, os mesmos anexos, a mesma pasta e as mesmas configurações da sessão (agente, memória, limite de gastos), e com o esforço e as permissões habituais do seu agente. Em um repositório git, ative **Novo worktree** no menu de pasta para que cada modelo tenha a sua própria cópia do código, em vez de todos alterarem uma só pasta. Se um modelo não conseguir começar, o app avisa e a disputa continua sem ele.
+Cada modelo trabalha em uma sessão própria, com o mesmo prompt, os mesmos anexos, a mesma pasta e as mesmas configurações da sessão (agente, memória, limite de gastos), e com o esforço e as permissões que você escolheu. Um modelo que não tem esse esforço usa o mais próximo que tiver; um programa que dá outros nomes às permissões usa o mesmo nível, ou um mais restrito quando não há equivalente. A conta que você escolheu vale para os modelos que rodam no mesmo programa. Uma resposta mesclada usa as configurações do modelo que a escreve. Os modelos começam juntos e trabalham em paralelo, então nenhum espera pelo outro. Em um repositório git, ative **Novo worktree** no menu de pasta para que cada modelo tenha a sua própria cópia do código, em vez de todos alterarem uma só pasta. Se um modelo não conseguir começar, o app avisa e a disputa continua sem ele.
 
 ### Comparar as respostas e manter a melhor
 

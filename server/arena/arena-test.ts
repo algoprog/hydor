@@ -40,6 +40,17 @@ const sessions = {
   },
   setFlags: (key: string, f: { archived?: boolean }) => void flags.set(key, !!f.archived),
   queueSummary: () => {},
+  /** What each program offers: Codex's model up to xhigh, Claude Code's with one that takes no effort, Custom's with a level of its own. */
+  async catalog(agent: string, acpAgent?: string) {
+    if (acpAgent === 'mute') throw new Error('It did not start');
+    const models: Record<string, { value: string; efforts: string[]; isDefault?: boolean }[]> = {
+      claude: [{ value: 'opus', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] }, { value: 'haiku', efforts: [] }],
+      codex: [{ value: 'gpt-x', efforts: ['low', 'medium', 'high', 'xhigh'] }],
+      console: [{ value: 'local/q', efforts: ['medium', 'high'] }],
+      grok: [{ value: 'grok-old', efforts: ['low'] }, { value: 'grok-new', efforts: ['low', 'high'], isDefault: true }],
+    };
+    return { models: models[acpAgent ?? agent] ?? [], modes: [], defaultMode: '' };
+  },
 };
 const toasts: string[] = [];
 const d = { db, sessions, broadcast: (e: { t: string; text?: string }) => void (e.t === 'toast' && toasts.push(e.text ?? '')) } as unknown as Deps;
@@ -58,7 +69,7 @@ let match: ArenaMatch;
 test('a match: the same prompt, folder and settings to each model; one that cannot start is left out, with a word why', async () => {
   db.prepare('insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?)').run('claude:main', 'claude', Date.now(), Date.now());
   const opts: CreateOpts = { agent: 'claude', cwd: tmp, prompt: 'Which is faster, A or B?', model: 'opus', effort: 'max', worktree: true, extra: { memory: false, arena: { with: [] } } };
-  match = await startMatch(d, { key: 'claude:main', agent: 'claude', model: 'opus' }, opts, [{ agent: 'codex', model: 'gpt-x' }, { agent: 'acp', acpAgent: 'broken' }]);
+  match = await startMatch(d, { agent: 'claude', model: 'opus' }, async () => 'claude:main', opts, [{ agent: 'codex', model: 'gpt-x' }, { agent: 'acp', acpAgent: 'broken' }]);
   assert.equal(match.entries.length, 2);
   assert.deepEqual(match.entries.map((e) => e.agent), ['claude', 'codex']);
   assert.equal(made.length, 1);
@@ -66,8 +77,10 @@ test('a match: the same prompt, folder and settings to each model; one that cann
   assert.equal(made[0].cwd, tmp);
   assert.equal(made[0].worktree, true);
   assert.equal(made[0].model, 'gpt-x');
-  // The first model's effort is its own; the others start with their own defaults.
-  assert.equal(made[0].effort, undefined);
+  // The effort picked goes to the others too: Codex's model has no max, so it gets the highest it has.
+  assert.equal(made[0].effort, 'xhigh');
+  // No permissions were named: each program's own usual ones.
+  assert.equal(made[0].mode, undefined);
   assert.deepEqual(made[0].extra, { memory: false, arena: match.id });
   // The app's own start of a match (no person there) is no person's session for the other models either.
   assert.equal(made[0].person, undefined);
@@ -87,6 +100,88 @@ test('keeping one answer: it wins, and the others are archived', () => {
   assert.equal(st.board[0].agent, 'codex');
   assert.equal(st.board[0].wins, 1);
   assert.ok(st.board[0].rating > 1000 && st.board[1].rating < 1000);
+});
+
+test('the settings picked on the start page go to every model: effort as each takes it, permissions in each program’s names and never freer, the account on the same program', async () => {
+  const start = async (opts: Partial<CreateOpts>, others: { agent: 'claude' | 'codex' | 'acp'; acpAgent?: string; model?: string }[]) => {
+    const from = made.length;
+    const main = `claude:set-${from}`;
+    db.prepare('insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?)').run(main, 'claude', Date.now(), Date.now());
+    const o: CreateOpts = { agent: 'claude', cwd: tmp, prompt: 'Go', model: 'opus', ...opts };
+    await startMatch(d, { agent: o.agent, model: o.model }, async () => main, o, others);
+    return made.slice(from).map(({ agent, effort, mode, account, remember }) => ({ agent, effort, mode, account, remember }));
+  };
+  const codex = { agent: 'codex' as const, model: 'gpt-x' };
+  const custom = { agent: 'acp' as const, acpAgent: 'console', model: 'local/q' };
+  // Bypass permissions, high effort and an account of Claude Code's: Codex and Custom get Full access, and no account that is not theirs.
+  assert.deepEqual(await start({ effort: 'high', mode: 'bypassPermissions', account: 'work' }, [codex, custom]), [
+    { agent: 'codex', effort: 'high', mode: 'full', account: undefined, remember: false },
+    { agent: 'acp', effort: 'high', mode: 'full', account: undefined, remember: false },
+  ]);
+  // Another model of the same program: the same permissions and account; one with no choice of effort gets none.
+  assert.deepEqual(await start({ effort: 'high', mode: 'acceptEdits', account: 'work' }, [{ agent: 'claude', model: 'haiku' }, { agent: 'claude', model: 'opus' }]), [
+    { agent: 'claude', effort: undefined, mode: 'acceptEdits', account: 'work', remember: false },
+    { agent: 'claude', effort: 'high', mode: 'acceptEdits', account: 'work', remember: false },
+  ]);
+  // Never freer: Codex has no "accept edits", so it asks. An effort below a model's lowest is its lowest.
+  assert.deepEqual(await start({ effort: 'low', mode: 'acceptEdits' }, [codex, custom]), [
+    { agent: 'codex', effort: 'low', mode: 'read-only', account: undefined, remember: false },
+    { agent: 'acp', effort: 'medium', mode: 'edits', account: undefined, remember: false },
+  ]);
+  // Plan stays Plan. An agent added with no model named goes by its default model's efforts.
+  assert.deepEqual(await start({ effort: 'medium', mode: 'plan' }, [codex, { agent: 'acp', acpAgent: 'grok' }]), [
+    { agent: 'codex', effort: 'medium', mode: 'plan', account: undefined, remember: false },
+    { agent: 'acp', effort: 'low', mode: 'plan', account: undefined, remember: false },
+  ]);
+  // A program that cannot say its models still starts, on its own effort; a level only the first model names goes to no other.
+  assert.deepEqual((await start({ effort: 'high' }, [{ agent: 'acp', acpAgent: 'mute' }])).map((x) => x.effort), [undefined]);
+  assert.deepEqual((await start({ agent: 'acp', acpAgent: 'console', effort: 'turbo' }, [codex])).map((x) => x.effort), [undefined]);
+});
+
+test('every model of a match starts at once: none waits for another, the first one included', async () => {
+  const all = 3;
+  let begun = 0;
+  let open = () => {};
+  const together = new Promise<void>((res) => (open = res));
+  // Each start is over only once all three have begun: one after another, this would never end.
+  const begin = async () => {
+    if (++begun === all) open();
+    await Promise.race([together, new Promise((_, no) => setTimeout(() => no(new Error(`only ${begun} of ${all} had begun`)), 2000))]);
+  };
+  const d4 = { ...d, sessions: { ...sessions, create: async (o: CreateOpts) => (await begin(), sessions.create(o)) } } as unknown as Deps;
+  db.prepare('insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?)').run('claude:par', 'claude', Date.now(), Date.now());
+  const m = await startMatch(d4, { agent: 'claude', model: 'opus' }, async () => (await begin(), 'claude:par'), { agent: 'claude', cwd: tmp, prompt: 'Go', model: 'opus' }, [{ agent: 'codex', model: 'gpt-x' }, { agent: 'claude', model: 'haiku' }]);
+  assert.deepEqual(m.entries.map((e) => e.model), ['opus', 'gpt-x', 'haiku']);
+  assert.equal(m.entries[0].key, 'claude:par');
+});
+
+test('the start page’s own model does not start: its error at once, no match, and the models begun beside it are taken back with their worktrees', async () => {
+  const gone: string[] = [];
+  const dropped: string[] = [];
+  let slow = () => {};
+  const wait = new Promise<void>((res) => (slow = res));
+  const d5 = {
+    ...d,
+    sessions: {
+      ...sessions,
+      create: async (o: CreateOpts) => (await wait, sessions.create(o)),
+      worktreeOf: (k: string) => (k.startsWith('codex:') ? { path: tmp } : null),
+      dropWorktree: async (k: string, o: object) => void dropped.push(`${k.split(':')[0]} ${JSON.stringify(o)}`),
+      remove: async (k: string) => void gone.push(k.split(':')[0]),
+    },
+  } as unknown as Deps;
+  const before = arenaState(db).matches.length;
+  await assert.rejects(
+    startMatch(d5, { agent: 'claude' }, async () => Promise.reject(new Error('Claude Code is signed out')), { agent: 'claude', cwd: tmp, prompt: 'Go', worktree: true }, [{ agent: 'codex', model: 'gpt-x' }, { agent: 'claude', model: 'haiku' }]),
+    /signed out/,
+  );
+  // The error did not wait for them; once they have started, they go.
+  assert.deepEqual(gone, []);
+  slow();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(gone.sort(), ['claude', 'codex']);
+  assert.deepEqual(dropped, ['codex {"force":true,"deleteBranch":true}']);
+  assert.equal(arenaState(db).matches.length, before);
 });
 
 test('ratings: a model that keeps winning rises; open matches do not count; a model is the same model across matches', () => {
@@ -452,7 +547,7 @@ test('the Debate choice at the start: it waits for the first answers, debates, t
   w.said.set(s1, 'Main first.');
   const opts: CreateOpts = { agent: 'claude', cwd: tmp, prompt: 'Auto question', extra: { arena: { with: [], debate: 1 } } };
   const sessionsHere = { ...sessions, create: async (o: CreateOpts) => { const k = await sessions.create(o); if (o.agent === 'codex') w.said.set(k, 'Codex first.'); return k; } };
-  const m = await startMatch({ db, sessions: sessionsHere, broadcast: dd.broadcast } as never, { key: s1, agent: 'claude' }, opts, [{ agent: 'codex', model: 'gpt-y' }], 1);
+  const m = await startMatch({ db, sessions: sessionsHere, broadcast: dd.broadcast } as never, { agent: 'claude' }, async () => s1, opts, [{ agent: 'codex', model: 'gpt-y' }], 1);
   await idle(m.id);
   const after = getMatch(db, m.id)!;
   assert.equal(after.debate?.status, 'done');
@@ -466,7 +561,7 @@ test('the Debate choice at the start: it waits for the first answers, debates, t
   w = world();
   db.prepare('insert or replace into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?)').run('claude:auto-2', 'claude', Date.now(), Date.now());
   w.said.set('claude:auto-2', 'Only me.');
-  const m2 = await startMatch({ db, sessions, broadcast: dd.broadcast } as never, { key: 'claude:auto-2', agent: 'claude' }, opts, [{ agent: 'codex', model: 'gpt-z' }], 2);
+  const m2 = await startMatch({ db, sessions, broadcast: dd.broadcast } as never, { agent: 'claude' }, async () => 'claude:auto-2', opts, [{ agent: 'codex', model: 'gpt-z' }], 2);
   await idle(m2.id);
   const f = getMatch(db, m2.id)!;
   assert.equal(f.debate?.status, 'failed');
@@ -569,6 +664,36 @@ test('the real waiting: a turn is the one that began with the marker, finished, 
   assert.equal(deb.status, 'failed');
   setArenaIO(() => stub());
   setArenaTimes({ pollMs: 20, turnLimitMs: 2000 });
+});
+
+test('the merge’s session goes on with the settings of the model that writes it, as they are now', async () => {
+  const { keys } = seed('armSet', ['opus', 'gpt']);
+  const turn = (text: string, reply: string) => [{ kind: 'user', id: 'u', seq: 1, text }, { kind: 'assistant', id: 'a', seq: 2, text: reply }, { kind: 'turn', id: 'e', seq: 3, status: 'completed' }] as TimelineItem[];
+  let message = '';
+  const from = made.length;
+  const d3 = {
+    ...dd,
+    sessions: {
+      ...sessions,
+      create: async (o: CreateOpts) => ((message = o.prompt ?? ''), sessions.create(o)),
+      atWork: () => false,
+      worktreeOf: () => null,
+      timeline: async (k: string) => ({ parser: { items: keys.includes(k) ? turn('Is A faster than B?', 'Yes.') : turn(message, 'Merged.') } }),
+      // The permissions were changed in the session since it started: what it runs with counts.
+      summary: () => ({ cwd: tmp, prefs: { effort: 'max', mode: 'default' }, live: { mode: 'bypassPermissions' } }),
+      pickedAccount: () => 'work',
+    },
+  } as unknown as Deps;
+  setArenaIO(null);
+  try {
+    await startMerge(d3, 'armSet', keys[0]);
+    await idle('armSet');
+  } finally {
+    setArenaIO(() => stub());
+  }
+  assert.equal(getMatch(db, 'armSet')!.merge?.status, 'done');
+  const [o] = made.slice(from);
+  assert.deepEqual([o.model, o.effort, o.mode, o.account, o.remember], ['opus', 'max', 'bypassPermissions', 'work', false]);
 });
 
 for (const [name, fn] of tests) {

@@ -1,8 +1,8 @@
 // The model arena: a session started with other models picked under the start page's Options becomes a
 // match. The same prompt goes to each model, in a session of its own (with the same folder, files and
-// settings); the pages show their answers side by side, and the one the user keeps wins: the others are
-// archived. Every decided match counts toward a rating per model (Elo), so the Arena tab shows which models
-// win on the user's own tasks.
+// settings, the effort and permissions picked among them: `picksFor`); the pages show their answers side by
+// side, and the one the user keeps wins: the others are archived. Every decided match counts toward a rating
+// per model (Elo), so the Arena tab shows which models win on the user's own tasks.
 //
 // Before one is kept, a match may be debated (each model reads the others' answers, says where it disagrees and
 // revises its own, for one to three rounds: in a worktree match each reviews the others' changes) and merged (one
@@ -16,7 +16,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { authors, defaultMerger, DEBATE_ROUNDS_DEFAULT, DEBATE_ROUNDS_MAX, entryId, letterOf, splitMerged, type ArenaDebate, type ArenaEntry, type ArenaMatch, type ArenaStanding, type ArenaState, type Contender, type DebateReply, type DebateRound } from '../../shared/arena.ts';
+import { nearestEffort } from '../../shared/tiers.ts';
 import { HttpError } from '../auth.ts';
+import { childMode, modeFamily } from '../children/modes.ts';
 import type { DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { git } from '../git.ts';
@@ -82,19 +84,39 @@ function save(db: DB, m: ArenaMatch) {
 }
 
 /**
- * Starts the other models of a match beside the session the start page made (`main`), with its prompt,
- * folder and settings. Each session's settings name the match. Models that fail to start are left out.
+ * What was picked for the first model, as another model of the match takes it. The effort: the same, or the nearest the
+ * model takes (none for a model with no choice of it). The permissions: the same, in its program's own names, never freer.
+ * The account: where it runs on the same program (another program has none of its accounts, so it stays on Automatic).
+ */
+async function picksFor(d: D, opts: CreateOpts, c: Contender): Promise<Pick<CreateOpts, 'effort' | 'mode' | 'account'>> {
+  const family = modeFamily(c.agent, c.acpAgent);
+  const own = modeFamily(opts.agent, opts.acpAgent);
+  let effort: string | undefined;
+  if (opts.effort) {
+    const { models } = await d.sessions.catalog(c.agent, c.acpAgent).catch(() => ({ models: [] }));
+    const m = models.find((x) => (c.model ? x.value === c.model : x.isDefault));
+    effort = m && nearestEffort(m, opts.effort);
+  }
+  return { effort, mode: opts.mode ? childMode({ family: own, mode: opts.mode }, family) : undefined, account: family === own ? opts.account : undefined };
+}
+
+/**
+ * Starts a match: the start page's session (`main`, which `first` starts) and the other models, all at once, so none waits
+ * for another's program to start. The others get its prompt, folder and settings (picksFor), and each session's settings
+ * name the match. Models that fail to start are left out; when the start page's own does, there is no match: the others
+ * are taken back, and its error is the start's, with the message back in the box.
  * `debate`: the rounds the start page's Debate choice asks for; the match then debates and merges by itself.
  */
-export async function startMatch(d: D, main: ArenaEntry, opts: CreateOpts, others: Contender[], debate?: number | null): Promise<ArenaMatch> {
+export async function startMatch(d: D, main: Contender, first: () => Promise<string>, opts: CreateOpts, others: Contender[], debate?: number | null): Promise<ArenaMatch> {
   tables(d.db);
   const id = `ar${crypto.randomBytes(5).toString('hex')}`;
   const { arena: _a, ...extra } = opts.extra ?? {};
-  const started = await Promise.all(
+  const starting = first();
+  const beside = Promise.all(
     others.map(async (c): Promise<ArenaEntry | null> => {
       try {
         // The person picked these models for the match, so each is a session they started as their own is (Antigravity CLI takes part).
-        const key = await d.sessions.create({ ...opts, agent: c.agent, acpAgent: c.acpAgent, model: c.model, effort: undefined, mode: undefined, account: undefined, remember: false, extra: { ...extra, arena: id } });
+        const key = await d.sessions.create({ ...opts, agent: c.agent, acpAgent: c.acpAgent, model: c.model, ...(await picksFor(d, opts, c)), remember: false, extra: { ...extra, arena: id } });
         return { ...c, key };
       } catch (e) {
         d.broadcast({ t: 'toast', level: 'error', text: `Arena: ${(e as Error).message}` });
@@ -102,9 +124,16 @@ export async function startMatch(d: D, main: ArenaEntry, opts: CreateOpts, other
       }
     }),
   );
-  const entries = [main, ...started.filter((x): x is ArenaEntry => !!x)];
-  setSessionExtra(d.db, main.key, { arena: id });
-  d.sessions.queueSummary(main.key);
+  let key: string;
+  try {
+    key = await starting;
+  } catch (e) {
+    void beside.then((list) => Promise.all(list.map((x) => x && takeBack(d, x.key))));
+    throw e;
+  }
+  const entries = [{ ...main, key }, ...(await beside).filter((x): x is ArenaEntry => !!x)];
+  setSessionExtra(d.db, key, { arena: id });
+  d.sessions.queueSummary(key);
   d.db.prepare('insert into arena_matches (id, prompt, created_at, entries) values (?, ?, ?, ?)').run(id, (opts.prompt ?? '').slice(0, 2000), Date.now(), JSON.stringify(entries));
   d.broadcast({ t: 'feature', id: 'arena', data: { changed: id } });
   // The Debate choice: once every model has answered, the rounds and then the merge, with no press.
@@ -114,6 +143,16 @@ export async function startMatch(d: D, main: ArenaEntry, opts: CreateOpts, other
     begin(d, id, 'debate', async (signal) => runDebate(d, id, rounds, signal, true));
   }
   return getMatch(d.db, id)!;
+}
+
+/** A model's session of a match that did not come about: it stops and goes, with the worktree just made for it. */
+async function takeBack(d: D, key: string) {
+  try {
+    if (d.sessions.worktreeOf(key)) await d.sessions.dropWorktree(key, { force: true, deleteBranch: true });
+    await d.sessions.remove(key);
+  } catch (e) {
+    console.warn(`[arena] ${key} was not taken back: ${(e as Error).message}`);
+  }
 }
 
 /** The user keeps one answer: it wins the match, and the other sessions are archived (still there to look at). */
@@ -258,7 +297,9 @@ function realIO(d: D): ArenaIO {
     async startMerge(matchId, by, title, message) {
       const s = d.sessions.summary(by.key);
       if (!s?.cwd) throw new Error('The model’s session is gone');
-      const key = await d.sessions.create({ agent: by.agent, acpAgent: by.acpAgent, model: by.model, cwd: s.cwd, prompt: message, title, remember: false, person: true, extra: { ...sessionExtra(d.db, by.key), arena: matchId } });
+      // It carries on as that model's session is set now: its effort, permissions and account.
+      const set = { effort: s.prefs?.effort, mode: s.live?.mode ?? s.prefs?.mode, account: d.sessions.pickedAccount(by.key) };
+      const key = await d.sessions.create({ agent: by.agent, acpAgent: by.acpAgent, model: by.model, ...set, cwd: s.cwd, prompt: message, title, remember: false, person: true, extra: { ...sessionExtra(d.db, by.key), arena: matchId } });
       // In a worktree match it writes in the folder of the model it takes over from, where that model's changes already are.
       const w = d.sessions.worktreeOf(by.key);
       if (w) d.db.prepare('update app_sessions set worktree = ? where key = ?').run(JSON.stringify(w), key);

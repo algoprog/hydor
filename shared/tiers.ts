@@ -191,7 +191,10 @@ const SHARED_EFFORT: Record<Tier, string> = { quick: 'low', standard: 'medium', 
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 
 /** The effort a model takes nearest to the one wanted, no higher where it has one; undefined for a model that takes none. */
-function nearestEffort(m: KnownModel, want: string): string | undefined {
+export function nearestEffort(m: Pick<KnownModel, 'efforts'>, want: string): string | undefined {
+  if (m.efforts?.includes(want)) return want;
+  // A level only another model names (an endpoint's own): there is no telling which of these is near it.
+  if (!EFFORTS.includes(want)) return undefined;
   const known = (m.efforts ?? []).filter((e) => EFFORTS.includes(e)).sort((a, b) => EFFORTS.indexOf(a) - EFFORTS.indexOf(b));
   return known.filter((e) => EFFORTS.indexOf(e) <= EFFORTS.indexOf(want)).at(-1) ?? known[0];
 }

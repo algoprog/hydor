@@ -479,13 +479,14 @@ function StartComposer({
       true,
     );
     const prompt = text.trim();
+    // The arena sets named models against each other: Automatic goes in as the model, and at the effort, it would start on.
+    const named = model === AUTO_MODEL && !!arenaOf(extra);
     const body = {
       agent,
       acpAgent: agent === 'acp' ? acpId : undefined,
       prompt,
-      // The arena sets named models against each other: Automatic goes in as the model it would start on.
-      model: model === AUTO_MODEL && arenaOf(extra) ? bestModel : model,
-      effort: sentEffort,
+      model: named ? bestModel : model,
+      effort: sentEffort ?? (named ? auto.bestEffort : undefined),
       mode,
       account: picked || undefined,
       worktree: !task && !!repo && worktree,

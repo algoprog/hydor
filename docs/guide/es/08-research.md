@@ -437,7 +437,7 @@ La primera vez que eliges **Comparar modelos** o **Debatir**, un cuadro de diál
 
 A diferencia de una investigación profunda o de un enjambre, la arena se elige solo desde la página de inicio: envía tu primer mensaje a los otros modelos, así que no se puede añadir a una sesión que ya está en marcha.
 
-Cada modelo trabaja en una sesión propia, con el mismo prompt, los mismos adjuntos, la misma carpeta y la misma configuración de sesión (agente, memoria, límite de gasto), y con el esfuerzo y los permisos habituales de su agente. En un repositorio git, activa **Nuevo worktree** en el menú de la carpeta para que cada modelo tenga su propia copia del código en lugar de que todos cambien una sola carpeta. Si un modelo no puede empezar, la app lo avisa y el enfrentamiento continúa sin él.
+Cada modelo trabaja en una sesión propia, con el mismo prompt, los mismos adjuntos, la misma carpeta y la misma configuración de sesión (agente, memoria, límite de gasto), y con el esfuerzo y los permisos que elegiste. Un modelo que no tiene ese esfuerzo usa el más cercano que tenga; un programa que llama a sus permisos de otra forma usa el mismo nivel, o uno más estricto si no tiene equivalente. La cuenta que elegiste se usa en los modelos que funcionan con el mismo programa. Una respuesta fusionada toma la configuración del modelo que la escribe. Los modelos empiezan a la vez y trabajan en paralelo, así que ninguno espera a otro. En un repositorio git, activa **Nuevo worktree** en el menú de la carpeta para que cada modelo tenga su propia copia del código en lugar de que todos cambien una sola carpeta. Si un modelo no puede empezar, la app lo avisa y el enfrentamiento continúa sin él.
 
 ### Comparar las respuestas y conservar la mejor
 

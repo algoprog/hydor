@@ -437,7 +437,7 @@ The first time you choose **Compare models** or **Debate**, a dialog called "Bef
 
 Unlike a deep research or a swarm, the arena is a choice for the start page only: it sends your first message to the other models, so it cannot be added to a session that is already going.
 
-Each model works in a session of its own, with the same prompt, attachments, folder and session settings (agent, memory, spending cap), and its agent's usual effort and permissions. In a git repository, turn on **New worktree** in the folder menu so that each model gets its own copy of the code instead of all of them changing one folder. If a model cannot start, the app says so and the match goes on without it.
+Each model works in a session of its own, with the same prompt, attachments, folder and session settings (agent, memory, spending cap), and with the effort and permissions you picked. A model that does not have that effort gets the nearest one it has; a program that names its permissions differently gets the same level, or a stricter one where it has no match. The account you picked goes to the models that run on the same program. A merged answer takes the settings of the model that writes it. The models start together and work side by side, so none waits for another. In a git repository, turn on **New worktree** in the folder menu so that each model gets its own copy of the code instead of all of them changing one folder. If a model cannot start, the app says so and the match goes on without it.
 
 ### Compare the answers and keep the best
 
