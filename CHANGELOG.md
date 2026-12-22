@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.162.1 · 22 December 2026
+
+One notification for what you asked, when it’s really done. Arena matches keep the settings you picked.
+
+- **Finished** comes once, at the end of the work. Hydor subagents no longer send their own: you hear from the session that started them, or when one needs you.
+- A session stopped by a usage limit no longer says **Finished** and then carries on with another account. You hear when the work is done, or **Failed** if it stays stopped.
+- No **Finished** comes while an agent says it’s waiting for another session, a subagent or a job, or for a turn you stopped or another session’s message started.
+- A turn that ends with an error now says **Failed**, with the reason. So does a session stopped at its spending cap.
+- In **Arena**, every model works with the effort, permissions and account you picked, or the nearest it has, never with freer permissions. The models now start at the same time.
+
 ## 0.162.0 · 22 December 2026
 
 Follow live runs, compare results and read what each experiment showed in the redesigned **Experiments** page.
