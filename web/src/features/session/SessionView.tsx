@@ -658,6 +658,8 @@ export function SessionView({ sessionKey }: { sessionKey: string }) {
     api<{ summary: SessionSummary | null; live: any; overlay: any }>(`/api/sessions/${enc(sessionKey)}`)
       .then((r) => {
         if (r.summary) useSessions.getState().upsert([r.summary]);
+        // The address named one agent's part of a conversation that switched agents: the conversation has its own.
+        if (r.summary && r.summary.key !== sessionKey) return go(sessionPath(r.summary.key) + window.location.search, true);
         useLive.getState().set(sessionKey, r.live, r.overlay);
       })
       .catch(() => setMissing(true));

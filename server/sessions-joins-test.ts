@@ -698,6 +698,72 @@ test('a session whose agent runs again (another run) is handed what the run befo
   assert.equal(rows(h.key)[0].joins, `run2 ${next.handed[0][0]}`);
 });
 
+/** A conversation that began on Codex and went on with Claude Code: its key, and that of the part it is in now. */
+function switched() {
+  const conversation = `codex:${crypto.randomUUID()}`;
+  const part = `claude:${crypto.randomUUID()}`;
+  const add = db.prepare('insert into session_agent_parts (key, session_key, position) values (?, ?, ?)');
+  add.run(conversation, conversation, 0);
+  add.run(part, conversation, 1);
+  return { conversation, part };
+}
+
+test('a message sent by the key of a switched conversation’s current agent waits in the conversation’s queue, and goes with Send now or at the turn’s end', async () => {
+  const { conversation, part } = switched();
+  const h = manager({ key: conversation });
+  h.attach();
+  await h.m.deliverOrQueue(part, 'from another session');
+  h.m.enqueue(part, 'a second one');
+  assert.deepEqual(rows(part), [], 'nothing waits where no queue is sent from');
+  assert.deepEqual(rows(conversation).map((x) => x.text), ['from another session', 'a second one']);
+  assert.deepEqual(summary(h)?.map((x) => x.text), ['from another session', 'a second one']);
+  await h.m.sendQueuedNow(conversation, queue(h)[0].id);
+  assert.deepEqual(h.adapter.sent, ['from another session']);
+  await turnEnds(h);
+  assert.deepEqual(h.adapter.sent, ['from another session', 'a second one']);
+  assert.deepEqual([...h.m.lives.keys()], [conversation], 'no second agent was started for it');
+});
+
+test('messages left under the key of a switched conversation’s agent are the conversation’s after a restart', async () => {
+  const { conversation, part } = switched();
+  const add = db.prepare('insert into queued (id, key, text, images, files, created_at) values (?, ?, ?, ?, ?, ?)');
+  add.run(crypto.randomUUID(), part, 'stranded first', '[]', '[]', 1);
+  add.run(crypto.randomUUID(), conversation, 'its own', '[]', '[]', 3);
+  add.run(crypto.randomUUID(), part, 'stranded second', '[]', '[]', 2);
+  const h = manager({ key: conversation, fresh: true });
+  h.attach();
+  assert.deepEqual(summary(h)?.map((x) => x.text), ['stranded first', 'stranded second', 'its own'], 'in the order they were sent');
+  assert.deepEqual(rows(part), []);
+  await h.m.sendQueuedNow(conversation, queue(h)[1].id);
+  assert.deepEqual(h.adapter.sent, ['stranded second']);
+});
+
+test('a message the queue no longer has: the page is told, and hears of the queue as it is', async () => {
+  const h = manager();
+  h.attach();
+  const heard: string[] = [];
+  h.m.queueSummary = (k: string) => heard.push(k);
+  await assert.rejects(h.m.sendQueuedNow(h.key, 'gone'), (e: any) => e instanceof HttpError && e.status === 404);
+  assert.throws(() => h.m.editQueued(h.key, 'gone', { text: 'x' }), (e: any) => e.status === 404);
+  assert.deepEqual(heard, [h.key, h.key]);
+});
+
+test('the pages hear of a switched conversation, never of one agent’s part as a session of its own', async () => {
+  const { conversation, part } = switched();
+  const add = db.prepare('insert into app_sessions (key, agent, title, created_at, updated_at) values (?, ?, ?, 1, 1)');
+  add.run(conversation, 'claude', 'The conversation');
+  add.run(part, 'claude', 'Its part');
+  const h = manager({ key: conversation });
+  const pending = new Set<string>();
+  Object.assign(h.m, { pendingSummaries: pending, flushSummaries() {} });
+  proto.queueSummary.call(h.m, part);
+  assert.deepEqual([...pending], [conversation]);
+  const read: string[] = [];
+  Object.assign(h.m, { runningHelpers: () => new Map(), rowToSummary: (r: any) => (read.push(r.key), { key: r.key }), withDependencyStates: (l: unknown[]) => l });
+  assert.equal(proto.summary.call(h.m, part).key, conversation);
+  assert.deepEqual(read, [conversation]);
+});
+
 let passed = 0;
 for (const [name, fn] of tests) {
   try {

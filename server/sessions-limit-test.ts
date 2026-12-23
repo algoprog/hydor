@@ -1976,6 +1976,7 @@ signedOutTest('a stopped session waiting for a limit can be summarized without r
     t.m.lives.clear();
     Object.assign(t.m, {
       row: proto.row.bind(t.m),
+      conversationKey: proto.conversationKey.bind(t.m),
       summary: proto.summary.bind(t.m),
       rowToSummary: proto.rowToSummary.bind(t.m),
       withDependencyStates: proto.withDependencyStates.bind(t.m),
@@ -3316,6 +3317,7 @@ test('deliverOrQueue queues subagent news while waiting on a limit or switch ins
   const t = manager();
   const enqueued: string[] = [];
   t.m.enqueue = (_key: string, text: string) => enqueued.push(text);
+  t.m.conversationKey = proto.conversationKey.bind(t.m);
   t.m.deliverOrQueue = proto.deliverOrQueue.bind(t.m);
   // Waiting on a scheduled resume: subagent news is queued, not sent.
   t.m.resumeLookup = () => Date.now() + HOUR;

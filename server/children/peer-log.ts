@@ -101,6 +101,13 @@ export class PeerLog {
     const cols = (db.prepare('pragma table_info(peer_messages)').all() as { name: string }[]).map((c) => c.name);
     if (!cols.includes('delivered_at')) db.exec('alter table peer_messages add column delivered_at integer');
     if (!cols.includes('relayed')) db.exec('alter table peer_messages add column relayed integer not null default 0');
+    // Until 0.163.1 a message could go to one part of a conversation that switched agents. Those still waiting are the
+    // conversation's now (as its queue has them); one a second agent process took there ended with that process.
+    db.exec(`update peer_messages set
+        state = case when state in ('delivered', 'working', 'limit') then 'stopped' else state end,
+        detail = case when state in ('delivered', 'working', 'limit') then 'the program ended' else detail end,
+        to_key = (select p.session_key from session_agent_parts p where p.key = peer_messages.to_key)
+      where to_key in (select key from session_agent_parts where key <> session_key)`);
   }
 
   /** Ends the timers (for a test, or when the app stops). */

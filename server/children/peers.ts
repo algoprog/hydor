@@ -13,6 +13,7 @@ import type { SessionSummary } from '../../shared/types.ts';
 import type { DB } from '../db.ts';
 import { confirmChange } from '../guide/api.ts';
 import { projectOfSession, targetsFor } from '../memory/across.ts';
+import { conversationKeyOf } from '../sessionFacts.ts';
 import { getSessionOwner } from '../users/store.ts';
 import type { Deps, RunCtx, RunTool } from '../features/types.ts';
 import { childKeys, parentOf } from './family.ts';
@@ -164,7 +165,7 @@ function statusOf(log: PeerLog, ctx: RunCtx, what: string): string {
     return line(m);
   }
   const key = keyFrom(what);
-  const list = log.sentBy(ctx.key, 10, /^(all|recent)$/i.test(key) ? undefined : key);
+  const list = log.sentBy(ctx.key, 10, /^(all|recent)$/i.test(key) ? undefined : conversationKeyOf(ctx.deps.db, key));
   if (!list.length) return 'You have sent no messages to other sessions' + (/^(all|recent)$/i.test(key) ? '.' : ' to that one.');
   return ['The messages you sent, the latest first:', ...list.map(line)].join('\n');
 }

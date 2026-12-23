@@ -327,6 +327,24 @@ test('words for the agent', () => {
   assert.match(PeerLog.words({ ...m, state: 'stopped', detail: 'boom' }, clock), /^stopped: boom$/);
 });
 
+test('messages to one part of a conversation that switched agents are the conversation’s: those waiting wait on, one a second agent took has stopped', () => {
+  const add = db.prepare('insert into session_agent_parts (key, session_key, position) values (?, ?, ?)');
+  add.run('codex:b', 'codex:b', 0);
+  add.run('claude:part', 'codex:b', 1);
+  const waiting = send('claude:a', 'claude:part').id;
+  const taken = send('claude:a', 'claude:part').id;
+  handOver(taken, 'claude:part');
+  const other = send('claude:a', 'acp:c').id;
+  const again = new PeerLog(db, { doing: () => undefined, status: (k) => status.get(k), error: () => undefined, limitPending: () => false, limitUntil: () => undefined, titleOf: () => undefined, tell() {}, changed() {} }, () => clock);
+  assert.deepEqual([again.get(waiting)!.to, again.get(waiting)!.state], ['codex:b', 'queued']);
+  assert.deepEqual([again.get(taken)!.to, again.get(taken)!.state, again.get(taken)!.detail], ['codex:b', 'stopped', 'the program ended']);
+  assert.deepEqual([again.get(other)!.to, again.get(other)!.state], ['acp:c', 'queued']);
+  status.set('codex:b', 'working');
+  again.deliveredId('codex:b', waiting);
+  assert.equal(again.get(waiting)!.state, 'working', 'and it is marked as it goes');
+  again.close();
+});
+
 for (const [name, fn] of tests) {
   try {
     await fn();

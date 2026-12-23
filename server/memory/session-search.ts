@@ -1,12 +1,14 @@
 // Searching past conversations: by words (the app's full-text index of every session) and, when search by meaning is
 // on, by what the user asked. search_sessions and memory_search both use it; `keep` limits it to the sessions a
 // caller may find (a project's, or those of the projects open to it). The current session and sessions with memory
-// off are never found, and a subagent's words count for the session that started it.
+// off are never found, and a subagent's words count for the session that started it, as those of each agent a
+// conversation switched between count for the conversation.
 import { ftsQuery } from '../indexer/index.ts';
 import { line } from '../mcp.ts';
 import type { DB } from '../db.ts';
 import type { RunCtx } from '../features/types.ts';
 import { sessionExtra } from '../sessionExtra.ts';
+import { conversationKeyOf } from '../sessionFacts.ts';
 import { meaningOn, queryVector } from './embed.ts';
 import { anyWords } from './search.ts';
 import { nearSessions } from './transcripts.ts';
@@ -67,6 +69,7 @@ export async function findSessions(
     let key: string | null = k;
     const p = parent.get(k) as { hidden: number; parent_key: string | null } | undefined;
     if (p?.hidden) key = p.parent_key;
+    if (key) key = conversationKeyOf(db, key);
     if (key && (key === ctx.key || sessionExtra(db, key).memory === false)) key = null;
     if (key && o.keep && !o.keep(key, ctx.deps.sessions.summary(key)?.cwd)) key = null;
     allowed.set(k, key);

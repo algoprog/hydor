@@ -27,7 +27,7 @@ import { dependencyWaiters, endDependencyWait, withDependencyStates } from './ch
 import type { Ending } from '../shared/ending.ts';
 import type { JobEntry } from '../shared/jobs.ts';
 import { kvGet, kvSet } from './db.ts';
-import { RETIRE_SESSION } from './sessionFacts.ts';
+import { conversationKeyOf, RETIRE_SESSION } from './sessionFacts.ts';
 import { answerHeld, heldCards } from './heldCards.ts';
 import { answersText, dropForm, recordStandingAnswer, standingForm, standingForms } from './openForms.ts';
 import { formContent } from '../shared/forms.ts';
@@ -766,6 +766,13 @@ export class SessionManager extends EventEmitter {
         runner.stop(500);
         continue;
       }
+      if (this.conversationKey(k) !== k) {
+        // Started by the key of one part of a conversation (until 0.163.1): a second process on the transcript that the
+        // conversation's own agent writes, whose questions no page showed.
+        console.warn(`[restore] ${meta.runId}: stopped a second agent on ${this.conversationKey(k)}`);
+        runner.stop(500);
+        continue;
+      }
       // Idle since the agent's last output, not since this server started (connect() replays the output, which
       // touches it): restarted more often than IDLE_STOP_HOURS (17 times on 11 November 2026), the server never
       // stopped an idle agent, and 42 of them were left running with 11 GB.
@@ -983,7 +990,7 @@ export class SessionManager extends EventEmitter {
   }
 
   conversationKey(key: string): string {
-    return (this.db.prepare('select session_key from session_agent_parts where key = ?').get(key) as { session_key: string } | undefined)?.session_key ?? key;
+    return conversationKeyOf(this.db, key);
   }
 
   private partActivity(key: string) {
@@ -1003,6 +1010,7 @@ export class SessionManager extends EventEmitter {
   }
 
   summary(key: string): SessionSummary | null {
+    key = this.conversationKey(key);
     const r = this.row(key);
     // A Claude Code subagent just started, which the index has not read yet: what its lead's agent says of it.
     if (!r) return pendingSummary(leadsOf(this), key);
@@ -1016,7 +1024,7 @@ export class SessionManager extends EventEmitter {
       db: this.db,
       children,
       read: (key) => {
-        const row = this.row(key);
+        const row = this.row(this.conversationKey(key));
         return row ? this.rowToSummary(row, children) : null;
       },
       ending: (key) => (ending.get(key) as { ended: Ending | null } | undefined)?.ended ?? undefined,
@@ -1062,7 +1070,8 @@ export class SessionManager extends EventEmitter {
   }
 
   queueSummary(key: string) {
-    this.pendingSummaries.add(key);
+    // Never one part of a conversation that switched agents: the pages would list it as a session of its own.
+    this.pendingSummaries.add(this.conversationKey(key));
     this.flushSummaries();
   }
 
@@ -4234,6 +4243,8 @@ export class SessionManager extends EventEmitter {
    * address". A second caller now waits for the first's start.
    */
   start(key: string, cfg: LiveConfig = {}, prompt?: string, subscriptionOnly = false): Promise<void> {
+    // By the key of the agent it runs on now, a second process would start on the transcript the first one writes.
+    key = this.conversationKey(key);
     if (this.agentSwitches?.has(key)) return Promise.reject(new HttpError(409, 'The session is switching agents'));
     if (this.lives.has(key)) return Promise.resolve();
     const going = this.agentStarts.get(key);
@@ -4866,6 +4877,10 @@ export class SessionManager extends EventEmitter {
   private loadQueues() {
     if (this.queuesLoaded) return;
     this.queuesLoaded = true;
+    // Until 0.163.1 a message to a conversation that switched agents could be filed under its current agent's part, where
+    // nothing sent it (on 23 December 2026 three waited for hours, and Send now said they had gone out).
+    this.db.prepare(`update queued set key = (select p.session_key from session_agent_parts p where p.key = queued.key)
+      where key in (select key from session_agent_parts where key <> session_key)`).run();
     for (const r of this.db.prepare('select id, key, text, images, files, created_at, joins from queued order by coalesce(pos, created_at), created_at').all() as { id: string; key: string; text: string; images: string | null; files: string | null; created_at: number; joins: string | null }[]) {
       const q = this.queues.get(r.key) ?? [];
       q.push({ id: r.id, text: r.text, images: JSON.parse(r.images ?? '[]'), files: JSON.parse(r.files ?? '[]'), at: r.created_at, joins: joinsOf(r.joins) });
@@ -4922,6 +4937,7 @@ export class SessionManager extends EventEmitter {
    * waits for Resume, as after a stop, so the message does not wake the session.
    */
   enqueue(key: string, text: string, images: ImageInput[] = [], files: FileInput[] = [], hold = false) {
+    key = this.conversationKey(key);
     refuseSubagent(leadsOf(this), key);
     if (!text.trim() && !images.length && !files.length) throw new HttpError(400, 'Empty message');
     this.loadQueues();
@@ -5185,6 +5201,12 @@ export class SessionManager extends EventEmitter {
     throw new HttpError(409, 'The agent has this message already: it goes into the running turn at its next step');
   }
 
+  /** A page asked for a message the queue no longer has: it hears of the queue as it is, so that the row goes. */
+  private queueGone(key: string) {
+    this.queueSummary(key);
+    return new HttpError(404, 'That message already went out');
+  }
+
   /** Sends one queued message right away: into the running turn if there is one. */
   async sendQueuedNow(key: string, id: string) {
     if (this.gates.has(key)) throw new HttpError(409, 'The agent has not started yet: it gets your first message when the memory is ready (or press Start now).');
@@ -5194,7 +5216,7 @@ export class SessionManager extends EventEmitter {
     if (pos >= 0 && this.joining(key, this.queues.get(key)![pos])) return;
     const held = this.held.has(key);
     const m = this.take(key, id);
-    if (!m) throw new HttpError(404, 'That message already went out');
+    if (!m) throw this.queueGone(key);
     try {
       await this.deliver(key, m);
     } catch (e) {
@@ -5214,7 +5236,7 @@ export class SessionManager extends EventEmitter {
   editQueued(key: string, id: string, o: { text: string; keep?: string[]; images?: ImageInput[]; files?: FileInput[] }) {
     this.loadQueues();
     const m = this.queues.get(key)?.find((x) => x.id === id);
-    if (!m) throw new HttpError(404, 'That message already went out');
+    if (!m) throw this.queueGone(key);
     let images = m.images;
     let files = m.files;
     let dropped: string[] = [];
@@ -5359,6 +5381,7 @@ export class SessionManager extends EventEmitter {
    * their own words, sent like one they typed (also to Antigravity CLI), but queued, as news is, while a limit or an account switch holds the session.
    */
   async deliverOrQueue(key: string, text: string, o: { person?: boolean; lead?: boolean; news?: boolean; resume?: boolean; scheduled?: boolean } = {}) {
+    key = this.conversationKey(key);
     if (!o.person && !o.scheduled && !o.lead && !o.resume && this.acpAccountAgentOf(key) === 'antigravity') {
       // The app starts no turns of its own on Antigravity CLI but for its Hydor subagents' work, the end of runs it started
       // (Experiments) and continuing a session after its plan's limit (ANTIGRAVITY_NOT_BY_ITSELF): what else it would send it by itself (an app's answer, a
@@ -5402,6 +5425,7 @@ export class SessionManager extends EventEmitter {
 
   /** Hands a message to the session's agent; 'queued' when it went to the queue instead, for the agent to take later. */
   async send(key: string, text: string, images: ImageInput[] = [], files: FileInput[] = [], subscriptionOnly = false): Promise<'queued' | undefined> {
+    key = this.conversationKey(key);
     refuseSubagent(leadsOf(this), key);
     if (!text.trim() && !images.length && !files.length) throw new HttpError(400, 'Empty message');
     const queued = () => {

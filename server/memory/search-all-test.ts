@@ -276,6 +276,20 @@ test('search_sessions: project this, all (the default) or a name; the opt-out; e
   assert.ok(!(await call(here, 'search_sessions', { query: 'rollback zebra' })).includes('claude:gamma1'));
 });
 
+test('search_sessions gives a conversation that switched agents once, by its own key; its parts are never sessions of their own', async () => {
+  const part = db.prepare('insert into session_agent_parts (key, session_key, position) values (?, ?, ?)');
+  session('codex:switched', 'Quokka migration', alphaDir, 'Plan the quokka migration.', { space: alpha.id });
+  session('claude:switchedpart', 'Its second agent', alphaDir, 'Go on with the quokka migration, step two.', { space: alpha.id });
+  part.run('codex:switched', 'codex:switched', 0);
+  part.run('claude:switchedpart', 'codex:switched', 1);
+  const found = await call(here, 'search_sessions', { query: 'quokka migration' });
+  assert.equal(found.split('codex:switched').length - 1, 1, found);
+  assert.ok(!found.includes('claude:switchedpart'), found);
+  const later = await call(here, 'search_sessions', { query: 'quokka step two' });
+  assert.ok(later.includes('codex:switched') && !later.includes('claude:switchedpart'), later);
+  assert.match(await call(ctxIn('codex:switched', alphaDir), 'search_sessions', { query: 'quokka' }), /No past conversation matches/, 'nor is it found from itself');
+});
+
 test('wiki_status and wiki_read with project: another project’s wiki, read only', async () => {
   const st = JSON.parse(await call(here, 'wiki_status', { project: 'Beta' }));
   assert.deepEqual([st.project, st.readOnly, st.empty, st.root], ['Beta', true, false, path.join(betaDir, 'wiki-memory')]);

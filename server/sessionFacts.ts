@@ -3,6 +3,15 @@
 // A module of its own, so that server/stats.ts and server/spaces/activity.ts share it without importing each other.
 import type { DB } from './db.ts';
 
+/**
+ * The conversation a key belongs to. One that switched agents in place has a transcript, with a key of its own, for each
+ * agent it ran on (session_agent_parts); the app knows the conversation only by its first key. A part's key stands in
+ * transcripts, the search index and old links: whatever takes a key from there asks here first.
+ */
+export function conversationKeyOf(db: DB, key: string): string {
+  return (db.prepare('select session_key from session_agent_parts where key = ?').get(key) as { session_key: string } | undefined)?.session_key ?? key;
+}
+
 /** The app record names only the last program in a conversation. Match it to that transcript alone
  * when an older index has no program from the header yet. */
 export const ACTIVE_ACP = `

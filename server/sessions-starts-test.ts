@@ -42,6 +42,7 @@ function manager(startNow?: () => Promise<void>) {
     agentStarts: new Map(),
     timelines: new Map(),
     timeline: async () => {},
+    conversationKey: (k: string) => k,
     queueSummary() {},
     queueAncestors() {},
     watchJoins() {},
@@ -137,6 +138,48 @@ test('Antigravity CLI gets a person’s messages and its lead’s; the app’s o
   m.acpAccountAgentOf = () => 'grok';
   await proto.deliverOrQueue.call(m, 'acp:g', 'a result of a subagent');
   assert.equal(sent.at(-1), 'a result of a subagent');
+});
+
+// On 23 December 2026 a message sent by the key of a switched conversation's current agent started a second Claude Code
+// on its transcript, which waited for hours on a question no page showed.
+test('a conversation that switched agents starts once, whichever of its keys asks; a second agent left on it is stopped at a restart', async () => {
+  const file = path.join(config.dataDir, 'switched.db');
+  fs.rmSync(file, { force: true });
+  const db = openDb(file);
+  const conversation = 'codex:conversation1';
+  const part = 'claude:00000000-0000-0000-0000-0000000000bb';
+  const add = db.prepare('insert into session_agent_parts (key, session_key, position) values (?, ?, ?)');
+  add.run(conversation, conversation, 0);
+  add.run(part, conversation, 1);
+  const started: string[] = [];
+  const m = { ...manager(), db, conversationKey: proto.conversationKey, startNow: async (k: string) => void started.push(k) };
+  await proto.start.call(m, part);
+  assert.deepEqual(started, [conversation]);
+  m.lives.set(conversation, live(conversation, 'first'));
+  await proto.start.call(m, part);
+  assert.deepEqual(started, [conversation], 'it runs already');
+
+  const run = (runId: string, meta: Record<string, unknown>) => {
+    const r: any = Object.assign(new EventEmitter(), {
+      stops: 0,
+      meta: { runId, agent: 'claude', cwd: '/tmp', createdAt: 1, opts: { sessionId: part.slice(7) }, ...meta },
+      isAlive: () => true, connect: async () => {}, send() {}, write() {}, cleanup() {}, lastOutputAt: () => null, stop: () => r.stops++,
+    });
+    return r;
+  };
+  const own = run('own', { key: conversation, nativeKey: part });
+  const second = run('second', { key: part, createdAt: 2 });
+  const attached: string[] = [];
+  const discover = Runner.discover;
+  Runner.discover = () => [own, second];
+  try {
+    await proto.restore.call({ ...m, attach: (l: any) => attached.push(`${l.key} ${l.runner.meta.runId}`), transcriptFor: () => null, keepQueueGoing() {}, sweepMcpRunFiles() {}, resumeGates: async () => {} });
+  } finally {
+    Runner.discover = discover;
+    db.close();
+  }
+  assert.deepEqual(attached, [`${conversation} own`], 'the conversation keeps the agent it runs on');
+  assert.deepEqual([own.stops, second.stops], [0, 1]);
 });
 
 test('Antigravity CLI gets its Hydor subagents’ replies (news): now when it is free, in its queue at work, held for the person at its plan’s limit or signed out', async () => {
