@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.163.0 · 23 December 2026
+
+The welcome tour asks whether your agent should delegate to cheaper subagents, and new installs start with it off.
+
+- **Delegate to cheaper subagents?** is a new step after you sign in. Your main agent plans and checks, and cheaper models do the clear parts. It costs up to 20% less, with similar results: in our test on 58 coding tasks, delegating cost 18% less and solved 97% of them, and the main model alone solved 95%.
+- **One agent does the work** is picked to start with, so new sessions open on the agent’s default model. **Automatic** joins the **Model** menu when you turn delegating on.
+- If you already use Hydor, nothing changes: delegating stays as you have it. Change it anytime with **Lead with subagents** in Settings → Models → Tiers.
+- Sessions you start in the cloud follow the same choice.
+
 ## 0.162.1 · 22 December 2026
 
 One notification for what you asked, when it’s really done. Arena matches keep the settings you picked.
