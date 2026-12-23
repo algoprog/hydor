@@ -1,3 +1,4 @@
+import type { ModelPause } from '../history/claude.ts';
 import { EventEmitter } from 'node:events';
 import type {
   Agent,
@@ -56,6 +57,7 @@ export interface LiveConfig {
  *   'identity'   the session id / transcript path became known
  *   'ratelimit'  fresh plan-usage numbers
  *   'limithit'   the turn stopped because the plan's usage ran out
+ *   'modelpaused'  the turn stopped because the maker paused the session's model for the account for a while (Claude Code): no usage limit
  *   'signedout'  the turn stopped because the program's account is signed out (or its token was turned away)
  *   'verifyneeded'  the turn did nothing because the maker wants the signed-in account verified first (Antigravity CLI)
  *   'call'       a model call finished: what it used (ModelCall)
@@ -79,6 +81,12 @@ export abstract class LiveAdapter extends EventEmitter {
   lastActivity = Date.now();
   /** The last completed turn actually stopped at a usage limit; undefined until its outcome is known. */
   limitStopped?: boolean;
+  /**
+   * The last completed turn stopped because the maker paused the session's model for its account (LiveAdapter 'modelpaused'),
+   * and until when, as far as it said. The session counts as stopped (limitStopped) too, but it is no usage limit: no other
+   * account takes it.
+   */
+  modelPaused?: ModelPause;
   /** The last completed turn stopped because its account is signed out, or must be verified first (not a usage limit); reset at each turn's end. */
   signedOut?: boolean;
   /**

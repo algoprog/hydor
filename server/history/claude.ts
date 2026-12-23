@@ -96,6 +96,7 @@ interface TurnAcc {
   model?: string;
   interrupted?: boolean;
   subscriptionRefused?: boolean;
+  modelPaused?: boolean;
 }
 
 type Json = Record<string, any>;
@@ -108,6 +109,28 @@ export function claudeSubscriptionRefused(message: Record<string, unknown>): boo
     message.apiErrorCode === 'oauth_not_allowed_for_organization' ||
     message.api_error_code === 'oauth_not_allowed_for_organization'
   );
+}
+
+/** A model Anthropic paused for an account's organization: which, and until when, as far as it said. */
+export interface ModelPause {
+  model?: string;
+  until?: number;
+}
+
+/**
+ * Anthropic paused one model for the account's organization for a while: a 403 with the code model_access_suspended,
+ * 'model: "claude-opus-5-6" is suspended for this organization until 2026-12-23T22:54:25Z. The suspension is temporary.'
+ * It is no usage limit (the plan has usage left) and no sign-out. Null for any other message, a generic 403 included.
+ */
+export function claudeModelPaused(m: Record<string, any>): ModelPause | null {
+  const content = m.message?.content;
+  const said = typeof m.result === 'string' ? m.result : Array.isArray(content) ? content.map((b: Json) => (b?.type === 'text' ? String(b.text ?? '') : '')).join('') : '';
+  const words = /(?:model: ?"([^"]+)" )?is suspended for this (?:organization|account)(?: until (\d{4}-\d\d-\d\dT[\d:.]+Z))?/.exec(said);
+  // Programs older than the code say it in words alone.
+  const coded = m.api_error_code === 'model_access_suspended' || m.apiErrorCode === 'model_access_suspended';
+  if (!coded && !(words && (m.api_error_status === 403 || m.apiErrorStatus === 403))) return null;
+  const until = words?.[2] ? Date.parse(words[2]) : NaN;
+  return { ...(words?.[1] ? { model: words[1] } : {}), ...(Number.isFinite(until) ? { until } : {}) };
 }
 
 export const CALL_BUCKET_MS = 10_000;
@@ -349,7 +372,7 @@ export class ClaudeParser {
       id: `turn:${t.id}`,
       seq: 0,
       ts: t.last,
-      status: status ?? (t.interrupted ? 'interrupted' : t.subscriptionRefused ? 'failed' : 'completed'),
+      status: status ?? (t.interrupted ? 'interrupted' : t.subscriptionRefused || t.modelPaused ? 'failed' : 'completed'),
       durationMs: t.last - t.start,
       tokens: { input: t.tokensIn, output: t.tokensOut, cacheRead: t.cacheRead, ...(t.cacheWrite ? { cacheWrite: t.cacheWrite } : {}) },
       ...(t.genMs ? { modelMs: t.genMs } : {}),
@@ -588,6 +611,7 @@ export class ClaudeParser {
     const msg = m.message ?? {};
     const subscriptionRefused = claudeSubscriptionRefused(m);
     if (this.turn && subscriptionRefused) this.turn.subscriptionRefused = true;
+    if (this.turn && (m.isApiErrorMessage || m.is_api_error_message) && claudeModelPaused(m)) this.turn.modelPaused = true;
     const msgId: string | undefined = msg.id;
     if (msg.model && msg.model !== '<synthetic>') {
       this.summary.model = msg.model;

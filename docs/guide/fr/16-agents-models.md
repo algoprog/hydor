@@ -432,6 +432,16 @@ Si Claude Code interrompt votre requête à cause d’un problème de facturatio
 - Quand aucun n’a de marge, la session continue d’elle-même sur le premier compte disponible, avec **Reprendre après les limites d’utilisation** activé, et son avis indique quand. L’agent qui a démarré un sous-agent Hydor apprend qu’il continue, et non qu’il a échoué.
 - Si Hydor ne peut pas changer de compte, l’erreur de facturation reste visible dans la session.
 
+### Quand Anthropic met un modèle en pause
+
+Anthropic peut mettre un modèle en pause pour un compte pendant un certain temps. La requête est refusée avec « 403 … is suspended for this organization until … », alors que le forfait a encore de l’utilisation. Ce n’est pas une limite d’utilisation, et Hydor la traite à part :
+
+- Un avis au-dessus de la zone de message indique quel modèle est en pause et jusqu’à quand.
+- Avec **Reprendre après les limites d’utilisation** activé, la session continue automatiquement une minute après la fin de la pause. S’il est désactivé, appuyez sur **Reprendre à la fin de la pause**.
+- Pour continuer tout de suite, appuyez sur **Continuer dans Codex** (ou un autre agent que vous avez) : votre prochain message y poursuit la conversation. Les agents dont tous les comptes sont à leur limite ne sont pas proposés.
+- **Changer de compte à une limite** et **Utiliser le crédit d’API à une limite** n’agissent jamais lors d’une pause : la session reste donc sur son compte. [La politique d’utilisation d’Anthropic](https://www.anthropic.com/legal/aup) interdit de contourner une exclusion avec un autre compte, et le faire automatiquement pourrait mettre vos autres comptes en danger.
+- Un sous-agent Hydor attend de la même façon, et l’agent qui l’a lancé apprend qu’il continue. Un objectif piloté par l’application attend aussi.
+
 ### Quand tous les comptes sont à leur limite
 
 Claude Code et Codex peuvent continuer avec une clé d’API enregistrée si **Utiliser le crédit d’API à une limite** est activé. Si la session attend une réinitialisation, **Reprendre après les limites d’utilisation** la relance automatiquement dès qu’une offre a de l’utilisation disponible. Si le changement de compte est activé, l’avis de limite sur la page de démarrage indique quel compte se réinitialisera en premier et quand (« Work resets first, in 3 h 36 min »). Cela vaut aussi pour les sessions Grok Build. Plus de détails dans [Utilisation, limites et coûts](/guide/usage#continue-sessions-automatically-after-a-limit).

@@ -432,6 +432,16 @@ If Claude Code stops your request because of a subscription billing problem (it 
 - When none has room, the session continues by itself on the first account back, with **Resume after usage limits** on, and its notice says when. The agent that started a Hydor subagent hears that it carries on, not that it failed.
 - If Hydor can’t switch, the billing error stays visible in the session.
 
+### When Anthropic pauses a model
+
+Anthropic can pause one model for an account for a while. The request is turned away with "403 … is suspended for this organization until …", although the plan has usage left. This is not a usage limit, and Hydor treats it on its own:
+
+- A notice above the message box says which model is paused and until when.
+- With **Resume after usage limits** on, the session continues by itself a minute after the pause ends. With it off, press **Resume when it ends**.
+- To go on now, press **Continue in Codex** (or another agent you have): your next message continues the conversation there. Agents whose accounts are all at their limit are not offered.
+- **Switch accounts at a limit** and **Use API credit at a limit** never act on a pause, so the session stays on its account. [Anthropic's Usage Policy](https://www.anthropic.com/legal/aup) forbids getting round a ban with another account, and doing it automatically could put your other accounts at risk.
+- A Hydor subagent waits the same way, and the agent that started it hears that it carries on. A goal the app drives waits too.
+
 ### When every account is at its limit
 
 Claude Code and Codex can carry on with a saved API key if **Use API credit at a limit** is on. If the session is waiting for a reset, **Resume after usage limits** continues it automatically when plan usage returns. With account switching on, the limit notice on the start page names the first account to reset and when ("Work resets first, in 3 h 36 min"). This holds for Grok Build sessions too. More in [Usage, limits and costs](/guide/usage#continue-sessions-automatically-after-a-limit).

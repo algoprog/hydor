@@ -432,6 +432,16 @@ Se o Claude Code interrompe sua solicitação por causa de um problema de cobran
 - Quando nenhuma tem folga, a sessão continua sozinha na primeira conta que voltar, com **Retomar após limites de uso** ativado, e o aviso dela diz quando. O agente que iniciou um subagente do Hydor fica sabendo que ele continua, não que falhou.
 - Se o Hydor não consegue trocar, o erro de cobrança continua visível na sessão.
 
+### Quando a Anthropic pausa um modelo
+
+A Anthropic pode pausar um modelo para uma conta por algum tempo. A solicitação é recusada com “403 … is suspended for this organization until …”, embora o plano ainda tenha uso. Isso não é um limite de uso, e o Hydor trata o caso à parte:
+
+- Um aviso acima da caixa de mensagem diz qual modelo está em pausa e até quando.
+- Com **Retomar após limites de uso** ligado, a sessão continua sozinha um minuto depois que a pausa termina. Com ele desligado, pressione **Retomar quando terminar**.
+- Para continuar agora, pressione **Continuar em Codex** (ou outro agente que você tenha): sua próxima mensagem continua a conversa lá. Agentes cujas contas estão todas no limite não são oferecidos.
+- **Trocar de conta no limite** e **Usar crédito de API no limite** nunca agem em uma pausa, então a sessão fica na conta dela. [A Política de uso da Anthropic](https://www.anthropic.com/legal/aup) proíbe contornar um banimento com outra conta, e fazer isso automaticamente poderia colocar suas outras contas em risco.
+- Um subagente do Hydor espera do mesmo jeito, e o agente que o iniciou fica sabendo que ele continua. Um objetivo conduzido pelo aplicativo também espera.
+
 ### Quando todas as contas estão no limite
 
 Claude Code e Codex podem continuar com uma chave de API salva quando **Usar crédito de API no limite** está ativado. Se a sessão estiver esperando a renovação do limite, **Retomar após limites de uso** a retoma automaticamente quando houver uso disponível em um plano. Com a troca de conta ativada, o aviso na página inicial informa qual conta renova primeiro e quando ("Work resets first, in 3 h 36 min"). Isso vale também para as sessões do Grok Build. Mais em [Uso, limites e custos](/guide/usage#continue-sessions-automatically-after-a-limit).

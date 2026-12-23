@@ -6,7 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { ApprovalRequest, ModelOption, TimelineItem, ToolItem } from '../../shared/types.ts';
 import { config } from '../config.ts';
-import { claudeSubscriptionRefused, describeClaudeTool, questionsFrom } from '../history/claude.ts';
+import { claudeModelPaused, claudeSubscriptionRefused, describeClaudeTool, questionsFrom } from '../history/claude.ts';
 import { firstLine, snippetDiff, stripWrappers, wholeFileDiff } from '../history/common.ts';
 import type { Runner, RunSpec } from '../runner/client.ts';
 import { approvalTitleFor, LiveAdapter, type ApprovalAnswer, type ImageInput, type LiveConfig, type ModelCall } from './live.ts';
@@ -485,6 +485,7 @@ export class ClaudeLive extends LiveAdapter {
         // "You've hit your session limit": the plan's usage ran out mid-turn.
         if (!m.parent_tool_use_id && m.error === 'rate_limit') {
           this.limitStopped = true;
+          this.modelPaused = undefined;
           // "Fable 5.2 requires usage credits": the account's plan does not include the session's model, so the account is
           // passed over for it. Read again after a restart too, at the time it was said.
           if (m.api_error === 'model_requires_usage_credits' || m.api_error_code === 'credits_required') this.emit('modelrefused', Date.parse(m.timestamp) || Date.now());
@@ -965,21 +966,28 @@ export class ClaudeLive extends LiveAdapter {
       : this.subscriptionError ?? (claudeSubscriptionRefused(m) ? said.trim() || SUBSCRIPTION_ERROR : undefined);
     const stopping = this.state.status === 'stopping';
     this.subscriptionError = undefined;
+    // Anthropic paused the session's model for the account's organization (a 403 that says until when): neither a usage
+    // limit nor a sign-out, so it never moves the session to another account.
+    const paused = !subscriptionError && m.is_error && m.terminal_reason !== 'aborted_streaming' ? claudeModelPaused(m) : null;
     // Signed out ("Not logged in · Please run /login") or a token the API turned away (401): not a limit, and another
     // account may do the work. Each result decides afresh, a quiet turn the CLI starts by itself included.
-    this.signedOut = !subscriptionError && !!m.is_error && !LIMIT_FAILURE.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));
+    this.signedOut = !subscriptionError && !paused && !!m.is_error && !LIMIT_FAILURE.test(said) && (m.api_error_status === 401 || signedOutText('claude', said));
     // A turn the CLI starts by itself (a background task's notice) while the plan is still used up can end
     // without asking the model anything: that does not show the limit lifted, so the session stays stopped on it.
     const kept = this.limitStopped === true && !m.is_error && !((m.usage?.output_tokens ?? 0) > 0);
     // A subscription Claude Code refused stops the session as its account's limit does (it waits for an account, after a
     // restart too), but it is no limit hit: the session manager handles it on its own ('subscriptionrefused').
-    this.limitStopped = !!subscriptionError || kept || (!this.signedOut && !!m.is_error && (this.limitStopped === true || LIMIT_FAILURE.test(said)));
-    if (!replay && this.limitStopped && !kept && !subscriptionError) this.emit('limithit');
+    // A paused model stops it the same way. What stopped the turn before by a pause says nothing of a limit in this one.
+    const limited = this.limitStopped === true && !this.modelPaused;
+    this.modelPaused = paused ?? (kept ? this.modelPaused : undefined);
+    this.limitStopped = !!subscriptionError || !!paused || kept || (!this.signedOut && !!m.is_error && (limited || LIMIT_FAILURE.test(said)));
+    if (!replay && this.limitStopped && !kept && !subscriptionError && !paused) this.emit('limithit');
     if (!replay && this.signedOut) this.emit('signedout');
     this.approvals.clear();
     this.dropWaiting();
-    if (!stopping) this.state.status = subscriptionError ? 'error' : 'idle';
-    this.state.error = subscriptionError;
+    const failed = subscriptionError ?? (paused ? said.trim() || 'Anthropic paused this model for the account for a while' : undefined);
+    if (!stopping) this.state.status = failed ? 'error' : 'idle';
+    this.state.error = failed;
     this.state.turnStartedAt = undefined;
     this.overlayItems.delete('retry');
     for (const it of this.overlayItems.values()) if (it.kind === 'assistant' || it.kind === 'thinking') it.streaming = false;
@@ -1008,6 +1016,7 @@ export class ClaudeLive extends LiveAdapter {
       this.overlayItems.set(id, { kind: 'system', id, seq: 0, ts: Date.now(), level: internal ? 'warn' : 'error', text, detail: internal ? raw : undefined });
     }
     if (subscriptionError && !replay && !stopping) this.emit('subscriptionrefused');
+    if (paused && !replay && !stopping) this.emit('modelpaused');
     this.emit('result', m, replay);
   }
 
@@ -1115,6 +1124,8 @@ export class ClaudeLive extends LiveAdapter {
     if (cfg.model !== undefined) {
       await this.control({ subtype: 'set_model', model: cfg.model || 'default' });
       this.state.model = cfg.model || undefined;
+      // The pause was of the model before.
+      this.modelPaused = undefined;
     }
     if (cfg.effort !== undefined && cfg.effort) {
       await this.control({ subtype: 'apply_flag_settings', settings: { effortLevel: cfg.effort } });

@@ -1914,6 +1914,15 @@ test('a refused Claude subscription: the parent hears it carries on by itself on
   assert.equal(isChildNews(credit), true);
 });
 
+test('a paused model: the parent hears the subagent carries on when the pause ends, and reads it back as a notice', () => {
+  const failed = { ...newsBase, turn: newsTurn({ status: 'failed', reply: '' }), error: 'API Error: 403 model: "claude-opus-5-6" is suspended for this organization until 2026-11-17T04:00:00Z.' };
+  const text = resultMessage({ ...failed, after: { goes: 'resume', at: Date.UTC(2026, 10, 17, 4, 1), modelPaused: true } }, Date.UTC(2026, 10, 17, 3, 1));
+  assert.match(text, /found its model paused by Anthropic for its account and carries on by itself when the pause ends, at 04:01 UTC on 17 November \(in about 1 hour\)\.\]/);
+  assert.deepEqual(childRepliesOf(text), [{ ...newsWho, ended: 'continues', why: 'by itself when the pause ends, at 04:01 UTC on 17 November (in about 1 hour)', text: '' }]);
+  // Not carried on: the error itself.
+  assert.match(resultMessage(failed), /stopped with an error: API Error: 403/);
+});
+
 test('childRepliesOf: a person’s message, or anything that only looks like news, is none', () => {
   assert.equal(childRepliesOf('Please look at the logs too'), null);
   assert.equal(childRepliesOf('[Reply from me] hello'), null);

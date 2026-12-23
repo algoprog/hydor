@@ -326,6 +326,9 @@ flowchart TD
   - With **Switch accounts at a limit** on, the session can move to another signed-in Claude subscription with confirmed usage left for the model and continue your last request. If it cannot switch, the original billing error stays visible in the session.
   - The refused account is then passed over, also after a restart (its usage reads as room it does not have), until its usage shows its plan's limits again, a turn on it gets through, or it is signed in again or picked for a session (else it is tried again after a day at most).
   - With no other account free, the session continues by itself on the first account back (Resume after usage limits), and a subagent's lead hears that it carries on.
+- **A model Anthropic paused for an account** (a 403 that says until when, with usage left) is told apart from a usage limit.
+  - The session's notice says which model and until when, and offers the other agents that can take the conversation now. Those whose accounts are all at their limit are left out.
+  - With Resume after usage limits on, the session continues by itself a minute after the pause ends, and a subagent's lead hears that it carries on. It never moves to another account or to API credit for it.
 - **A signed-out account.** Whether an account is signed out (its sign-in ended or was revoked) is read from the program itself, its status and usage, before a message is turned away.
   - It is passed over until it is signed in again, here or in a terminal (noticed within a few minutes while the app is open). One refused for a revoked sign-in is passed over for 15 minutes.
   - Its sessions move to another signed-in account with usage left and carry on. With the setting off, or none left, a session stops with a banner and a **Sign in** button, and continues by itself once you are signed in again.

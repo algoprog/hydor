@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.164.0 · 23 December 2026
+
+When Anthropic pauses a model for your account, the session says until when, continues by itself afterwards, and offers another agent meanwhile.
+
+- A request turned away with “403 … is suspended for this organization until …” used to stop a session with only the error to read. Hydor now tells it apart from a usage limit: a notice above the message box names the paused model and says when the pause ends.
+- With **Resume after usage limits** on, the session continues by itself a minute after the pause ends. With it off, press **Resume when it ends**.
+- To go on at once, press **Continue in Codex**, or another agent you have. Agents whose accounts are all at their limit are left out.
+- The session stays on its account: **Switch accounts at a limit** and API credit are for usage limits, and never act on a pause.
+- A Hydor subagent and a goal wait the same way, and the agent that started a subagent hears that it carries on.
+
 ## 0.163.1 · 23 December 2026
 
 Messages from other sessions reach a conversation that switched agents, and **Send now** sends them.

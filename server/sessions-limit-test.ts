@@ -48,7 +48,7 @@ const agentTask = (description: string, status = 'running'): Task => ({ status, 
 
 /** A stand-in for a running Claude Code session's adapter. */
 function fakeAdapter(status = 'idle') {
-  return { tasks: new Map<string, Task>(), limitTasks: new Map<string, string>(), state: { status }, limitStopped: undefined as boolean | undefined, signedOut: undefined as boolean | undefined, exited: false };
+  return { tasks: new Map<string, Task>(), limitTasks: new Map<string, string>(), state: { status }, limitStopped: undefined as boolean | undefined, signedOut: undefined as boolean | undefined, modelPaused: undefined as { model?: string; until?: number } | undefined, exited: false };
 }
 
 /** The manager's own methods, with stand-ins for everything that would reach an agent, an account or the network. */
@@ -158,6 +158,7 @@ function manager(opts: { adapter?: ReturnType<typeof fakeAdapter>; free?: { id: 
   m.limitKept = proto.limitKept.bind(m);
   m.leaveLimit = proto.leaveLimit.bind(m);
   m.limitLiftsAt = proto.limitLiftsAt.bind(m);
+  for (const part of ['pausedUntil', 'pauseOf', 'stoppedByPause', 'afterModelPaused', 'stoppedAtLimit', 'switchBeforeSend']) m[part] = proto[part].bind(m);
   m.busyOn = proto.busyOn.bind(m);
   m.usageSoon = proto.usageSoon.bind(m);
   return {
@@ -1062,6 +1063,72 @@ signedOutTest('a Claude subscription refusal moves the session and continues wit
   t.m.arriving.get(KEY)?.done();
 });
 
+/** A turn Anthropic's pause of the model stopped, for `ms` from now (undefined: it did not say), with Resume after usage limits on or off. */
+async function pausedTurn(t: ReturnType<typeof manager>, ms: number | undefined, resume: boolean) {
+  const until = ms === undefined ? undefined : Date.now() + ms;
+  const planned: number[] = [];
+  t.m.freeAccount = async () => assert.fail('no other account may take it');
+  t.m.toCredit = async () => assert.fail('nor API credit');
+  t.m.switchAtLimit = async () => assert.fail('it is no usage limit');
+  t.m.onLimited = (_key: string, at: number) => void planned.push(at);
+  t.m.resumeLookup = () => planned.at(-1);
+  t.adapter.state.status = 'error';
+  t.adapter.limitStopped = true;
+  t.adapter.modelPaused = { model: 'claude-opus-5-6', until };
+  const live = t.m.lives.get(KEY);
+  live.key = KEY;
+  live.account = 'a';
+  const before = kvGet(db, 'auto_resume');
+  kvSet(db, 'auto_resume', resume ? '1' : '0');
+  const since = Date.now();
+  t.m.afterModelPaused(live);
+  const after = await t.m.afterLimit(KEY, since);
+  kvSet(db, 'auto_resume', before ?? '0');
+  return { until, planned, after, since };
+}
+
+signedOutTest('a paused model waits for its end on its own account, with switching on and another account free', async () => {
+  const t = manager({ free: { id: 'b' } });
+  const { until, planned, after, since } = await pausedTurn(t, 30 * 60_000, true);
+  assert.deepEqual(planned, [until! + 60_000]);
+  assert.deepEqual(after, { goes: 'resume', at: until! + 60_000, modelPaused: true });
+  assert.equal(t.m.stoppedAtLimit(KEY, since), true, 'no failure of the work');
+  assert.equal(t.m.limitLiftsAt(KEY), until, 'the scheduler keeps it on the end of the pause');
+  assert.equal(await t.continueAfterLimit(KEY), 'wait', 'continued early, it waits on');
+  assert.equal(await t.beforeResume(KEY), false);
+  await t.m.switchBeforeSend(KEY);
+  assert.deepEqual([t.calls.carryOver, t.calls.sent, t.calls.delivered], [[], [], []]);
+});
+
+signedOutTest('a paused model with Resume after usage limits off, or with no end given, stays stopped for the person', async () => {
+  const off = await pausedTurn(manager(), 30 * 60_000, false);
+  assert.deepEqual([off.planned, off.after], [[], null]);
+  const t = manager();
+  const unknown = await pausedTurn(t, undefined, true);
+  assert.deepEqual([unknown.planned, unknown.after], [[], null]);
+  assert.equal(t.m.pausedUntil(KEY), null);
+  assert.equal(t.m.limitLiftsAt(KEY), undefined);
+});
+
+signedOutTest('a pause outlives its closed program, on its own account only, and is over at its end', async () => {
+  const t = manager({ usage: { ok: true, fetchedAt: Date.now(), limited: null, windows: [] } });
+  const { until } = await pausedTurn(t, 60_000, true);
+  const live = t.m.lives.get(KEY);
+  t.m.lives.delete(KEY);
+  assert.equal(t.m.pausedUntil(KEY), until);
+  t.setFrom('b');
+  assert.equal(t.m.pausedUntil(KEY), undefined, 'moved by the person to another account');
+  t.setFrom('a');
+  t.m.lives.set(KEY, live);
+  live.adapter.modelPaused = { model: 'claude-opus-5-6', until: Date.now() - 1 };
+  assert.equal(t.m.pausedUntil(KEY), undefined);
+  assert.equal(t.m.limitLiftsAt(KEY), live.adapter.modelPaused.until, 'it continues a minute after the end, not at once');
+  live.adapter.modelPaused = { model: 'claude-opus-5-6', until: Date.now() - 61_000 };
+  assert.notEqual(t.m.limitLiftsAt(KEY), live.adapter.modelPaused.until, 'then its account counts again');
+  t.m.freeAccount = async () => null;
+  assert.equal(await t.continueAfterLimit(KEY), 'send');
+});
+
 signedOutTest('a Claude subscription refusal stays failed when account switching is off', async () => {
   const before = kvGet(db, 'auto_switch');
   kvSet(db, 'auto_switch', '0');
@@ -1648,6 +1715,7 @@ signedOutTest('limitLiftsAt leaves out an account that turned the model away, an
       accountAgentOf: () => 'claude',
       familyOf: () => family,
       accountOf: () => undefined,
+      pauseOf: () => undefined,
       lives: new Map(),
       landings: new Map(),
       lastUsageOf: (_agent: string, id: string | undefined) => reads.get(id),

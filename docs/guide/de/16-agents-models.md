@@ -432,6 +432,16 @@ Stoppt Claude Code deine Anfrage wegen eines Abrechnungsproblems beim Abo (es ka
 - Hat keines Spielraum, läuft die Sitzung bei eingeschaltetem **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** von selbst auf dem ersten wieder verfügbaren Konto weiter, und ihr Hinweis nennt, wann. Der Agent, der einen Hydor-Subagenten gestartet hat, erfährt, dass er weiterläuft und nicht gescheitert ist.
 - Kann Hydor nicht wechseln, bleibt der Abrechnungsfehler in der Sitzung sichtbar.
 
+### Wenn Anthropic ein Modell pausiert
+
+Anthropic kann ein einzelnes Modell für ein Konto eine Zeit lang pausieren. Die Anfrage wird dann mit „403 … is suspended for this organization until …“ abgewiesen, obwohl der Plan noch Nutzung übrig hat. Das ist kein Nutzungslimit, und Hydor behandelt es gesondert:
+
+- Ein Hinweis über dem Nachrichtenfeld sagt, welches Modell pausiert ist und bis wann.
+- Ist **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** an, läuft die Sitzung eine Minute nach dem Ende der Pause von alleine weiter. Ist es aus, drücke **Nach der Pause fortsetzen**.
+- Um sofort weiterzumachen, drücke **Weiter in Codex** (oder einem anderen Agenten, den du hast): Deine nächste Nachricht setzt die Unterhaltung dort fort. Agenten, deren Konten alle ihr Limit erreicht haben, werden nicht angeboten.
+- **Bei erreichtem Limit das Konto wechseln** und **Bei erreichtem Limit API-Guthaben verwenden** greifen bei einer Pause nie, die Sitzung bleibt also auf ihrem Konto. [Die Nutzungsrichtlinie von Anthropic](https://www.anthropic.com/legal/aup) verbietet es, eine Sperre mit einem anderen Konto zu umgehen, und ein automatischer Wechsel könnte deine anderen Konten gefährden.
+- Ein Hydor-Subagent wartet genauso, und der Agent, der ihn gestartet hat, erfährt, dass er weitermacht. Auch ein Ziel, das die App verfolgt, wartet.
+
 ### Wenn jedes Konto sein Limit erreicht hat
 
 Claude Code und Codex können mit einem gespeicherten API-Key weiterlaufen, wenn **Bei erreichtem Limit API-Guthaben verwenden** eingeschaltet ist. Wartet eine Sitzung auf einen Reset, setzt **Nach dem Zurücksetzen von Nutzungslimits fortsetzen** sie automatisch fort, sobald wieder Tarifnutzung verfügbar ist. Bei eingeschaltetem Kontowechsel nennt der Limit-Hinweis auf der Startseite das Konto, das als Erstes zurückgesetzt wird, und den Zeitpunkt („Work resets first, in 3 h 36 min“). Das gilt auch für Grok-Build-Sitzungen. Mehr dazu unter [Nutzung, Limits und Kosten](/guide/usage#continue-sessions-automatically-after-a-limit).

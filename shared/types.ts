@@ -570,6 +570,8 @@ export interface SessionSummary {
    * sessions that moved there just before (by name, and how many), so they have room to work.
    */
   limitKept?: { name: string; sessions: number };
+  /** Anthropic paused the session's model for its account for a while (no usage limit): which model, and until when, as far as it said. */
+  modelPaused?: { model?: string; until?: number };
   /** The added account it runs as (Settings → Accounts); missing for the program's own. */
   account?: string;
   /** Running on API credit for this program (Claude Code or Codex) after a plan limit. */

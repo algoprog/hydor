@@ -37462,5 +37462,11 @@
   "It uses the model you pick.": "Χρησιμοποιεί το μοντέλο που επιλέγετε.",
   "Delegate to cheaper subagents": "Ανάθεση σε φθηνότερους υποπράκτορες",
   "Your main agent plans and checks. Cheaper models do the clear parts.": "Ο κύριος πράκτοράς σας σχεδιάζει και ελέγχει. Φθηνότερα μοντέλα κάνουν τα σαφή κομμάτια.",
-  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "Στη δοκιμή μας με 58 εργασίες προγραμματισμού, η ανάθεση κόστισε 18% λιγότερο και έλυσε το 97%. Το κύριο μοντέλο μόνο του έλυσε το 95%."
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "Στη δοκιμή μας με 58 εργασίες προγραμματισμού, η ανάθεση κόστισε 18% λιγότερο και έλυσε το 97%. Το κύριο μοντέλο μόνο του έλυσε το 95%.",
+  "Anthropic paused {0} for this account": "Η Anthropic έθεσε το {0} σε παύση για αυτόν τον λογαριασμό",
+  "Until {0}, {1}. This is not a usage limit.": "Έως {0}, {1}. Αυτό δεν είναι όριο χρήσης.",
+  "It did not say until when. This is not a usage limit.": "Δεν ανέφερε έως πότε. Αυτό δεν είναι όριο χρήσης.",
+  "Resume when it ends": "Συνέχεια όταν τελειώσει",
+  "Sends “Continue where you left off.” a minute after the pause ends": "Στέλνει «Continue where you left off.» ένα λεπτό μετά το τέλος της παύσης",
+  "this model": "αυτό το μοντέλο"
 }

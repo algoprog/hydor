@@ -1959,6 +1959,13 @@ async function turnStep(d: Deps, key: string, t: { endedAt: number; startedAt: n
   if (d.sessions.stoppedBySubscription?.(key, t.startedAt)) {
     // The next turn will finish this round if the app carries it on (another account, API credit, or when an account has room).
     if (await d.sessions.afterLimit(key, t.startedAt)) return;
+  } else if (d.sessions.stoppedByPause?.(key, t.startedAt)) {
+    // Its model is paused for its account: it goes on when that ends, or the goal waits for the person.
+    if (await d.sessions.afterLimit(key, t.startedAt)) return;
+    const f = fresh(d, g);
+    if (!f || (f.status !== 'drafting' && f.status !== 'working')) return;
+    f._.lastTurn = t.endedAt;
+    return pause(d, f, 'Anthropic paused the session’s model for its account for a while. Resume once the pause is over, or continue in another agent.', { notice: true });
   } else if (d.sessions.stoppedAtLimit?.(key, t.startedAt)) {
     if (d.sessions.summary(key)?.resumeAt || now - t.endedAt < LIMIT_GRACE_MS) return;
     const f = fresh(d, g);

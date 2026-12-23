@@ -77,7 +77,7 @@ export interface ChildReply {
 const REPLIED = /^\[Reply from the (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*)\)\]$/;
 const STOPPED = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) was stopped before it finished(?:: (.*?))?\.(?: What it wrote is below\.)?\]$/;
 const FAILED = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) stopped with an error: (.*)\]$/;
-const CONTINUES = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) (?:reached a usage limit|found its account signed out|could not use its Claude subscription) and carries on(?: (.*?))?\.\]$/;
+const CONTINUES = /^\[The (?:Hydor subagent|child session) "(.*)" \(([^\s,()]+), (.*?)\) (?:reached a usage limit|found its account signed out|could not use its Claude subscription|found its model paused by Anthropic for its account) and carries on(?: (.*?))?\.\]$/;
 const AGAIN = /^\[The Hydor subagent "(.*)" \(([^\s,()]+)\) on (\S+) fell short: (.*?)\.? It runs again on (\S+)\.\]$/;
 const SUMMARY = /^Its reply is long \(([\d,]+) characters\), so here is a summary\./;
 

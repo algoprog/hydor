@@ -35639,5 +35639,11 @@
   "It uses the model you pick.": "選んだモデルを使います。",
   "Delegate to cheaper subagents": "安価なサブエージェントに任せる",
   "Your main agent plans and checks. Cheaper models do the clear parts.": "メインエージェントが計画と確認を行い、明確な部分は安価なモデルが担当します。",
-  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "58件のコーディング課題で行ったテストでは、任せた場合の費用は18%低く、課題の97%を解決しました。メインのモデルだけの場合は95%でした。"
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "58件のコーディング課題で行ったテストでは、任せた場合の費用は18%低く、課題の97%を解決しました。メインのモデルだけの場合は95%でした。",
+  "Anthropic paused {0} for this account": "Anthropicがこのアカウントの{0}を一時停止しました",
+  "Until {0}, {1}. This is not a usage limit.": "{0}まで（{1}）。使用量の上限ではありません。",
+  "It did not say until when. This is not a usage limit.": "いつまでかは示されていません。使用量の上限ではありません。",
+  "Resume when it ends": "終了後に再開",
+  "Sends “Continue where you left off.” a minute after the pause ends": "一時停止が終わった1分後に「Continue where you left off.」を送信します",
+  "this model": "このモデル"
 }

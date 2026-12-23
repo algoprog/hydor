@@ -12,7 +12,7 @@ import { go } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
 import { toast, toastError, useApp, useSessions, useUI } from '../../lib/store';
 import { AgentIcon, agentName } from '../../components/AgentIcon';
-import { sameProgram, sessionPrograms, useCatalog } from '../../components/AgentPickers';
+import { useCatalog } from '../../components/AgentPickers';
 import { MenuBack, MenuItem, MenuSep, Popover, useConfirm } from '../../components/ui';
 import { FeatureMenuItems } from '../registry';
 import { deleteDialog } from '../sessions/SessionList';
@@ -20,6 +20,7 @@ import { SnoozeItems } from '../sessions/SnoozeMenu';
 import { NotifyItems, setSessionNotify } from '../sessions/NotifyMenu';
 import { openTerminalAt } from '../terminal/TerminalPanel';
 import { continueIn, handoffName } from './Composer';
+import { useHandoffTargets } from './handoff-targets';
 import { copyMarkdown, downloadMarkdown, saveToLibrary } from './exportSession';
 import { canSetGoal } from '../goal/can';
 import { SetGoal } from '../goal/SetGoal';
@@ -42,7 +43,6 @@ interface Actions {
   onFork: () => void;
   onPullRequest: () => void;
   /** Custom has a model to run (Settings → Models), so a conversation can continue there. */
-  customReady: boolean;
   hasChildren: boolean;
 }
 
@@ -57,10 +57,11 @@ export function SessionMenu({ s, anchor, open, hasChildren, onClose, onRename, o
   const [confirm, confirmNode] = useConfirm();
   const hide = () => setShown(null);
   // Known before the menu opens, so its items don't shift as it loads.
-  const customReady = !!useCatalog('acp', 'console')?.models.length;
+  // Read before the menu opens, so Custom is in it (or not) from the start (useHandoffTargets).
+  useCatalog('acp', 'console');
   return (
     <>
-      {open && <MenuBody s={s} anchor={anchor} close={onClose} show={setShown} confirm={confirm} onRename={onRename} onFork={onFork} onPullRequest={onPullRequest} customReady={customReady} hasChildren={hasChildren} />}
+      {open && <MenuBody s={s} anchor={anchor} close={onClose} show={setShown} confirm={confirm} onRename={onRename} onFork={onFork} onPullRequest={onPullRequest} hasChildren={hasChildren} />}
       {confirmNode}
       {s.worktree && <WorktreeDialog s={s} open={shown === 'worktree'} onClose={hide} />}
       <SetGoal s={s} open={shown === 'goal'} onClose={hide} />
@@ -71,7 +72,7 @@ export function SessionMenu({ s, anchor, open, hasChildren, onClose, onRename, o
 }
 
 /** There only while the menu is open, so it opens at its main list each time. */
-function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullRequest, customReady, hasChildren }: { s: SessionSummary } & Actions) {
+function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullRequest, hasChildren }: { s: SessionSummary } & Actions) {
   // A submenu in the main list's place; coming back slides the other way.
   const [at, setAt] = useState<{ sub: Submenu | null; back?: boolean }>({ sub: null });
   const enter = (sub: Submenu) => setAt({ sub });
@@ -83,17 +84,7 @@ function MenuBody({ s, anchor, close, show, confirm, onRename, onFork, onPullReq
   // A confidential or browser-only session stays with its agent: no read-only link, no pull request, no other agent.
   const closed = isConfidential(s.extra);
   const browserOnly = s.extra?.browserOnly === true;
-  // Any non-confidential, non-browser-only session can hand off to another usable program (a Codex session open
-  // elsewhere is read-only here).
-  const handsOff = !closed && !browserOnly && !s.subagentOf && !(s.agent === 'codex' && !running && s.external);
-  const programs = useApp((x) => x.boot?.programs);
-  const acpList = useApp((x) => x.boot?.acpAgents);
-  const currentProgram = { agent: s.agent, acp: s.acpAgent, acpName: s.acpName };
-  const targets = handsOff
-    ? sessionPrograms(programs, acpList, currentProgram).filter(
-        (p) => !sameProgram(p, currentProgram) && !(p.agent === 'acp' && p.acp === 'console' && !customReady),
-      )
-    : [];
+  const targets = useHandoffTargets(s);
   const resumeCmd = s.agent === 'claude' ? `cd ${s.cwd ?? '~'} && claude --resume ${s.id}` : `codex resume ${s.id}`;
 
   const replay = hasChildren && (

@@ -74,7 +74,7 @@ function limitTitle(agent: AccountAgent, target: { name: string } | null, signed
 }
 
 /** Renders again every `ms` while `on`, so "in 1 h 31 min" keeps counting down. */
-function useTicking(on: boolean, ms = 30_000) {
+export function useTicking(on: boolean, ms = 30_000) {
   const [, set] = useState(0);
   useEffect(() => {
     if (!on) return;

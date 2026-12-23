@@ -432,6 +432,16 @@ Si Claude Code detiene tu solicitud por un problema de facturación de la suscri
 - Cuando ninguna tiene margen, la sesión continúa por sí sola en la primera cuenta que vuelva, con **Reanudar tras los límites de uso** activado, y su aviso dice cuándo. El agente que inició un subagente de Hydor recibe el aviso de que continúa, no de que falló.
 - Si Hydor no puede cambiar de cuenta, el error de facturación sigue visible en la sesión.
 
+### Cuando Anthropic pausa un modelo
+
+Anthropic puede pausar un modelo para una cuenta durante un tiempo. La petición se rechaza con «403 … is suspended for this organization until …», aunque al plan le quede uso. No es un límite de uso, y Hydor lo trata aparte:
+
+- Un aviso sobre el cuadro de mensaje dice qué modelo está en pausa y hasta cuándo.
+- Con **Reanudar tras los límites de uso** activado, la sesión continúa por sí sola un minuto después de que termine la pausa. Si está desactivado, pulsa **Reanudar cuando termine**.
+- Para seguir ya, pulsa **Continuar en Codex** (u otro agente que tengas): tu próximo mensaje continúa la conversación allí. No se ofrecen los agentes cuyas cuentas están todas en su límite.
+- **Cambiar de cuenta en un límite** y **Usar crédito de API en un límite** nunca actúan ante una pausa, así que la sesión se queda en su cuenta. [La Política de uso de Anthropic](https://www.anthropic.com/legal/aup) prohíbe eludir un bloqueo con otra cuenta, y hacerlo automáticamente podría poner en riesgo tus otras cuentas.
+- Un subagente de Hydor espera igual, y el agente que lo inició se entera de que continúa. Un objetivo que lleva la aplicación también espera.
+
 ### Cuando todas las cuentas están en su límite
 
 Claude Code y Codex pueden continuar con una clave de API guardada si **Usar crédito de API en un límite** está activado. Si la sesión espera a un restablecimiento, **Reanudar tras los límites de uso** la reanuda automáticamente cuando vuelve a haber uso disponible en un plan. Si el cambio de cuenta está activado, el aviso de la página de inicio indica qué cuenta se restablece primero y cuándo («Work resets first, in 3 h 36 min»). Esto vale también para las sesiones de Grok Build. Más información en [Uso, límites y costos](/guide/usage#continue-sessions-automatically-after-a-limit).

@@ -38,7 +38,7 @@ import { keptOfTranscript, type Indexer } from './indexer/index.ts';
 import { forget as forgetKept } from './indexer/kept.ts';
 import { Runner, type RunMeta, type RunSpec } from './runner/client.ts';
 import { buildHandoff, collectGitState, prepareHandoffBundle, removeHandoffBundle, splitHandoff, type HandoffExtras, type HandoffMediaRef, type HandoffPageRef, type HandoffSubagentRef } from './handoff.ts';
-import { ClaudeParser } from './history/claude.ts';
+import { ClaudeParser, type ModelPause } from './history/claude.ts';
 import { Timeline } from './timeline.ts';
 import { DoingTracker, type TrackOut } from './doing/tracker.ts';
 import { getPlan } from './plan/store.ts';
@@ -414,7 +414,7 @@ const familyName = (family: string) => family.charAt(0).toUpperCase() + family.s
  * first, or a turn got through). A session its account's sign-out stopped moves the same way (`signedOut`), and so does one
  * whose Claude subscription Claude Code refused (`subscriptionRefused`), which may also wait for an account to have room.
  */
-export type LimitAfter = { goes: 'account'; to: string; signedOut?: boolean; subscriptionRefused?: boolean } | { goes: 'credit'; subscriptionRefused?: boolean } | { goes: 'resume'; at: number; subscriptionRefused?: boolean } | { goes: 'on' };
+export type LimitAfter = { goes: 'account'; to: string; signedOut?: boolean; subscriptionRefused?: boolean } | { goes: 'credit'; subscriptionRefused?: boolean } | { goes: 'resume'; at: number; subscriptionRefused?: boolean; modelPaused?: boolean } | { goes: 'on' };
 
 /** How long a session moving by itself onto another account waits at most for the one before it to show its cost there. */
 const ARRIVAL_MS = 90_000;
@@ -898,6 +898,7 @@ export class SessionManager extends EventEmitter {
       resumeAt,
       // Waiting out a limit although an account has room: that account is kept for the sessions moved there lately.
       limitKept: resumeAt !== undefined ? this.limitKept(r.key) : undefined,
+      modelPaused: this.pauseOf(r.key),
       delivering: this.sending?.has(r.key) || undefined,
       ...this.queueOf(r.key),
       scheduled: this.scheduledLookup?.(r.key),
@@ -1228,6 +1229,8 @@ export class SessionManager extends EventEmitter {
         // One its account stopped may go on by itself: finishedNotice tells of it, once that is settled.
         if (this.stoppedByAccount(s.key)) {
           if (!busy(prev.status)) this.finishedNotice(s, st, true, now);
+        } else if (this.pausedUntil(s.key) !== undefined && this.resumeLookup?.(s.key) !== undefined) {
+          // Its model is paused and it continues by itself when that ends: the turn that does has the notice.
         } else this.notify({ ...base, kind: 'failed', body: s.live?.error ? s.live.error.slice(0, 200) : 'Stopped with an error', ...(this.heard(s) ? {} : { quiet: true }) } satisfies NotifyEvent);
       } else if (st === 'off') {
         // Its process ended, and what it started with it: a notice held for that work no longer comes. Its jobs outlive
@@ -1640,6 +1643,55 @@ export class SessionManager extends EventEmitter {
     const next = this.resumeLookup?.(key);
     if (!next) return null;
     return credit ? { goes: 'credit', subscriptionRefused: true } : { goes: 'resume', at: next, subscriptionRefused: true };
+  }
+
+  /** When each session's turn last ended because Anthropic paused its model for its account. */
+  private pauseEnds?: Map<string, number>;
+
+  /** Whether Anthropic's pause of the session's model for its account, rather than the work, stopped this turn. */
+  stoppedByPause(key: string, since: number): boolean {
+    return (this.pauseEnds?.get(key) ?? -1) >= since;
+  }
+
+  /**
+   * Until when Anthropic paused the session's model for its account: a time, null when it did not say, undefined when it is
+   * not paused (or that time has come).
+   */
+  pausedUntil(key: string): number | null | undefined {
+    const p = this.pauseOf(key);
+    return p && (p.until ?? null);
+  }
+
+  /** The pauses of sessions whose program was closed meanwhile (it rested too long), with the account each was of. */
+  private pauses?: Map<string, { pause: ModelPause; account?: string }>;
+
+  /** The pause of the session's model for its account, while it lasts (and `over` ms more). */
+  private pauseOf(key: string, over = 0): ModelPause | undefined {
+    const l = this.lives.get(key);
+    const kept = l ? undefined : this.pauses?.get(key);
+    const p = l ? l.adapter.modelPaused : kept && kept.account === this.accountOf(key) ? kept.pause : undefined;
+    return p && (p.until === undefined || p.until + over > Date.now()) ? p : undefined;
+  }
+
+  /**
+   * Anthropic paused the session's model for its account's organization until a time it said (a 403, with usage left). That is
+   * a decision about the account, not a limit it ran into, and Anthropic's Usage Policy forbids getting round one with
+   * another account: so, unlike after a usage limit, the session is never moved to another Claude account or to API credit
+   * for it. With Resume after usage limits on it continues by itself a minute after the pause ends; else it waits for the
+   * person, whose notice offers that and another agent.
+   */
+  private afterModelPaused(l: Live) {
+    const { key } = l;
+    if (this.lives.get(key) !== l) return;
+    const at = Date.now();
+    (this.pauseEnds ??= new Map()).set(key, at);
+    if (l.adapter.modelPaused) (this.pauses ??= new Map()).set(key, { pause: l.adapter.modelPaused, account: l.account });
+    const until = this.pausedUntil(key);
+    const waits = typeof until === 'number' && !this.userStopped.has(key) && !this.external.get(nativeKeyOf(this.db, key)) && !!this.onLimited && kvGet(this.db, 'auto_resume') === '1';
+    if (waits) this.onLimited!(key, until + 60_000);
+    const next = waits ? this.resumeLookup?.(key) : undefined;
+    this.limitAfter.set(key, { at, after: Promise.resolve(next ? { goes: 'resume', at: next, modelPaused: true } : null) });
+    this.queueSummary(key);
   }
 
   /** How each session's turn stopped by its account carries on (`at`: when that turn ended). */
@@ -2145,6 +2197,7 @@ export class SessionManager extends EventEmitter {
       void this.askToVerify(key).catch((e: Error) => console.warn(`[antigravity] verification prompt: ${e.message}`));
     });
     adapter.on('subscriptionrefused', () => this.afterSubscriptionRefusal(l));
+    adapter.on('modelpaused', () => this.afterModelPaused(l));
     // A tool call's input as the model writes it: Pages draws a page while it is being written.
     adapter.on('toolstream', (e: unknown) => this.emit('toolstream', key, e));
     adapter.on('ratelimit', (info: any) => {
@@ -3300,6 +3353,10 @@ export class SessionManager extends EventEmitter {
   limitLiftsAt(key: string): number | null | undefined {
     const agent = this.accountAgentOf(key);
     if (!agent) return undefined;
+    // Its model is paused for its account: until then, whatever usage this account or another has left. It still counts in the
+    // minute after, so the session continues when that is up (the scheduler) and not the moment the pause ends.
+    const paused = this.pauseOf(key, 60_000);
+    if (paused) return paused.until;
     // For the session's model: a limit of another model alone does not hold it back, and an account whose plan turned
     // that model away has no reset to wait for, nor has one whose subscription Claude Code refused (it reads as room).
     const family = this.familyOf(key);
@@ -3821,7 +3878,7 @@ export class SessionManager extends EventEmitter {
   stoppedAtLimit(key: string, since = 0): boolean {
     const a = this.lives.get(key)?.adapter;
     // A turn its account's sign-out stopped is no failure of the work either: a tier above would fail the same way.
-    return (this.limitEnds.get(key) ?? -1) >= since || this.limitHits.has(key) || a?.limitStopped === true || (this.signedOutEnds.get(key) ?? -1) >= since || this.signedOutHits.has(key) || a?.signedOut === true || this.stoppedBySubscription(key, since);
+    return (this.limitEnds.get(key) ?? -1) >= since || this.limitHits.has(key) || a?.limitStopped === true || (this.signedOutEnds.get(key) ?? -1) >= since || this.signedOutHits.has(key) || a?.signedOut === true || this.stoppedBySubscription(key, since) || this.stoppedByPause(key, since);
   }
 
   /** Sessions whose running turn stopped on the plan's usage limit, as the agent said. */
@@ -3872,6 +3929,8 @@ export class SessionManager extends EventEmitter {
     if (!agent || !autoSwitchOn(this.db) || this.switching.has(key) || this.external.get(nativeKeyOf(this.db, key))) return;
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'working' || st === 'waiting' || st === 'starting') return;
+    // Its model is paused for its account: no other account takes it for that (afterModelPaused).
+    if (this.pausedUntil(key) !== undefined) return;
     const from = this.accountOf(key);
     // How its account stands now, when another could take the session: not known since the app started, or read long ago.
     // One that was signed out is read again first, as it may have been signed in since.
@@ -3925,6 +3984,9 @@ export class SessionManager extends EventEmitter {
   private async leaveLimit(key: string, byItself: boolean): Promise<'goal' | 'send' | 'wait'> {
     const agent = this.accountAgentOf(key);
     if (!agent) return 'send';
+    // Its model is paused for its account: it waits for that to end, and never moves for it (afterModelPaused).
+    const paused = this.pausedUntil(key);
+    if (paused !== undefined) return byItself && paused !== null ? 'wait' : 'send';
     const switching = autoSwitchOn(this.db);
     if (!switching && !byItself) return 'send';
     const from = this.accountOf(key);

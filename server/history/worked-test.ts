@@ -80,6 +80,36 @@ const lines = (xs: object[]) => xs.map((x) => JSON.stringify(x));
   assert.ok(p.items.some((item) => item.kind === 'system' && item.level === 'error' && item.detail === text));
 }
 
+// ---- Claude Code: a model Anthropic paused for the account fails only the turn it stopped --------------------------
+{
+  const p = new ClaudeParser({ ...opts, retain: true });
+  const text = 'API Error: 403 model: "claude-opus-5-6" is suspended for this organization until 2026-12-23T22:54:25Z. The suspension is temporary.';
+  for (const l of lines([
+    { type: 'user', uuid: 'u1', timestamp: at('00:00'), message: { role: 'user', content: 'Go' } },
+    {
+      type: 'assistant',
+      uuid: 'a1',
+      timestamp: at('00:01'),
+      error: 'authentication_failed',
+      apiError: 'request_forbidden',
+      apiErrorType: 'permission_error',
+      apiErrorCode: 'model_access_suspended',
+      apiErrorStatus: 403,
+      isApiErrorMessage: true,
+      message: { id: 'm_a1', role: 'assistant', model: '<synthetic>', content: [{ type: 'text', text }] },
+    },
+    { type: 'user', uuid: 'u2', timestamp: at('00:03'), message: { role: 'user', content: 'What does this mean?' } },
+    { type: 'assistant', uuid: 'a2', timestamp: at('00:04'), message: { id: 'm_a2', role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: `It says: ${text}` }] } },
+  ]))
+    p.feed(l);
+  p.finish();
+  assert.deepEqual(
+    p.items.filter((item) => item.kind === 'turn').map((item) => [item.id, item.status]),
+    [['turn:u1', 'failed'], ['turn:u2', 'completed']],
+    'a paused model leaves a failed turn; a reply that quotes the message does not',
+  );
+}
+
 // ---- Codex: task_started and task_complete, with the turn's own duration when it gives one --------------------------
 {
   const p = new CodexParser(opts);

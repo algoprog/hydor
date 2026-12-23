@@ -37460,5 +37460,11 @@
   "It uses the model you pick.": "它使用你选择的模型。",
   "Delegate to cheaper subagents": "委派给更便宜的子智能体",
   "Your main agent plans and checks. Cheaper models do the clear parts.": "主智能体负责规划和检查，明确的部分由更便宜的模型完成。",
-  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "在我们用 58 个编程任务做的测试中，委派的费用低 18%，解决了其中的 97%。只用主模型则解决了 95%。"
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "在我们用 58 个编程任务做的测试中，委派的费用低 18%，解决了其中的 97%。只用主模型则解决了 95%。",
+  "Anthropic paused {0} for this account": "Anthropic 已对此账户暂停 {0}",
+  "Until {0}, {1}. This is not a usage limit.": "直到 {0}（{1}）。这不是用量限制。",
+  "It did not say until when. This is not a usage limit.": "未说明到何时为止。这不是用量限制。",
+  "Resume when it ends": "暂停结束后继续",
+  "Sends “Continue where you left off.” a minute after the pause ends": "暂停结束一分钟后发送“Continue where you left off.”",
+  "this model": "此模型"
 }

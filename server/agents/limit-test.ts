@@ -50,12 +50,103 @@ const subscriptionRefusal = {
 };
 const refusedResult = { type: 'result', subtype: 'success', is_error: true, result: subscriptionMessage, usage: { output_tokens: 0 } };
 
+// As Claude Code 2.1.357 wrote them on 23 December 2026.
+const pausedMessage = 'API Error: 403 model: "claude-opus-5-6" is suspended for this organization until 2026-12-23T22:54:25Z. The suspension is temporary.';
+const pausedError = {
+  type: 'assistant',
+  parent_tool_use_id: null,
+  error: 'authentication_failed',
+  api_error: 'request_forbidden',
+  api_error_status: 403,
+  is_api_error_message: true,
+  message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: pausedMessage }] },
+};
+const pausedResult = { type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', api_error_status: 403, api_error_code: 'model_access_suspended', api_error: 'request_forbidden', result: pausedMessage, usage: { output_tokens: 0 } };
+const PAUSE = { model: 'claude-opus-5-6', until: Date.parse('2026-12-23T22:54:25Z') };
+
 const hitSummary = (name: string) =>
   `Agent "${name}" failed: Agent terminated early due to an API error: You've hit your 5-hour limit · resets 4:20am (UTC) (error type rate_limit, HTTP 429, request id req_1, model sent to the API: claude-sonnet-5-5)`;
 const started = (id: string, description: string) => ({ type: 'system', subtype: 'task_started', task_id: id, description, task_type: 'local_agent', tool_use_id: `tu_${id}` });
 const notice = (id: string, status: string, summary: string) => ({ type: 'system', subtype: 'task_notification', task_id: id, status, summary });
 
 const tests: [string, () => void][] = [
+  [
+    'a model Anthropic paused for the account stops the turn with its own event: no usage limit, no sign-out',
+    () => {
+      const t = make();
+      let pauses = 0;
+      t.a.on('modelpaused', () => pauses++);
+      t.line(pausedError);
+      assert.equal(pauses, 0, 'the turn has not ended yet');
+      t.line(pausedResult);
+      assert.equal(pauses, 1);
+      assert.deepEqual(t.a.modelPaused, PAUSE);
+      assert.equal(t.a.limitStopped, true, 'it counts as stopped by its account');
+      assert.equal(t.a.state.status, 'error');
+      assert.equal(t.a.state.error, pausedMessage);
+      assert.equal(t.hits(), 0, 'a limit hit would move it to another account');
+      assert.equal(t.outs(), 0);
+      assert.equal(t.subscriptionRefusals(), 0);
+      assert.ok(!t.a.signedOut);
+    },
+  ],
+  [
+    'a paused model replayed after a restart is known and emits nothing',
+    () => {
+      const t = make();
+      t.a.on('modelpaused', () => assert.fail('a replay starts nothing'));
+      t.line(pausedError, true);
+      t.line(pausedResult, true);
+      assert.deepEqual(t.a.modelPaused, PAUSE);
+      assert.equal(t.a.limitStopped, true);
+      assert.equal(t.hits(), 0);
+    },
+  ],
+  [
+    'a paused model is told by the words of a 403 without the code; not by a generic 403, nor by a reply that quotes it',
+    () => {
+      const words = make();
+      const { api_error_code: _, ...uncoded } = pausedResult;
+      words.line(uncoded);
+      assert.deepEqual(words.a.modelPaused, PAUSE);
+      const noEnd = make();
+      noEnd.line({ ...pausedResult, result: 'API Error: 403 model: "claude-opus-5-6" is suspended for this organization.' });
+      assert.deepEqual(noEnd.a.modelPaused, { model: 'claude-opus-5-6' }, 'no end given');
+      const generic = make();
+      generic.line({ ...uncoded, result: 'API Error: 403 Your API key does not have permission to use the specified resource.' });
+      assert.equal(generic.a.modelPaused, undefined);
+      assert.equal(generic.a.limitStopped, false);
+      const quoted = make();
+      quoted.line({ type: 'result', subtype: 'success', is_error: false, result: pausedMessage, usage: { output_tokens: 50 } });
+      assert.equal(quoted.a.modelPaused, undefined);
+    },
+  ],
+  [
+    'after a pause: another error is no limit hit, a quiet turn keeps the pause, an answer or another model ends it',
+    () => {
+      const t = make();
+      t.line(pausedResult);
+      t.line({ type: 'result', is_error: false, subtype: 'success', result: '', usage: { output_tokens: 0 } });
+      assert.deepEqual(t.a.modelPaused, PAUSE, 'a quiet turn asked the model nothing');
+      t.line({ type: 'result', is_error: true, subtype: 'success', api_error_status: 529, result: 'API Error: 529 Overloaded', usage: { output_tokens: 0 } });
+      assert.equal(t.hits(), 0, 'an overload after a pause is not a usage limit');
+      assert.equal(t.a.limitStopped, false);
+      assert.equal(t.a.modelPaused, undefined);
+
+      const real = make();
+      real.line(pausedResult);
+      real.line(limitError);
+      real.line(failed);
+      assert.ok(real.hits() > 0, 'a real limit after a pause still counts');
+      assert.equal(real.a.modelPaused, undefined);
+
+      const back = make();
+      back.line(pausedResult);
+      back.line({ type: 'result', subtype: 'success', is_error: false, result: 'Done', usage: { output_tokens: 120 } });
+      assert.equal(back.a.modelPaused, undefined);
+      assert.equal(back.a.limitStopped, false);
+    },
+  ],
   [
     'a subscription refusal fails the turn with the provider message and emits a distinct recovery event',
     () => {

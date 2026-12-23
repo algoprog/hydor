@@ -42,6 +42,7 @@ import { useSignIn } from '../accounts/signin';
 import { FeatureComposerButtons, FeatureSessionOptions } from '../registry';
 import { SessionAccount } from './SessionAccount';
 import { handoffOptions } from './handoff-options';
+import { ModelPausedNotice, pauseHolds } from './ModelPausedNotice';
 import { SessionAssistantPicker, useSessionAssistant } from '../assistants/AssistantPicker';
 import { canInsertAttachments, composeAction, putText, type ComposeDetail } from '../../lib/featureEvents';
 
@@ -566,7 +567,10 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
       <div className="mx-auto max-w-[800px]">
         <BlockedApproval sessionKey={key} agent={s.agent} running={running} mode={mode} />
         {signInNeed && <SignInBanner need={signInNeed} className="mb-2" />}
-        {limitAgent && <LimitBanner agent={limitAgent} account={s.account ?? OWN_ACCOUNT} className="mb-2" session={{ key, resumeAt: s.resumeAt, busy: working, kept: s.limitKept }} />}
+        {/* Its model is paused for its account: said instead of a limit, which this is not. */}
+        {pauseHolds(s.modelPaused) && !working && !move ? (
+          <ModelPausedNotice s={s} onContinue={(t) => (setMove({ agent: t.agent, acp: t.acp, model: null }), ta.current?.focus())} className="mb-2" />
+        ) : limitAgent && <LimitBanner agent={limitAgent} account={s.account ?? OWN_ACCOUNT} className="mb-2" session={{ key, resumeAt: s.resumeAt, busy: working, kept: s.limitKept }} />}
         {/* Give each session-owned panel a distinct key, so changing sessions clears the previous controls. */}
         <GoalDock key={`goal:${s.key}`} s={s} className="mb-2" />
         <SessionActivity key={key} s={s} quiet={quiet} />

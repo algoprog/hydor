@@ -35639,5 +35639,11 @@
   "It uses the model you pick.": "Ele usa o modelo que você escolher.",
   "Delegate to cheaper subagents": "Delegar a subagentes mais baratos",
   "Your main agent plans and checks. Cheaper models do the clear parts.": "Seu agente principal planeja e confere. Modelos mais baratos fazem as partes claras.",
-  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "No nosso teste com 58 tarefas de programação, delegar custou 18% menos e resolveu 97% delas. O modelo principal sozinho resolveu 95%."
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "No nosso teste com 58 tarefas de programação, delegar custou 18% menos e resolveu 97% delas. O modelo principal sozinho resolveu 95%.",
+  "Anthropic paused {0} for this account": "A Anthropic pausou {0} para esta conta",
+  "Until {0}, {1}. This is not a usage limit.": "Até {0}, {1}. Isso não é um limite de uso.",
+  "It did not say until when. This is not a usage limit.": "Não foi dito até quando. Isso não é um limite de uso.",
+  "Resume when it ends": "Retomar quando terminar",
+  "Sends “Continue where you left off.” a minute after the pause ends": "Envia “Continue where you left off.” um minuto depois que a pausa termina",
+  "this model": "este modelo"
 }
