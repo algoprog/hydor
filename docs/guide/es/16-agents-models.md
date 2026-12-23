@@ -61,7 +61,7 @@ En la página de inicio (`/`), eliges el programa en **Opciones** y el modelo di
 ![El menú Se ejecuta en de la página de inicio: Claude Code, Codex y Custom, dónde se ejecuta, y Vincular una suscripción, Modelos para Custom y Añadir o administrar agentes al final](images/agents-models-runs-on.webp)
 
 2. Haz clic en **Modelo** y elige uno.
-   - **Automático**, arriba y seleccionado al empezar, deja que los niveles elijan: Mejor, y Máximo si el problema resulta demasiado difícil (consulta [Niveles: un modelo para cada tipo de trabajo](#tiers-a-model-for-each-kind-of-job)).
+   - **Automático**, arriba y seleccionado al empezar cuando **Liderar con subagentes** está activado, deja que los niveles elijan: Mejor, y Máximo si el problema resulta demasiado difícil (consulta [Niveles: un modelo para cada tipo de trabajo](#tiers-a-model-for-each-kind-of-job)).
    - Debajo, la lista muestra solo los modelos propios de ese agente. El predeterminado del agente aparece marcado como «predeterminado».
    - Las versiones anteriores de un modelo quedan tras una línea como «2 modelos anteriores»; haz clic en ella para verlas.
    - Cuando hay más de ocho modelos, arriba aparece un cuadro **Buscar modelos**: escribe unas letras y pulsa Intro para elegir la primera coincidencia.
@@ -121,9 +121,9 @@ Los agentes eligen los modelos por nivel en lugar de por nombre:
 - **Mejor**: el agente principal de una sesión, que planifica, dirige a los subagentes y revisa su trabajo.
 - **Máximo**: los problemas más difíciles.
 
-La mayor parte de un trabajo son partes claras que un modelo más económico hace bien, así que una sesión cuesta menos de esta manera sin que el resultado empeore: el modelo más potente sigue planificando el trabajo y revisándolo.
+La mayor parte de un trabajo son partes claras que un modelo más económico hace bien. Encargarlas a subagentes de niveles más económicos cuesta hasta un 20 % menos, con resultados similares: el modelo más potente sigue planificando el trabajo y revisándolo. En nuestra prueba con 58 tareas de programación, delegar costó un 18 % menos y resolvió el 97 %, y el modelo principal por sí solo resolvió el 95 %. Está desactivado hasta que lo elijas, en el [recorrido de bienvenida](/guide/start#the-welcome-tour) o con **Liderar con subagentes** (más abajo).
 
-En la página de inicio, **Modelo** se abre en **Automático**: la sesión empieza en Mejor (el mismo **Automático** inicia las sesiones de una [tarea programada](/guide/tasks#model-effort-permissions-and-other-options), y una [app](/guide/apps) puede pensar con un nivel en lugar de con un modelo por nombre).
+Con **Liderar con subagentes** activado, **Modelo** se abre en **Automático** en la página de inicio: la sesión empieza en Mejor (el mismo **Automático** inicia las sesiones de una [tarea programada](/guide/tasks#model-effort-permissions-and-other-options), y una [app](/guide/apps) puede pensar con un nivel en lugar de con un modelo por nombre).
 
 - Su agente principal reparte las partes claras entre subagentes en Estándar y Rápido.
 - Puede pasar a Máximo por sí mismo cuando un problema resulta más difícil de lo que Mejor puede manejar (una corrección que ha fallado dos veces, una causa que no encuentra, una demostración). Una línea en la conversación lo indica, con el motivo.
@@ -184,14 +184,14 @@ flowchart TD
 - Un modelo de esta computadora nunca se elige por ti, porque su nombre no indica lo potente que es.
 - Un modelo pequeño (Haiku, Luna) nunca pasa a ser Mejor.
 - Con solo modelos pequeños o locales, los niveles quedan vacíos hasta que elijas, y una sesión de Custom conserva entonces el modelo que eligió.
-- Cuando Mejor nombra un modelo, la página de inicio ofrece **Automático** para Custom, y sus sesiones lideran con subagentes (subagentes de Hydor, como en todas las sesiones).
+- Cuando Mejor nombra un modelo y **Liderar con subagentes** está activado, la página de inicio ofrece **Automático** para Custom, y sus sesiones lideran con subagentes (subagentes de Hydor, como en todas las sesiones).
 - En la pestaña **Custom** puedes nombrar cualquiera de sus modelos para un nivel (consulta [De dónde salen los modelos de Custom](#where-customs-models-come-from)).
 
 ### Niveles en las sesiones
 
 Dos interruptores del grupo **Niveles en las sesiones**, bajo los niveles, indican cómo los usan las sesiones:
 
-- **Liderar con subagentes** (activado al principio): al agente principal de una sesión se le indica que planifique, reparta las partes claras entre subagentes de niveles más económicos y revise su trabajo, y un subagente solicitado sin nivel recibe Estándar. Desactivado, los agentes trabajan solos salvo que decidan otra cosa, y la página de inicio y el formulario de tareas no tienen Automático.
+- **Liderar con subagentes** (desactivado al principio, salvo que lo eligieras en el recorrido de bienvenida): al agente principal de una sesión se le indica que planifique, reparta las partes claras entre subagentes de niveles más económicos y revise su trabajo, y un subagente solicitado sin nivel recibe Estándar. Desactivado, los agentes trabajan solos salvo que decidan otra cosa, y la página de inicio y el formulario de tareas no tienen Automático. Si usabas Hydor antes de la 0.163.0 y nunca lo cambiaste, sigue activado.
 - **Máximo para problemas difíciles** (activado al principio): un agente principal en Automático puede pasar a Máximo por sí mismo cuando un problema resulta demasiado difícil para Mejor. Desactivado, las sesiones en Automático se quedan en Mejor.
 
 ## Los programas de agentes se instalan y se actualizan solos
@@ -621,7 +621,7 @@ En la página de inicio y en una sesión, **Modelo** muestra los modelos propios
 
 **Automático y subagentes.**
 
-**Modelo** se abre en **Automático**, como en Claude Code y Codex: una sesión que empiezas piensa con Mejor (Gemini 4 Neon en high para empezar), delega las partes claras a subagentes de Hydor en Estándar (Gemini 4 Neon en medium) y Rápido (Gemini 4 Hydrogen en low), y puede pasarse a Máximo (Gemini 4 Carbon en high).
+Con **Liderar con subagentes** activado, **Modelo** se abre en **Automático**, como en Claude Code y Codex: una sesión que empiezas piensa con Mejor (Gemini 4 Neon en high para empezar), delega las partes claras a subagentes de Hydor en Estándar (Gemini 4 Neon en medium) y Rápido (Gemini 4 Hydrogen en low), y puede pasarse a Máximo (Gemini 4 Carbon en high).
 
 Sus subagentes también se ejecutan en Antigravity CLI, con tu plan y en el modo de permisos de la propia sesión: te preguntan antes de ejecutar comandos cuando la sesión lo hace, y nunca en **Omitir**. Sus respuestas le llegan solas. Cuando el límite del plan lo ha detenido, esperan en la cola sobre el cuadro de mensaje hasta que pulses **Reanudar**.
 
@@ -1039,6 +1039,7 @@ Un [token de Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permi
 
 ## Pregunta a un agente
 
+- "Activa la delegación en subagentes más baratos y dime qué cambia."
 - "¿Qué programas de agentes están instalados aquí? Instala Gemini CLI."
 - "¿Claude Code y Codex están actualizados? Actualízalos ahora."
 - "Añade OpenCode a mis agentes."

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { boxCost, DEFAULT_CLOUD_SETTINGS, IDLE_CHOICES, perHour, type BoxBack, type BoxEnd, type BoxState, type BoxStep, type BoxView, type CloudProviderId, type CloudProviderView, type CloudQuote, type CloudSettings, type CloudSize, type CloudStartBody } from '../../shared/cloud.ts';
 import type { MachineView } from '../../shared/types.ts';
 import { apiKeyOf } from '../accounts.ts';
+import { teamOf } from '../assistants/tiers.ts';
 import { HttpError } from '../auth.ts';
 import { readSecret, redact } from '../connections/vault.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
@@ -451,6 +452,8 @@ export class CloudBoxes {
       if (stopped()) return void (await this.end(id, 'asked'));
       say('session', 'Starting the session there');
       const machine = this.d.machines.get(m.id);
+      // A box is a new install: whether its sessions lead subagents is what is set here.
+      await machine.call('PUT', '/api/models/tiers', 30_000, { team: teamOf(this.d.db) }).catch(() => {});
       const s = await machine.call<{ key: string }>('POST', '/api/sessions', 120_000, {
         agent: b.start.agent,
         ...(b.start.acpAgent ? { acpAgent: b.start.acpAgent } : {}),

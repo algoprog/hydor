@@ -35631,5 +35631,12 @@
   "No comparisons yet. Check the paper links and try again.": "Aún no hay comparaciones. Revisa los enlaces a los artículos y vuelve a intentarlo.",
   "Open the best run": "Abrir la mejor ejecución",
   "Unknown setting to drop:": "Se desconoce el ajuste que quieres eliminar:",
-  "Use one setting per line, such as lr: 0.01 or drop lr.": "Escribe un ajuste por línea, por ejemplo, lr: 0.01 o drop lr."
+  "Use one setting per line, such as lr: 0.01 or drop lr.": "Escribe un ajuste por línea, por ejemplo, lr: 0.01 o drop lr.",
+  "Delegate to cheaper subagents?": "¿Delegar en subagentes más baratos?",
+  "Delegating costs up to 20% less, with similar results. You can change this anytime in Settings.": "Delegar cuesta hasta un 20 % menos, con resultados similares. Puedes cambiarlo cuando quieras en Configuración.",
+  "One agent does the work": "Un solo agente hace el trabajo",
+  "It uses the model you pick.": "Usa el modelo que elijas.",
+  "Delegate to cheaper subagents": "Delegar en subagentes más baratos",
+  "Your main agent plans and checks. Cheaper models do the clear parts.": "Tu agente principal planifica y revisa. Modelos más baratos hacen las partes claras.",
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "En nuestra prueba con 58 tareas de programación, delegar costó un 18 % menos y resolvió el 97 %. El modelo principal por sí solo resolvió el 95 %."
 }

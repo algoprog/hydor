@@ -137,7 +137,7 @@ Un **subagente de Claude Code** (o un "subagente de Codex") sigue apareciendo cu
 
 No hay nada que activar: pídelo con tus propias palabras ("haz que tres subagentes investiguen cada uno a un proveedor", "deja que Codex escriba las pruebas mientras tú haces la documentación"), o deja que el agente decida cuándo un trabajo se divide bien.
 
-Al agente principal de una sesión se le indica que trabaje así por sí mismo: se queda con la planificación y la revisión, y delega partes claras en subagentes de niveles más económicos, para que el trabajo cueste menos (consulta [Niveles: un modelo para cada tipo de trabajo](/guide/agents-models#tiers-a-model-for-each-kind-of-job); **Liderar con subagentes** lo desactiva).
+Con **Liderar con subagentes** activado, al agente principal de una sesión se le indica que trabaje así por sí mismo: se queda con la planificación y la revisión, y delega partes claras en subagentes de niveles más económicos, para que el trabajo cueste menos (consulta [Niveles: un modelo para cada tipo de trabajo](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Al principio está desactivado, y el recorrido de bienvenida te pregunta si lo quieres.
 
 Para cada subagente de Hydor, el agente elige:
 

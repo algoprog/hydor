@@ -37453,5 +37453,12 @@
   "No comparisons yet. Check the paper links and try again.": "暂无比较结果。请检查论文链接后重试。",
   "Open the best run": "打开最佳运行",
   "Unknown setting to drop:": "找不到要移除的参数：",
-  "Use one setting per line, such as lr: 0.01 or drop lr.": "每行输入一个参数，例如 lr: 0.01 或 drop lr。"
+  "Use one setting per line, such as lr: 0.01 or drop lr.": "每行输入一个参数，例如 lr: 0.01 或 drop lr。",
+  "Delegate to cheaper subagents?": "委派给更便宜的子智能体？",
+  "Delegating costs up to 20% less, with similar results. You can change this anytime in Settings.": "委派最多可降低 20% 的费用，结果相近。你可以随时在设置中更改。",
+  "One agent does the work": "由一个智能体完成工作",
+  "It uses the model you pick.": "它使用你选择的模型。",
+  "Delegate to cheaper subagents": "委派给更便宜的子智能体",
+  "Your main agent plans and checks. Cheaper models do the clear parts.": "主智能体负责规划和检查，明确的部分由更便宜的模型完成。",
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "在我们用 58 个编程任务做的测试中，委派的费用低 18%，解决了其中的 97%。只用主模型则解决了 95%。"
 }

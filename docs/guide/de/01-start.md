@@ -694,6 +694,10 @@ Die Einrichtungsseiten füllen den Bildschirm und die Fortschrittspunkte passen 
 
 Das siehst du in der Tour:
 
+- **Ob dein Agent delegiert.** Hast du einen Tarif oder **Nach Verbrauch bezahlen** gewählt, fragt **An günstigere Subagenten delegieren?**, wer die Arbeit erledigt.
+  - **Ein Agent erledigt die Arbeit** ist zu Beginn ausgewählt: Er nutzt das Modell, das du auswählst.
+  - Mit **An günstigere Subagenten delegieren** plant und prüft dein Haupt-Agent, und günstigere Modelle erledigen die klaren Teile. Das kostet bis zu 20 % weniger, bei ähnlichen Ergebnissen.
+  - Es ist dieselbe Wahl wie **Subagenten koordinieren** in den Einstellungen (siehe [Modellstufen in Sitzungen](/guide/agents-models#tiers-in-sessions)), du kannst sie also jederzeit ändern.
 - **Was andere Assistenten über dich wissen.** Dazu bekommt jeder einen Schritt.
   - Unter **Du kommst von ChatGPT oder Claude?** kannst du einen Export aus ChatGPT oder Claude importieren. **Ihr Wissen übernehmen** öffnet [Übernehmen](/guide/memory#bring-in-from-other-assistants) über der Tour. Dort kannst du die Notizen durchsehen und entscheiden, was du behältst.
   - Fordere die .zip-Datei per E-Mail an. Gehe dazu in ChatGPT zu Settings → Data controls → Export data oder in Claude zu Settings → Privacy → Export data.

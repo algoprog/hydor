@@ -49,7 +49,7 @@ Wenn **Ausführungsumgebung** auf Custom steht und Custom noch kein Modell hat (
 
 Ganz unten öffnet **Modelle für Custom** die [Einstellungen → Modelle](/settings?s=models) und **Agenten hinzufügen oder verwalten** die [Einstellungen → Weitere Agenten](/settings?s=agents). Siehe [Agenten, Konten und Modelle](/guide/agents-models).
 
-**Modell** steht zunächst auf **Automatisch**: Die Sitzung startet mit dem Modell der Leistungsstufe „Am besten“, ihr Haupt-Agent übergibt klar abgegrenzte Teile an Subagents auf günstigeren Leistungsstufen und kann selbst auf das Modell von Max wechseln, wenn sich ein Problem als zu schwer erweist (siehe [Leistungsstufen: ein Modell für jede Art von Aufgabe](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Darunter listet das Menü nur die eigenen Modelle des gewählten Agenten, die aller seiner angemeldeten Konten zusammen:
+Ist **Subagenten koordinieren** unter Einstellungen → Modelle → Leistungsstufen eingeschaltet, steht **Modell** zunächst auf **Automatisch**, sonst auf der Vorgabe des Programms. Mit Automatisch startet die Sitzung mit dem Modell der Leistungsstufe „Am besten“, ihr Haupt-Agent übergibt klar abgegrenzte Teile an Subagents auf günstigeren Leistungsstufen und kann selbst auf das Modell von Max wechseln, wenn sich ein Problem als zu schwer erweist (siehe [Leistungsstufen: ein Modell für jede Art von Aufgabe](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Darunter listet das Menü nur die eigenen Modelle des gewählten Agenten, die aller seiner angemeldeten Konten zusammen:
 
 - Der Standard des Agenten ist mit „default“ markiert.
 - Ältere Versionen eines Modells warten hinter „2 ältere Modelle“.
@@ -1227,7 +1227,7 @@ Agenten können mit `session_dependencies` den Stand ihres Teams abrufen und mel
 
 ### Wie viele gleichzeitig laufen
 
-Wie viele Hydor-Subagenten eine Sitzung gleichzeitig ausführt, stellst du unter [Einstellungen → Funktionen → Subagenten](/settings?s=children) ein: Diese Einstellungen gelten für Hydor-Subagenten, weil die eigenen Subagenten von Claude Code und Codex innerhalb ihrer Sitzung laufen. Ist [Mit Subagenten führen](/settings?s=models&find=Lead%20with%20subagents) unter Einstellungen → Modelle → Leistungsstufen eingeschaltet, plant der Hauptagent einer Sitzung, übergibt klare Teile an Subagenten auf günstigeren Leistungsstufen und prüft deren Arbeit.
+Wie viele Hydor-Subagenten eine Sitzung gleichzeitig ausführt, stellst du unter [Einstellungen → Funktionen → Subagenten](/settings?s=children) ein: Diese Einstellungen gelten für Hydor-Subagenten, weil die eigenen Subagenten von Claude Code und Codex innerhalb ihrer Sitzung laufen. Ist [Subagenten koordinieren](/settings?s=models&find=Lead%20with%20subagents) unter Einstellungen → Modelle → Leistungsstufen eingeschaltet, plant der Hauptagent einer Sitzung, übergibt klare Teile an Subagenten auf günstigeren Leistungsstufen und prüft deren Arbeit.
 
 ## Sitzungen, die einander schreiben
 

@@ -137,7 +137,7 @@ A **Claude Code subagent** (or a "Codex subagent") still shows when a session ru
 
 There is nothing to switch on: ask in plain words ("have three subagents each research one supplier", "let Codex write the tests while you do the docs"), or let the agent decide when a job splits well.
 
-A session's main agent is told to work this way by itself: it keeps the planning and the checking, and hands clear parts to subagents on cheaper tiers, so the job costs less (see [Tiers: a model for each kind of job](/guide/agents-models#tiers-a-model-for-each-kind-of-job); **Lead with subagents** there turns it off).
+With **Lead with subagents** on, a session's main agent is told to work this way by itself: it keeps the planning and the checking, and hands clear parts to subagents on cheaper tiers, so the job costs less (see [Tiers: a model for each kind of job](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). It is off to start, and the welcome tour asks whether you want it.
 
 For each Hydor subagent, the agent picks:
 

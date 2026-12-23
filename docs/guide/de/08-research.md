@@ -137,7 +137,7 @@ Ein **Claude-Code-Subagent** (oder ein „Codex-Subagent“) wird weiterhin ange
 
 Du musst nichts einschalten: Bitte einfach in normalen Worten darum („lass drei Subagenten jeweils einen Lieferanten recherchieren“, „lass Codex die Tests schreiben, während du die Doku machst“) oder lass den Agenten entscheiden, wann sich eine Aufgabe gut aufteilen lässt.
 
-Der Haupt-Agent einer Sitzung wird von sich aus angewiesen, so zu arbeiten: Er behält die Planung und die Kontrolle und gibt klar umrissene Teile an Subagenten auf günstigeren Leistungsstufen ab, damit die Aufgabe weniger kostet (siehe [Leistungsstufen: ein Modell für jede Art von Aufgabe](/guide/agents-models#tiers-a-model-for-each-kind-of-job); mit **Subagenten koordinieren** schaltest du das dort ab).
+Ist **Subagenten koordinieren** eingeschaltet, wird der Haupt-Agent einer Sitzung angewiesen, von sich aus so zu arbeiten: Er behält die Planung und die Kontrolle und gibt klar umrissene Teile an Subagenten auf günstigeren Leistungsstufen ab, damit die Aufgabe weniger kostet (siehe [Leistungsstufen: ein Modell für jede Art von Aufgabe](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Zu Beginn ist das aus, und die Willkommenstour fragt, ob du es möchtest.
 
 Für jeden Hydor-Subagenten wählt der Agent:
 

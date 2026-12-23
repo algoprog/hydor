@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Reac
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
 import { create } from 'zustand';
-import { ArrowUpRight, Bell, Blocks, Check, ChevronDown, ChevronLeft, Cloud, Cpu, Globe, Import, KeyRound, Layers, Plus, Shapes, Smartphone, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Blocks, Check, ChevronDown, ChevronLeft, Cloud, Cpu, Globe, Import, KeyRound, Layers, Network, Plus, Shapes, Smartphone, Sparkles, X } from 'lucide-react';
 import { programUsable } from '@shared/programs';
 import { acpAccountAgent } from '@shared/account-agents';
 import type { AccountAgent, AccountStatus, ProgramInstall } from '@shared/types';
@@ -21,6 +21,7 @@ import { useTourWater } from './WaterMark';
 import { LoginDialog } from '../settings/AccountSettings';
 import { BringIn } from '../memory/BringIn';
 import { shortGpu } from '../settings/ModelsSettings';
+import { TourDelegate } from './TourDelegate';
 import { TourLocal, TourMedia, TourOpenRouter } from './TourModels';
 import { Sea, TourProgress, type Use } from './scenes';
 import { machineBase, machineId } from '../../lib/machine';
@@ -709,6 +710,15 @@ function steps(uses: Use[], found: string[], browsers: boolean, defaultable = fa
       body: 'Add the agents you use. Sign in to each in its own app.',
       Extra: AgentsSetup,
     });
+  // Whether the main agent hands clear parts to subagents on cheaper tiers: for what has tiers (the plans, and Custom
+  // on OpenRouter's models). Off until chosen.
+  if (plans.length || has('openrouter'))
+    list.push({
+      id: 'delegate',
+      title: 'Delegate to cheaper subagents?',
+      body: 'Delegating costs up to 20% less, with similar results. You can change this anytime in Settings.',
+      Extra: TourDelegate,
+    });
   // For everyone: what ChatGPT and Claude know comes from the export they email, and what another agent's folder on
   // this computer holds (memory and skills) from the folder; the step says which it found, and Bring in opens over it.
   list.push({
@@ -922,6 +932,7 @@ const STEP_ICONS: Partial<Record<string, typeof Cloud>> = {
   media: Shapes,
   local: Cpu,
   agents: Blocks,
+  delegate: Network,
   'bring-in': Import,
   browsers: Globe,
   'default-browser': Globe,

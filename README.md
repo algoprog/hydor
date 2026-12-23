@@ -162,7 +162,7 @@ Six reasons to move your work here:
 > [!TIP]
 > **A team that costs less.** A strong model leads and hands the clear parts to cheaper subagents. On our benchmark of
 > 58 coding tasks the team solved the most (96.6%), for 18% less than its lead model doing all the work alone
-> ([the numbers](docs/plans/tiers-and-the-team.md)).
+> ([the numbers](docs/plans/tiers-and-the-team.md)). It is off until you choose it, in the welcome tour or in Settings.
 
 Give a Hydor subagent a time-limited list of connected-account tools and ask its lead to revoke that access early. Approval rules still apply. [Subagent permissions](docs/guide/08-research.md#what-hydor-subagents-can-and-cannot-do)
 

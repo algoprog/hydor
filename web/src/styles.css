@@ -1234,7 +1234,7 @@ html[data-motion='full'] .anim-modal-soft {
   .tour-single .tour-symbol {
     margin-top: min(14vh, 135px);
   }
-  .tour-page:is([data-step='bring-in'], [data-step='openrouter'], [data-step='local'], [data-step='default-browser']) .tour-symbol {
+  .tour-page:is([data-step='bring-in'], [data-step='openrouter'], [data-step='local'], [data-step='delegate'], [data-step='default-browser']) .tour-symbol {
     margin-top: clamp(22px, 7vh, 76px);
   }
 }
@@ -1398,7 +1398,7 @@ html[data-motion='full'] .anim-modal-soft {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .tour-list > * + *,
-.tour-providers button + button {
+.tour-providers > :is(button, label) + :is(button, label) {
   border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
 }
 .tour-row,
@@ -1549,7 +1549,7 @@ details.tour-caption[open] > summary svg {
   justify-content: center;
   min-height: 30px;
 }
-.tour-providers button {
+.tour-providers > :is(button, label) {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -1570,12 +1570,12 @@ details.tour-caption[open] > summary svg {
   border: 1.5px solid #787980;
   flex: none;
 }
-[aria-pressed='true'] .tour-check {
+:is([aria-pressed='true'] .tour-check, :checked ~ .tour-check) {
   border-color: transparent;
   background: #1579e8;
   color: white;
 }
-.tour-providers button:hover {
+.tour-providers > :is(button, label):hover {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 .tour-providers button:focus-visible {
@@ -1595,6 +1595,18 @@ details.tour-caption[open] > summary svg {
 }
 .tour-provider-info .text-fg-3 {
   color: var(--tour-muted);
+}
+/* One agent, or cheaper subagents too: a choice of one, so its rows are radio buttons. */
+.tour-providers .tour-choice {
+  position: relative;
+  min-height: 78px;
+  padding-block: 13px;
+  cursor: pointer;
+}
+.tour-choice:has(:focus-visible) {
+  outline: 2px solid var(--tour-link);
+  outline-offset: -3px;
+  border-radius: 20px;
 }
 .tour-providers .tour-more {
   color: var(--tour-link);
@@ -1701,7 +1713,7 @@ details.tour-caption[open] > summary svg {
   .tour-accounts .tour-row {
     min-height: 84px;
   }
-  .tour-providers button {
+  .tour-providers > :is(button, label) {
     padding: 8px 13px;
     gap: 11px;
   }
@@ -1981,7 +1993,7 @@ details.tour-caption[open] > summary svg {
   .tour-agents .tour-action {
     padding-inline: 8px;
   }
-  .tour-providers button {
+  .tour-providers > :is(button, label) {
     padding-inline: 10px;
     gap: 8px;
   }

@@ -49,7 +49,7 @@ Quando **Executa em** é Custom e o Custom ainda não tem modelo (nenhum adicion
 
 Na parte de baixo, **Modelos do Custom** abre [Configurações → Modelos](/settings?s=models) e **Adicionar ou gerenciar agentes** abre [Configurações → Mais agentes](/settings?s=agents). Veja [Agentes, contas e modelos](/guide/agents-models).
 
-**Modelo** abre em **Automático**: a sessão começa com o modelo do nível Melhor, o agente principal repassa partes bem definidas a subagentes em níveis mais baratos, e pode passar por conta própria para o do Máximo quando um problema se mostra difícil demais (veja [Níveis: um modelo para cada tipo de trabalho](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Abaixo dele, o menu lista apenas os modelos do próprio agente escolhido, os de todas as contas dele em que você entrou, juntos:
+Com **Liderar com subagentes** ativado em Configurações → Modelos → Níveis, **Modelo** abre em **Automático**; desativado, no padrão do programa. No Automático, a sessão começa com o modelo do nível Melhor, o agente principal repassa partes bem definidas a subagentes em níveis mais baratos, e pode passar por conta própria para o do Máximo quando um problema se mostra difícil demais (veja [Níveis: um modelo para cada tipo de trabalho](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Abaixo dele, o menu lista apenas os modelos do próprio agente escolhido, os de todas as contas dele em que você entrou, juntos:
 
 - O padrão do agente é marcado como “padrão”.
 - Versões mais antigas de um modelo ficam atrás de “2 modelos mais antigos”.

@@ -694,6 +694,10 @@ Les pages de configuration occupent tout l’écran et les points de progression
 
 Ce que vous verrez pendant la visite :
 
+- **Déléguer ou non.** Si vous avez choisi un forfait ou **Paiement à l’usage**, **Déléguer à des sous-agents moins chers ?** vous demande qui fait le travail.
+  - **Un seul agent fait le travail** est choisi au départ : il utilise le modèle que vous choisissez.
+  - Avec **Déléguer à des sous-agents moins chers**, votre agent principal planifie et vérifie, et des modèles moins chers font les parties claires. Cela coûte jusqu’à 20 % de moins, avec des résultats similaires.
+  - C’est le même choix que **Diriger avec des sous-agents** dans les Paramètres (voir [Niveaux dans les sessions](/guide/agents-models#tiers-in-sessions)) : vous pouvez donc le changer à tout moment.
 - **Ce que d’autres assistants savent de vous.** Tout le monde a droit à une étape à ce sujet.
   - **Vous venez de ChatGPT ou de Claude ?** permet d’importer un export de ChatGPT ou de Claude. **Importez ce qu’ils savent** ouvre [l’import](/guide/memory#bring-in-from-other-assistants) par-dessus la visite pour que vous puissiez vérifier les notes et choisir celles à conserver.
   - Pour demander le fichier .zip par e-mail, allez dans Paramètres → Contrôle des données → Exporter les données dans ChatGPT, ou dans Paramètres → Confidentialité → Exporter les données dans Claude.

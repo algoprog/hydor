@@ -694,6 +694,10 @@ Setup pages fill the screen and the progress dots adapt to your steps. **Skip th
 
 What you’ll see:
 
+- **About delegating.** If you chose a plan or **Pay as you go**, **Delegate to cheaper subagents?** asks who does the work.
+  - **One agent does the work** is picked to start with: it uses the model you pick.
+  - With **Delegate to cheaper subagents**, your main agent plans and checks, and cheaper models do the clear parts. It costs up to 20% less, with similar results.
+  - It is the same choice as **Lead with subagents** in Settings (see [Tiers in sessions](/guide/agents-models#tiers-in-sessions)), so you can change it anytime.
 - **About what other assistants know about you.** Everyone gets one step about this.
   - On **Coming from ChatGPT or Claude?**, choose **Bring in what they know**. This opens [Bring in](/guide/memory#bring-in-from-other-assistants) over the tour so you can review notes from your data export and choose what to keep.
   - To request the .zip by email, go to Settings → Data controls → Export data in ChatGPT, or Settings → Privacy → Export data in Claude.

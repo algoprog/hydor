@@ -37455,5 +37455,12 @@
   "No comparisons yet. Check the paper links and try again.": "Δεν υπάρχουν ακόμη συγκρίσεις. Ελέγξτε τους συνδέσμους προς τις εργασίες και δοκιμάστε ξανά.",
   "Open the best run": "Άνοιγμα της καλύτερης εκτέλεσης",
   "Unknown setting to drop:": "Άγνωστη ρύθμιση προς αφαίρεση:",
-  "Use one setting per line, such as lr: 0.01 or drop lr.": "Γράψτε μία ρύθμιση ανά γραμμή, για παράδειγμα lr: 0.01 ή drop lr."
+  "Use one setting per line, such as lr: 0.01 or drop lr.": "Γράψτε μία ρύθμιση ανά γραμμή, για παράδειγμα lr: 0.01 ή drop lr.",
+  "Delegate to cheaper subagents?": "Ανάθεση σε φθηνότερους υποπράκτορες;",
+  "Delegating costs up to 20% less, with similar results. You can change this anytime in Settings.": "Η ανάθεση κοστίζει έως 20% λιγότερο, με παρόμοια αποτελέσματα. Μπορείτε να το αλλάξετε όποτε θέλετε στις Ρυθμίσεις.",
+  "One agent does the work": "Ένας πράκτορας κάνει τη δουλειά",
+  "It uses the model you pick.": "Χρησιμοποιεί το μοντέλο που επιλέγετε.",
+  "Delegate to cheaper subagents": "Ανάθεση σε φθηνότερους υποπράκτορες",
+  "Your main agent plans and checks. Cheaper models do the clear parts.": "Ο κύριος πράκτοράς σας σχεδιάζει και ελέγχει. Φθηνότερα μοντέλα κάνουν τα σαφή κομμάτια.",
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "Στη δοκιμή μας με 58 εργασίες προγραμματισμού, η ανάθεση κόστισε 18% λιγότερο και έλυσε το 97%. Το κύριο μοντέλο μόνο του έλυσε το 95%."
 }

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { AGENT_FILE } from '../models/config.ts';
 import {
   cleanTeam,
+  DEFAULT_TEAM,
   defaultTiers,
   tierOfModel,
   tierOverrides,
@@ -123,6 +124,16 @@ export function teamOf(db: DB): TeamSettings {
   } catch {
     return cleanTeam(null);
   }
+}
+
+/**
+ * Once per install, as the server starts and before anything else is kept: leading subagents was on until 0.163.0 and is
+ * off since, so an install already in use that never set it keeps it on, and a new one starts with it off.
+ */
+export function settleTeam(db: DB) {
+  if (kvGet(db, TEAM) !== undefined) return;
+  const used = kvGet(db, 'tour.seen') !== undefined || !!db.prepare('select 1 from sessions limit 1').get();
+  kvSet(db, TEAM, JSON.stringify({ ...DEFAULT_TEAM, on: used }));
 }
 
 /** Changes how sessions use the tiers: what is sent, the rest as it was. */

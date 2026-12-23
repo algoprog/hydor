@@ -61,7 +61,7 @@ Sur la page d’accueil (`/`), choisissez le programme dans les **Options** et l
 ![Le menu Fonctionne avec sur la page de démarrage : Claude Code, Codex et Custom, où il fonctionne, et Lier un abonnement, Modèles pour Custom et Ajouter ou gérer des agents en bas](images/agents-models-runs-on.webp)
 
 2. Cliquez sur **Modèle** et choisissez-en un.
-   - **Automatique**, en haut et choisi au départ, laisse les niveaux décider : Meilleur, et Max si le problème se révèle trop difficile (voir [Niveaux : un modèle pour chaque type de tâche](#tiers-a-model-for-each-kind-of-job)).
+   - **Automatique**, en haut et choisi au départ quand **Diriger avec des sous-agents** est activé, laisse les niveaux décider : Meilleur, et Max si le problème se révèle trop difficile (voir [Niveaux : un modèle pour chaque type de tâche](#tiers-a-model-for-each-kind-of-job)).
    - En dessous, la liste n’affiche que les modèles propres à cet agent. Le modèle par défaut de l’agent est marqué « par défaut ».
    - Les anciennes versions d’un modèle se cachent derrière une ligne du type « 2 modèles plus anciens » ; cliquez dessus pour les voir.
    - Quand il y a plus de huit modèles, une zone **Rechercher des modèles** apparaît en haut : saisissez quelques lettres et appuyez sur Entrée pour prendre la première correspondance.
@@ -121,9 +121,9 @@ Les agents choisissent leurs modèles par niveau plutôt que par nom :
 - **Meilleur** : l’agent principal d’une session, qui planifie, dirige les sous-agents et vérifie leur travail.
 - **Max** : les problèmes les plus difficiles.
 
-L’essentiel d’un travail se compose de parties claires qu’un modèle moins coûteux réussit bien : une session coûte donc moins cher sans que le résultat en pâtisse, puisque le modèle le plus puissant de l’équipe planifie toujours le travail et le vérifie.
+L’essentiel d’un travail se compose de parties claires qu’un modèle moins coûteux réussit bien. Les confier à des sous-agents de niveaux moins coûteux revient jusqu’à 20 % moins cher, avec des résultats similaires : le modèle le plus puissant planifie toujours le travail et le vérifie. Dans notre test sur 58 tâches de programmation, déléguer a coûté 18 % de moins et en a résolu 97 %, et le modèle principal seul en a résolu 95 %. C’est désactivé tant que vous ne le choisissez pas, dans la [visite de bienvenue](/guide/start#the-welcome-tour) ou avec **Diriger avec des sous-agents** (ci-dessous).
 
-Sur la page de démarrage, **Modèle** s’ouvre sur **Automatique** : la session démarre sur Meilleur (le même **Automatique** démarre les sessions d’une [tâche planifiée](/guide/tasks#model-effort-permissions-and-other-options), et une [app](/guide/apps) peut réfléchir avec un niveau plutôt qu’avec un modèle désigné par son nom).
+Quand **Diriger avec des sous-agents** est activé, **Modèle** s’ouvre sur **Automatique** sur la page de démarrage : la session démarre sur Meilleur (le même **Automatique** démarre les sessions d’une [tâche planifiée](/guide/tasks#model-effort-permissions-and-other-options), et une [app](/guide/apps) peut réfléchir avec un niveau plutôt qu’avec un modèle désigné par son nom).
 
 - Son agent principal confie les parties claires à des sous-agents sur Standard et Rapide.
 - Il peut passer lui-même sur Max lorsqu’un problème se révèle plus difficile que ce que Meilleur peut traiter (une correction qui a échoué deux fois, une cause introuvable, une démonstration). Une ligne dans la conversation l’indique, avec la raison.
@@ -184,14 +184,14 @@ flowchart TD
 - Un modèle présent sur cet ordinateur n’est jamais choisi à votre place, car son nom n’indique pas sa puissance.
 - Un petit modèle (Haiku, Luna) ne devient jamais Meilleur.
 - Avec seulement des modèles petits ou locaux, les niveaux restent vides jusqu’à ce que vous choisissiez, et une session Custom garde alors le modèle qu’elle a choisi.
-- Dès que Meilleur désigne un modèle, la page de démarrage propose **Automatique** pour Custom, et ses sessions dirigent des sous-agents (des sous-agents Hydor, comme dans toutes les sessions).
+- Dès que Meilleur désigne un modèle et que **Diriger avec des sous-agents** est activé, la page de démarrage propose **Automatique** pour Custom, et ses sessions dirigent des sous-agents (des sous-agents Hydor, comme dans toutes les sessions).
 - Dans l’onglet **Custom**, vous pouvez désigner n’importe lequel de ses modèles pour un niveau (voir [D’où viennent les modèles de Custom](#where-customs-models-come-from)).
 
 ### Niveaux dans les sessions
 
 Deux interrupteurs du groupe **Niveaux dans les sessions**, sous les niveaux, déterminent la façon dont les sessions les utilisent :
 
-- **Diriger avec des sous-agents** (activé au départ) : l’agent principal d’une session reçoit pour consigne de planifier, de confier les parties claires à des sous-agents de niveaux moins coûteux et de vérifier leur travail ; un sous-agent demandé sans niveau reçoit Standard. Désactivé, les agents travaillent seuls sauf s’ils en décident autrement, et la page de démarrage comme le formulaire de tâche n’ont plus d’Automatique.
+- **Diriger avec des sous-agents** (désactivé au départ, sauf si vous l’avez choisi dans la visite de bienvenue) : l’agent principal d’une session reçoit pour consigne de planifier, de confier les parties claires à des sous-agents de niveaux moins coûteux et de vérifier leur travail ; un sous-agent demandé sans niveau reçoit Standard. Désactivé, les agents travaillent seuls sauf s’ils en décident autrement, et la page de démarrage comme le formulaire de tâche n’ont plus d’Automatique. Si vous utilisiez Hydor avant la version 0.163.0 sans l’avoir jamais modifié, il reste activé.
 - **Max pour les problèmes difficiles** (activé au départ) : un agent principal sur Automatique peut passer lui-même sur Max lorsqu’un problème se révèle trop difficile pour Meilleur. Désactivé, les sessions sur Automatique restent sur Meilleur.
 
 ## Les programmes d’agents s’installent et se mettent à jour tout seuls
@@ -621,7 +621,7 @@ Sur la page de démarrage et dans une session, **Modèle** liste les modèles pr
 
 **Automatique et sous-agents.**
 
-**Modèle** s’ouvre sur **Automatique**, comme pour Claude Code et Codex : une session que vous démarrez réfléchit avec Meilleur (Gemini 4 Neon à high au départ), confie les parties bien délimitées à des sous-agents Hydor sur Standard (Gemini 4 Neon à medium) et Rapide (Gemini 4 Hydrogen à low), et peut passer elle-même à Max (Gemini 4 Carbon à high).
+Quand **Diriger avec des sous-agents** est activé, **Modèle** s’ouvre sur **Automatique**, comme pour Claude Code et Codex : une session que vous démarrez réfléchit avec Meilleur (Gemini 4 Neon à high au départ), confie les parties bien délimitées à des sous-agents Hydor sur Standard (Gemini 4 Neon à medium) et Rapide (Gemini 4 Hydrogen à low), et peut passer elle-même à Max (Gemini 4 Carbon à high).
 
 Ses sous-agents s’exécutent aussi sur Antigravity CLI, avec votre formule et dans le mode d’autorisation propre à la session : ils vous demandent avant les commandes quand elle le fait, et jamais en **Contourner**. Leurs réponses lui reviennent d’elles-mêmes. Quand la limite de la formule l’a arrêtée, ils attendent dans la file d’attente au-dessus de la zone de message jusqu’à ce que vous appuyiez sur **Reprendre**.
 
@@ -1039,6 +1039,7 @@ Un [jeton Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permet �
 
 ## Demander à un agent
 
+- « Active la délégation à des sous-agents moins chers, et dis-moi ce que ça change. »
 - « Quels programmes d’agents sont installés ici ? Installe Gemini CLI. »
 - « Claude Code et Codex sont-ils à jour ? Mets-les à jour maintenant. »
 - « Ajoute OpenCode à mes agents. »

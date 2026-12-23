@@ -236,6 +236,9 @@ test('a repository goes to the box on a branch of its own, and its commits come 
   assert.ok(v.session, 'its session started there');
   const startCall = machines.calls.find((c) => c.method === 'POST' && c.path === '/api/sessions')!;
   assert.equal(startCall.body.prompt, 'Fix the failing test');
+  const team = machines.calls.findIndex((c) => c.method === 'PUT' && c.path === '/api/models/tiers');
+  assert.ok(team >= 0 && team < machines.calls.indexOf(startCall), 'whether sessions lead subagents goes with it, before the session starts');
+  assert.deepEqual(machines.calls[team].body.team, { on: false, hard: true });
   const rec = boxes.get(v.id)!;
   assert.equal(startCall.body.cwd, rec.sent!.cwd, 'the session works in the copy');
   const box = fake.running()[0];

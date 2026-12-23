@@ -12,6 +12,9 @@ the lead's own step up since 0.57.0), why it is shaped as it is, and what the me
 | **Best** | a session's main agent: it plans, leads and checks | Opus | Sol |
 | **Max** | the main agent of a hard problem | the newest Fable | Astra |
 
+- **Off until chosen since 0.163.0.** The welcome tour asks whether to delegate (`web/src/features/tour/TourDelegate.tsx`),
+  and **Lead with subagents** in Settings is the same choice. An install from before that never set it keeps it on
+  (`settleTeam`, `server/assistants/tiers.ts`). What follows is how it works with it on.
 - **Automatic** is the start page's model until another is picked (`model: "auto"` in `POST /api/sessions`). The
   session starts on Best (`server/assistants/auto.ts`) and reaches Max only by its own agent's step up (below). Until
   0.57.0 the helper model also read each request as it started and sent what read as a hard problem to Max: the second

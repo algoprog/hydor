@@ -70,7 +70,8 @@ export interface TeamSettings {
   /** Hard problems get Max: Automatic starts one there, and a main agent may step itself up when a problem proves harder than it looked. */
   hard: boolean;
 }
-export const DEFAULT_TEAM: TeamSettings = { on: true, hard: true };
+/** Leading subagents is off until it is chosen, in the welcome tour or in Settings (server/assistants/tiers.ts settleTeam: an install from before keeps it on). */
+export const DEFAULT_TEAM: TeamSettings = { on: false, hard: true };
 
 export const cleanTeam = (v: unknown, base: TeamSettings = DEFAULT_TEAM): TeamSettings => {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};

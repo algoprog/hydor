@@ -137,7 +137,7 @@ Un **sous-agent Claude Code** (ou un « sous-agent Codex ») s’affiche encore 
 
 Il n’y a rien à activer : demandez simplement, avec vos mots (« demande à trois sous-agents de chacun étudier un fournisseur », « laisse Codex écrire les tests pendant que tu fais la documentation »), ou laissez l’agent décider quand une tâche se découpe bien.
 
-L’agent principal d’une session est invité à travailler ainsi de lui-même : il garde la planification et la vérification, et confie des parties bien définies à des sous-agents sur des niveaux moins chers, ce qui réduit le coût de la tâche (voir [Niveaux : un modèle pour chaque type de tâche](/guide/agents-models#tiers-a-model-for-each-kind-of-job) ; **Diriger avec des sous-agents** y désactive ce comportement).
+Quand **Diriger avec des sous-agents** est activé, l’agent principal d’une session est invité à travailler ainsi de lui-même : il garde la planification et la vérification, et confie des parties bien définies à des sous-agents sur des niveaux moins chers, ce qui réduit le coût de la tâche (voir [Niveaux : un modèle pour chaque type de tâche](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). C’est désactivé au départ, et la visite de bienvenue vous demande si vous le voulez.
 
 Pour chaque sous-agent Hydor, l’agent choisit :
 

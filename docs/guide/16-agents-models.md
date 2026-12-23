@@ -61,7 +61,7 @@ On the start page (`/`), you choose the program under **Options** and the model 
 ![The Runs on menu on the start page: Claude Code, Codex and Custom, where it runs, and Link a subscription, Models for Custom and Add or manage agents at the bottom](images/agents-models-runs-on.webp)
 
 2. Click **Model** and pick one.
-   - **Automatic**, at the top and picked to start with, lets the tiers choose: Best, and Max if the problem proves too hard (see [Tiers: a model for each kind of job](#tiers-a-model-for-each-kind-of-job)).
+   - **Automatic**, at the top and picked to start with when **Lead with subagents** is on, lets the tiers choose: Best, and Max if the problem proves too hard (see [Tiers: a model for each kind of job](#tiers-a-model-for-each-kind-of-job)).
    - Under it the list shows only that agent's own models. The agent's default is marked "default".
    - Older versions of a model wait behind a line such as "2 older models"; click it to see them.
    - When there are more than eight models, a **Search models** box sits at the top: type a few letters and press Enter to take the first match.
@@ -121,9 +121,9 @@ Agents pick models by tier instead of by name:
 - **Best**: a session's main agent, which plans, leads subagents and checks their work.
 - **Max**: the hardest problems.
 
-Most of a job is clear parts that a cheaper model does well, so a session costs less this way without the result getting worse: the strongest model in the room still plans the work and checks it.
+Most of a job is clear parts that a cheaper model does well. Handing them to subagents on cheaper tiers costs up to 20% less, with similar results: the strongest model still plans the work and checks it. In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them, and the main model alone solved 95%. It is off until you choose it, in the [welcome tour](/guide/start#the-welcome-tour) or with **Lead with subagents** (below).
 
-On the start page, **Model** opens on **Automatic**: the session starts on Best (the same **Automatic** starts a [scheduled task](/guide/tasks#model-effort-permissions-and-other-options)'s sessions, and an [app](/guide/apps) can think with a tier instead of a model by name).
+With **Lead with subagents** on, the start page's **Model** opens on **Automatic**: the session starts on Best (the same **Automatic** starts a [scheduled task](/guide/tasks#model-effort-permissions-and-other-options)'s sessions, and an [app](/guide/apps) can think with a tier instead of a model by name).
 
 - Its main agent hands clear parts to subagents on Standard and Quick.
 - It may move itself to Max when a problem proves harder than Best can manage (a fix that has failed twice, a cause it cannot find, a proof). A line in the conversation says so, with why.
@@ -184,14 +184,14 @@ flowchart TD
 - A model on this computer is never picked for you, because its name does not say how strong it is.
 - A small model (Haiku, Luna) never becomes Best.
 - With only small or local models the tiers stay empty until you choose, and a Custom session then keeps the model it picked.
-- Once Best names a model, the start page offers **Automatic** for Custom, and its sessions lead subagents (Hydor subagents, as in every session).
+- Once Best names a model and **Lead with subagents** is on, the start page offers **Automatic** for Custom, and its sessions lead subagents (Hydor subagents, as in every session).
 - On the **Custom** tab you can name any of its models for a tier (see [Where Custom's models come from](#where-customs-models-come-from)).
 
 ### Tiers in sessions
 
 Two switches in the **Tiers in sessions** group under the tiers say how sessions use them:
 
-- **Lead with subagents** (on to start): a session's main agent is told to plan, hand clear parts to subagents on cheaper tiers and check their work, and a subagent asked for with no tier gets Standard. Off, agents work alone unless they choose otherwise, and the start page and the task form have no Automatic.
+- **Lead with subagents** (off to start, unless you chose it in the welcome tour): a session's main agent is told to plan, hand clear parts to subagents on cheaper tiers and check their work, and a subagent asked for with no tier gets Standard. Off, agents work alone unless they choose otherwise, and the start page and the task form have no Automatic. If you used Hydor before 0.163.0 and never changed it, it stays on.
 - **Max for hard problems** (on to start): a main agent on Automatic may move itself to Max when a problem proves too hard for Best. Off, sessions on Automatic stay on Best.
 
 ## Agent programs install and update themselves
@@ -621,7 +621,7 @@ On the start page and in a session, **Model** lists Antigravity CLI's own models
 
 **Automatic and subagents.**
 
-**Model** opens on **Automatic**, as for Claude Code and Codex: a session you start thinks with Best (Gemini 4 Neon at high to start), hands clear parts to Hydor subagents on Standard (Gemini 4 Neon at medium) and Quick (Gemini 4 Hydrogen at low), and may move itself to Max (Gemini 4 Carbon at high).
+With **Lead with subagents** on, **Model** opens on **Automatic**, as for Claude Code and Codex: a session you start thinks with Best (Gemini 4 Neon at high to start), hands clear parts to Hydor subagents on Standard (Gemini 4 Neon at medium) and Quick (Gemini 4 Hydrogen at low), and may move itself to Max (Gemini 4 Carbon at high).
 
 Its subagents run on Antigravity CLI too, with your plan and in the session's own permission mode: they ask you before commands when it does, and never in **Bypass**. Their replies come back to it by themselves. When the plan's limit has stopped it, they wait in the queue above the message box until you press **Resume**.
 
@@ -1039,6 +1039,7 @@ A [Hugging Face token](/settings?s=models&find=Hugging%20Face%20token) lets the 
 
 ## Ask an agent
 
+- "Turn on delegation to cheaper subagents, and tell me what changes."
 - "Which agent programs are installed here? Install Gemini CLI."
 - "Are Claude Code and Codex up to date? Update them now."
 - "Add OpenCode to my agents."

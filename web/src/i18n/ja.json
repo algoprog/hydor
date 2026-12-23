@@ -35632,5 +35632,12 @@
   "No comparisons yet. Check the paper links and try again.": "まだ比較結果がありません。論文のリンクを確認して、もう一度お試しください。",
   "Open the best run": "最良の実行を開く",
   "Unknown setting to drop:": "削除する設定が見つかりません：",
-  "Use one setting per line, such as lr: 0.01 or drop lr.": "設定は1行に1つずつ入力してください（例：lr: 0.01 または drop lr）。"
+  "Use one setting per line, such as lr: 0.01 or drop lr.": "設定は1行に1つずつ入力してください（例：lr: 0.01 または drop lr）。",
+  "Delegate to cheaper subagents?": "安価なサブエージェントに任せますか？",
+  "Delegating costs up to 20% less, with similar results. You can change this anytime in Settings.": "任せると、同じような結果で費用が最大20%下がります。設定でいつでも変更できます。",
+  "One agent does the work": "1つのエージェントが作業する",
+  "It uses the model you pick.": "選んだモデルを使います。",
+  "Delegate to cheaper subagents": "安価なサブエージェントに任せる",
+  "Your main agent plans and checks. Cheaper models do the clear parts.": "メインエージェントが計画と確認を行い、明確な部分は安価なモデルが担当します。",
+  "In our test on 58 coding tasks, delegating cost 18% less and solved 97% of them. The main model alone solved 95%.": "58件のコーディング課題で行ったテストでは、任せた場合の費用は18%低く、課題の97%を解決しました。メインのモデルだけの場合は95%でした。"
 }

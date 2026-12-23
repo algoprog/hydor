@@ -49,7 +49,7 @@ When **Runs on** is Custom and Custom has no model yet (none added, and no Claud
 
 At the bottom, **Models for Custom** opens [Settings → Models](/settings?s=models) and **Add or manage agents** opens [Settings → More agents](/settings?s=agents). See [Agents, accounts and models](/guide/agents-models).
 
-**Model** opens on **Automatic**: the session starts on the Best tier's model, its main agent hands clear parts to subagents on cheaper tiers, and it may move itself to Max's when a problem proves too hard (see [Tiers: a model for each kind of job](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Under it the menu lists only the chosen agent's own models, those of all its signed-in accounts together:
+With **Lead with subagents** on in Settings → Models → Tiers, **Model** opens on **Automatic**; with it off, on the program's default. On Automatic, the session starts on the Best tier's model, its main agent hands clear parts to subagents on cheaper tiers, and it may move itself to Max's when a problem proves too hard (see [Tiers: a model for each kind of job](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). Under it the menu lists only the chosen agent's own models, those of all its signed-in accounts together:
 
 - The agent's default is marked "default".
 - Older versions of a model wait behind "2 older models".

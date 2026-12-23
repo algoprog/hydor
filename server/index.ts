@@ -46,7 +46,7 @@ import { accountViews, createPr, ghToken, linkChips, prDescribe, prDraft, prFrom
 import { askCommands, commandHistory, complete, migrateTermHistory, recordCommand } from './termsuggest.ts';
 import { repoInfo, WORKTREES_ROOT } from './worktrees.ts';
 import { DEFAULT_TASK_ROOT, taskRoot } from './assistants/store.ts';
-import { teamOf, tiersOf } from './assistants/tiers.ts';
+import { settleTeam, teamOf, tiersOf } from './assistants/tiers.ts';
 import { WORK_DIR as APPS_WORK_DIR } from './apps/runs.ts';
 import { FRAME_CSP, FRAME_HTML } from './notebook/frame.ts';
 import { useCloudMachines } from './cloud/index.ts';
@@ -157,6 +157,7 @@ import { desktopSealer, startVaultKey, vaultKeyAnswers } from './connections/vau
 ensureDirs();
 ensureProbeDir();
 const db = openDb();
+settleTeam(db);
 initUsers(db);
 // The vault's key, before anything reads the vault: in the desktop app from the system's key store, else from its file
 // (server/connections/vault-key.ts). A prompt of the store's is waited for 20 s at most: the vault opens once it is answered.

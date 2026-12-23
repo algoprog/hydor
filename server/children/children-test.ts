@@ -47,6 +47,8 @@ if (!process.env.DATA_DIR?.startsWith('/tmp/') || process.env.PRICES_URL !== '')
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-children-test-'));
 const db = openDb(path.join(tmp, 'test.db'));
+// Leading subagents is off on a new install; most of what is tested here is how it works once chosen.
+setTeam(db, { on: true });
 let passed = 0;
 const tests: [string, () => void | Promise<void>][] = [];
 const test = (name: string, fn: () => void | Promise<void>) => tests.push([name, fn]);

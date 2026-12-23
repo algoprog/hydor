@@ -18,7 +18,7 @@ import { setSessionExtra } from '../sessionExtra.ts';
 import { BUILTINS } from './builtins.ts';
 import { activity, agentSessions, agentStart, monthSpend, monthStart } from './rules.ts';
 import { cleanAssistant, findAssistant, removeAssistant, saveAssistant } from './store.ts';
-import { modelName, noteModels, seenModels, setTeam, setTiers, teamOf, tierDefaults, tierOf, tierPick, tiersOf } from './tiers.ts';
+import { modelName, noteModels, seenModels, setTeam, settleTeam, setTiers, teamOf, tierDefaults, tierOf, tierPick, tiersOf } from './tiers.ts';
 import { autoOffered, autoPlan, thinksWith, tierNote } from './auto.ts';
 import { agyModels } from '../agents/antigravity.ts';
 import { enoughToGoOn, fromTemplate, kindOf, makeProjectAgent, scanFolder, templateOf } from './projectAgent.ts';
@@ -273,11 +273,34 @@ test('the tier a model is: by its name or what it stands for, else by its family
   assert.equal(tierOfModel(free, CODEX_FREE, 'o9-mystery'), undefined);
 });
 
-test('the team: on with Max for hard problems until changed; a change keeps the rest', () => {
-  assert.deepEqual(teamOf(db), { on: true, hard: true });
-  assert.deepEqual(setTeam(db, { hard: false, junk: 1 }), { on: true, hard: false });
+test('the team: off until chosen, Max for hard problems on; a change keeps the rest', () => {
+  assert.deepEqual(teamOf(db), { on: false, hard: true });
+  assert.deepEqual(setTeam(db, { hard: false, junk: 1 }), { on: false, hard: false });
   assert.deepEqual(setTeam(db, { on: false }), { on: false, hard: false });
   assert.deepEqual(setTeam(db, { on: true, hard: true }), { on: true, hard: true });
+});
+
+test('the team on an update: an install in use that never set it keeps it on, a new one starts with it off, a choice stays', () => {
+  const fresh = freshDb();
+  settleTeam(fresh);
+  assert.deepEqual(teamOf(fresh), { on: false, hard: true });
+  // The tour ends, and the app starts again: still off.
+  kvSet(fresh, 'tour.seen', '2');
+  settleTeam(fresh);
+  assert.deepEqual(teamOf(fresh), { on: false, hard: true });
+  const toured = freshDb();
+  kvSet(toured, 'tour.seen', '1');
+  settleTeam(toured);
+  assert.deepEqual(teamOf(toured), { on: true, hard: true });
+  const headless = freshDb();
+  headless.prepare("insert into sessions (key, agent, id, path) values ('claude:x', 'claude', 'x', '/x.jsonl')").run();
+  settleTeam(headless);
+  assert.deepEqual(teamOf(headless), { on: true, hard: true });
+  const chose = freshDb();
+  kvSet(chose, 'tour.seen', '2');
+  setTeam(chose, { on: false });
+  settleTeam(chose);
+  assert.deepEqual(teamOf(chose), { on: false, hard: true });
 });
 
 test('Automatic: Best’s model for its program, never Max on a request’s wording', () => {
@@ -511,11 +534,15 @@ test('Automatic and the team on Grok Build and Antigravity CLI: Best’s model a
   assert.deepEqual(autoPlan(d, AGY), { tier: 'best', model: 'gemini-4-neon', effort: 'high' });
   assert.deepEqual(autoPlan(d, GROK), { tier: 'best', model: 'grok-4.7', effort: 'high' });
   assert.equal(autoPlan(d, { agent: 'acp', acpAgent: 'gemini' }), null);
+  assert.equal(autoOffered(d, AGY), false, 'a new install: the team is off until chosen');
+  setTeam(d, { on: true });
   assert.equal(autoOffered(d, AGY), true);
   assert.equal(autoOffered(d, GROK), true);
   assert.equal(autoOffered(d, { agent: 'acp', acpAgent: 'gemini' }), false);
   assert.equal(autoOffered(d, { agent: 'acp' }), false);
-  assert.equal(autoOffered(freshDb(), AGY), true, 'before the program was ever seen too: its default model at Best’s effort');
+  const unseen = freshDb();
+  setTeam(unseen, { on: true });
+  assert.equal(autoOffered(unseen, AGY), true, 'before the program was ever seen too: its default model at Best’s effort');
   setTeam(d, { on: false });
   assert.equal(autoOffered(d, AGY), false);
   assert.equal(autoOffered(d, GROK), false);

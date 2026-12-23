@@ -694,6 +694,10 @@ As páginas de configuração ocupam a tela inteira e os pontos de progresso se 
 
 O que você verá no tour:
 
+- **Sobre delegar.** Se você escolheu um plano ou **Pague conforme o uso**, **Delegar a subagentes mais baratos?** pergunta quem faz o trabalho.
+  - **Um só agente faz o trabalho** vem escolhido no início: ele usa o modelo que você escolher.
+  - Com **Delegar a subagentes mais baratos**, seu agente principal planeja e confere, e modelos mais baratos fazem as partes claras. Custa até 20% menos, com resultados parecidos.
+  - É a mesma escolha de **Liderar com subagentes** nas Configurações (veja [Níveis nas sessões](/guide/agents-models#tiers-in-sessions)), então você pode mudar quando quiser.
 - **Sobre o que outros assistentes sabem sobre você.** Todo mundo recebe um passo sobre isso.
   - **Vindo do ChatGPT ou do Claude?** oferece a opção de importar uma exportação do ChatGPT ou do Claude. **Traga o que eles sabem** abre [Trazer conteúdo](/guide/memory#bring-in-from-other-assistants) sobre o tour para você revisar as notas e escolher o que guardar.
   - Para solicitar o arquivo .zip por e-mail, acesse Configurações → Controles de dados → Exportar dados no ChatGPT ou Configurações → Privacidade → Exportar dados no Claude.

@@ -49,7 +49,7 @@ Quand **Fonctionne avec** est sur Custom et que Custom n’a encore aucun modèl
 
 En bas, **Modèles pour Custom** ouvre [Paramètres → Modèles](/settings?s=models) et **Ajouter ou gérer des agents** ouvre [Paramètres → Autres agents](/settings?s=agents). Voir [Agents, comptes et modèles](/guide/agents-models).
 
-**Modèle** s’ouvre sur **Automatique** : la session démarre avec le modèle du niveau Meilleur, son agent principal confie les parties bien délimitées à des sous-agents de niveaux moins coûteux, et il peut passer de lui-même à celui de Max quand un problème se révèle trop difficile (voir [Niveaux : un modèle pour chaque type de travail](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). En dessous, le menu ne liste que les modèles propres à l’agent choisi, ceux de tous ses comptes connectés réunis :
+Quand **Diriger avec des sous-agents** est activé dans Paramètres → Modèles → Niveaux, **Modèle** s’ouvre sur **Automatique** ; sinon, sur le modèle par défaut du programme. Avec Automatique, la session démarre avec le modèle du niveau Meilleur, son agent principal confie les parties bien délimitées à des sous-agents de niveaux moins coûteux, et il peut passer de lui-même à celui de Max quand un problème se révèle trop difficile (voir [Niveaux : un modèle pour chaque type de travail](/guide/agents-models#tiers-a-model-for-each-kind-of-job)). En dessous, le menu ne liste que les modèles propres à l’agent choisi, ceux de tous ses comptes connectés réunis :
 
 - Le modèle par défaut de l’agent est marqué « default ».
 - Les versions plus anciennes d’un modèle se trouvent derrière « 2 older models ».

@@ -61,7 +61,7 @@ Auf der Startseite (`/`) wählst du das Programm unter **Optionen** und das Mode
 ![Das Menü „Ausführungsumgebung“ auf der Startseite: Claude Code, Codex und Custom, wo er läuft, und unten Abo verknüpfen, Modelle für Custom und Agenten hinzufügen oder verwalten](images/agents-models-runs-on.webp)
 
 2. Klicke auf **Modell** und wähle eines aus.
-   - **Automatisch**, ganz oben und zu Beginn ausgewählt, lässt die Leistungsstufen entscheiden: Am besten und Max, falls sich das Problem als zu schwer erweist (siehe [Leistungsstufen: ein Modell für jede Art von Aufgabe](#tiers-a-model-for-each-kind-of-job)).
+   - **Automatisch**, ganz oben und zu Beginn ausgewählt, wenn **Subagenten koordinieren** eingeschaltet ist, lässt die Leistungsstufen entscheiden: Am besten und Max, falls sich das Problem als zu schwer erweist (siehe [Leistungsstufen: ein Modell für jede Art von Aufgabe](#tiers-a-model-for-each-kind-of-job)).
    - Darunter zeigt die Liste nur die eigenen Modelle dieses Agenten. Der Standard des Agenten ist mit „default“ markiert.
    - Ältere Versionen eines Modells verbergen sich hinter einer Zeile wie „2 ältere Modelle“; klicke darauf, um sie zu sehen.
    - Gibt es mehr als acht Modelle, steht oben ein Feld **Modelle suchen**: Tippe ein paar Buchstaben und drücke die Eingabetaste, um den ersten Treffer zu übernehmen.
@@ -121,9 +121,9 @@ Agenten wählen Modelle nach Leistungsstufe statt nach Name:
 - **Am besten**: der Haupt-Agent einer Sitzung, der plant, Subagenten leitet und ihre Arbeit prüft.
 - **Max**: die schwierigsten Probleme.
 
-Der größte Teil einer Aufgabe besteht aus klaren Teilen, die ein günstigeres Modell gut erledigt. So kostet eine Sitzung weniger, ohne dass das Ergebnis schlechter wird: Das stärkste Modell im Raum plant die Arbeit trotzdem und prüft sie.
+Der größte Teil einer Aufgabe besteht aus klaren Teilen, die ein günstigeres Modell gut erledigt. Sie an Subagenten auf günstigeren Leistungsstufen abzugeben kostet bis zu 20 % weniger, bei ähnlichen Ergebnissen: Das stärkste Modell plant die Arbeit weiterhin und prüft sie. In unserem Test mit 58 Programmieraufgaben kostete Delegieren 18 % weniger und löste 97 % davon, das Hauptmodell allein löste 95 %. Es ist aus, bis du es wählst: in der [Willkommenstour](/guide/start#the-welcome-tour) oder mit **Subagenten koordinieren** (unten).
 
-Auf der Startseite steht **Modell** auf **Automatisch**: Die Sitzung startet mit „Am besten“ (dasselbe **Automatisch** startet auch die Sitzungen einer [Geplanten Aufgabe](/guide/tasks#model-effort-permissions-and-other-options), und eine [App](/guide/apps) kann mit einer Leistungsstufe statt mit einem Modell nach Namen denken).
+Ist **Subagenten koordinieren** eingeschaltet, steht **Modell** auf der Startseite auf **Automatisch**: Die Sitzung startet mit „Am besten“ (dasselbe **Automatisch** startet auch die Sitzungen einer [Geplanten Aufgabe](/guide/tasks#model-effort-permissions-and-other-options), und eine [App](/guide/apps) kann mit einer Leistungsstufe statt mit einem Modell nach Namen denken).
 
 - Ihr Haupt-Agent gibt klare Teile an Subagenten auf „Standard“ und „Schnell“ ab.
 - Er kann selbst auf „Max“ wechseln, wenn sich ein Problem als schwieriger erweist, als „Am besten“ bewältigen kann (ein Fix, der zweimal gescheitert ist, eine Ursache, die er nicht findet, ein Beweis). Eine Zeile in der Unterhaltung sagt das und nennt den Grund.
@@ -184,14 +184,14 @@ flowchart TD
 - Ein Modell auf diesem Computer wird nie für dich gewählt, weil sein Name nicht sagt, wie stark es ist.
 - Ein kleines Modell (Haiku, Luna) wird nie zu „Am besten“.
 - Bei nur kleinen oder lokalen Modellen bleiben die Leistungsstufen leer, bis du wählst, und eine Custom-Sitzung behält dann das Modell, das sie gewählt hat.
-- Sobald „Am besten“ ein Modell nennt, bietet die Startseite **Automatisch** für Custom an, und seine Sitzungen koordinieren Subagenten (Hydor-Subagenten, wie in jeder Sitzung).
+- Sobald „Am besten“ ein Modell nennt und **Subagenten koordinieren** eingeschaltet ist, bietet die Startseite **Automatisch** für Custom an, und seine Sitzungen koordinieren Subagenten (Hydor-Subagenten, wie in jeder Sitzung).
 - Im Tab **Custom** kannst du für eine Leistungsstufe jedes seiner Modelle angeben (siehe [Woher die Modelle von Custom kommen](#where-customs-models-come-from)).
 
 ### Modellstufen in Sitzungen
 
 Zwei Schalter in der Gruppe **Modellstufen in Sitzungen** unter den Leistungsstufen legen fest, wie Sitzungen sie nutzen:
 
-- **Subagenten koordinieren** (zu Beginn an): Der Haupt-Agent einer Sitzung soll planen, klare Teile an Subagenten auf günstigeren Leistungsstufen abgeben und ihre Arbeit prüfen, und ein Subagent, der ohne Leistungsstufe angefordert wird, bekommt „Standard“. Ist der Schalter aus, arbeiten Agenten allein, sofern sie sich nicht anders entscheiden, und die Startseite und das Aufgabenformular haben kein „Automatisch“.
+- **Subagenten koordinieren** (zu Beginn aus, außer du hast es in der Willkommenstour gewählt): Der Haupt-Agent einer Sitzung soll planen, klare Teile an Subagenten auf günstigeren Leistungsstufen abgeben und ihre Arbeit prüfen, und ein Subagent, der ohne Leistungsstufe angefordert wird, bekommt „Standard“. Ist der Schalter aus, arbeiten Agenten allein, sofern sie sich nicht anders entscheiden, und die Startseite und das Aufgabenformular haben kein „Automatisch“. Hast du Hydor schon vor 0.163.0 genutzt und den Schalter nie geändert, bleibt er an.
 - **Max für schwierige Probleme** (zu Beginn an): Ein Haupt-Agent auf „Automatisch“ kann selbst auf „Max“ wechseln, wenn ein Problem für „Am besten“ zu schwierig wird. Ist der Schalter aus, bleiben Sitzungen auf „Automatisch“ bei „Am besten“.
 
 ## Agentenprogramme installieren und aktualisieren sich selbst
@@ -621,7 +621,7 @@ Auf der Startseite und in einer Sitzung listet **Modell** die eigenen Modelle vo
 
 **Automatisch und Subagenten.**
 
-**Modell** steht zunächst auf **Automatisch**, wie bei Claude Code und Codex: Eine Sitzung, die du startest, denkt mit Am besten (zu Beginn Gemini 4 Neon auf high), übergibt klar abgegrenzte Teile an Hydor-Subagenten auf Standard (Gemini 4 Neon auf medium) und Schnell (Gemini 4 Hydrogen auf low) und kann selbst zu Max wechseln (Gemini 4 Carbon auf high).
+Ist **Subagenten koordinieren** eingeschaltet, steht **Modell** zunächst auf **Automatisch**, wie bei Claude Code und Codex: Eine Sitzung, die du startest, denkt mit Am besten (zu Beginn Gemini 4 Neon auf high), übergibt klar abgegrenzte Teile an Hydor-Subagenten auf Standard (Gemini 4 Neon auf medium) und Schnell (Gemini 4 Hydrogen auf low) und kann selbst zu Max wechseln (Gemini 4 Carbon auf high).
 
 Seine Subagenten laufen ebenfalls auf Antigravity CLI, mit deinem Tarif und im Berechtigungsmodus der Sitzung: Sie fragen dich vor Befehlen, wenn die Sitzung das tut, und nie im Modus **Bypass**. Ihre Antworten kommen von selbst zu ihm zurück. Wenn das Limit des Tarifs ihn gestoppt hat, warten sie in der Warteschlange über dem Nachrichtenfeld, bis du auf **Fortsetzen** drückst.
 
@@ -1039,6 +1039,7 @@ Mit einem [Hugging-Face-Token](/settings?s=models&find=Hugging%20Face%20token) k
 
 ## Einen Agenten fragen
 
+- „Schalte das Delegieren an günstigere Subagenten ein und sag mir, was sich dadurch ändert.“
 - „Welche Agentenprogramme sind hier installiert? Installiere Gemini CLI.“
 - „Sind Claude Code und Codex aktuell? Aktualisiere sie jetzt.“
 - „Füge OpenCode zu meinen Agenten hinzu.“
