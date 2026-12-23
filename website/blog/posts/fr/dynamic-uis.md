@@ -52,7 +52,7 @@ L’agent remplit une interface prête à l’emploi. Ce choix présente trois a
 - **La même apparence à chaque fois.** Un comparatif reste le même comparatif, que Claude Code, Codex ou un modèle sur votre propre ordinateur en ait écrit les données. Il suit le thème de l’app, clair ou sombre, et s’adapte à un téléphone. Vous n’apprenez qu’une fois où se trouvent les éléments.
 - **Rien de ce que le modèle a écrit n’a besoin d’être exécuté.** Une carte, c’est le code de l’app qui représente des données. Le bloc est lu, jamais exécuté.
 
-Décrire les 232 cartes à l’agent dès le départ laisserait moins de place à votre travail. En une seule recherche, l’agent peut demander des cartes par leur nom ou décrire ce dont il a besoin, par exemple « des endroits où manger sur une carte » et « une liste de choses à emporter ». Hydor combine les classements par mots et par le sens, comme pour [retrouver vos notes de mémoire](/blog/how-hydor-remembers#how-notes-are-found). Pour chaque requête, il propose jusqu’à huit cartes et fournit le format des données et un exemple pour chacune des deux premières.
+Décrire les 232 cartes à l’agent dès le départ laisserait moins de place à votre travail. En une seule recherche, l’agent peut demander des cartes par leur nom ou décrire ce dont il a besoin, par exemple « des endroits où manger sur une carte » et « une liste de choses à emporter ». Hydor combine les classements par mots et par le sens, comme pour [retrouver vos notes de mémoire](/blog/how-hydor-remembers#finding-the-note). Pour chaque requête, il propose jusqu’à huit cartes et fournit le format des données et un exemple pour chacune des deux premières.
 
 ## 232 UI, pour la plupart des types de questions
 

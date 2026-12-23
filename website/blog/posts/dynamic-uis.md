@@ -52,7 +52,7 @@ The agent fills in a ready-made interface. That choice has three advantages.
 - **The same look every time.** A comparison is the same comparison whether Claude Code, Codex or a model on your own computer wrote its data. It follows the app's theme, light or dark, and it fits a phone. You learn where things are once.
 - **Nothing the model wrote has to run.** A card is the app's own code drawing data. The block is read, never executed.
 
-Describing all 232 cards up front would leave less room for your work. Instead, the agent can request cards by name or describe what it needs, like “places to eat on a map” and “a packing list”, in a single lookup. Hydor combines rankings by words and by meaning, the same way it [finds your memory notes](/blog/how-hydor-remembers#how-notes-are-found). For one query it returns up to eight candidates, with the data format and an example for the top two.
+Describing all 232 cards up front would leave less room for your work. Instead, the agent can request cards by name or describe what it needs, like “places to eat on a map” and “a packing list”, in a single lookup. Hydor combines rankings by words and by meaning, the same way it [finds your memory notes](/blog/how-hydor-remembers#finding-the-note). For one query it returns up to eight candidates, with the data format and an example for the top two.
 
 ## 232 of them, for most kinds of question
 

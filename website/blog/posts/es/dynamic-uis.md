@@ -52,7 +52,7 @@ El agente rellena una interfaz prediseñada con los datos. Esto tiene tres venta
 - **El mismo aspecto cada vez.** Una comparación es la misma comparación tanto si Claude Code, Codex o un modelo en tu propia computadora escribió sus datos. Sigue el tema de la app, claro u oscuro, y se adapta a un teléfono. Solo tienes que aprender una vez dónde está cada cosa.
 - **No hace falta ejecutar nada de lo que escribió el modelo.** Una tarjeta es el código de la propia app dibujando datos. El bloque se lee, nunca se ejecuta.
 
-Describir de antemano las 232 tarjetas al agente dejaría menos espacio para tu trabajo. En una sola consulta, el agente puede pedir tarjetas por su nombre o describir lo que necesita, como “lugares para comer en un mapa” y “una lista de equipaje”. Hydor combina las clasificaciones por palabras y por significado, igual que cuando [busca tus notas de Memoria](/blog/how-hydor-remembers#how-notes-are-found). Por cada consulta devuelve hasta ocho tarjetas y, para las dos primeras, el formato de los datos y un ejemplo de cada una.
+Describir de antemano las 232 tarjetas al agente dejaría menos espacio para tu trabajo. En una sola consulta, el agente puede pedir tarjetas por su nombre o describir lo que necesita, como “lugares para comer en un mapa” y “una lista de equipaje”. Hydor combina las clasificaciones por palabras y por significado, igual que cuando [busca tus notas de Memoria](/blog/how-hydor-remembers#finding-the-note). Por cada consulta devuelve hasta ocho tarjetas y, para las dos primeras, el formato de los datos y un ejemplo de cada una.
 
 ## 232, para la mayoría de los tipos de preguntas
 

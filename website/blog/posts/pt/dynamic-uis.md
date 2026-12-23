@@ -52,7 +52,7 @@ O agente preenche uma interface pronta. Essa escolha tem três vantagens.
 - **A mesma aparência sempre.** Uma comparação aparece do mesmo jeito, seja com dados escritos pelo Claude Code, pelo Codex ou por um modelo no seu computador. Ela segue o tema claro ou escuro do app e cabe na tela do celular. Você só precisa aprender uma vez onde fica cada coisa.
 - **O texto do modelo dispensa execução.** O código do próprio app desenha o cartão a partir dos dados. O app apenas lê o bloco.
 
-Descrever os 232 cartões logo de saída deixaria menos espaço para o seu trabalho. Em uma única busca, o agente pode pedir cartões pelo nome ou descrever o que precisa, como “lugares para comer no mapa” e “lista do que levar na mala”. O Hydor combina os rankings por palavras e por significado, como faz para [encontrar suas notas de memória](/blog/how-hydor-remembers#how-notes-are-found). Para cada consulta, ele retorna até oito cartões e inclui o formato dos dados e um exemplo para cada um dos dois primeiros.
+Descrever os 232 cartões logo de saída deixaria menos espaço para o seu trabalho. Em uma única busca, o agente pode pedir cartões pelo nome ou descrever o que precisa, como “lugares para comer no mapa” e “lista do que levar na mala”. O Hydor combina os rankings por palavras e por significado, como faz para [encontrar suas notas de memória](/blog/how-hydor-remembers#finding-the-note). Para cada consulta, ele retorna até oito cartões e inclui o formato dos dados e um exemplo para cada um dos dois primeiros.
 
 ## 232 UIs para quase todo tipo de pergunta
 

@@ -52,7 +52,7 @@ Der Agent füllt eine vorgefertigte Oberfläche mit Daten. Das hat drei Vorteile
 - **Jedes Mal dasselbe Aussehen.** Ein Vergleich bleibt derselbe Vergleich, egal ob Claude Code, Codex oder ein Modell auf deinem eigenen Computer seine Daten geschrieben hat. Er folgt dem hellen oder dunklen Design der App und passt auf ein Smartphone. Du lernst einmal, wo alles ist.
 - **Nichts, was das Modell geschrieben hat, muss ausgeführt werden.** Eine Karte ist der eigene Code der App, der Daten darstellt. Der Block wird gelesen, niemals ausgeführt.
 
-Würde Hydor dem Agenten vorab alle 232 Karten beschreiben, bliebe weniger Platz für deine Arbeit. Der Agent kann in einer einzigen Anfrage Karten beim Namen nennen oder beschreiben, was er braucht, etwa „Restaurants auf einer Karte“ und „eine Packliste“. Hydor kombiniert die Ranglisten der Wort- und der Bedeutungssuche, genau wie bei der [Suche nach deinen Memory-Notizen](/blog/how-hydor-remembers#how-notes-are-found). Pro Suchanfrage liefert Hydor bis zu acht passende Karten. Für die ersten beiden gibt es jeweils das Datenformat und ein Beispiel dazu.
+Würde Hydor dem Agenten vorab alle 232 Karten beschreiben, bliebe weniger Platz für deine Arbeit. Der Agent kann in einer einzigen Anfrage Karten beim Namen nennen oder beschreiben, was er braucht, etwa „Restaurants auf einer Karte“ und „eine Packliste“. Hydor kombiniert die Ranglisten der Wort- und der Bedeutungssuche, genau wie bei der [Suche nach deinen Memory-Notizen](/blog/how-hydor-remembers#finding-the-note). Pro Suchanfrage liefert Hydor bis zu acht passende Karten. Für die ersten beiden gibt es jeweils das Datenformat und ein Beispiel dazu.
 
 ## 232 davon, für die meisten Arten von Fragen
 
