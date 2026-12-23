@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.163.1 · 23 December 2026
+
+Messages from other sessions reach a conversation that switched agents, and **Send now** sends them.
+
+- After a conversation switched agents, for example from Codex to Claude Code, a message from another session could land in a queue that nothing sent. It stayed in **Message queue**, and **Send now** said “That message already went out”. Such messages now go to the conversation itself.
+- Messages stuck this way are back in the conversation’s queue after the update, in the order they were sent. They go out when the agent’s turn ends, or when you press **Resume queue**.
+- Such a message could also start a second copy of the agent on the same conversation. That no longer happens, and a copy still running stops with the update.
+- A conversation that switched agents shows once, in the session list and when an agent searches past conversations. Old links to one of its parts open the conversation.
+
 ## 0.163.0 · 23 December 2026
 
 The welcome tour asks whether your agent should delegate to cheaper subagents, and new installs start with it off.
