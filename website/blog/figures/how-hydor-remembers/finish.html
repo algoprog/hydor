@@ -1,0 +1,17 @@
+<figure class="fig" data-fig="how-hydor-remembers-finish">
+<div class="fig-stage">
+<p class="hr-ask">The agent is about to stop. Change what it did, and what it says.</p>
+<fieldset class="hr-en-did"><legend class="hr-label">What happened this turn</legend>
+<label><input type="checkbox" name="commit"><span>Committed the 3 files it changed</span><small></small></label>
+<label><input type="checkbox" name="push" checked><span>Pushed to main</span><small></small></label>
+<label><input type="checkbox" name="restart"><span>Restarted the web service after the push</span><small></small></label>
+</fieldset>
+<div class="hr-en-says"><div><label class="hr-label" for="hr-en-msg">Its last message</label><small></small></div>
+<div class="hr-en-picks" role="group" aria-label="Messages to try"></div>
+<textarea id="hr-en-msg" rows="2" maxlength="300" spellcheck="false"></textarea></div>
+<p class="hr-label hr-en-cap">What the agent gets</p>
+<div class="hr-en-out"></div>
+<p class="hr-read" aria-live="polite"></p>
+</div>
+<figcaption>The checks look at what happened: git's own status, the commands of the turn and the final message. The clock-time check is the app's own.</figcaption>
+</figure>

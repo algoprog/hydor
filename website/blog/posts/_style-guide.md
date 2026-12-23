@@ -49,6 +49,14 @@ A numbered list, for steps:
 
 <aside class="callout"><p>A callout is a one-line aside: a caveat, a number to remember, a pointer to the docs. Write it as an <code>aside</code> with the class <code>callout</code>.</p></aside>
 
+<details class="more">
+<summary>A fold, for detail that only some readers want</summary>
+
+Its summary says what is inside, and the post reads well without it. Anything a post can hold can go in here, such as `code`,
+a list or a table. The reading time leaves it out.
+
+</details>
+
 ## Code
 
 A block of code has its language, a **Copy** button and a scrollbar when a line is long:

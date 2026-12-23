@@ -112,10 +112,12 @@ function stripCode(md) {
   return md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '');
 }
 
-/** The words a reader reads: the Markdown without figures, HTML tags, pictures and code, over 230 a minute, at least 1. */
+/** The words a reader reads: the Markdown without figures, HTML tags, pictures, code and what is folded away
+ * (`<details>`), over 230 a minute, at least 1. */
 function readingMinutes(md, lang) {
   const text = stripCode(md)
     .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<details\b[\s\S]*?<\/details>/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

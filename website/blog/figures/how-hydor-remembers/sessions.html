@@ -1,0 +1,30 @@
+<figure class="fig" data-fig="how-hydor-remembers-sessions">
+<div class="fig-stage">
+<p class="hr-ask">Another session is open. When should your agent hear about it?</p>
+<div class="hr-se-form">
+<span class="hr-label" id="hr-se-where">Where it works</span>
+<div class="hr-seg" role="group" aria-labelledby="hr-se-where" data-part="where">
+<button type="button">Same folder</button><button type="button">Another worktree</button><button type="button">Same project, another folder</button>
+</div>
+<span class="hr-label" id="hr-se-files">Files not committed</span>
+<div class="hr-seg" role="group" aria-labelledby="hr-se-files" data-part="files">
+<button type="button">None</button><button type="button">4 others</button><button type="button">2 you changed too</button>
+</div>
+<span class="hr-label" id="hr-se-now">Now</span>
+<div class="hr-seg" role="group" aria-labelledby="hr-se-now" data-part="now">
+<button type="button">At work</button><button type="button">Waiting for the user</button><button type="button">Idle for an hour</button>
+</div>
+<div class="hr-se-job"><span class="hr-label" id="hr-se-job">Runs a job</span>
+<button type="button" class="hr-se-switch" role="switch" aria-checked="false" aria-labelledby="hr-se-job"><i></i><span>No</span></button></div>
+</div>
+<div class="hr-slide hr-se-slide">
+<div><label class="hr-label" for="hr-se-alike">How alike its task is</label><output for="hr-se-alike"></output></div>
+<input class="hr-range" id="hr-se-alike" type="range" min="0" max="1" step="0.01" value="0.2">
+</div>
+<div class="hr-se-score" aria-hidden="true"><p>mentioned from here</p><div class="hr-se-bar"></div><div class="hr-se-axis"></div></div>
+<ul class="hr-se-list" aria-label="What the score adds up"></ul>
+<div class="hr-se-out"></div>
+<p class="hr-read" aria-live="polite"></p>
+</div>
+<figcaption>The app's own score. Of the sessions that reach 4 points, at most five are mentioned, the highest first.</figcaption>
+</figure>

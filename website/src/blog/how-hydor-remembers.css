@@ -1,257 +1,2932 @@
-/* How Hydor remembers: the figures. Every rule is scoped to this post's figures. (Made from a source where [data-fig^="how-hydor-remembers-"] stands for the scope.) */
-
-[data-fig^="how-hydor-remembers-"] {
-  --hr-glow: drop-shadow(0 0 10px rgb(56 189 248 / 0.35));
-  --hr-claude: #f0a07f;
-  --hr-codex: #b9a9ff;
-  --hr-gemini: #8ab4f8;
+/* How Hydor remembers: the figures' styles, a part for each figure after the shared pieces. Every rule is under
+   [data-fig^="how-hydor-remembers-"], so nothing here reaches the rest of the page. */
+[data-fig^=how-hydor-remembers-] {
+  @keyframes hr-se-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes hr-ru-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+  @keyframes hr-en-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+  @keyframes hr-ga-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
-[data-fig^="how-hydor-remembers-"] .fig-stage { font-size: 14px; color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-mono { font-family: var(--mono); }
-[data-fig^="how-hydor-remembers-"] button { font-family: inherit; }
-[data-fig^="how-hydor-remembers-"] h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--fg); letter-spacing: 0; }
-[data-fig^="how-hydor-remembers-"] h4 small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: var(--fg-3); font-family: var(--mono); }
-[data-fig^="how-hydor-remembers-"] .hr-note-tag { font-size: 12px; color: var(--fg-3); }
-
-/* ---------- parts ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-p { display: grid; gap: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-p-bar {
-  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
-  padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(255 255 255 / 0.02);
-  transition: border-color 0.6s var(--ease), box-shadow 0.6s var(--ease), background-color 0.6s var(--ease);
+[data-fig^=how-hydor-remembers-] {
+  --hr-meaning: #2f9be8;
+  --hr-words: #c98526;
+  --hr-names: #8f78ea;
+  --hr-more: #1fa588;
+  --hr-quiet: #5b6577;
+  --hr-card: #10141b;
 }
-[data-fig^="how-hydor-remembers-"] .hr-p-bar > b { color: var(--fg); font-size: 14px; font-weight: 600; }
-[data-fig^="how-hydor-remembers-"] .hr-p-bar > span.hr-p-txt { flex: 1 1 220px; color: var(--fg-3); font-size: 13px; line-height: 1.45; }
-[data-fig^="how-hydor-remembers-"] .hr-p-srcs { display: flex; flex-wrap: wrap; gap: 6px; }
-[data-fig^="how-hydor-remembers-"] .hr-p-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-[data-fig^="how-hydor-remembers-"] .hr-p-col { display: grid; grid-template-rows: 44px auto 44px; justify-items: center; min-width: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-p-card {
-  width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 16px;
-  border: 1px solid var(--line-2); border-radius: 12px; background: rgb(255 255 255 / 0.02);
-  transition: border-color 0.6s var(--ease), box-shadow 0.6s var(--ease), background-color 0.6s var(--ease);
+[data-fig^=how-hydor-remembers-] .fig-stage {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-2);
 }
-[data-fig^="how-hydor-remembers-"] .hr-p-card h4 { font-size: 15px; }
-[data-fig^="how-hydor-remembers-"] .hr-p-card p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-p-row { display: flex; flex-direction: column; gap: 3px; }
-[data-fig^="how-hydor-remembers-"] .hr-p-row > i { font-style: normal; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-p-row > span { font-size: 13px; color: var(--fg-2); line-height: 1.45; }
-[data-fig^="how-hydor-remembers-"] .hr-p-give { align-self: flex-start; padding: 3px 10px; border: 1px solid rgb(94 234 212 / 0.4); border-radius: 999px; color: var(--w1); font-size: 12.5px; background: rgb(94 234 212 / 0.06); }
-[data-fig^="how-hydor-remembers-"] .hr-p-wire { position: relative; width: 2px; height: 100%; background: linear-gradient(var(--line-2), var(--line-2)); border-radius: 1px; }
-[data-fig^="how-hydor-remembers-"] .hr-p-wire::after {
-  content: ''; position: absolute; left: 50%; bottom: -1px; width: 8px; height: 8px; margin-left: -4px;
-  border-right: 2px solid var(--line-2); border-bottom: 2px solid var(--line-2); transform: rotate(45deg) translate(-1px, -1px); transform-origin: center;
+[data-fig^=how-hydor-remembers-] button,
+[data-fig^=how-hydor-remembers-] input {
+  font-family: inherit;
 }
-[data-fig^="how-hydor-remembers-"] .hr-p-wire.up::after { bottom: auto; top: -1px; transform: rotate(-135deg) translate(-1px, -1px); }
-[data-fig^="how-hydor-remembers-"] .hr-p-wire i {
-  position: absolute; left: 50%; top: 0; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
-  background: var(--w1); box-shadow: 0 0 10px var(--w2); opacity: 0;
+[data-fig^=how-hydor-remembers-] p {
+  margin: 0;
 }
-[data-fig^="how-hydor-remembers-"] .hr-p-wire.up i { top: auto; bottom: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-p-agents { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-[data-fig^="how-hydor-remembers-"] .hr-p-agents .chip { --c: var(--ac, var(--fg-3)); border-color: color-mix(in srgb, var(--ac, var(--fg-3)) 45%, transparent); color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-p-agents .chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); margin-right: 6px; display: inline-block; }
-[data-fig^="how-hydor-remembers-"] .hr-p-wirerow { display: none; }
-
-[data-fig^="how-hydor-remembers-"] .hr-p.is-lit-helper .hr-p-bar.helper,
-[data-fig^="how-hydor-remembers-"] .hr-p.is-lit-cards .hr-p-card,
-[data-fig^="how-hydor-remembers-"] .hr-p.is-lit-agent .hr-p-bar.agent {
-  border-color: rgb(56 189 248 / 0.55); box-shadow: 0 0 24px rgb(56 189 248 / 0.12); background: rgb(56 189 248 / 0.05);
+[data-fig^=how-hydor-remembers-] .hr-mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
 }
-[data-fig^="how-hydor-remembers-"] .hr-p.is-lit-helper .hr-p-bar.helper b,
-[data-fig^="how-hydor-remembers-"] .hr-p.is-lit-agent .hr-p-bar.agent b { color: var(--w1); }
-[data-fig^="how-hydor-remembers-"] .hr-p.flow-in .hr-p-wire.feed i { animation: hr-down 2.2s var(--ease) infinite; }
-[data-fig^="how-hydor-remembers-"] .hr-p.flow-in .hr-p-wire.feed.up i { animation: hr-up 2.2s var(--ease) infinite; }
-[data-fig^="how-hydor-remembers-"] .hr-p.flow-out .hr-p-wire.out i { animation: hr-down 2.2s var(--ease) infinite; }
-@keyframes hr-down { 0% { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 6px); opacity: 0; } }
-@keyframes hr-up { 0% { bottom: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { bottom: calc(100% - 6px); opacity: 0; } }
-[data-fig^="how-hydor-remembers-"].is-in .hr-p-bar, [data-fig^="how-hydor-remembers-"].is-in .hr-p-card { animation: hr-rise 0.9s var(--ease) both; }
-[data-fig^="how-hydor-remembers-"].is-in .hr-p-col:nth-child(2) .hr-p-card { animation-delay: 0.12s; }
-[data-fig^="how-hydor-remembers-"].is-in .hr-p-col:nth-child(3) .hr-p-card { animation-delay: 0.24s; }
-[data-fig^="how-hydor-remembers-"].is-in .hr-p-bar.agent { animation-delay: 0.36s; }
-@keyframes hr-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-[data-fig^="how-hydor-remembers-"]:not(.is-visible) .hr-p-wire i { animation-play-state: paused !important; }
-
-@media (max-width: 720px) {
-  [data-fig^="how-hydor-remembers-"] .hr-p { gap: 12px; }
-  [data-fig^="how-hydor-remembers-"] .hr-p-cols { grid-template-columns: 1fr; gap: 12px; }
-  [data-fig^="how-hydor-remembers-"] .hr-p-col { grid-template-rows: auto; }
-  [data-fig^="how-hydor-remembers-"] .hr-p-wire { display: none; }
+[data-fig^=how-hydor-remembers-] .hr-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
 }
-
-/* ---------- timeline ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-tl-track { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); margin: 6px 0 4px; padding-top: 4px; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-track::before { content: ''; position: absolute; left: 7.14%; right: 7.14%; top: 17px; height: 2px; background: var(--line-2); border-radius: 1px; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-n { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-n i {
-  position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-  background: #0b0e13; border: 1.5px solid var(--line-2); font-style: normal; font-size: 12px; color: var(--fg-3);
-  transition: border-color 0.5s var(--ease), color 0.5s var(--ease);
+[data-fig^=how-hydor-remembers-] .hr-dim {
+  color: var(--fg-3);
 }
-[data-fig^="how-hydor-remembers-"] .hr-tl-n span { font-size: 12.5px; color: var(--fg-3); transition: color 0.5s var(--ease); line-height: 1.3; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-n.is-on i { border-color: var(--w2); color: var(--w1); }
-[data-fig^="how-hydor-remembers-"] .hr-tl-n.is-on span { color: var(--fg); }
-[data-fig^="how-hydor-remembers-"] .hr-tl-head {
-  position: absolute; top: 4px; left: 0; width: 26px; height: 26px; margin-left: -13px; z-index: 2; pointer-events: none;
-  border-radius: 50%; background: var(--water); box-shadow: 0 0 18px rgb(56 189 248 / 0.55);
-  transition: left 0.9s var(--ease);
+[data-fig^=how-hydor-remembers-] .hr-ask {
+  margin: 0 0 16px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--fg);
+  letter-spacing: -0.01em;
 }
-[data-fig^="how-hydor-remembers-"] .hr-tl-head::after { content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; color: #04121a; font-size: 12px; font-weight: 700; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-panel { margin-top: 12px; display: grid; gap: 12px; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-step[hidden] { display: none; }
-[data-fig^="how-hydor-remembers-"] .hr-tl-step { animation: hr-fade 0.6s var(--ease) both; }
-@keyframes hr-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-[data-fig^="how-hydor-remembers-"] .hr-tl-lead { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-tl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-[data-fig^="how-hydor-remembers-"] .hr-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: rgb(255 255 255 / 0.02); min-width: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-card b { font-size: 13.5px; font-weight: 600; color: var(--fg); }
-[data-fig^="how-hydor-remembers-"] .hr-card p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-lim { align-self: flex-start; max-width: 100%; padding: 2px 8px; border-radius: 6px; font-family: var(--mono); font-size: 11.5px; color: var(--w1); background: rgb(94 234 212 / 0.08); border: 1px solid rgb(94 234 212 / 0.28); }
-[data-fig^="how-hydor-remembers-"] .hr-lim.amber { color: var(--amber); background: rgb(242 180 104 / 0.08); border-color: rgb(242 180 104 / 0.3); }
-[data-fig^="how-hydor-remembers-"] .hr-tl .fig-controls { margin-top: 14px; }
-@media (max-width: 640px) {
-  [data-fig^="how-hydor-remembers-"] .hr-tl-n span { display: none; }
-  [data-fig^="how-hydor-remembers-"] .hr-tl-track::before { top: 17px; }
+[data-fig^=how-hydor-remembers-] .hr-read {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--fg-2);
+  min-height: 3.1em;
 }
-
-/* ---------- hybrid ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-hy-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-top .fig-controls { margin: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 14px; align-items: start; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-col { display: grid; gap: 8px; min-width: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-list { display: grid; gap: 6px; min-height: 40px; align-content: start; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-item {
-  display: flex; gap: 8px; align-items: baseline; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px;
-  background: rgb(255 255 255 / 0.02); font-size: 12.5px; line-height: 1.35; color: var(--fg-2); animation: hr-fade 0.5s var(--ease) both;
+[data-fig^=how-hydor-remembers-] .hr-read b {
+  color: var(--fg);
+  font-weight: 600;
 }
-[data-fig^="how-hydor-remembers-"] .hr-hy-item em { flex: none; font-style: normal; font-family: var(--mono); font-size: 11.5px; color: var(--w2); min-width: 1.4em; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-item small { display: block; margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--fg-3); overflow-wrap: anywhere; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-empty { padding: 8px 4px; font-size: 12.5px; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-hy-fused { position: relative; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-rows { position: relative; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row {
-  position: absolute; left: 0; right: 0; top: 0; height: var(--hr-row, 62px); box-sizing: border-box; padding: 7px 10px;
-  border: 1px solid var(--line-2); border-radius: 10px; background: #0d1117; overflow: hidden;
-  transition: transform 0.8s var(--ease), opacity 0.5s var(--ease), border-color 0.5s var(--ease);
+[data-fig^=how-hydor-remembers-] .hr-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.35);
 }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row.is-gone { opacity: 0; pointer-events: none; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row.is-top { border-color: rgb(94 234 212 / 0.55); box-shadow: 0 0 16px rgb(56 189 248 / 0.14); }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row b { display: flex; gap: 8px; font-size: 13px; font-weight: 500; color: var(--fg); line-height: 1.3; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row b em { flex: none; font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--w1); }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row small { display: block; margin-top: 3px; font-family: var(--mono); font-size: 11px; line-height: 1.4; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-hy-row small span { display: block; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-rows.has-boost .hr-hy-row { --hr-row: 76px; }
-[data-fig^="how-hydor-remembers-"] .hr-hy-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-[data-fig^="how-hydor-remembers-"] .hr-hy-foot code { font-size: 12px; color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-hy-foot .hr-grow { flex: 1 1 260px; font-size: 12.5px; color: var(--fg-3); line-height: 1.5; }
-@media (max-width: 860px) {
-  [data-fig^="how-hydor-remembers-"] .hr-hy-cols { grid-template-columns: 1fr 1fr; }
-  [data-fig^="how-hydor-remembers-"] .hr-hy-fused { grid-column: 1 / -1; }
+[data-fig^=how-hydor-remembers-] .hr-seg button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--fg-3);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-seg button:hover {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-seg button[aria-pressed=true] {
+  color: var(--fg);
+  background: rgb(255 255 255 / 0.11);
+}
+[data-fig^=how-hydor-remembers-] :is(button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--w2);
+  outline-offset: 2px;
+}
+[data-fig^=how-hydor-remembers-] .hr-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+[data-fig^=how-hydor-remembers-] .hr-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(
+      90deg,
+      var(--w1),
+      var(--w2)) 0 0 / calc(12px + var(--f, 0) * (100% - 24px)) 100% no-repeat,
+    rgb(255 255 255 / 0.12);
+}
+[data-fig^=how-hydor-remembers-] .hr-range::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(
+      90deg,
+      var(--w1),
+      var(--w2)) 0 0 / calc(12px + var(--f, 0) * (100% - 24px)) 100% no-repeat,
+    rgb(255 255 255 / 0.12);
+}
+[data-fig^=how-hydor-remembers-] .hr-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f8ff;
+  box-shadow: 0 0 0 5px rgb(56 189 248 / 0.18), 0 2px 8px rgb(0 0 0 / 0.5);
+  transition: box-shadow 0.2s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f8ff;
+  box-shadow: 0 0 0 5px rgb(56 189 248 / 0.18), 0 2px 8px rgb(0 0 0 / 0.5);
+}
+[data-fig^=how-hydor-remembers-] .hr-range:active::-webkit-slider-thumb,
+[data-fig^=how-hydor-remembers-] .hr-range:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 8px rgb(56 189 248 / 0.22), 0 2px 8px rgb(0 0 0 / 0.5);
+}
+[data-fig^=how-hydor-remembers-] .hr-slide {
+  display: grid;
+  gap: 2px;
+}
+[data-fig^=how-hydor-remembers-] .hr-slide > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+[data-fig^=how-hydor-remembers-] .hr-slide output {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig^=how-hydor-remembers-] .hr-note {
+  padding: 10px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: var(--hr-card);
+  color: var(--fg);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+[data-fig^=how-hydor-remembers-] .hr-note small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-tip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(290px, calc(100% - 16px));
+  padding: 9px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: #171c25;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+[data-fig^=how-hydor-remembers-] .hr-tip.on {
+  opacity: 1;
+}
+[data-fig^=how-hydor-remembers-] .hr-tip small {
+  display: block;
+  margin-top: 3px;
+  color: var(--fg-3);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+[data-fig^=how-hydor-remembers-] svg {
+  display: block;
+  overflow: visible;
+}
+[data-fig^=how-hydor-remembers-] svg text {
+  fill: var(--fg-3);
+  font-size: 12px;
+  font-family: var(--font);
+}
+[data-fig^=how-hydor-remembers-] svg text.hr-num {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+[data-fig^=how-hydor-remembers-] svg text.hr-strong {
+  fill: var(--fg);
+  font-weight: 600;
+}
+[data-fig^=how-hydor-remembers-] .hr-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-btn {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--fg-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-btn:hover:not(:disabled) {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.3);
+}
+[data-fig^=how-hydor-remembers-] .hr-btn.on {
+  color: #06121a;
+  background: #e9f3fb;
+  border-color: transparent;
+}
+[data-fig^=how-hydor-remembers-] .hr-btn.on:hover:not(:disabled) {
+  color: #06121a;
+  background: #fff;
+}
+[data-fig^=how-hydor-remembers-] .hr-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 @media (max-width: 560px) {
-  [data-fig^="how-hydor-remembers-"] .hr-hy-cols { grid-template-columns: 1fr; }
-  [data-fig^="how-hydor-remembers-"] .hr-hy-row { --hr-row: 68px; }
-  [data-fig^="how-hydor-remembers-"] .hr-hy-rows.has-boost .hr-hy-row { --hr-row: 100px; }
+  [data-fig^=how-hydor-remembers-] .hr-seg button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
 }
-
-/* ---------- stands-out ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-so-ctl { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 8px; }
-[data-fig^="how-hydor-remembers-"] .hr-so-ctl .fig-controls { margin: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-so-chart { position: relative; width: 100%; }
-[data-fig^="how-hydor-remembers-"] .hr-so-chart svg { display: block; width: 100%; overflow: visible; }
-[data-fig^="how-hydor-remembers-"] .hr-so-dot { fill: #7d8799; opacity: 0.6; transition: transform 0.9s var(--ease), fill 0.5s var(--ease), opacity 0.5s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-so-dot.is-pass { fill: var(--w1); opacity: 1; filter: drop-shadow(0 0 5px rgb(94 234 212 / 0.7)); }
-[data-fig^="how-hydor-remembers-"] .hr-so-dot.is-out { stroke: var(--fg-3); stroke-dasharray: 2 2; fill: none; stroke-width: 1.2; }
-[data-fig^="how-hydor-remembers-"] .hr-so-ax { stroke: var(--line-2); stroke-width: 1.5; }
-[data-fig^="how-hydor-remembers-"] .hr-so-tick { fill: var(--fg-3); font-size: 11.5px; font-family: var(--mono); }
-[data-fig^="how-hydor-remembers-"] .hr-so-lbl { fill: var(--fg-2); font-size: 12px; font-family: var(--font); }
-[data-fig^="how-hydor-remembers-"] .hr-so-line { stroke-width: 1.5; fill: none; transition: opacity 0.5s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-so-band { fill: rgb(138 168 255 / 0.1); transition: opacity 0.5s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-so-read { margin: 10px 0 0; min-height: 3.2em; font-size: 13.5px; line-height: 1.55; color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-so-read b { color: var(--fg); font-weight: 600; }
-[data-fig^="how-hydor-remembers-"] .hr-so-n { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-[data-fig^="how-hydor-remembers-"] .hr-so-n .fig-controls { margin: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-so-nread { margin: 8px 0 0; min-height: 3.2em; font-size: 13.5px; line-height: 1.55; color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-so-nread b { color: var(--fg); font-weight: 600; }
-[data-fig^="how-hydor-remembers-"] .hr-so-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-so-key span { display: inline-flex; align-items: center; gap: 6px; }
-[data-fig^="how-hydor-remembers-"] .hr-so-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: inline-block; }
-[data-fig^="how-hydor-remembers-"] .hr-so-key i.ring { background: none; border: 1.2px dashed var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-so-keyring { transition: opacity 0.5s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-so-keyring.is-off { opacity: 0.25; }
-[data-fig^="how-hydor-remembers-"] .stats { margin: 14px 0 4px; }
-[data-fig^="how-hydor-remembers-"] .hr-so-evalnote { margin: 4px 0 0; font-size: 12.5px; color: var(--fg-3); line-height: 1.5; }
-
-/* ---------- codebook ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-cb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 10px; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-top .fig-controls { margin: 0; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-count { display: flex; align-items: baseline; gap: 10px; font-family: var(--mono); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-count b { font-size: 22px; font-weight: 600; color: var(--fg); transition: color 0.6s var(--ease); font-variant-numeric: tabular-nums; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-count.is-small b { color: var(--w1); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-count span { font-size: 12px; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-chart { width: 100%; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-chart svg { display: block; width: 100%; overflow: visible; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-lvl { stroke: rgb(255 255 255 / 0.22); stroke-width: 1; stroke-dasharray: 2 4; transition: opacity 0.7s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-zero { stroke: var(--fg-3); stroke-width: 1; opacity: 0.5; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-bar { fill: #7d8799; opacity: 0.75; transition: height 0.9s var(--ease), y 0.9s var(--ease), fill 0.6s var(--ease), opacity 0.6s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-bar.is-snap { fill: var(--w2); opacity: 1; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-code { fill: var(--w1); font-family: var(--mono); font-size: 11.5px; text-anchor: middle; transition: opacity 0.6s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-note { fill: var(--fg-3); font-size: 11.5px; font-family: var(--font); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-score { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-score > div { position: relative; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: rgb(255 255 255 / 0.02); font-size: 12.5px; line-height: 1.45; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-cb-score > div b { display: block; color: var(--fg); font-size: 13px; font-weight: 600; }
-[data-fig^="how-hydor-remembers-"] .hr-cb-score > div:not(:last-child)::after { content: '→'; position: absolute; right: -11px; top: 50%; transform: translateY(-50%); color: var(--fg-3); font-size: 13px; background: #0b0e13; line-height: 1; }
-@media (max-width: 640px) {
-  [data-fig^="how-hydor-remembers-"] .hr-cb-score { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  [data-fig^="how-hydor-remembers-"] .hr-cb-score > div:not(:last-child)::after { display: none; }
+[data-fig^=how-hydor-remembers-] .hr-sh-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
-
-/* ---------- lifecycle ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-lc { display: grid; gap: 14px; }
-[data-fig^="how-hydor-remembers-"] .hr-lc-row { display: grid; gap: 6px; }
-[data-fig^="how-hydor-remembers-"] .hr-lc-row > i { font-style: normal; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-[data-fig^="how-hydor-remembers-"] .hr-lc-flow > s { text-decoration: none; color: var(--fg-3); font-size: 15px; }
-[data-fig^="how-hydor-remembers-"] .hr-lc-flow .alt { color: var(--fg-3); font-size: 12px; }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n {
-  appearance: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px;
-  border: 1px solid var(--line-2); border-radius: 10px; background: rgb(255 255 255 / 0.02); color: var(--fg-2); font-size: 13px;
-  transition: border-color 0.5s var(--ease), background-color 0.5s var(--ease), color 0.5s var(--ease), box-shadow 0.5s var(--ease);
+[data-fig^=how-hydor-remembers-] .hr-sh-scene {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 62px;
+  margin-top: 22px;
 }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n:hover { border-color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n:focus-visible { outline: 2px solid var(--w2); outline-offset: 2px; }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n.is-on { border-color: rgb(94 234 212 / 0.7); background: rgb(94 234 212 / 0.08); color: var(--fg); box-shadow: 0 0 18px rgb(56 189 248 / 0.2); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n.ok.is-on { border-color: rgb(111 211 154 / 0.7); background: rgb(111 211 154 / 0.08); box-shadow: 0 0 18px rgb(111 211 154 / 0.18); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n.warn.is-on { border-color: rgb(242 180 104 / 0.7); background: rgb(242 180 104 / 0.08); box-shadow: 0 0 18px rgb(242 180 104 / 0.16); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-n.bad.is-on { border-color: rgb(242 139 139 / 0.7); background: rgb(242 139 139 / 0.08); box-shadow: 0 0 18px rgb(242 139 139 / 0.16); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-cap { margin: 4px 0 0; min-height: 4.6em; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgb(255 255 255 / 0.02); font-size: 13.5px; line-height: 1.55; color: var(--fg-2); }
-[data-fig^="how-hydor-remembers-"] .hr-lc-cap b { color: var(--fg); }
-
-/* ---------- budgets ---------- */
-[data-fig^="how-hydor-remembers-"] .hr-bd { display: grid; gap: 22px; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 16px; align-items: center; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-name b { display: block; font-size: 15px; color: var(--fg); font-weight: 600; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-name span { font-size: 12px; color: var(--fg-3); font-family: var(--mono); }
-[data-fig^="how-hydor-remembers-"] .hr-bd-track { position: relative; height: 34px; border-radius: 8px; background: rgb(255 255 255 / 0.03); overflow: hidden; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-seg { position: absolute; top: 0; bottom: 0; width: 0; transition: width 1.1s var(--ease), left 1.1s var(--ease); }
-[data-fig^="how-hydor-remembers-"] .hr-bd-seg.block { background: #5b9dff; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-seg.add { background: #4fc995; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-seg.chk { background: #e8a93d; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-total { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 12.5px; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-bd-total b { font-size: 20px; color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-total span.hr-mono { font-size: 12px; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-axis { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-ticks { position: relative; height: 16px; grid-column: 2; font-family: var(--mono); font-size: 11px; color: var(--fg-3); }
-[data-fig^="how-hydor-remembers-"] .hr-bd-ticks span { position: absolute; top: 0; transform: translateX(-50%); }
-[data-fig^="how-hydor-remembers-"] .hr-bd-ticks span:first-child { transform: none; }
-[data-fig^="how-hydor-remembers-"] .hr-bd-ticks span:last-child { transform: translateX(-100%); }
+[data-fig^=how-hydor-remembers-] .hr-sh-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-lines path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.1);
+  stroke-width: 1.2;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-lines path.flow {
+  stroke: var(--w1);
+  stroke-width: 1.8;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-lines path.flow.out {
+  stroke: var(--w2);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-lines circle {
+  fill: #e9fffb;
+  opacity: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-place {
+  display: grid;
+  gap: 8px;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-place > p,
+[data-fig^=how-hydor-remembers-] .hr-sh-mem > p {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--hr-card);
+  color: var(--fg-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.3s,
+    background-color 0.3s,
+    color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile small {
+  grid-column: 2;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--fg-3);
+  transition: color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile:hover {
+  border-color: rgb(255 255 255 / 0.3);
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile[data-is=gets] {
+  border-color: rgb(56 189 248 / 0.55);
+  background: #0f1a24;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile[data-is=gets] small {
+  color: var(--w2);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile[data-is=from] {
+  border-color: rgb(94 234 212 / 0.65);
+  background: #0f1d1f;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-tile[data-is=from] small {
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-mem {
+  display: grid;
+  gap: 8px;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-mem > p {
+  text-align: center;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-mem .hr-note {
+  min-height: 88px;
+  padding: 13px 15px;
+  border-color: rgb(94 234 212 / 0.32);
+  font-size: 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-sh-mem .hr-note small {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+[data-fig^=how-hydor-remembers-][data-fig$=-shared] .hr-read {
+  min-height: 4.7em;
+}
 @media (max-width: 560px) {
-  [data-fig^="how-hydor-remembers-"] .hr-bd-row { grid-template-columns: 1fr; }
-  [data-fig^="how-hydor-remembers-"] .hr-bd-total { grid-column: 1; }
-  [data-fig^="how-hydor-remembers-"] .hr-bd-axis { grid-template-columns: 1fr; }
-  [data-fig^="how-hydor-remembers-"] .hr-bd-ticks { grid-column: 1; }
+  [data-fig^=how-hydor-remembers-][data-fig$=-shared] .hr-read {
+    min-height: 8.9em;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-scene {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    margin-top: 18px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-place {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-place > p {
+    grid-column: 1 / -1;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-place[data-place=app] > p {
+    order: 2;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: 10px 9px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-tile i {
+    display: block;
+    margin-bottom: 7px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-tile b {
+    display: block;
+    font-size: 12.5px;
+    letter-spacing: -0.01em;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-tile small {
+    grid-column: 1;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-mem > p {
+    display: none;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-sh-mem .hr-note {
+    min-height: 78px;
+  }
 }
-
+[data-fig^=how-hydor-remembers-] .hr-se-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-bottom: 20px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-head .hr-ask {
+  margin: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  right: calc(50% + 14px);
+  left: calc(-50% + 14px);
+  height: 1px;
+  background: rgb(255 255 255 / 0.16);
+  transition: background-color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button:first-child::before {
+  display: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button:hover {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button.done::before,
+[data-fig^=how-hydor-remembers-] .hr-se-steps button[aria-current]::before {
+  background: rgb(94 234 212 / 0.5);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button.done i {
+  border-color: rgb(94 234 212 / 0.5);
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button[aria-current] {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-steps button[aria-current] i {
+  border-color: var(--w1);
+  background: var(--w1);
+  color: #06121a;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  gap: 36px;
+  margin-top: 24px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-talk {
+  position: relative;
+  height: 356px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 70px);
+  mask-image: linear-gradient(transparent, #000 70px);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-talk > div {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-talk > div.short {
+  top: 0;
+  bottom: auto;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-talk:has(> .short) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-line {
+  display: grid;
+  gap: 2px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  opacity: 0.45;
+  transition: opacity 0.4s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-line.now {
+  opacity: 1;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-line > b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-line.tool {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-line.mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-line.mark::before,
+[data-fig^=how-hydor-remembers-] .hr-se-line.mark::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-add {
+  display: flex;
+  flex-direction: column;
+  min-height: 356px;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid rgb(94 234 212 / 0.28);
+  border-radius: 14px;
+  background: #0d1518;
+  transition: border-color 0.4s, background-color 0.4s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-add.none {
+  border-color: var(--line-2);
+  background: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-cap b {
+  font-weight: 600;
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-add.none .hr-se-cap b {
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-cap span {
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  flex: 1;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text > * {
+  animation: hr-se-in 0.45s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text code {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text .item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 9px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text .item::before {
+  content: "\2013";
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text .item small {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text .item em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-text .quiet {
+  font-size: 14px;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-how {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-how b {
+  font-weight: 600;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 20px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-foot .hr-read {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-nav {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  [data-fig^=how-hydor-remembers-] .hr-se-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 16px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-talk {
+    height: 200px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-steps {
+    padding-bottom: 26px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-steps span {
+    position: absolute;
+    top: 40px;
+    display: none;
+    white-space: nowrap;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-steps button[aria-current] span {
+    display: block;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-steps button:first-child span {
+    left: 4px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-nav .hr-btn {
+    flex: 1;
+    min-height: 42px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-fig^="how-hydor-remembers-"] *, [data-fig^="how-hydor-remembers-"] *::before, [data-fig^="how-hydor-remembers-"] *::after { animation: none !important; }
-  [data-fig^="how-hydor-remembers-"] .hr-tl-head, [data-fig^="how-hydor-remembers-"] .hr-hy-row, [data-fig^="how-hydor-remembers-"] .hr-so-dot, [data-fig^="how-hydor-remembers-"] .hr-cb-bar, [data-fig^="how-hydor-remembers-"] .hr-bd-seg { transition: none !important; }
+  [data-fig^=how-hydor-remembers-] .hr-se-text > * {
+    animation: none;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-picks {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 8px;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-picks button {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: none;
+  color: var(--fg-2);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-picks button:hover {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.3);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-picks button[aria-pressed=true] {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.08);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-weight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 20px 0 26px;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bench svg {
+  width: 100%;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bench .dot {
+  fill: var(--hr-quiet);
+  transition: fill 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bench .on .dot {
+  fill: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bench .on text.hr-num {
+  fill: var(--fg);
+  font-weight: 600;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-map {
+  --row: 56px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 58px;
+  align-items: start;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-lines path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.3;
+  opacity: 0.4;
+  transition: opacity 0.2s, stroke-width 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-lines path.on {
+  opacity: 1;
+  stroke-width: 2.2;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-lines.point path:not(.on) {
+  opacity: 0.12;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-cap i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-col[data-list=meaning] {
+  --c: var(--hr-meaning);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-col[data-list=words] {
+  --c: var(--hr-words);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-exact {
+  --c: var(--hr-names);
+  margin-top: 16px;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 0 9px;
+  align-items: start;
+  box-sizing: border-box;
+  height: var(--row);
+  padding: 8px 10px 0 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--fg-2);
+  transition: background-color 0.2s, color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row > b {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18.5px;
+  color: var(--fg-3);
+  text-align: right;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row > small {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18.5px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row mark {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #e9b261;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row.at {
+  background: rgb(255 255 255 / 0.07);
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row.need {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-row.need > b {
+  color: var(--w1);
+  font-weight: 700;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-stack {
+  position: relative;
+  height: calc(7 * var(--row));
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-stack .hr-fi-row {
+  position: absolute;
+  inset: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--hr-card);
+  height: calc(var(--row) - 6px);
+  padding-top: 6px;
+  grid-template-columns: 18px minmax(0, 1fr) 76px;
+  font-size: 13px;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-stack .hr-fi-row > span {
+  -webkit-line-clamp: 2;
+  line-height: 1.38;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-stack .hr-fi-row.need {
+  border-color: rgb(94 234 212 / 0.55);
+  background: #0f1d1f;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-stack .hr-fi-row.at {
+  background: #1a202a;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bar {
+  display: flex;
+  gap: 2px;
+  align-self: center;
+  height: 8px;
+  margin-top: -6px;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bar i {
+  min-width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-miss {
+  margin-top: 6px;
+  padding-left: 34px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-miss:empty {
+  display: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-cap small {
+  margin-left: auto;
+  padding-right: 11px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-fi-bench p {
+  padding-left: 7px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+@media (max-width: 860px) {
+  [data-fig^=how-hydor-remembers-] .hr-fi-map {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-lines {
+    display: none;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-col.merged {
+    order: -1;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-col:not(.merged) {
+    --row: 34px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-col:not(.merged) .hr-fi-row > span {
+    -webkit-line-clamp: 1;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-picks button {
+    font-size: 13.5px;
+    padding: 7px 12px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-fi-stack .hr-fi-row {
+    grid-template-columns: 14px minmax(0, 1fr) 62px;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-so-rows {
+  display: grid;
+  gap: 12px;
+  touch-action: pan-y;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-row {
+  min-width: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 2px;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-top b {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-so-count {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-count span {
+  min-width: 66px;
+  padding: 1px 8px;
+  border-radius: 7px;
+  text-align: center;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-count .cut {
+  color: var(--amber);
+  background: rgb(242 180 104 / 0.1);
+}
+[data-fig^=how-hydor-remembers-] .hr-so-count .bar {
+  color: var(--w1);
+  background: rgb(94 234 212 / 0.09);
+}
+[data-fig^=how-hydor-remembers-] .hr-so-dot {
+  fill: var(--hr-quiet);
+  transition: fill 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-dot.in {
+  fill: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-so-dot.over {
+  stroke: var(--amber);
+  stroke-width: 1.4;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-dot.at {
+  stroke: #fff;
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-bar {
+  stroke: var(--w1);
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-cut {
+  stroke: var(--amber);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  cursor: ew-resize;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-slide {
+  margin-top: 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-so-k.dot {
+  border-radius: 50%;
+  --c: var(--hr-quiet);
+}
+[data-fig^=how-hydor-remembers-] .hr-so-k.in {
+  border-radius: 50%;
+  --c: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-so-k.ring {
+  border-radius: 50%;
+  --c: var(--hr-quiet);
+  box-shadow: 0 0 0 1.5px var(--amber);
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-so-top {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+[data-fig^=how-hydor-remembers-][data-fig$=-chance] .hr-ask {
+  text-wrap: balance;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-top .hr-label {
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 20px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-field {
+  min-width: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-field.fixed {
+  --c: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-field.ours {
+  --c: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-field canvas {
+  display: block;
+  width: 100%;
+  height: 210px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.22);
+  box-sizing: border-box;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-count {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-count b {
+  margin-right: 3px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line {
+  margin-top: 24px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line svg {
+  width: 100%;
+  margin-top: 6px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line .fixed {
+  --c: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line .ours {
+  --c: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line circle {
+  fill: var(--c);
+  stroke: var(--hr-card);
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line g text {
+  fill: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-ch-line g text.hr-num {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-ch-top {
+    gap: 14px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ch-top .hr-slide > div:first-child {
+    gap: 6px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ch-top .hr-btn {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ch-pair {
+    gap: 12px;
+  }
+}
+[data-fig^=how-hydor-remembers-][data-fig$=-rules] .hr-read {
+  box-sizing: border-box;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-rules {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-rules li {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr) 116px;
+  gap: 4px 18px;
+  align-items: baseline;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-when {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-when b {
+  display: inline-block;
+  margin-left: 8px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-rule {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-rule small {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--fg-3);
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-state::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-state.given {
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-state.given::before {
+  background: currentColor;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-state.stopped {
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-state.stopped::before {
+  border-radius: 1px;
+  background: currentColor;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-picks button {
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: none;
+  color: var(--fg-2);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-picks button:hover {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-picks button[aria-pressed=true] {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.08);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-term {
+  padding: 12px 16px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 13px;
+  background: rgb(0 0 0 / 0.35);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-line label {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-line input {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fg);
+  caret-color: var(--w1);
+  font-family: var(--mono);
+  font-size: 16px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-parse {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  align-content: safe center;
+  height: 66px;
+  margin-top: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-seg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-seg small {
+  min-width: 92px;
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-seg small.away {
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-seg span {
+  min-width: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.07);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  transition: background-color 0.2s, color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-seg span.hit {
+  background: rgb(94 234 212 / 0.15);
+  color: var(--w1);
+  box-shadow: inset 0 -1.5px var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-parse > p {
+  font-size: 13px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-logtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-logtop .hr-btn {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-log {
+  display: flex;
+  flex-direction: column;
+  height: 254px;
+  margin-top: 6px;
+  -webkit-mask-image: linear-gradient(transparent, #000 12px);
+  mask-image: linear-gradient(transparent, #000 12px);
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run:not(:last-child) {
+  opacity: 0.5;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run:last-child {
+  padding-bottom: 2px;
+  animation: hr-ru-in 0.4s var(--ease) both;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run .cmd {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run .cmd span {
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run .hr-ru-said {
+  padding-left: 2ch;
+  text-indent: -2ch;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run .no {
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--err);
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run .no::before {
+  content: "\d7";
+  margin-right: 7px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ru-run .runs {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--fg-3);
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-ru-rules li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-rule {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-term {
+    padding: 10px 12px 12px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-line {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-line .hr-btn {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-line input {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-parse {
+    height: 96px;
+    margin-top: 8px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-seg small {
+    min-width: 100%;
+    margin: 0;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-log {
+    height: 340px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-logtop {
+    white-space: nowrap;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-logtop .hr-btn {
+    padding: 0 10px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ru-picks button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fig^=how-hydor-remembers-] .hr-ru-run:last-child {
+    animation: none;
+  }
+}
+[data-fig^=how-hydor-remembers-][data-fig$=-finish] .hr-read {
+  box-sizing: border-box;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--fg);
+  cursor: pointer;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.16);
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f4f8ff;
+  transition: transform 0.25s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did input:checked {
+  background: #1597c9;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did input:checked::after {
+  transform: translateX(16px);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did label:has(:disabled) {
+  color: var(--fg-3);
+  cursor: default;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did input:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did small,
+[data-fig^=how-hydor-remembers-] .hr-en-says small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--fg-3);
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did small:not(:empty)::before,
+[data-fig^=how-hydor-remembers-] .hr-en-says small::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did small.open,
+[data-fig^=how-hydor-remembers-] .hr-en-says small.open {
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-did small.open::before,
+[data-fig^=how-hydor-remembers-] .hr-en-says small.open::before {
+  border-radius: 1px;
+  background: currentColor;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-says {
+  margin-top: 20px;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-says > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 9px 0 10px;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-picks button {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: none;
+  color: var(--fg-2);
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-picks button:hover {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.3);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-picks button[aria-pressed=true] {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.08);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-says textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--fg);
+  caret-color: var(--w1);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  resize: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-says textarea:focus-visible {
+  outline: 2px solid var(--w2);
+  outline-offset: 1px;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-cap {
+  margin: 20px 0 8px;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-out {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid rgb(94 234 212 / 0.28);
+  border-radius: 13px;
+  background: #0d1518;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+  transition: border-color 0.4s, background-color 0.4s;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-out.none {
+  align-content: center;
+  justify-items: center;
+  border-color: var(--line-2);
+  background: none;
+  font-family: var(--font);
+  font-size: 14.5px;
+  text-align: center;
+  text-wrap: balance;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-out .hr-en-said {
+  padding-left: 2ch;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-out .hr-en-said > span {
+  display: block;
+  text-indent: -2ch;
+}
+[data-fig^=how-hydor-remembers-] .hr-en-out .hr-en-said small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-en-out .new {
+  animation: hr-en-in 0.45s var(--ease) both;
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-en-did small {
+    min-width: 62px;
+    justify-content: flex-end;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-en-did label {
+    padding: 5px 0;
+    box-sizing: border-box;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-en-out {
+    padding: 12px 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fig^=how-hydor-remembers-] .hr-en-out .new {
+    animation: none;
+  }
+}
+[data-fig^=how-hydor-remembers-][data-fig$=-gate] .hr-read {
+  box-sizing: border-box;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-cols {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-picks {
+  display: grid;
+  gap: 7px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-picks button {
+  display: grid;
+  gap: 1px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: none;
+  color: var(--fg-2);
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-picks button small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-picks button:hover {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-picks button[aria-pressed=true] {
+  color: var(--fg);
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.08);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-in {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: end;
+  gap: 10px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-in > p {
+  font-size: 14px;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-in > p b,
+[data-fig^=how-hydor-remembers-] .hr-ga-in .hr-note b {
+  margin-right: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-in .hr-note {
+  font-size: 14.5px;
+  text-wrap: balance;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-in .hr-note b {
+  display: block;
+  margin: 0 0 2px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-lane {
+  --row: 46px;
+  --x: 26px;
+  position: relative;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-lane::before,
+[data-fig^=how-hydor-remembers-] .hr-ga-lane::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) - 0.75px);
+  width: 1.5px;
+  height: 100%;
+  background: rgb(255 255 255 / 0.14);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-lane::after {
+  background: rgb(94 234 212 / 0.6);
+  transform: scaleY(var(--k, 0));
+  transform-origin: top;
+  transition: transform 0.38s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 20px 0 14px;
+  list-style: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li {
+  display: grid;
+  grid-template-columns: calc(var(--x) * 2) 218px minmax(0, 1fr);
+  align-items: center;
+  height: var(--row);
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks i {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  border-radius: 50%;
+  background: #0d1117;
+  color: var(--fg-3);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    color 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks svg,
+[data-fig^=how-hydor-remembers-] .hr-ga-out svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks b {
+  font-weight: 550;
+  color: var(--fg-3);
+  transition: color 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks span {
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li.done b {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li.ok i {
+  border-color: rgb(94 234 212 / 0.6);
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li.mark i {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li.mark span {
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li.stop i {
+  border-color: var(--err);
+  background: var(--err);
+  color: #1c0b0b;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-checks li.stop span {
+  color: var(--err);
+  font-weight: 600;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-card {
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  left: calc(var(--x) - 12px);
+  width: 24px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1.5px solid #dfe9f5;
+  border-radius: 4px;
+  background:
+    linear-gradient(#dfe9f5, #dfe9f5) 4px 3.5px / 12px 1.5px no-repeat,
+    linear-gradient(#dfe9f5, #dfe9f5) 4px 7.5px / 8px 1.5px no-repeat,
+    #1a2230;
+  box-shadow: 0 0 14px rgb(94 234 212 / 0.35);
+  transition: transform 0.38s var(--ease), box-shadow 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-card.stop {
+  box-shadow: 0 0 14px rgb(242 139 139 / 0.4);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-lane.still::after,
+[data-fig^=how-hydor-remembers-] .hr-ga-lane.still .hr-ga-card {
+  transition: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out {
+  --c: var(--w1);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  align-content: start;
+  box-sizing: border-box;
+  padding: 19px 16px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--c) 42%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--c) 6%, #0b0e13);
+  transition: border-color 0.3s, background-color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out.mark {
+  --c: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out.stop {
+  --c: var(--err);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out.wait {
+  border-color: var(--line-2);
+  border-style: dashed;
+  background: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out > i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #071013;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out.mark > i {
+  border-radius: 6px;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out.stop > i {
+  border-radius: 6px;
+  transform: rotate(45deg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out.stop > i svg {
+  transform: rotate(-45deg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out > b {
+  align-self: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out > p {
+  grid-column: 2;
+  font-size: 14px;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out > p.own {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+[data-fig^=how-hydor-remembers-] .hr-ga-out:not(.wait) > * {
+  animation: hr-ga-in 0.4s var(--ease) both;
+}
+@media (max-width: 860px) {
+  [data-fig^=how-hydor-remembers-] .hr-ga-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-picks {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-picks button {
+    min-height: 36px;
+    padding: 7px 11px;
+    font-size: 13.5px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-picks button small {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-ga-lane {
+    --row: 64px;
+    --x: 14px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-checks li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-content: center;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-checks i {
+    grid-row: 1 / 3;
+    justify-self: start;
+    margin-left: 3px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-checks b {
+    grid-column: 2;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-checks span {
+    grid-column: 2;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-out {
+    padding: 18px 13px 13px 12px;
+    gap: 3px 10px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-out > p {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fig^=how-hydor-remembers-] .hr-ga-lane::after,
+  [data-fig^=how-hydor-remembers-] .hr-ga-card {
+    transition: none;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-ga-out:not(.wait) > * {
+    animation: none;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-chart {
+  position: relative;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-head,
+[data-fig^=how-hydor-remembers-] .hr-lf-lane,
+[data-fig^=how-hydor-remembers-] .hr-lf-ctl {
+  display: grid;
+  grid-template-columns: 318px minmax(0, 1fr);
+  column-gap: 26px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-head svg {
+  grid-column: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-lane {
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-text {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 6px 0;
+  transition: opacity 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-text b {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-text small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-lane[data-is=none] b,
+[data-fig^=how-hydor-remembers-] .hr-lf-lane[data-is=gone] b {
+  color: var(--fg-3);
+  font-weight: 400;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-lane[data-is=given] small {
+  color: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-lane[data-is=flag] small {
+  color: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-row {
+  stroke: rgb(255 255 255 / 0.05);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-bar {
+  fill: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-bar.flag {
+  fill: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-rest {
+  stroke: var(--hr-quiet);
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-rest.gone {
+  stroke-dasharray: 3 4;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-later {
+  opacity: 0.24;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-m.saved {
+  fill: #f4f8ff;
+  stroke: #0b0e13;
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-m.used {
+  fill: #0b0e13;
+  stroke: #f4f8ff;
+  stroke-width: 1.8;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-m.file {
+  fill: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-m.tidy {
+  fill: var(--w2);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-m.saved.hr-lf-later {
+  opacity: 1;
+  fill: #565d68;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-m.used.hr-lf-later {
+  opacity: 1;
+  stroke: #6b7380;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-halo {
+  fill: rgb(255 255 255 / 0.1);
+  stroke: rgb(255 255 255 / 0.5);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-now {
+  stroke: #f4f8ff;
+  stroke-width: 1.5;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-ctl {
+  align-items: start;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-day {
+  display: flex;
+  gap: 10px;
+  padding: 0 12px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-btns {
+  display: flex;
+  gap: 8px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-btns .hr-btn:first-child {
+  min-width: 82px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-legend {
+  margin-top: 12px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-legend svg {
+  flex: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-event {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 40px;
+  align-content: start;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-what {
+  grid-column: 1;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-what small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-what p {
+  font-size: 14px;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-said {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px 10px;
+  align-content: start;
+  margin: 0;
+  font-size: 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-said dt {
+  color: var(--fg-3);
+  font-size: 13px;
+  line-height: 21px;
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-said dd {
+  margin: 0;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-lf-said dd.old {
+  color: var(--fg-3);
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.3);
+}
+@media (max-width: 760px) {
+  [data-fig^=how-hydor-remembers-] .hr-lf-head,
+  [data-fig^=how-hydor-remembers-] .hr-lf-lane,
+  [data-fig^=how-hydor-remembers-] .hr-lf-ctl,
+  [data-fig^=how-hydor-remembers-] .hr-lf-event {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-fig^=how-hydor-remembers-] .hr-lf-head svg {
+    grid-column: 1;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-lf-text {
+    align-content: end;
+    gap: 1px;
+    min-height: 66px;
+    padding: 8px 0 0;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-lf-text b {
+    font-size: 13.5px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-lf-ctl .hr-slide {
+    order: -1;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-lf-day {
+    padding: 0;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-lf-ctl {
+    row-gap: 10px;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-reset {
+  visibility: hidden;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-reset.show {
+  visibility: visible;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-count {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-plot {
+  position: relative;
+  margin-top: 4px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ns-resize;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-plot g:focus {
+  outline: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-zero {
+  stroke: rgb(255 255 255 / 0.22);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-col {
+  fill: transparent;
+}
+[data-fig^=how-hydor-remembers-] .at > .hr-bi-col {
+  fill: rgb(255 255 255 / 0.06);
+}
+[data-fig^=how-hydor-remembers-] .at:focus-visible > .hr-bi-col {
+  stroke: var(--w2);
+  stroke-width: 1.5;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-bar {
+  fill: var(--hr-quiet);
+  transition: fill 0.4s;
+}
+[data-fig^=how-hydor-remembers-] .bits .hr-bi-bar {
+  fill: var(--hr-meaning);
+}
+[data-fig^=how-hydor-remembers-] .moved .hr-bi-bar {
+  fill: var(--amber);
+}
+[data-fig^=how-hydor-remembers-] .at .hr-bi-bar {
+  fill: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-lines {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1;
+  pointer-events: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-lines .on {
+  stroke: #fff;
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-plot svg .hr-bi-hex {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-anchor: middle;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-plot svg.bits .hr-bi-hex {
+  opacity: 1;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-plot svg .at .hr-bi-hex {
+  fill: var(--fg);
+  font-weight: 700;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-grip {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  touch-action: none;
+  cursor: ns-resize;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-grip::after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: #f4f8ff;
+  box-shadow: 0 0 0 4px rgb(94 234 212 / 0.22), 0 1px 5px rgb(0 0 0 / 0.6);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-value {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-value b {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-size {
+  margin-top: 20px;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-size > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-sum {
+  font-size: 13px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-sum b {
+  color: var(--fg);
+  font-weight: 600;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-track {
+  position: relative;
+  height: 24px;
+  margin-top: 7px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  overflow: hidden;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  background: var(--hr-meaning);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-track span {
+  position: absolute;
+  right: 9px;
+  top: 0;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--fg-3);
+  transition: opacity 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table th {
+  padding: 5px 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table td {
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table td span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table :is(th, td):nth-child(n+2) {
+  width: 76px;
+  text-align: right;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table td:nth-child(n+2) {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg-3);
+  transition: color 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-bi-table[data-mode=full] :is(th, td):nth-child(2),
+[data-fig^=how-hydor-remembers-] .hr-bi-table[data-mode=bits] :is(th, td):nth-child(3) {
+  color: var(--fg);
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-bi-table td span {
+    -webkit-line-clamp: 2;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-bi-table :is(th, td):nth-child(n+2) {
+    width: 62px;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-ticks {
+  position: relative;
+  height: 34px;
+  margin: 0 12px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-ticks button {
+  position: absolute;
+  top: 0;
+  min-width: 40px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fg-3);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: color 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-ticks button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: rgb(255 255 255 / 0.25);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-ticks button:last-child {
+  min-width: 24px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-ticks button:is(:hover, [aria-pressed=true]) {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-zones {
+  display: flex;
+  gap: 2px;
+  margin: 2px 12px 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-zones span {
+  padding-top: 5px;
+  border-top: 2px solid rgb(255 255 255 / 0.12);
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--fg-3);
+  transition: color 0.25s, border-color 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-zones .on {
+  border-color: var(--w1);
+  color: var(--w1);
+  font-weight: 600;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-pic {
+  margin-top: 26px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-pic > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-pic > p span:first-child {
+  color: var(--fg);
+  font-weight: 600;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-band,
+[data-fig^=how-hydor-remembers-] .hr-wi-strip {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-band {
+  height: 22px;
+  background: rgb(255 255 255 / 0.07);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-strip {
+  height: 40px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-pic i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-pic path {
+  fill: rgb(255 255 255 / 0.035);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-pic line {
+  stroke: rgb(255 255 255 / 0.28);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 58px;
+  gap: 0 10px;
+  margin-top: 18px;
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-cols span:nth-child(n+2) {
+  text-align: right;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 80px 58px;
+  gap: 0 10px;
+  align-items: center;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--fg);
+  transition: opacity 0.3s;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list li:last-child {
+  border-bottom: 0;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list span {
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list span:last-child {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-list .none {
+  opacity: 0.5;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 7px;
+  margin-top: 14px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-facts span {
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: rgb(94 234 212 / 0.09);
+  color: var(--w1);
+  font-size: 13px;
+}
+[data-fig^=how-hydor-remembers-] .hr-wi-facts .no {
+  background: rgb(255 255 255 / 0.05);
+  color: var(--fg-3);
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-wi-cols {
+    grid-template-columns: minmax(0, 1fr) 66px 46px;
+    gap: 0 8px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-wi-list li {
+    grid-template-columns: 10px minmax(0, 1fr) 50px 46px;
+    gap: 0 8px;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-se-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 18px;
+  align-items: center;
+  justify-items: start;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-job {
+  display: contents;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--fg-3);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-switch i {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.14);
+  transition: background-color 0.25s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-switch i::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f4f8ff;
+  transition: transform 0.25s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-switch[aria-checked=true] {
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-switch[aria-checked=true] i {
+  background: var(--w2);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-switch[aria-checked=true] i::after {
+  transform: translateX(18px);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-slide {
+  margin-top: 12px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-score {
+  position: relative;
+  margin-top: 20px;
+  padding-top: 24px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-score > p {
+  position: absolute;
+  top: 0;
+  left: calc(4 / 16.5 * 100%);
+  padding-left: 8px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-score::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  bottom: 20px;
+  left: calc(4 / 16.5 * 100%);
+  border-left: 2px dashed #f4f8ff;
+  transform: translateX(-1px);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-bar {
+  position: relative;
+  height: 38px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.06);
+  overflow: hidden;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-bar div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: var(--c);
+  transition: left 0.4s var(--ease), width 0.4s var(--ease);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-bar span {
+  position: absolute;
+  left: 9px;
+  top: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 38px;
+  color: #fff;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-bar.dim div {
+  background: color-mix(in srgb, var(--c) 62%, #10141b);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-axis {
+  position: relative;
+  height: 24px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-axis span {
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-axis span:first-child {
+  transform: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-list {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-list i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-list b {
+  min-width: 2.2em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-list .none {
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-list .none b {
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-out {
+  margin-top: 20px;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-out p:first-child {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+[data-fig^=how-hydor-remembers-] .hr-se-out .line {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--w1);
+  overflow-wrap: anywhere;
+}
+[data-fig^=how-hydor-remembers-] .hr-se-out .line.no {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--fg-3);
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-se-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px 4px;
+    font-size: 12.5px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-form .hr-seg {
+    margin-bottom: 6px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-form .hr-seg button {
+    flex: 1 0 auto;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-job {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 4px;
+    font-size: 12.5px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-se-list b {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fig^=how-hydor-remembers-] .hr-se-bar div,
+  [data-fig^=how-hydor-remembers-] .hr-se-switch i,
+  [data-fig^=how-hydor-remembers-] .hr-se-switch i::after {
+    transition: none;
+  }
+}
+[data-fig^=how-hydor-remembers-] .hr-re-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin: 24px 0 10px;
+  font-size: 13.5px;
+  color: var(--fg-3);
+}
+[data-fig^=how-hydor-remembers-] .hr-re-head .hr-label {
+  font-size: 15px;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-head .fig-legend {
+  margin: 0;
+  color: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .fig-legend .hr-re-k {
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .fig-legend .hr-re-k.before {
+  border: 2px solid var(--fg-3);
+  background: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-plot {
+  touch-action: pan-y;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-plot svg {
+  width: 100%;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row .hit {
+  fill: transparent;
+  transition: fill 0.2s;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row.at .hit {
+  fill: rgb(255 255 255 / 0.045);
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row:focus {
+  outline: none;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row:focus-visible .hit {
+  stroke: var(--w2);
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row .join {
+  stroke: var(--w1);
+  stroke-width: 2;
+  opacity: 0.45;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row .before {
+  fill: var(--panel);
+  stroke: #9aa4b5;
+  stroke-width: 2;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row .after {
+  fill: var(--w1);
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row text.place {
+  fill: var(--fg);
+  font-size: 13.5px;
+  font-weight: 550;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row text {
+  paint-order: stroke;
+  stroke: #0e1117;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row text.hr-num {
+  font-size: 13px;
+  fill: var(--fg-2);
+}
+[data-fig^=how-hydor-remembers-] .hr-re-row text.hr-num.new {
+  fill: var(--fg);
+  font-weight: 700;
+}
+[data-fig^=how-hydor-remembers-] .hr-tip .hr-re-tip {
+  margin-top: 2px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 860px) {
+  [data-fig^=how-hydor-remembers-] .hr-re-head {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 560px) {
+  [data-fig^=how-hydor-remembers-] .hr-re-picks .hr-seg {
+    display: grid;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-re-picks [data-pick=measure] {
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-re-picks .hr-seg button {
+    padding: 0 4px;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-re-head > p {
+    width: 100%;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-re-head > p > span {
+    display: block;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-re-head .fig-legend {
+    flex-wrap: nowrap;
+    gap: 14px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  [data-fig^=how-hydor-remembers-] .hr-re-head .fig-legend > span {
+    gap: 6px;
+  }
 }

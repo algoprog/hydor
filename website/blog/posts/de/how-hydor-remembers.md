@@ -1,6 +1,6 @@
 ---
 title: So erinnert sich Hydor: ein Memory für alle Agenten
-description: Wie Hydor die wenigen Notizen auswählt, die Claude Code oder Codex weiterhelfen, und was wir beim Nachspielen echter Sitzungen gelernt haben.
+description: Wie Hydor die wenigen Notizen findet, die einem Agenten weiterhelfen, sie im richtigen Moment übergibt und aktuell hält, mit Messwerten aus nachgespielten echten Sitzungen.
 date: 2026-10-31
 tags: Memory, Unter der Haube
 cover: /img/blog/how-hydor-remembers/cover.webp
@@ -9,256 +9,421 @@ og: /img/blog/how-hydor-remembers/og.jpg
 order: 1
 ---
 
-Sag einem Agenten, dass der Staging-Server nur von Montag bis Freitag läuft, und er merkt es sich den ganzen Nachmittag. Morgen, in einer neuen Sitzung, fragt er wieder. Wechselst du den Agenten, musst du es auch dem nächsten sagen. Am Ende bist du selbst das Gedächtnis, das solche Informationen von einem Agenten zum anderen trägt.
+Sag einem Agenten, dass der Staging-Server am Wochenende abgeschaltet ist, und er merkt es sich den ganzen Nachmittag. Öffne morgen eine neue Sitzung, und er fragt wieder. Wechsle von Claude Code zu Codex, und du erklärst es zum dritten Mal. Inzwischen bist du selbst das Gedächtnis, das Fakten von einem Agenten zum nächsten trägt.
 
-Eine gemeinsame Notiz löst das Problem zur Hälfte. Wie sorgst du dafür, dass sie auftaucht, wenn jemand am Samstag ein Deployment plant, und den Rest der Woche nicht im Weg ist?
+Naheliegend wäre eine Datei mit Notizen, die jeder Agent am Anfang liest. Das geht gut, bis die Datei wächst. Nach ein paar Monaten hat ein Projekt Hunderte Notizen, fast keine davon betrifft die aktuelle Aufgabe, und jede Sitzung zahlt dafür, sie alle zu lesen.
 
-## Ein Memory, nicht eines pro Agent
+Eine Notiz zu speichern ist also der leichte Teil. Entscheidend ist, was danach kommt: unter Hunderten die eine Notiz zu finden, die zu einer Anfrage gehört, sie vor dem Fehler zu übergeben und nicht danach, und zu merken, wann sie nicht mehr stimmt. Dieser Beitrag begleitet die Staging-Notiz durch alle drei Schritte.
 
-In [Hydor](/) teilen sich Claude Code, Codex, Custom (Hydors eigener Agent für beliebige Modelle) und Agenten mit ACP-Unterstützung wie Gemini CLI ein Memory. Hydor schaltet die eigenen Memory-Funktionen von Claude Code und Codex in diesen Sitzungen aus. Du kannst die gemeinsamen Notizen lesen, bearbeiten und jede Änderung rückgängig machen.
+Jede Abbildung kannst du selbst bedienen. Wo eine Abbildung sucht, nutzt sie 88 Notizen, die wir für einen Webshop als Beispiel erfunden haben. Bewertet werden sie vom selben Modell und demselben Code wie in der App.
 
-Standardmäßig sieht eine Sitzung drei Gruppen von Notizen. Dazu gehören deine persönlichen Notizen, die ihres Projekts und ihre eigenen. Das Projekt ist der Ordner, in dem die Sitzung arbeitet, oder das Stammverzeichnis des Git-Repositorys, zu dem er gehört. Notizen aus anderen Projekten erscheinen nur, wenn der Agent danach sucht. Eine Ausnahme gilt, wenn er im Ordner eines anderen Projekts arbeitet. Dann bekommt er dessen Regeln für die Befehle, die er dort ausführt (siehe *Regeln eines anderen Projekts*).
+## Ein Memory für jeden Agenten
 
-Für Entwickler: Alles liegt in der SQLite-Datenbank der App. Eine Notiz ist eine Zeile mit einem Geltungsbereich (du, ein Projekt, eine Sitzung), einem Text mit höchstens 500 Zeichen, Angaben dazu, worauf sie beruht und wann sie abläuft, sowie dazu, wie oft Agenten sie erhalten und genutzt haben.
+In [Hydor](/) teilen sich Claude Code, Codex, Custom (Hydors eigener Agent für beliebige Modelle) und Agenten, die ACP sprechen, etwa Gemini CLI, einen gemeinsamen Bestand an Notizen. Die eigenen Memory-Funktionen von Claude Code und Codex sind in diesen Sitzungen ausgeschaltet. So gibt es einen einzigen Ort, an dem du lesen, korrigieren oder rückgängig machen kannst, was deine Agenten wissen.
 
-## Drei Teile
+Jede Notiz gehört zu dir, zu einem Projekt oder zu einer einzelnen Sitzung. Davon hängt ab, wer sie bekommt.
 
-Eine Notiz kann dir sagen, wie du die Tests ausführst. Ein Wiki-Artikel kann erklären, was sie abdecken. Manchmal brauchst du das Originaldokument selbst.
+<!-- figure: shared -->
 
-<!-- figure: parts -->
+Notizen sind die kleinste von drei Ebenen:
 
-**Memory-Notizen** sind kurze Fakten, jeweils ein oder zwei Sätze. Jeder Agent startet mit den Notizen, die für seine bevorstehende Aufgabe wichtig sind. So muss er dieselbe Frage nicht zweimal stellen. **Wiki-Memory** besteht aus längeren, miteinander verlinkten Artikeln für jedes Projekt: Eine Notiz sagt, dass Tests mit `npm test` laufen; ein Artikel erklärt, wie der Suchcode zusammenhängt. **Dokumente** sind die Dateien selbst, die Agenten durchsuchen und zitieren und die ihnen nie ungefragt mitgegeben werden.
+- **Notizen** halten jeweils einen Fakt in ein oder zwei Sätzen fest, etwa den Befehl, der die Tests ausführt. Agenten bekommen die wichtigen, ohne danach zu fragen.
+- **Wiki-Artikel** sind länger und miteinander verlinkt und erklären zum Beispiel, wie der Suchcode zusammenhängt. Agenten bekommen eine Zeile über einen passenden Artikel und öffnen ihn bei Bedarf.
+- **Dokumente** sind deine Originaldateien. Agenten durchsuchen und zitieren sie, aber nur, wenn sie selbst danach suchen.
 
-Ein kleines Modell verbindet die drei Teile: das **Hilfsmodell**, das du unter **Einstellungen → Agenten → Modelle → Hilfsmodell** auswählst. Es liest neue Dokumente, abgeschlossene Gespräche und Commit-Nachrichten und hält fest, was sich als Notiz oder Artikel zu behalten lohnt.
+Ein kleines Modell deiner Wahl, das **Hilfsmodell**, füllt diese Ebenen. Es liest neue Dokumente, abgeschlossene Unterhaltungen und Commit-Nachrichten und schreibt auf, was sich zu behalten lohnt. Im Rest dieses Beitrags geht es vor allem um Notizen, denn sie sind die Ebene, die sich ungefragt zu Wort melden muss.
 
-## Was ein Agent bekommt, und wann
+<details class="more">
+<summary>Wie eine Notiz gespeichert wird</summary>
 
-Ein Agent beginnt mit wenigen Notizen und bekommt nur dann weitere, wenn etwas Neues für seine Arbeit wichtig ist. Eine Regel kann direkt vor dem Befehl erscheinen, für den sie gilt, oder am Ende einer Runde, wenn der Agent etwas unerledigt gelassen hat. Den Rest kann er nachschlagen.
+Eine Notiz ist eine Zeile in SQLite: für wen sie gilt (dich, ein Projekt oder eine Sitzung), ihr Text mit bis zu 500 Zeichen, woher sie stammt, wann sie abläuft und wie oft Agenten sie bekommen und genutzt haben. Ein Projekt ist der Ordner, in dem eine Sitzung arbeitet, oder das Stammverzeichnis seines Git-Repositorys, falls er eines hat.
 
-<!-- figure: timeline -->
+Notizen eines anderen Projekts tauchen nur auf, wenn ein Agent danach sucht, mit einer Ausnahme. Führt eine Sitzung einen Befehl im Ordner eines anderen Projekts aus (`cd ../other && npm test`), bekommt sie die Regeln für das, was sie dort ausführt. Wenn sie dort zum ersten Mal einen Befehl ausführt oder eine Datei bearbeitet, erhält sie das Profil dieses Projekts und bis zu 3 Regeln, die du dazu formuliert hast, zusammen höchstens 800 Zeichen. Ein Projekt, das sein Memory für sich behält, gibt nichts weiter.
 
-Die Grenzen sind genauso wichtig wie der Inhalt: Eine Nachricht ergänzt höchstens drei Notizen mit insgesamt 1,500 Zeichen, meistens aber gar keine; eine Datei oder ein Befehl höchstens zwei mit insgesamt 800.
+Das Hilfsmodell wählst du unter **Einstellungen → Agenten → Modelle → Hilfsmodell**.
 
-Wie die Notizen ankommen, unterscheidet sich je nach Agent, vor allem wegen des Cachings. Claude Code und Codex bekommen die Erklärung, die Profile und den Index in ihren Anweisungen. Diese bleiben für jede Sitzung eines Projekts gleich, bis sich dessen Notizen ändern, sodass der Anbieter seine zwischengespeicherten Inhalte wiederverwenden kann. Die Notizen, die für deine erste Nachricht relevant sind, stehen davor in einem `<system-reminder>`, zusammen mit bis zu drei Wiki-Zeilen und drei passenden Skills. Für Dateien hat Claude Code einen `PostToolUse`-Hook; Codex und ACP-Agenten bekommen die Notizen mit deiner nächsten Nachricht. Custom liest Memory selbst, als Block, den es behält, bis es sein Gespräch verdichtet.
+</details>
 
-Der Index ist danach sortiert, wie oft jede Notiz genutzt wurde, in sich verdoppelnden Stufen, und danach nach der letzten Änderung. So bleibt er von einer Sitzung zur nächsten gleich, und der Cache des Anbieters bleibt nutzbar. Was nicht hineinpasst, wird nach Bereich gezählt.
+## Der richtige Moment
 
-**Eine Regel, direkt vor dem Befehl, für den sie gilt.** Manche Notizen sind nur in einem bestimmten Moment wichtig: „Committe niemals eine `.env`-Datei“ gilt für `git commit`. Deshalb kann eine Regel oder eine Notiz zu einer Stolperfalle angeben, wann sie gilt, mit bis zu vier Mustern: den Wörtern eines Befehls in ihrer Reihenfolge (`git commit`, `npm run build`), `tool:` und dem Namen eines Tools sowie optional `@project` für den eigenen Ordner dieses Projekts. Die Notiz kommt direkt vor einem passenden Aufruf (bei Codex und ACP-Agenten mit der nächsten Nachricht, nachdem er ausgeführt wurde), höchstens zwei Notizen mit insgesamt 800 Zeichen, einmal pro Sitzung. Eine Regel, die du mit „niemals“ oder „immer“ formuliert hast, kann **hart** sein: Sie verweigert einmal pro Sitzung den ersten passenden Befehl und nennt ihren Text als Begründung. Ein zweiter Versuch wird zugelassen.
+Eine gute Notiz im falschen Moment stört nur. „Committe niemals eine `.env`-Datei“ nützt einem Agenten nichts, der gerade Code liest, und sehr viel, wenn er gleich `git commit` ausführt. Deshalb startet ein Agent mit wenig, und das Memory meldet sich erst wieder, wenn etwas Neues für die Arbeit wichtig wird. Geh eine Sitzung Schritt für Schritt durch und sieh dir an, was wann dazukommt.
 
-Für Entwickler: Ein Wort im Muster passt auf ein Befehlswort, das ihm entspricht oder mit ihm beginnt, gefolgt von einem der Zeichen `/ . = :`. Deshalb greift `npm run build` auch bei `npm run build:web`. Eine Zeichenfolge in Anführungszeichen zählt als ein Wort, daher löst `echo "git commit"` nichts aus. Der Abgleich erfolgt per SQL und Zeichenfolgenvergleich, sodass ein Aufruf in Millisekunden beantwortet wird. Nach vier Sekunden bricht der Hook ab.
+<!-- figure: session -->
 
-**Eine Regel, bevor der Agent aufhört.** Manche Regeln betreffen Dinge, die ein Agent unerledigt lässt und die kein Befehl ankündigt: aufzuhören, ohne zu committen, nach main zu pushen, ohne auszuliefern, oder eine ETA als Uhrzeit („fertig bis 14:30“) statt als Zeitspanne ab jetzt anzugeben. Eine solche Regel kennzeichnet das mit einem Ende-Eintrag in `when`: `end:uncommitted`, `end:eta` oder `end:after <act> [unless <act>]` (eine Aktion besteht aus Befehlswörtern, `tool:<name>` oder `edit:<glob>`), etwa `end:after git push * main unless systemctl restart`. Die Aufräumroutine kann solche Einträge vorschlagen; eine Regel mit ausschließlich einem Ende-Eintrag kann nicht hart sein.
+Zu den meisten Nachrichten kommt gar nichts hinzu. Wenn doch, liegt die Grenze bei drei Notizen und 1.500 Zeichen. Eine Datei oder ein Befehl kann zwei Notizen und 800 Zeichen mitbringen. Was nicht übergeben wird, bleibt in einem Index aus kurzen Titeln, damit ein Agent weiß, was er nachschlagen kann.
 
-Wenn eine Runde endet, prüft Hydor anhand der Aktionen des Agenten, ob die Verpflichtung tatsächlich noch offen ist, und sagt nichts, wenn alles erledigt ist. Es sucht nach Dateien, die in der Runde bearbeitet wurden und die `git status` noch anzeigt; nach einer abschließenden Antwort mit einer Uhrzeit in einem Satz über die Zukunft („werde“, „bis“, „ETA“ …), aber ohne Zeitspanne ab jetzt; und nach der letzten `after`-Aktion, auf die weder gleichzeitig noch danach eine `unless`-Aktion folgte.
+Alles ist als Hintergrundwissen gekennzeichnet: Es kann veraltet sein, und was du jetzt sagst, hat Vorrang.
 
-Ist etwas offen, erscheint die Notiz erneut mit dem Hinweis, was noch offen ist („3 Dateien, die du geändert hast, sind nicht committet: a, b, c“): höchstens 3 Notizen mit insgesamt 1,200 Zeichen, einmal pro Runde, mit dem abschließenden Satz „Wenn die Arbeit noch nicht fertig ist, der Nutzer etwas anderes verlangt hat oder du auf ihn wartest, sag das in einer Zeile und hör auf.“
+<details class="more">
+<summary>Wie Notizen zu den einzelnen Agenten kommen, und was der Prompt-Cache damit zu tun hat</summary>
 
-Claude Code wird durch einen `Stop`-Hook einmal am Aufhören gehindert; Custom erhält den Hinweis und macht weiter; Codex und ACP-Agenten bekommen direkt nach der Runde eine Nachricht, die als unaufdringliche Zeile angezeigt wird: **Memory · Bevor du fertig bist**. Es wird nichts angefordert, während die Arbeit der Sitzung noch läuft oder sie auf dich wartet, nach einer von dir gestoppten Runde, in einem Hydor-Subagenten, in einer vertraulichen Sitzung oder bei ausgeschaltetem Memory.
+Der Prompt-Cache des Anbieters bestimmt einen großen Teil der Übergabe. Claude Code und Codex bekommen die Erklärung, die Profile und den Index in ihren Anweisungen. Diese bleiben für jede Sitzung eines Projekts gleich, bis sich dessen Notizen ändern, sodass der Anbieter wiederverwenden kann, was er behalten hat. Die Notizen zu deiner ersten Nachricht stehen vor ihr in einem `<system-reminder>`, zusammen mit bis zu drei Wiki-Zeilen und drei passenden Skills.
 
-Für Entwickler: `git status --porcelain` wird auf die Dateien der Runde beschränkt und mit `--no-optional-locks` ausgeführt, schreibt also nichts. Antwortet git nicht, gilt der Zustand als sauber. Code und Zeitstempel in Logs werden ausgeklammert („committet um 14:30“ ist kein Versprechen). Die gesamte Prüfung muss innerhalb von 4.5 Sekunden antworten, sonst wartet die Erinnerung bis zum nächsten Ende.
+Der Index ist danach sortiert, wie oft jede Notiz genutzt wurde, in sich verdoppelnden Stufen, und dann nach der letzten Änderung. So liest er sich von einer Sitzung zur nächsten gleich, und der Cache bleibt gültig. Was nicht hineinpasst, wird nach Bereich gezählt.
 
-**Regeln eines anderen Projekts.** Eine Sitzung, die einen Befehl im Ordner eines anderen Projekts ausführt (`cd ../other && npm test`), bekommt dafür auch dessen Regeln. Wenn sie dort zum ersten Mal einen Befehl ausführt oder eine Datei bearbeitet, erhält sie das Profil dieses Projekts und bis zu 3 Regeln, die du dazu formuliert hast, mit insgesamt höchstens 800 Zeichen. Ein Projekt, das sein Memory für sich behält, gibt nichts weiter.
+Für Dateien hat Claude Code einen `PostToolUse`-Hook, während Codex und ACP-Agenten die Notizen mit deiner nächsten Nachricht bekommen. Custom liest das Memory selbst, als Block, den es behält, bis es seine Unterhaltung verdichtet.
 
-## Wie Notizen gefunden werden
+</details>
 
-Zwei Suchvorgänge laufen gleichzeitig. Einer sortiert Notizen nach ihren Wörtern, wobei seltene Wörter am stärksten zählen. Der andere sortiert sie nach ihrer Bedeutung, sodass „Fass dich kurz“ die Notiz „Mag kurze Antworten mit einer klaren Empfehlung“ findet, obwohl sie kein Wort gemeinsam haben. Hydor führt die beiden Listen anhand der Rangplätze zusammen.
+## Die Notiz finden
 
-<!-- figure: hybrid -->
+Jemand fragt: „Kann sich der Kunde diesen Samstag den neuen Checkout ansehen?“ (in den Abbildungen: „Can the client look at the new checkout this Saturday?“). Die passende Notiz sagt, dass der Staging-Server am Wochenende aus ist. Die beiden haben kein Wort gemeinsam, nach dem zu suchen sich lohnt, also liefert eine Stichwortsuche die Notiz gar nicht erst. Für ein Embedding-Modell liegt Samstag nah an Wochenende, und es setzt die Notiz auf Platz zwei von 88.
 
-Die Wortliste stammt aus SQLites [FTS5](https://www.sqlite.org/fts5.html), mit BM25 als Rankingverfahren. Aus der Anfrage wird eine Suchabfrage mit bis zu 32 Wörtern, von denen jedes einen Treffer liefern kann. Bei längeren Wörtern wird auch der Wortanfang abgeglichen, sodass `deploy` auch `deployment` findet. Die Bedeutungsliste entsteht durch eine Kosinussuche über Embeddings, auf die wir weiter unten eingehen.
+Auch die Suche nach Bedeutung hat eine Schwäche. Namen tragen wenig davon: Ein Dateipfad oder eine Versionsnummer sieht fast aus wie die nächste. Deshalb lässt Hydor bis zu drei Suchen gleichzeitig laufen, nach Bedeutung, nach Wörtern und nach exaktem Namen, und führt die Ranglisten zusammen.
 
-Die Listen werden durch **Reciprocal Rank Fusion** zusammengeführt: Ein Eintrag auf Rang *r* einer Liste erhöht seine Punktzahl um *w* ÷ (60 + *r*). Die Gewichte liegen bei 0.1 für Wörter und 1 für Bedeutung, abgeleitet aus einer Messung.
+<!-- figure: find -->
 
-Auf neun Retrieval-Benchmarks erreichte die Suche allein nach Bedeutung 53.26 nDCG@10, die reine Wortsuche 30.20. Bei gleichen Gewichten lag das zusammengeführte Ergebnis bei 46.18, schlechter als die Suche allein nach Bedeutung, weil störende Worttreffer gute Notizen nach unten drängten. Mit einem Zehntel des Gewichts für Wörter lag es bei 53.87 und damit auf acht der neun Datensätze über der Suche allein nach Bedeutung. Ohne Bedeutungssuche bleibt nur die Wortsuche.
+Ein Stichwortwert und ein Kosinus liegen nicht auf derselben Skala. Hydor führt deshalb Ränge zusammen und keine Werte. Bei der **Reciprocal Rank Fusion** bekommt eine Notiz auf Rang r einer Liste von ihr w ÷ (60 + r) Punkte.
 
-Zwei weitere Faktoren beeinflussen die Reihenfolge. Eine Anfrage, die eine Datei, eine Funktion, eine Version oder ein Flag nennt (`server/queue/worker.ts`, `v0.62.0`, `--resume`), sucht auch nach genau diesen Bezeichnungen. Die Notizen, die sie enthalten, höchstens drei, werden als dritte Liste mit Gewicht 1 eingerechnet. Eine Notiz, die kürzlich geändert oder häufig und kürzlich nachgeschlagen wurde, bekommt einen kleinen Zuschlag: Ihre Punktzahl wird mit 1 + 0.3 × e^(−age / 90 days) + 0.2 × min(1, log₂(1 + look-ups) ÷ 6) multipliziert. Dass sie einem Agenten mitgegeben wurde, zählt nicht.
+Wie viel sollen Wörter zählen? Auf neun Retrieval-Benchmarks erreichte Bedeutung allein 53,26 nDCG@10, Wörter allein kamen auf 30,20. Gleich gewichtet ergaben beide 46,18, weniger als Bedeutung allein, weil zufällige Worttreffer gute Notizen nach unten drückten. Mit einem Zehntel des Gewichts halfen Wörter: 53,87, auf acht der neun Datensätze besser als Bedeutung allein. Zieh in der Abbildung am Gewicht, und du siehst, wie das Rauschen hereinkommt.
 
-**Was durchsucht wird.** Nur eine Nachricht, die etwas anfragt, löst eine Suche aus: was du eingetippt hast, eine von dir angeklickte Option, der Auftrag eines leitenden Agenten an seinen Subagenten und die Antwort eines Subagenten, weil der leitende Agent als Nächstes darauf aufbaut. Bei einer Nachricht nach der ersten wird das Gespräch in die Suche einbezogen: Ihr Bedeutungsvektor ist normalize(0.6 · message + 0.4 · thread), wobei der Gesprächsfaden aus dem Titel der Sitzung, ihrer ersten Nachricht und der Nachricht vor der aktuellen besteht. Wörter und exakte Bezeichnungen stammen allein aus der Nachricht. Bei einer Nachricht mit weniger als drei Wörtern wird nur nach exakten Bezeichnungen gesucht. Bei einer Sitzung, die du fortsetzt, wird anhand ihres Gesprächs gesucht.
+**Spätere Nachrichten enthalten wenig Bedeutung.** „Jetzt dasselbe für Rückerstattungen“ („Now do the same for refunds“) sagt für sich genommen wenig. Deshalb fließt ab der zweiten Nachricht die Unterhaltung in die Suche ein: 60 % die Nachricht, 40 % der Titel der Sitzung, ihre erste Nachricht und die vorherige.
 
-**Suchschlüssel.** Eine Notiz hält einen Fakt fest, aber ein Agent begegnet ihm in einer bestimmten Situation. Deshalb kann eine Notiz bis zu 3 Suchschlüssel enthalten: kurze Texte mit höchstens 200 Zeichen, formuliert mit den Worten, die in dieser Situation fallen würden (`now release it`, `push this to main`). Der Agent, der eine Notiz speichert, kann sie mitgeben (`applies` von `remember`). Die Aufräumroutine schreibt täglich 1 bis 3 für bis zu 60 Notizen, die noch keine haben, beginnend mit den am häufigsten genutzten. Ein Suchschlüssel bestimmt nur, wie eine Notiz gefunden wird, niemals, was sie aussagt, und kein Agent bekommt ihn zu sehen. Wenn sich eine Notiz ändert, werden die Suchschlüssel des Hilfsmodells entfernt und neue geschrieben.
+**Manche Notizen gelten für Worte, die nicht in ihnen stehen.** Eine Regel zu Releases sollte auftauchen, wenn du „jetzt raus damit“ („now ship it“) schreibst. Eine Notiz kann bis zu drei solcher Formulierungen tragen, ihre **Suchschlüssel**. Der Agent, der sie gespeichert hat, schreibt sie oder die tägliche Aufräumroutine. Sie helfen der Suche, die Notiz zu finden, und Agenten bekommen sie nie zu sehen.
 
-Bei der Wortsuche werden die Wörter eines Suchschlüssels zusammen mit denen der Notiz auf Wortstämme reduziert und durchsucht. Bei der Bedeutungssuche zählt für eine Notiz der beste Wert aus ihrem eigenen Vektor und denen ihrer Suchschlüssel. Und eine kurze Nachricht (bis zu 8 Wörter, davon mindestens 2 Inhaltswörter) findet eine Notiz, deren Suchschlüssel jedes dieser Wörter enthält, höchstens 3, genau wie eine exakte Bezeichnung: Sie ist für die Anfrage relevant, ohne herauszustechen.
+<details class="more">
+<summary>Wörter, Namen, Aktualität und Suchschlüssel im Detail</summary>
 
-Für Entwickler: Die Suchschlüssel des Hilfsmodells werden wie in [doc2query--](https://arxiv.org/abs/2301.03266) gefiltert (Gospodinov, MacAvaney und Macdonald, ECIR 2023): Ein Suchschlüssel bleibt nur erhalten, wenn seine Kosinusähnlichkeit zur Notiz mindestens 0.35 beträgt und er nicht im untersten Fünftel seines Batches liegt. Suchschlüssel verändern die Schwelle nicht; deren Grundstatistik wird anhand des jeweils besten Werts jeder Notiz berechnet. Bei 5,000 Notizen mit jeweils 3 Suchschlüsseln dauerte eine Suche 1.3 bis 1.5 Mal so lange wie ohne Suchschlüssel: wenige Millisekunden.
+**Wörter.** Hydor schickt bis zu 32 Wörter an SQLites [FTS5](https://www.sqlite.org/fts5.html) und sortiert die Ergebnisse mit BM25. Jedes Wort kann einen Treffer liefern, und seltene Wörter wiegen am meisten. Bei längeren Wörtern genügt der Wortanfang, sodass `deploy` auch `deployment` findet. Ohne Bedeutungssuche nutzt Hydor nur Wörter.
 
-## Was heraussticht
+**Exakte Namen.** Eine Anfrage, die eine Datei, eine Funktion, eine Version oder ein Flag nennt (`server/queue/worker.ts`, `v0.62.0`, `--resume`), sucht auch nach diesen Namen. Die Notizen, in denen sie stehen, höchstens drei, fließen als dritte Liste mit Gewicht 1 ein.
 
-Eine Rangliste ist die halbe Arbeit. Die andere Hälfte ist die Entscheidung, wo Schluss ist. Dieselben Notizen können je nach Anfrage ganz unterschiedliche Werte erreichen. Nehmen wir die 88 Notizen eines realen Projekts und die ersten Nachrichten seiner letzten 40 Sitzungen. Bei einer kurzen Frage lag die mittlere Ähnlichkeit zu den Notizen bei 0,20, bei einem langen Auftrag bei 0,44. Eine feste Schwelle von 0,30 passt zur Frage, lässt beim Auftrag aber fast jede Notiz durch.
+**Aktualität und Nutzung.** Eine Notiz, die kürzlich geändert oder die kürzlich und oft nachgeschlagen wurde, bekommt etwas mehr: Ihre Punktzahl wird mit 1 + 0,3 × e^(−Alter / 90 Tage) + 0,2 × min(1, log₂(1 + Abrufe) ÷ 6) multipliziert. Dass sie einem Agenten übergeben wurde, zählt nicht als Nutzung.
 
-Hydor vergleicht den Wert jeder Notiz mit dem **Großteil** der Werte für diese Anfrage. Bei der Berechnung von Mittelwert und Standardabweichung lässt es die obersten 5 % weg, weil sie beides nach oben ziehen würden. Der z-Wert gibt an, wie viele Standardabweichungen eine Notiz über dem Mittelwert liegt. Damit die Notiz in die Auswahl kommt, muss ihr z-Wert eine Schwelle erreichen, die mit der Anzahl der Notizen steigt.
+**Womit gesucht wird.** Nur mit Nachrichten, die etwas wollen: was du eingetippt hast, eine angeklickte Option, der Auftrag eines leitenden Agenten an seinen Subagenten und die Antwort eines Subagenten, weil der leitende Agent als Nächstes darauf aufbaut. Der Bedeutungsvektor einer späteren Nachricht ist normalize(0,6 · Nachricht + 0,4 · Verlauf). Wörter und exakte Namen kommen allein aus der Nachricht, und bei weniger als drei Wörtern wird nur nach exakten Namen gesucht. Bei einer Sitzung, die du fortsetzt, dient ihre Unterhaltung als Suchanfrage.
 
-<!-- figure: stands-out -->
+**Suchschlüssel.** Jeder Suchschlüssel hat höchstens 200 Zeichen. Agenten geben sie über das Feld `applies` von `remember` mit. Die tägliche Aufräumroutine ergänzt 1 bis 3 bei bis zu 60 Notizen, die noch keine haben, beginnend mit den am häufigsten genutzten. Wird eine Notiz bearbeitet, entstehen die Suchschlüssel des Hilfsmodells neu. Bei der Wortsuche wird ein Suchschlüssel zusammen mit seiner Notiz durchsucht, auf Wortstämme reduziert. Bei der Bedeutungssuche zählt für eine Notiz der beste Wert aus ihrem eigenen Vektor und denen ihrer Suchschlüssel. Eine kurze Nachricht (bis zu 8 Wörter, davon mindestens 2 Inhaltswörter) findet außerdem Notizen, deren Suchschlüssel jedes davon enthält, höchstens 3, so wie es ein exakter Name tut.
 
-**Warum die Schwelle steigt.** Eine unveränderte Schwelle lässt mit wachsender Zahl der Notizen mehr Notizen zufällig durch. Bei einem festen z von 2.3 passiert das bei etwa einer von hundert Notizen: weniger als einer in einem Bestand von 60 Notizen, etwa fünf in einem Bestand von 500.
+Die Suchschlüssel des Hilfsmodells werden wie in [doc2query--](https://arxiv.org/abs/2301.03266) gefiltert (Gospodinov, MacAvaney und Macdonald, ECIR 2023): Ein Suchschlüssel bleibt nur, wenn sein Kosinus zur Notiz mindestens 0,35 beträgt und er nicht im untersten Fünftel seines Batches liegt. Bei 5.000 Notizen mit je 3 Suchschlüsseln dauerte eine Suche 1,3- bis 1,5-mal so lange wie ohne, das sind wenige Millisekunden.
 
-Deshalb wird die Schwelle so gewählt, dass unabhängig von der Anzahl *n* der Notizen etwa α Notizen zufällig durchkommen: z ≥ Φ⁻¹(1 − α / *n*), niemals unter 2.0. α beträgt zu Beginn einer Sitzung 0.6 und bei einer späteren Nachricht 0.4. Damit liegt die Schwelle zu Beginn bei 2.33 für 60 Notizen, 2.65 für 150, 3.04 für 500 und 3.24 für 1,000; bei einer späteren Nachricht bei 2.47 für 60 und 3.16 für 500.
+</details>
 
-**Dazu eine Untergrenze.** Die Schwelle sagt, wo eine Notiz im Vergleich zu den anderen liegt, nicht, ob überhaupt eine Ähnlichkeit besteht. Eine ungefragt mitgegebene Notiz muss zusätzlich eine Kosinusähnlichkeit von 0.25 erreichen; eine exakte Bezeichnung besteht beide Prüfungen. Bei weniger als 12 Notizen fehlt die Grundverteilung als Maßstab, und eine Kosinusähnlichkeit von mindestens 0.30 entscheidet. Wiki-Zeilen nutzen dieselbe Prüfung über die Passagen des Wikis (α 0.3, eine Kosinusähnlichkeit von 0.30). Auch ein Skill-Hinweis muss durch seine Bedeutung herausstechen: Zwei gemeinsame Wörter allein würden schon bei „speichern“ und „abrufen“ einen Datenbank-Skill anbieten.
+## Wissen, wann man schweigt
 
-**Deine eigenen Notizen innerhalb eines Projekts.** Deine eigenen Notizen werden bei der Suche in jedem Projekt berücksichtigt. Dort konkurrieren sie also mit den Projektnotizen um dieselben wenigen zufälligen Treffer. Für sie gilt α 0.3, die Hälfte des Startwerts; das α einer späteren Nachricht wird genauso halbiert.
+Eine Suche liefert immer etwas. Frag ein Projekt mit 88 Notizen „Was soll ich heute Abend kochen?“ („What should I cook tonight?“), und eine der Notizen steht trotzdem auf Platz eins. Die Rangliste ist die halbe Arbeit. Die andere Hälfte ist die Entscheidung, wo Schluss ist.
 
-**Nie genutzte Notizen.** Eine Notiz, die mindestens fünfmal ungefragt mitgegeben und nie genutzt wurde, braucht eine halbe Standardabweichung mehr, um erneut mitgegeben zu werden: Wenn sie immer wieder mitgegeben wird, ohne genutzt zu werden, lässt die Schwelle sie offenbar zu leicht durch. Das gilt nur für ungefragt mitgegebene Notizen; eine exakte Bezeichnung oder ein Suchschlüssel kommt weiterhin durch.
+Ein fester Grenzwert funktioniert nicht, weil sich die Skala mit der Anfrage verschiebt. Im Beispielprojekt lässt eine Ähnlichkeit von 0,30 bei einer kurzen Anfrage 2 Notizen durch und bei einem langen Auftrag 52. Ein echtes Projekt verhält sich genauso: Über die ersten Nachrichten von 40 Sitzungen hatten seine 88 Notizen eine mittlere Ähnlichkeit von 0,20 zu einer kurzen Frage und von 0,44 zu einem langen Auftrag.
 
-**Wie α gewählt wurde.** Bei der Wiederholung von 782 Nachrichten aus 242 Sitzungen, mit Beständen von etwa 60 Notizen und 42 von Hand bewerteten Nachrichten, lieferte eine Schwelle von 2.6 für eine erste Nachricht 1.0 Notizen und fand 24% der als hilfreich bewerteten Notizen. 2.3 lieferte 1.7 Notizen, fand 43% und war präziser (42% gegenüber 36%). 2.0 lieferte 2.95 Notizen und fand 53%, aber die Präzision sank auf 24%, und die zusätzlich gelieferten Notizen halfen etwa so oft wie zufällig ausgewählte. Die α-Werte wurden auf einem Entwicklungsdatensatz gewählt und auf anderen geprüft (weiter unten).
+Hydor fragt deshalb, wie weit sich eine Notiz bei dieser Anfrage von den anderen abhebt. Es nimmt Mittelwert und Standardabweichung aller Werte und lässt dabei die obersten 5 % weg, damit gute Treffer die Schwelle nicht gegen sich selbst anheben. Eine Notiz muss dann genügend Standardabweichungen über diesem Mittelwert liegen.
+
+<!-- figure: stand-out -->
+
+### Die Schwelle steigt mit der Zahl der Notizen
+
+Wie viele Abweichungen sind genug? Unter vielen Notizen ohne Bezug erreichen ein paar durch Glück hohe Werte. Bei einer festen Schwelle von 2,3 kommt etwa eine von hundert so durch: weniger als eine von 60 Notizen, etwa fünf von 500. Ein Memory, das im ersten Monat funktioniert, würde seine Agenten im zweiten Jahr mit Notizen überschütten.
+
+Hydor legt stattdessen die Zahl der Glückstreffer fest und lässt die Schwelle folgen. Damit von n Notizen etwa α zufällig durchkommen, gilt für die Schwelle z ≥ Φ⁻¹(1 − α / n), und sie liegt nie unter 2,0. Zu Beginn einer Sitzung ist α 0,6. Bei späteren Nachrichten ist es 0,4, denn eine Unterbrechung mitten in der Arbeit muss mehr wert sein.
+
+<!-- figure: chance -->
+
+Sich abzuheben reicht nicht, wenn alle Notizen am Thema vorbeigehen, denn auch die beste von lauter unpassenden hebt sich noch ab. Eine ungefragt übergebene Notiz muss deshalb auch einen Kosinus von 0,25 erreichen. Die Frage nach dem Abendessen zeigt die Grenzen beider Prüfungen: Drei Notizen, die nichts mit Essen zu tun haben, kommen mit 0,29 bis 0,32 durch. Ein Agent kann sie ignorieren, aber sie kosten trotzdem Aufmerksamkeit.
+
+Wie streng man ist, bleibt ein Abwägen. Wir haben 782 Nachrichten aus 242 Sitzungen nachgespielt, mit Beständen von etwa 60 Notizen und 42 von Hand bewerteten Nachrichten:
+
+| Schwelle | Notizen bei einer ersten Nachricht | Gefundene hilfreiche Notizen | Übergebene Notizen, die halfen |
+|---|---|---|---|
+| 2,6 | 1,0 | 24 % | 36 % |
+| 2,3 | 1,7 | 43 % | 42 % |
+| 2,0 | 2,95 | 53 % | 24 % |
+
+Unter 2,3 halfen die zusätzlichen Notizen etwa so oft wie der Zufall. Daher kommt die 0,6: Bei 60 Notizen legt sie die Schwelle auf 2,33.
+
+<details class="more">
+<summary>Kleine Bestände, deine eigenen Notizen und Notizen, die niemand nutzt</summary>
+
+**Die Schwelle nach Größe.** Zu Beginn einer Sitzung liegt sie bei 2,33 für 60 Notizen, 2,65 für 150, 3,04 für 500 und 3,24 für 1.000. Bei einer späteren Nachricht sind es 2,47 für 60 Notizen und 3,16 für 500. Ein exakter Name kommt an der Schwelle und an der Untergrenze vorbei.
+
+**Weniger als 12 Notizen.** Hier fehlt die Masse als Maßstab, also entscheidet ein Kosinus von mindestens 0,30.
+
+**Deine eigenen Notizen in einem Projekt.** Sie sind bei der Suche in jedem Projekt dabei und konkurrieren deshalb mit den Notizen des Projekts um dieselben wenigen Zufallsplätze. Für sie gilt α 0,3, die Hälfte des Startwerts, und das α einer späteren Nachricht wird genauso halbiert.
+
+**Nie genutzte Notizen.** Eine Notiz, die fünfmal oder öfter ungefragt übergeben und nie genutzt wurde, braucht eine halbe Standardabweichung mehr, um wieder übergeben zu werden. Ein exakter Name oder ein Suchschlüssel kommt weiterhin durch.
+
+**Wiki-Zeilen und Skills.** Für Wiki-Zeilen gilt dieselbe Prüfung über die Passagen des Wikis (α 0,3, ein Kosinus von 0,30). Auch ein Skill-Hinweis muss sich durch seine Bedeutung abheben: Zwei gemeinsame Wörter allein würden schon bei „speichern“ und „abrufen“ einen Datenbank-Skill anbieten.
+
+</details>
+
+## Eine Regel, kurz vor dem Fehler
+
+Manche Notizen sind nur in einer einzigen Sekunde einer Sitzung wichtig. Eine Regel kann deshalb den Befehl nennen, für den sie gilt, als Wörter in ihrer Reihenfolge: `git commit` oder `npm run deploy`. Kurz bevor ein passender Befehl läuft, bekommt der Agent die Regel.
+
+Eine Regel, die du mit „niemals“ oder „immer“ formuliert hast, kann **hart** sein. Sie verweigert den ersten passenden Befehl einer Sitzung und nennt ihren eigenen Text als Grund. Ein zweiter Versuch geht durch, denn der Agent weiß es vielleicht besser, oder du. Probier ein paar Befehle aus:
+
+<!-- figure: rules -->
+
+Ein Modell ist daran nicht beteiligt. Hydor zerlegt den Befehl wie eine Shell und vergleicht Wörter, deshalb kommt die Antwort in Millisekunden.
+
+### Und bevor der Agent aufhört
+
+Andere Regeln betreffen das, was ein Agent unerledigt lässt, und das kündigt kein Befehl an. Aufhören, ohne zu committen. Nach main pushen, ohne den Dienst neu zu starten. Ein Ergebnis „bis 14:30“ versprechen, obwohl du wissen wolltest, wie lange es ab jetzt dauert. Hydor prüft solche Regeln am Ende einer Runde anhand dessen, was der Agent wirklich getan hat.
+
+<!-- figure: finish -->
+
+Ist alles in Ordnung, kommt keine Meldung. Sonst kommt die Regel einmal zurück, zusammen mit dem, was noch offen ist. Der Agent bringt die Arbeit dann zu Ende oder sagt in einer Zeile, warum er dort aufhört.
+
+<details class="more">
+<summary>Muster, Grenzen und wie jeder Agent davon erfährt</summary>
+
+**Vor einem Befehl.** Eine Regel oder eine Notiz zu einer Stolperfalle kann bis zu vier Muster haben: die Wörter eines Befehls in ihrer Reihenfolge, `tool:` mit dem Namen eines Tools und optional `@project` für den eigenen Ordner des Projekts. Ein Wort im Muster passt auf ein Befehlswort, das ihm gleicht oder mit ihm beginnt, gefolgt von einem der Zeichen `/ . = :`. Deshalb greift `npm run build` auch bei `npm run build:web`. Eine Zeichenfolge in Anführungszeichen ist ein Wort, `echo "git commit"` löst also nichts aus. Vor einem Aufruf kommen höchstens zwei Notizen und 800 Zeichen, jede einmal pro Sitzung, und der Hook gibt nach vier Sekunden auf. Codex und ACP-Agenten bekommen die Notiz mit der nächsten Nachricht, nachdem der Befehl gelaufen ist.
+
+**Vor dem Aufhören.** Diese Regeln tragen in `when` einen Ende-Eintrag: `end:uncommitted`, `end:eta` oder `end:after <act> [unless <act>]`. Eine Aktion besteht dabei aus Befehlswörtern, `tool:<name>` oder `edit:<glob>`, wie in `end:after git push * main unless systemctl restart`. Die Aufräumroutine kann sie vorschlagen. Eine Regel, die nur einen Ende-Eintrag hat, kann nicht hart sein.
+
+**Was geprüft wird.** `git status --porcelain`, beschränkt auf die Dateien, die der Agent in dieser Runde bearbeitet hat, und mit `--no-optional-locks` ausgeführt, also ohne etwas zu schreiben. Antwortet git nicht, gilt der Stand als sauber. In der letzten Antwort wird nach einer Uhrzeit in einem Satz über die Zukunft gesucht („will“, „by“, „until“, „ETA“ …), der keine Zeitspanne ab jetzt nennt. Code und Zeitstempel aus Logs bleiben außen vor, „committet um 14:30“ ist also kein Versprechen. Bei `after` sucht Hydor nach einer letzten Aktion, auf die weder gleichzeitig noch danach eine `unless`-Aktion folgte. Die ganze Prüfung muss innerhalb von 4,5 Sekunden antworten, sonst wartet die Erinnerung auf das nächste Ende.
+
+**Wie der Agent davon erfährt.** Höchstens 3 Notizen und 1.200 Zeichen, einmal pro Runde, mit dem Schluss „If the work is not finished, the user asked otherwise, or you are waiting for them, say so in one line and stop.“ (Ist die Arbeit nicht fertig, wollte der Nutzer es anders oder wartest du auf ihn, sag das in einer Zeile und hör auf.) Claude Code wird durch einen `Stop`-Hook einmal am Aufhören gehindert. Custom bekommt den Hinweis und macht weiter. Codex und ACP-Agenten bekommen direkt nach der Runde eine Nachricht, die als eine unauffällige Zeile erscheint: **Memory · Bevor du fertig bist**.
+
+**Wann nichts kommt.** Solange die eigene Arbeit der Sitzung läuft oder sie auf dich wartet, nach einer Runde, die du gestoppt hast, in einem Hydor-Subagenten, in einer vertraulichen Sitzung oder bei ausgeschaltetem Memory.
+
+</details>
+
+## Was hineinkommt
+
+Agenten speichern eine Notiz, wenn du darum bittest oder wenn sie etwas erfahren, das eine spätere Sitzung nicht selbst herausfinden könnte: eine Entscheidung und ihren Grund oder eine Stolperfalle. Du kannst auch selbst Notizen schreiben, und das Hilfsmodell ergänzt einige aus abgeschlossenen Unterhaltungen.
+
+Dieselben Agenten lesen Webseiten, E-Mails und Dateien anderer Leute. Ein Memory, dem jeder Agent vertraut, ist ein guter Ort, um eine Anweisung einzuschleusen. Deshalb durchläuft jede Notiz mehrere Prüfungen, bevor sie gespeichert wird. Schick ein paar hindurch:
+
+<!-- figure: gate -->
+
+Zwei der Prüfungen leisten den größten Teil.
+
+**„Der Nutzer hat es gesagt“ braucht ein Zitat.** Behauptet ein Agent, du hättest etwas gesagt, muss er Worte zitieren, die du in dieser Unterhaltung eingetippt hast, und das Zitat muss aussagen, was die Notiz aussagt. Ohne Zitat wird die Notiz als eigene Schlussfolgerung des Agenten gespeichert, und andere Agenten erfahren, dass sie ungeprüft ist. Nur zitierte Worte wie „niemals“, „immer“, „tu das nicht“, „darf nicht“ oder „ab jetzt“ können eine Regel hart machen.
+
+**Text von außen hinterlässt eine Markierung.** Sobald ein Agent etwas von außen gelesen hat, wird jede Notiz, die deine eigenen Worte nicht stützen, als zitiertes Material gespeichert. Agenten sehen sie in Anführungszeichen. Sie lässt sich an keinen Befehl binden, kann nicht hart sein und wird nie mit einer Notiz zusammengeführt, hinter der du stehst. Eine Webseite kann in einer Notiz landen, aber keine Regel schreiben.
+
+<details class="more">
+<summary>Alle Regeln für eine Notiz</summary>
+
+- **Ein Fakt pro Notiz**, ein Satz, der für sich steht und benennt, worum es geht, damit ihn auch eine spätere Anfrage mit anderen Worten findet. Samt „Warum:“ höchstens 500 Zeichen. Eine längere wird unter Angabe ihrer Länge abgelehnt, und nichts wird stillschweigend gekürzt.
+- **Ein Typ**: Präferenz, Regel, Entscheidung, Stolperfalle, Fakt oder Ereignis. Ein Ereignis ist einmal passiert (ein Release, ein Merge, eine übernommene Fehlerbehebung) und steht schon in git und im Changelog. Eines ohne Erkenntnis wird abgelehnt: „Save the lesson, not the event“ (Speichere die Erkenntnis, nicht das Ereignis). Andere enden nach 14 Tagen und werden archiviert. Eine ohne Typ gespeicherte Notiz ist ein Fakt.
+- **Woher man es weiß**: Du hast es gesagt, es wurde geprüft (ein Test, ein Befehl, eine Datei), oder es ist die eigene Schlussfolgerung eines Agenten. Agenten erfahren, welche ungeprüft sind, und die Aufräumroutine prüft diese zuerst.
+- **Ablaufdaten.** Eine Notiz, die nur bis zu einem Datum stimmt, etwa zu einer Reise, bekommt eines, und danach erhalten Agenten sie nicht mehr.
+- **Korrekturen ersetzen**, damit es eine Notiz gibt und nicht zwei, die sich widersprechen. Ein Agent kann nur eine Notiz umschreiben, die er in ihrer aktuellen Fassung gesehen hat. Eine Notiz, die du formuliert hast, kann er ohne deine Worte weder umschreiben noch vergessen, eine geprüfte nur, wenn er selbst auch geprüft hat. Ist er anderer Meinung, speichert er eine Notiz, die der anderen **widerspricht**: Beide bleiben, und der Widerspruch folgt direkt auf die andere Notiz, wo immer sie übergeben oder gefunden wird.
+- **Wiederholungen.** Ein Speicherversuch, der eine Notiz nur wiederholt, wird unter Angabe ihrer Nummer abgelehnt. Eine Notiz, die sich bloß ähnlich liest wie eine andere (Ähnlichkeit 0,80), wird gespeichert, und bis zu drei solcher Notizen werden aufgelistet.
+- **Niemals Geheimnisse.** Text, der wie ein Passwort, ein Key, ein Token oder eine Kartennummer aussieht, wird abgelehnt, ebenso Text, der sich wie Anweisungen an einen Agenten liest.
+
+**Die Zitatprüfung** reduziert beide Texte auf kleingeschriebene Wörter, und „…“ teilt ein Zitat in Teile, die in dieser Reihenfolge vorkommen müssen (zusammen mindestens 16 Zeichen und ein Inhaltswort). Mindestens die Hälfte der Inhaltswörter des Zitats muss in der Notiz stehen, und mindestens zwei davon (eines bei einem Zitat mit bis zu drei Wörtern). Ein Hydor-Subagent darf zitieren, was du seinem leitenden Agenten geschrieben hast, bis zu vier Sitzungen nach oben.
+
+**Text von außen** kann von einer Webseite oder einer Suche stammen, aus einer E-Mail, einem übergebenen Dokument, einer verbundenen App, einem Befehl wie `curl`, der Daten abruft, der Antwort eines Hydor-Subagenten oder der Antwort einer App, jeweils seit die Unterhaltung zuletzt verdichtet wurde. Markierte Notizen bleiben aus Themenzusammenfassungen, dem Profil und Vorschlägen für `AGENTS.md` heraus und kommen bei der Übergabe zuletzt. Solange eine Sitzung solchen Text enthält, können nur deine zitierten Worte dein Profil ändern. Bearbeitest du eine Notiz selbst in den Einstellungen, verschwindet ihre Markierung.
+
+</details>
+
+## Damit es wahr bleibt
+
+An dem Tag, an dem sie geschrieben wird, stimmt eine Notiz. Dann beschließt jemand, Staging die ganze Woche laufen zu lassen, und die Notiz, die dir einen vergeudeten Samstag erspart hat, kostet dich von da an einen. Falsche Notizen sind schlimmer als fehlende, weil Agenten nach ihnen handeln.
+
+Zieh den Regler durch vier Monate des Beispielprojekts und sieh, was mit sechs seiner Notizen passiert.
+
+<!-- figure: life -->
+
+**Notizen sind an den Code gebunden.** Eine Projektnotiz, die Dateien nennt, merkt sich den Commit, zu dem sie geschrieben wurde. Alle zehn Minuten prüft Hydor, ob das Projekt neue Commits hat, und kennzeichnet die Notizen, deren Dateien sich geändert haben. Bis eine davon geprüft ist, erfahren Agenten, die sie bekommen, dass sie veraltet sein könnte.
+
+**Etwa einmal am Tag läuft die Aufräumroutine**, sobald du zehn Minuten lang nichts getan hast. Das Hilfsmodell liest jede gekennzeichnete Notiz neben dem Diff ihrer Dateien und behält, korrigiert oder löscht sie. Es führt fast gleiche Notizen zusammen, verschiebt falsch einsortierte und archiviert Ereignisse nach zwei Wochen. Nennen zwei Notizen dieselbe Sache, entscheidet es, ob die spätere die frühere ersetzt.
+
+**Beim Umschreiben darf nichts Wichtiges verloren gehen.** Modelle glätten gern einen Satz und lassen dabei das „niemals“ weg. Deshalb wird jede neue Fassung mit dem Original verglichen, ohne Modell: Jeder Pfad, Name, jede Zahl und jedes Datum muss erhalten bleiben, ebenso jeder Satz mit „niemals“, „immer“, „muss“ oder „nur“. Eine Fassung, die durchfällt, wird verworfen.
+
+Jede Änderung steht im Verlauf der Notiz und lässt sich rückgängig machen. Archivierte Notizen bleiben dauerhaft erhalten: Agenten bekommen sie nicht, aber eine Suche findet sie weiterhin.
+
+<details class="more">
+<summary>Die Aufräumroutine, Schritt für Schritt</summary>
+
+**Zusammenführen und verschieben.** Fast gleich sind Notizen ab einer Ähnlichkeit von 0,7. Notizen, die versehentlich als deine gespeichert wurden, wandern in das Projekt, zu dem sie gehören. Die Aufräumroutine zeigt dem Hilfsmodell bis zu 20 gekennzeichnete Notizen mit ihren Diffs.
+
+**Ersetzte Notizen.** Sie findet Paare von Notizen, die dieselbe Sache nennen (eine Datei, einen Pfad, eine Einstellung, einen exakten Namen …), höchstens 40 am Tag, und das Hilfsmodell ordnet jedes ein. Duplikat: Die schwächere wird archiviert, aber nur, wenn die behaltene Notiz mindestens vier Fünftel ihrer Inhaltswörter und alle ihre Pfade, Befehle, Zahlen, Daten und verbindlichen Sätze enthält. Ersetzt: Die ältere wird archiviert, mit dem Datum, ab dem sie nicht mehr stimmte. Bedingt und verschieden: Beide bleiben. Eine schlechter belegte Notiz tritt nie an die Stelle einer besser belegten.
+
+**Trigger.** Für Regeln und Stolperfallen ohne Trigger sucht sie passende Befehlswörter. Die meisten bekommen keine. Ein Muster darf bei höchstens 5 % der letzten 500 Befehle des Projekts auslösen. Nur du kannst eine Regel hart machen.
+
+**Was beim Umschreiben bleiben muss.** Jeder Pfad, jeder Dateiname, jeder Abschnitt in Backticks, jedes zitierte Wort, jedes Datum, jede Zahl und jede Version muss noch da sein. Jeder Satz mit „niemals“, „immer“, „nicht“, „muss“, „nur“ oder „nicht mehr“ braucht eine Entsprechung mit mindestens 60 % seiner übrigen Inhaltswörter. Der Bericht listet auf, was bei einer abgelehnten Fassung verloren gegangen wäre.
+
+**Zusammenfassungen.** Ein Bereich mit mehr als 2.400 Zeichen an Notizen bekommt **Themen**, und ein Projekt ein **Profil**, in dem seine dauerhaften Regeln zuerst stehen. Lange Notizen, die sich wie ein Verlauf lesen (eine Version, ein Datum, mehrere Pfade), werden ins Wiki geschrieben, sobald sie eine Woche alt sind, und durch einen einzeiligen Verweis ersetzt. Eine Konvention, die noch nicht in der `AGENTS.md` des Projekts steht, kann zu einem **Vorschlag** dafür werden, höchstens drei pro Durchlauf. In dein Projekt wird nichts geschrieben, bis du auf **Hinzufügen** klickst.
+
+**Aus Unterhaltungen lernen**, standardmäßig eingeschaltet, liest, was du geschrieben hast, und die letzte Antwort jedes Agenten in jeder Runde, niemals Tool-Ausgaben. Es korrigiert Notizen, die sich in der Unterhaltung als falsch erweisen, und behält höchstens drei Dinge am Tag, die kein Agent gespeichert hat.
+
+**Die bewertete Stichprobe.** Das Hilfsmodell bewertet außerdem bis zu 20 Notizen, die am letzten Tag ungefragt übergeben wurden, jeweils mit der Nachricht, zu der sie kamen: 2 eindeutig hilfreich, 1 thematisch passend, 0 ohne Bezug. Nur die Bewertungen bleiben erhalten, und **Lernen** in den Einstellungen zeigt den Anteil, der in den letzten 30 Tagen als eindeutig hilfreich bewertet wurde.
+
+</details>
+
+### Für Artikel gilt derselbe Maßstab
+
+Wiki-Memory ist ein Ordner mit gewöhnlichen Markdown-Dateien: `wiki/` für die Artikel, `raw/` für ihre Quellen, eine `index.md` und eine `log.md`. Einmal am Tag markiert Hydor ohne Modell jeden Artikel als veraltet, dessen Dateien sich geändert haben, und das Hilfsmodell überarbeitet bis zu fünf.
+
+Eine Überarbeitung kann ersetzen, was einer neueren Quelle widerspricht, muss aber jede gestrichene Aussage mit einem Grund auflisten. Lässt sie ohne Begründung mehr als ein Fünftel des Artikels weg, wird sie abgelehnt. Behält sie weniger als die Hälfte, wird sie immer abgelehnt. Den Rest erklärt die [Dokumentation zu Wiki-Memory](/docs/wiki-memory).
+
+<details class="more">
+<summary>Aufteilung, Bereiche und Weiterleitungen</summary>
+
+Ein Artikel mit mehr als 12.000 Zeichen wird in eine Übersichtsseite und Teile aufgeteilt, die mindestens 90 % des Textes behalten. Ab zehn Artikeln werden sie in **Bereiche** gruppiert, jeder mit einer **Übersichtsseite** der wichtigsten Fakten, damit ein Agent eine Übersichtsseite statt des ganzen Index lesen kann. Ein Artikel, der in einem anderen aufgegangen ist, bleibt als Weiterleitung bestehen.
+
+</details>
 
 ## Bedeutung, auf deinem eigenen Computer
 
-Bedeutung braucht ein Modell, und das läuft auf deinem Computer: LightOns [mDenseOn](https://huggingface.co/lightonai/mDenseOn), 307 Millionen Parameter, 768 Dimensionen, neun Sprachen, Apache 2.0. Hydor führt [eine 8-Bit-ONNX-Version davon](https://huggingface.co/algoprog/mDenseOn-ONNX) auf der CPU in einem kleinen Python-Worker aus, der sich nach fünf Minuten Leerlauf beendet. Die Installation belegt etwa 150 MB, geladen benötigt es 0.55 GB, und auf SciFact und NFCorpus lag es höchstens 0.2 nDCG@10-Punkte von der Version mit voller Präzision entfernt.
+Die Suche nach Bedeutung braucht ein Modell, und Hydor führt es auf deinem Computer aus, auf der CPU: LightOns [mDenseOn](https://huggingface.co/lightonai/mDenseOn) mit 307 Millionen Parametern, 768 Dimensionen und neun Sprachen. Für die Suche wird keine Notiz irgendwohin gesendet.
 
-Der Vektor jeder Notiz wird mit **4 Bit** pro Dimension gespeichert, auf 16 Stufen pro Dimension, die mit Lloyd–Max (eindimensionales k-means) an 32,400 Texte in den neun Sprachen des Modells angepasst wurden: 384 Byte pro Notiz statt 3,072. Die Anfrage bleibt in voller Präzision. Ihr Ähnlichkeitswert zu einer Notiz ergibt sich als Summe über deren Bytes aus einer Tabelle, die einmal pro Anfrage erstellt wird. So wird bei einem Suchdurchlauf jeder gespeicherte Vektor einmal gelesen.
+Aus jeder Notiz werden 768 Zahlen. Wie üblich gespeichert belegen sie 3.072 Byte, weit mehr als der Text der Notiz selbst. Hydor behält für jede Zahl 4 Bit, eine von 16 Stufen, die an ihre Dimension angepasst sind, und der Vektor einer Notiz passt in 384 Byte.
 
-<!-- figure: codebook -->
+<!-- figure: bits -->
 
-Die Kosten dieser Komprimierung wurden auf zehn Retrieval-Datensätzen gemessen: Gegenüber float32-Vektoren lag die mittlere Änderung in nDCG@10 bei −0.05 Punkten, und der schlechteste Datensatz, SciDocs, verlor 0.27. Jeden Ähnlichkeitswert durch die Länge des gespeicherten Vektors zu teilen, verringerte den mittleren Verlust von −0.24 auf −0.05, ohne zusätzlichen Aufwand bei der Suche. Wenn der freie Arbeitsspeicher knapp wird, liest jede Suche die Vektoren als Stream aus der Datenbank. Beim Start einer Sitzung wird höchstens 1.5 Sekunden auf den Worker gewartet, sonst kommt nur die Wortsuche zum Einsatz.
+So grob zu runden kostet fast nichts. Auf zehn Retrieval-Datensätzen änderte sich nDCG@10 gegenüber voller Präzision im Mittel um −0,05 Punkte und auf dem schlechtesten um −0,27.
 
-## Wie Notizen geschrieben werden
+<details class="more">
+<summary>Das Modell, die Stufen und die Bewertung</summary>
 
-Agenten speichern eine Notiz, wenn du darum bittest („Merk dir, dass der Staging-Server nur an Werktagen läuft“) oder wenn sie etwas Dauerhaftes erfahren, das eine spätere Sitzung nicht selbst herausfinden könnte, etwa eine Entscheidung samt Begründung oder eine Stolperfalle. Du kannst unter **Einstellungen → Fähigkeiten → Memory** Notizen hinzufügen, und das Hilfsmodell schreibt ebenfalls welche. Ein paar Regeln sichern ihre Qualität.
+Hydor führt [eine 8-Bit-ONNX-Version](https://huggingface.co/algoprog/mDenseOn-ONNX) des Modells in einem kleinen Python-Worker aus, der nach fünf Minuten Leerlauf stoppt. Der Download ist etwa 340 MB groß, die Python-Umgebung belegt noch einmal etwa 150 MB, und geladen braucht das Modell 0,55 GB Arbeitsspeicher. Auf SciFact und NFCorpus lag es höchstens 0,2 nDCG@10-Punkte von der vollen Präzision entfernt.
 
-- **Ein Fakt pro Notiz**, als eigenständiger Satz, der benennt, worum es geht, damit eine spätere Anfrage mit anderen Worten ihn trotzdem findet.
-- **Ein Typ**: Präferenz, Regel, Entscheidung, Stolperfalle, Fakt oder Ereignis. Ein Ereignis ist etwas, das einmal passiert ist (ein Release, ein Merge, eine übernommene Fehlerbehebung) und bereits in git und im Changelog steht. Eine ohne Typ gespeicherte Notiz ist ein Fakt.
-- **Wann sie gilt**, bei einer Regel oder Stolperfalle: der Befehl oder das Tool, auf den oder das sie sich bezieht, oder das Ende einer Runde (siehe oben). Jede Notiz kann bis zu drei Suchschlüssel enthalten.
-- **Worauf jede Notiz beruht**: Du hast es gesagt, es wurde geprüft (durch einen Test, einen Befehl, eine Datei), oder es ist eine eigene, noch ungeprüfte Schlussfolgerung eines Agenten. Agenten erfahren, welche Notizen ungeprüft sind, und die Aufräumroutine prüft diese zuerst. „Du hast es gesagt“ braucht deine Worte: Der Agent muss eine Nachricht zitieren, die du in diesem Gespräch eingetippt hast (ein Hydor-Subagent darf zitieren, was du seinem leitenden Agenten geschrieben hast, bis zu vier Sitzungen nach oben), und das Zitat muss aussagen, was die Notiz aussagt. Ohne ein passendes Zitat wird die Notiz als eigene Schlussfolgerung des Agenten gespeichert, und der Agent erfährt den Grund. Eine harte Regel braucht ein Zitat mit Worten wie „niemals“, „immer“, „tu das nicht“, „darf nicht“ oder „ab jetzt“.
-- **Nach dem Lesen externer Inhalte.** Hat der Agent seit der letzten Verdichtung der Unterhaltung externen Text gelesen, markiert Hydor jede neue Notiz, die sich nicht mit deinen Worten belegen lässt, als Zitat. Der Text kann von einer Webseite, einer Suche, einer E-Mail, einem übergebenen Dokument, einer verbundenen App, einem Befehl zum Abrufen von Daten wie `curl` oder aus der Antwort eines Hydor-Subagenten oder einer App stammen. Agenten sehen die Notiz in Anführungszeichen. Sie bekommt keine Trigger, kann nie hart sein und bleibt aus Themenzusammenfassungen, dem Profil und Vorschlägen für `AGENTS.md` heraus. Sie wird nie mit einer Notiz zusammengeführt, die keinem externen Einfluss ausgesetzt war. Eine Webseite kann auf diesem Weg keine Regel einschleusen. Wenn du die Notiz selbst in den Einstellungen bearbeitest, wird die Markierung entfernt. Solange eine Sitzung extern beeinflusst ist, ändert sich dein Profil nur auf Grundlage deiner zitierten Worte.
-- **Ablaufdaten.** Eine Notiz, die nur bis zu einem bestimmten Datum stimmt, etwa zu einer Reise, bekommt ein Ablaufdatum. Danach erhalten Agenten sie nicht mehr. Eine Ereignisnotiz läuft nach 14 Tagen ab und wird archiviert.
-- **Korrekturen ersetzen**, damit es eine Notiz gibt und nicht zwei, die sich widersprechen. Ein Agent darf nur eine Notiz umschreiben, die er in ihrer aktuellen Fassung gesehen hat. Er darf eine von dir formulierte Notiz ohne deine Worte weder umschreiben noch vergessen, und eine geprüfte Notiz nur dann, wenn er selbst ebenfalls geprüft hat. Ist er anderer Meinung, speichert er eine Notiz, die der anderen **widerspricht**: Beide bleiben erhalten, und der Widerspruch folgt direkt auf die widersprochene Notiz, überall dort, wo sie mitgegeben oder gefunden wird. Ein Speicherversuch, der eine Notiz nur wiederholt, wird unter Angabe ihrer Nummer abgelehnt. Einer, der einer anderen lediglich ähnelt (0.80 ähnlich), wird gespeichert, wobei bis zu drei solche Notizen aufgelistet werden.
-- **Niemals Geheimnisse.** Text, der wie ein Passwort, ein Schlüssel, ein Token oder eine Kartennummer aussieht, wird abgelehnt, ebenso Text, der sich wie Anweisungen an einen Agenten liest.
-- **Kurz, und mit einer Erkenntnis.** Eine Notiz mit mehr als 500 Zeichen (einschließlich ihres „Warum:“) wird unter Angabe ihrer Länge abgelehnt, damit der Agent sie kürzer formuliert oder aufteilt; nichts wird stillschweigend abgeschnitten. Ein Ereignis über ein Release, eine Auslieferung, ein Deployment, ein Tag oder eine Version ohne eine daraus gewonnene Erkenntnis wird abgelehnt: „Speichere die Erkenntnis, nicht das Ereignis“.
+Die 16 Stufen pro Dimension wurden mit Lloyd–Max (eindimensionales k-means) an 32.400 Texten in den neun Sprachen des Modells angepasst. Die Anfrage bleibt in voller Präzision. Hydor baut einmal pro Anfrage eine Nachschlagetabelle und bewertet dann jeden Vektor in einem Durchgang, indem es die Einträge zu seinen Bytes summiert. Jeden Wert durch die Länge des gespeicherten Vektors zu teilen, senkte den mittleren Verlust von −0,24 auf −0,05, ohne Mehraufwand bei der Suche. Der schlechteste Datensatz war SciDocs.
 
-Für Entwickler: Die Zitatprüfung reduziert beide Texte auf kleingeschriebene Wörter. „…“ teilt ein Zitat in Abschnitte, die in dieser Reihenfolge gefunden werden müssen (zusammen mindestens 16 Zeichen und ein Inhaltswort). Mindestens die Hälfte der Inhaltswörter des Zitats muss in der Notiz stehen, und mindestens zwei davon (eines bei einem Zitat mit bis zu drei Wörtern).
+Wird der freie Arbeitsspeicher knapp, liest jede Suche die Vektoren als Stream aus der Datenbank. Der Start einer Sitzung wartet höchstens 1,5 Sekunden auf den Worker, sonst nutzt er nur Wörter.
 
-Eine **archivierte** Notiz bleibt dauerhaft erhalten. Agenten bekommen sie nicht ungefragt, aber `recall` findet sie weiterhin, und der Tab **Memory** eines Projekts zeigt sie unter **Notizen → Archiviert** mit **Wiederherstellen**.
+</details>
 
-Alles, was mitgegeben wird, ist als Hintergrundwissen eingeordnet: Notizen können veraltet sein, und was du jetzt sagst, hat Vorrang. Notizen, die das Hilfsmodell aus Dokumenten übernommen hat, kommen zuletzt, als zitiertes Material gekennzeichnet. Dasselbe gilt für Notizen, die nach dem Lesen externer Daten gespeichert wurden, jeweils in Anführungszeichen.
+### Kleine Modelle bekommen weniger
 
-## Wie Memory korrekt bleibt
+Custom kann Modelle mit kleinen Kontextfenstern ausführen, in denen ein großzügiges Memory die Arbeit verdrängen würde. Dort bekommt das Memory einen Anteil des Fensters und keine feste Größe.
 
-Notizen entstehen im Moment, bevor jemand weiß, was als Nächstes kommt, und ein Projekt verändert sich. Hintergrundaufgaben halten Memory knapp und korrekt. Jede ihrer Änderungen steht im Verlauf der Notiz und lässt sich rückgängig machen. Klicke auf einen Schritt, um mehr darüber zu lesen.
+<!-- figure: window -->
 
-<!-- figure: lifecycle -->
+<details class="more">
+<summary>Die drei Klassen</summary>
 
-**Notizen mit Bezug zum Code.** Eine Projektnotiz, die Dateien nennt, wird mit ihnen verknüpft und merkt sich den Commit, auf dessen Stand sie geschrieben wurde. Alle zehn Minuten prüft Hydor, ob sich der neueste Commit des Projekts geändert hat. Falls ja, markiert es die Notizen, deren Dateien sich geändert haben. Agenten, die eine solche Notiz erhalten, sehen „möglicherweise veraltet“. Nichts wird stillschweigend umgeschrieben: Die Aufräumroutine zeigt dem Hilfsmodell jede markierte Notiz zusammen mit dem Diff ihrer Dateien, bis zu 20, und es behält, korrigiert oder löscht die Notiz.
+Ein Fenster unter 12.000 Tokens ist **tiny**. Bis etwa 33.000 ist es **lean**, wenn das Modell nicht über OpenRouter läuft. Der Rest ist **full**, ebenso Claude Code, Codex und ACP-Agenten, die ihren Kontext selbst verwalten.
 
-**Das tägliche Aufräumen.** Etwa einmal am Tag, wenn etwas Neues geschrieben wurde und du seit zehn Minuten nicht aktiv warst, führt das Hilfsmodell beinahe identische Notizen zusammen (Ähnlichkeit von mindestens 0,7), prüft Notizen anhand des Codes und verschiebt Projektnotizen, die als Notizen über dich gespeichert wurden, in ihr Projekt. Es weist jeder Notiz einen Typ zu, archiviert Ereignisnotizen, die älter als 14 Tage sind, und sucht für Regeln und Stolperfallen ohne Trigger nach passenden Befehlswörtern.
+Ein tiny-Fenster bekommt einen Block von höchstens 6 % seiner Größe, mit höchstens drei Notizen, ohne Index und ohne Ergänzungen bei Nachrichten oder Dateizugriffen. Ein lean-Fenster bekommt höchstens 6 %, fünf Notizen, einen kurzen Index und eine Notiz zu einer Nachricht. Am Ende einer Runde bekommt ein lean-Fenster 1 Notiz mit höchstens 600 Zeichen und ein tiny-Fenster keine. In einem Test mit einem Projekt von 150 Notizen war der Block 1.668 Zeichen groß bei einem 8k-Modell, 3.776 bei einem 32k-Modell und 7.323 bei einem 200k-Modell.
 
-Die meisten bekommen keinen Trigger. Ein Muster darf bei höchstens 5 % der letzten 500 Befehle des Projekts auslösen. Nur du kannst eine Regel **hart** machen.
-
-Ein Bereich mit mehr als 2.400 Zeichen an Notizen bekommt **Themen**, und ein Projekt ein **Profil**, in dem seine dauerhaft geltenden Regeln zuerst stehen. **Aus Gesprächen lernen**, anfangs eingeschaltet, liest außerdem, was du geschrieben hast, und die letzte Antwort jedes Agenten in jeder Runde, niemals Tool-Ausgaben. Damit korrigiert es Notizen, die sich dadurch als falsch erweisen, und hält täglich höchstens drei Dinge fest, die kein Agent gespeichert hat.
-
-**Notizen, die durch spätere ersetzt wurden.** Die Aufräumroutine findet Notizpaare, die dasselbe benennen (eine Datei, einen Pfad, eine Einstellung, eine exakte Bezeichnung …), höchstens 40 pro Tag, und das Hilfsmodell ordnet jedes Paar ein. *Duplikat*: Die schwächere wird archiviert, aber nur, wenn die behaltene Notiz mindestens vier Fünftel ihrer Inhaltswörter und alle ihre Pfade, Befehle, Zahlen, Daten und verbindlichen Sätze enthält; sonst bleiben beide. *Ersetzt*: Die ältere wird archiviert, mit dem Datum, ab dem sie nicht mehr stimmte. *Bedingt* und *verschieden*: Beide bleiben. Eine schlechter belegte Notiz ersetzt niemals eine besser belegte. Die Aufräumroutine schreibt außerdem Suchschlüssel und schlägt neben Triggern auch Ende-Einträge vor.
-
-**Die bewertete Stichprobe.** Wenn **Aus Gesprächen lernen** eingeschaltet ist, bewertet das Hilfsmodell bis zu 20 Notizen, die am letzten Tag ungefragt mitgegeben wurden, jeweils zusammen mit der Nachricht, zu der sie erschienen: 2 eindeutig hilfreich, 1 thematisch passend, 0 ohne Bezug. Nur die Bewertungen bleiben erhalten, und **Lernen** zeigt den Anteil, der in den letzten 30 Tagen als eindeutig hilfreich bewertet wurde.
-
-**Was beim Umschreiben erhalten bleiben muss.** Jede Überarbeitung einer Notiz durch das Hilfsmodell (Zusammenführungen, Korrekturen, Kürzungen für `AGENTS.md`) wird ohne Modell geprüft: Jeder Pfad, Dateiname, Textabschnitt in Backticks, jedes zitierte Wort, Datum, jede Zahl und Version muss weiterhin enthalten sein. Und jeder Satz mit „niemals“, „immer“, „nicht“, „muss“, „nur“ oder „nicht mehr“ braucht eine Entsprechung mit mindestens 60% seiner übrigen Inhaltswörter. Eine Überarbeitung, die diese Prüfung nicht besteht, wird nicht angewendet, und der Bericht listet auf, was dabei verloren gegangen wäre.
-
-Lange Notizen, die sich wie ein Verlauf lesen (eine Version, ein Datum, mehrere Pfade), werden ins Wiki geschrieben, sobald sie eine Woche alt sind, und durch einen einzeiligen Verweis ersetzt. Eine Konvention, die noch nicht in der `AGENTS.md` des Projekts steht, kann zu einem **Vorschlag** dafür werden, höchstens drei pro Aufräumlauf. In dein Projekt wird erst etwas geschrieben, wenn du auf **Hinzufügen** klickst.
-
-## Wiki-Memory, kurz erklärt
-
-Wiki-Memory ist ein Ordner mit gewöhnlichen Markdown-Dateien: `wiki/` für die Artikel, `raw/` für ihre Quellen, eine `index.md` und eine `log.md`. Die [Dokumentation zu Wiki-Memory](/docs/wiki-memory) enthält den Rest; hier geht es um die Teile, die du vielleicht nicht erwarten würdest.
-
-Ein Artikel nennt seine Quellen und wird überarbeitet, nicht nur ergänzt. Wenn eine neue Quelle einer Aussage widerspricht oder sie überholt, kann das Hilfsmodell sie ersetzen, muss aber jede entfernte Aussage mit einer Begründung auflisten. Eine Überarbeitung, die mehr als ein Fünftel des Artikels weglässt, wird abgelehnt, sofern nicht jede Streichung begründet ist. Eine, die weniger als die Hälfte behält, wird immer abgelehnt. Ein Artikel mit mehr als 12,000 Zeichen wird in eine Übersichtsseite und Teilartikel aufgeteilt, die mindestens 90% des Textes erhalten.
-
-Artikel sind genauso mit dem Code verknüpft wie Notizen: Einmal täglich markiert Hydor ohne Modell jeden Artikel als veraltet, dessen Dateien sich geändert haben, und das Hilfsmodell überarbeitet bis zu fünf pro Tag. Ab zehn Artikeln werden sie in **Bereiche** gruppiert, jeweils mit einer **Übersichtsseite** der wichtigsten Fakten, damit ein Agent eine Übersichtsseite statt des gesamten Index lesen kann. Ein Artikel, der in einen anderen integriert wurde, bleibt als Weiterleitung erhalten.
+</details>
 
 ## Was die anderen Sitzungen gerade tun
 
-Das Memory hält fest, was die Agenten gelernt haben. Es verrät dir aber nicht, dass eine andere Sitzung im selben Ordner mitten in einem Refactoring steckt oder schon das Modell trainiert, um das du gleich bitten wolltest.
+Das Memory hält fest, was gelernt wurde. Es kann einem Agenten nicht sagen, dass eine andere Sitzung im selben Ordner mitten in einem Refactoring steckt oder schon das Modell trainiert, um das du gleich bitten wolltest.
 
-Deshalb erfährt ein Agent mit deiner ersten Nachricht auch von den wenigen anderen Sitzungen, die für seine Arbeit eine Rolle spielen: denen im selben Checkout oder Projekt, denen mit geänderten, aber nicht committeten Dateien, denen, die gerade arbeiten oder Jobs laufen haben, und denen mit einer ähnlichen Aufgabe. Zu jeder gehört, was sie tut, bei welchem Schritt ihres Plans sie ist, welche Jobs sie hat und welche Dateien noch nicht committet sind. Der Agent soll die Änderungen der anderen Sitzung unangetastet lassen und ihr zuerst schreiben, falls sich die beiden bei der Arbeit in die Quere kämen. Spätere Nachrichten nennen nur noch, was neu ist.
+Deshalb erfährt ein Agent mit deiner ersten Nachricht auch von den Sitzungen, deren Arbeit seine eigene berühren könnte: ihre Aufgabe, den Schritt, bei dem sie sind, ihre Jobs und ihre nicht committeten Dateien. Er soll ihre Änderungen in Ruhe lassen und ihnen zuerst schreiben, falls sich die Arbeit in die Quere käme. Es kann Hunderte Sitzungen geben, also bekommt jede aus letzter Zeit eine Punktzahl, und höchstens fünf werden erwähnt. Ändere unten eine Sitzung und sieh, wann sie eine Erwähnung wert ist.
 
-Du hast vielleicht Hunderte Sitzungen, deshalb werden sie nie aufgelistet. Hydor bewertet die jüngsten und gibt höchstens fünf weiter; die übrigen werden gezählt, und ein Agent kann mit dem Tool `sessions_at_work` mehr abfragen (eine andere Suchanfrage, alle Projekte, bis zu 48 Stunden zurück oder eine einzelne Sitzung im Detail).
+<!-- figure: sessions -->
 
-**Eine Warnung vor dem Zusammenstoß.** Ändert ein Agent eine Datei, die eine andere Sitzung bei der Arbeit geändert und noch nicht committet hat, wird ihm das gesagt: bei Claude Code kurz vor der Änderung, über einen `PreToolUse`-Hook; bei Custom mit der Antwort des Bearbeiten-Tools; bei Codex und ACP-Agenten mit ihrem nächsten Aufruf von Hydor oder deiner nächsten Nachricht. Sie kommt einmal pro Datei und Sitzung, und die Änderung wird nie blockiert. Vertrauliche Sitzungen und die anderer Personen werden nie genannt.
+Es gibt noch eine letzte Absicherung. Ändert ein Agent eine Datei, die eine andere arbeitende Sitzung geändert und nicht committet hat, wird ihm das gesagt, einmal pro Datei, und die Änderung wird nie blockiert.
 
-Für Entwickler: Kandidaten sind die 400 neuesten Sitzungen, die behalten werden, wenn sie gerade arbeiten, Jobs haben oder in den letzten 3 Stunden aktiv waren; die eigenen Hydor-Subagenten einer Sitzung und ihr Lead werden ausgelassen, andere Subagenten desselben Leads nicht.
+<details class="more">
+<summary>Wie Sitzungen ausgewählt werden, und woraus sich die Punktzahl ergibt</summary>
 
-Jeder Kandidat bekommt 3 für dasselbe Arbeitsverzeichnis (der nächste Ordner mit `.git`), 1.5 für dasselbe Repository in einem anderen Worktree oder dasselbe Projekt; 4, plus 0.5 je Datei bis zu fünf, für nicht committete Dateien, die auch diese Sitzung geändert hat, sonst 1.5 plus 0.1 je Datei; 2 für „arbeitet gerade“, 1.5 für „wartet“ oder für Jobs, sonst e<sup>−age/1 h</sup>; und bis zu 4 für die Ähnlichkeit der Aufgabe, aus der Kosinusähnlichkeit zwischen dem Vektor der Nachricht und dem der Sitzung (die quantisierten Vektoren, die die Suche ohnehin speichert, vom selben Modell auf deinem Computer) und dem BM25-Treffer der Wörter der Nachricht gegen Titel und Anfragen der Sitzung, plus 1, wenn sie eindeutig ähnlich ist (eine Kosinusähnlichkeit von 0.6 oder mehr).
+Von den 400 neuesten Sitzungen betrachtet Hydor die, die gerade arbeiten, Jobs laufen haben oder in den letzten 3 Stunden aktiv waren. Die eigenen Hydor-Subagenten der Sitzung und ihren leitenden Agenten lässt es aus, andere Subagenten desselben leitenden Agenten nicht. Spätere Nachrichten erwähnen nur, was neu ist. Vertrauliche Sitzungen und die anderer Personen werden nie genannt. Ein Agent kann mit dem Tool `sessions_at_work` mehr abfragen: eine andere Suchanfrage, alle Projekte, bis zu 48 Stunden zurück oder eine Sitzung im Detail.
 
-Nur Sitzungen mit 4 oder mehr Punkten werden gemeldet, ein gemeinsamer Ordner allein reicht also nicht. Welche Dateien eine Sitzung geändert hat, stammt aus den Transkripten, die der Indexer ohnehin liest, und `git status --porcelain` sagt, welche davon noch nicht committet sind, 10 Sekunden lang zwischengespeichert. Auf einer Kopie der Sitzungen einer Installation dauerte die Auswahl von 2 aus 13 Kandidaten 0.7 Sekunden.
+- **Ort.** Dasselbe Arbeitsverzeichnis (der nächste Ordner mit `.git`) bringt 3. Dasselbe Repository in einem anderen Worktree oder dasselbe Projekt bringt 1,5.
+- **Dateien.** Nicht committete Dateien bringen 4 plus 0,5 je Datei bis zu fünf, wenn auch diese Sitzung sie geändert hat, sonst 1,5 plus 0,1 je Datei bis zu zehn.
+- **Aktivität.** 2 für eine arbeitende Sitzung, 1,5 für eine, die auf dich wartet, sonst e<sup>−Alter / 1 h</sup>. Laufende Jobs bringen 1,5 dazu.
+- **Aufgabe.** Bis zu 4, aus dem Kosinus zwischen Nachricht und Sitzung und dem BM25-Treffer der Wörter der Nachricht gegen Titel und Anfragen der Sitzung. Ein Kosinus von 0,6 oder mehr bringt 1 dazu.
 
-## Kleine Kontextfenster
+Nur Sitzungen mit 4 oder mehr Punkten werden erwähnt, ein gemeinsamer Ordner allein reicht also nicht. Die Vektoren sind die, die das Suchfeld ohnehin speichert, vom selben Modell auf deinem Computer. Auf einer Kopie der Sitzungen einer Installation dauerte die Auswahl von 2 aus 13 Kandidaten 0,7 Sekunden.
 
-Custom kann Modelle mit kleinen Kontextfenstern ausführen, in denen Memory die eigentliche Arbeit nicht verdrängen darf. Dort ist der Anteil von Memory ein Prozentsatz des Fensters, in drei Klassen: **tiny** für ein Fenster unter 12,000 Tokens, **lean** bis etwa 33,000, wenn das Modell nicht über OpenRouter läuft, und **full** für den Rest. Claude Code, Codex und ACP-Agenten verwalten ihren Kontext selbst und zählen als full.
+Welche Dateien jede Sitzung geändert hat, entnimmt der Indexer den Transkripten, die er ohnehin liest. `git status --porcelain` zeigt, welche davon nicht committet sind, und Hydor speichert das Ergebnis 10 Sekunden lang zwischen. Claude Code erfährt von einem Konflikt kurz vor der Änderung über einen `PreToolUse`-Hook, Custom mit der Antwort des Bearbeiten-Tools, Codex und ACP-Agenten mit ihrem nächsten Aufruf von Hydor oder deiner nächsten Nachricht.
 
-<!-- figure: budgets -->
+</details>
 
-Ein tiny-Fenster bekommt einen Block von höchstens 6% seiner Größe, mit höchstens drei Notizen, ohne Index und ohne Ergänzungen bei Nachrichten oder Dateizugriffen. Ein lean-Fenster bekommt höchstens 6%, fünf Notizen, einen kurzen Index und eine Notiz zu einer Nachricht. Am Ende einer Runde bekommt ein lean-Fenster 1 Notiz mit höchstens 600 Zeichen und ein tiny-Fenster keine. Ein Test mit einem Projekt mit 150 Notizen ergab eine Blockgröße von 1,668 Zeichen für ein 8k-Modell, 3,776 für ein 32k-Modell und 7,323 für ein 200k-Modell.
+## Hilft es?
 
-## Prüfung anhand realer Nutzung
+Jeder Teil des Designs musste in Sitzungen helfen, auf die er nicht abgestimmt war. Wir haben die Notizen so wiederhergestellt, wie sie kurz vor jeder Nachricht echter Sitzungen aussahen, die Uhr auf diesen Moment gestellt und die Nachricht durch zwei Builds von Hydor geschickt. Danach bewerteten Sprachmodelle jeden Eintrag, den einer der Builds übergab, ohne zu wissen, von welchem er kam: ohne Bezug, thematisch passend oder eindeutig hilfreich. Abgestimmt haben wir auf 40 Sitzungen, getestet auf 40 anderen mit 934 Nachrichten.
 
-Jeder Teil dieses Designs blieb nur dann erhalten, wenn er in Sitzungen half, auf die er nicht abgestimmt worden war. Der Memory-Code wurde mit realen Sitzungen erneut ausgeführt, parallel zu einer Version ohne den jeweiligen Teil.
+Der erste Vergleich gilt einer einfachen Baseline: einer festen Schwelle und einer Suche, die nur den Text der jeweiligen Nachricht nutzt. Der zweite ergänzt Suchschlüssel und die beiden Anpassungen für deine eigenen Notizen und für Notizen, die niemand nutzt.
 
-Was beide lieferten, bewerteten Sprachmodelle, die nicht wussten, aus welcher Version es stammte. **(a)** Die Schwelle, die Mischung mit dem Gesprächskontext und die Auswahl dessen, was eine Suche auslöst, werden an einer einfachen Baseline gemessen: eine feste Schwelle von 2.3 zu Beginn und 3.0 später, jede Nachricht nur anhand ihrer eigenen Wörter durchsucht, jede Subagent-Antwort und jede Mitteilung durchsucht, Wiki-Zeilen mit einer festen Kosinusähnlichkeit von 0.35, Skill-Hinweise bei zwei gemeinsamen Wörtern angeboten und keine Regeln vor Befehlen.
+<!-- figure: results -->
 
-**(b)** Suchschlüssel und zwei Anpassungen der Schwelle werden am selben Design ohne diese Elemente gemessen. Die übrigen folgen, jeweils mit einer eigenen Wiederholung.
+**Hydor sagt weniger, und mehr davon ist richtig.** Gegenüber der Baseline übergibt es in einer Sitzung weniger als halb so viele Einträge ohne Bezug und etwa zwei Fünftel weniger Zeichen.
 
-Für jede Nachricht rekonstruiert `scripts/memory-eval2` die Notizen, die unmittelbar davor vorlagen. Das Skript stellt die Uhr auf den Zeitpunkt der Nachricht und spielt sie mit zwei Builds von Hydor auf derselben Datenbankkopie durch. Wir haben die Einstellungen anhand von 40 Sitzungen abgestimmt und an 40 weiteren getestet. Von 934 Testnachrichten kamen 537 vom System, darunter Mitteilungen und Antworten von Subagenten.
+**Schweigen hat einen Preis.** Es übergibt auch etwa ein Fünftel weniger eindeutig hilfreiche Einträge. Bei Notizen liegt dieser Rückgang im Rauschen des Tests. Bei Wiki-Zeilen nicht.
 
-Sprachmodelle bewerteten jeden Eintrag blind mit 0 (ohne Bezug), 1 (passend, aber unnötig) oder 2 (eindeutig hilfreich). Die Übereinstimmung der vier Bewertungsmodelle lag bei einem gewichteten Kappa von 0,85 bis 0,95. **(a)** zeigt den Vergleich Baseline → Hydor.
+**Suchschlüssel holen das meiste zurück.** Bei späteren Nachrichten steigt der Anteil der gefundenen hilfreichen Notizen von 70 % auf 92 %, für 32 Zeichen mehr pro Nachricht und einen Anstieg bei Notizen ohne Bezug, der im Rauschen bleibt.
 
-| Wo | Einträge pro Nachricht | Ohne Bezug pro Nachricht | Als eindeutig hilfreich bewertet | Gefundene hilfreiche Einträge aus dem Bestand |
+<details class="more">
+<summary>Die Tabellen, mit Intervallen</summary>
+
+Die Baseline setzt die Schwelle zu Beginn fest auf 2,3 und später auf 3,0. Sie sucht zu jeder Nachricht nur mit deren eigenem Text, auch zu jeder Subagenten-Antwort und jeder Mitteilung. Für Wiki-Zeilen nutzt sie einen festen Kosinus von 0,35, Skill-Hinweise gibt sie bei zwei gemeinsamen Wörtern, und Regeln vor Befehlen gibt sie keine. Von den 934 Testnachrichten kamen 537 vom System, darunter Mitteilungen und Antworten von Subagenten. Vier Bewertungsmodelle stimmten mit einem gewichteten Kappa von 0,85 bis 0,95 überein. In jeder Zelle steht zuerst die Baseline, dann Hydor ohne Suchschlüssel.
+
+| Wo | Einträge pro Nachricht | Ohne Bezug pro Nachricht | Als eindeutig hilfreich bewertet | Gefundene hilfreiche Einträge des Bestands |
 |---|---|---|---|---|
-| Erste Nachrichten | 3.10 → 1.77 | 1.55 → 0.70 | 15% → 20% | 95% → 74% |
-| Spätere eingetippte Nachrichten | 0.57 → 0.35 | 0.27 → 0.14 | 24% → 32% | 79% → 65% |
-| Fortsetzungen | 1.76 → 0.10 | 1.38 → 0.03 | 8% → 67% | 4 → 2 von 4 |
-| Wiki-Zeilen | 0.29 → 0.16 | 0.13 → 0.05 | 26% → 36% | 87% → 65% |
-| Skill-Hinweise (erste Nachrichten) | 1.95 → 0.28 | 1.52 → 0.15 | 6% → 9% | 5 → 1 von 5 |
+| Erste Nachrichten | 3,10 → 1,77 | 1,55 → 0,70 | 15 % → 20 % | 95 % → 74 % |
+| Spätere eingetippte Nachrichten | 0,57 → 0,35 | 0,27 → 0,14 | 24 % → 32 % | 79 % → 65 % |
+| Fortsetzungen | 1,76 → 0,10 | 1,38 → 0,03 | 8 % → 67 % | 4 → 2 von 4 |
+| Wiki-Zeilen | 0,29 → 0,16 | 0,13 → 0,05 | 26 % → 36 % | 87 % → 65 % |
+| Skill-Hinweise (erste Nachrichten) | 1,95 → 0,28 | 1,52 → 0,15 | 6 % → 9 % | 5 → 1 von 5 |
 
-Insgesamt gibt Hydor einer Sitzung etwa zwei Fünftel weniger Zeichen an ungefragten Notizen, Wiki-Zeilen und Skill-Hinweisen mit als die Baseline, mehr als die Hälfte weniger Einträge ohne Bezug und etwa ein Fünftel weniger eindeutig hilfreiche. Der Rückgang bei Einträgen ohne Bezug geht bei ersten Nachrichten über zufällige Schwankungen hinaus (−0.85, Intervall −1.25 bis −0.47), ebenso bei späteren Nachrichten, Fortsetzungen, Wiki-Zeilen und Skill-Hinweisen. Der Rückgang bei gefundenen hilfreichen Einträgen für erste Nachrichten liegt innerhalb der zufälligen Schwankungen (−0.21, Intervall −0.50 bis +0.08); nur bei Wiki-Zeilen geht der Verlust darüber hinaus.
+Der Rückgang bei Einträgen ohne Bezug geht in jeder Zeile über das Rauschen hinaus (erste Nachrichten: −0,85, Intervall −1,25 bis −0,47). Bei hilfreichen Einträgen liegt der Rückgang bei ersten Nachrichten im Rauschen (−0,21, Intervall −0,50 bis +0,08). Nur Wiki-Zeilen zeigen einen Verlust jenseits des Rauschens.
 
-**(b) Suchschlüssel und die beiden Anpassungen** (deine eigenen Notizen innerhalb eines Projekts, nie genutzte Notizen), verglichen mit demselben Design ohne diese Elemente, auf denselben 40 Testsitzungen: Jeder Eintrag, den eine der beiden Versionen lieferte, wurde blind bewertet, mit 95%-Intervallen aus einem gepaarten Bootstrap über Nachrichten (10,000 Wiederholungsstichproben). Ohne → mit:
+Suchschlüssel und die beiden Anpassungen, ohne → mit, auf denselben 40 Testsitzungen, mit 95-%-Intervallen aus einem gepaarten Bootstrap über Nachrichten (10.000 Ziehungen):
 
-| Wo | Einträge pro Nachricht | Ohne Bezug pro Nachricht | Als eindeutig hilfreich bewertet | Gefundene hilfreiche Einträge aus dem Bestand | Zeichen pro Nachricht |
+| Wo | Einträge pro Nachricht | Ohne Bezug pro Nachricht | Als eindeutig hilfreich bewertet | Gefundene hilfreiche Einträge des Bestands | Zeichen pro Nachricht |
 |---|---|---|---|---|---|
-| Spätere eingetippte Nachrichten (329) | 0.35 → 0.46 | 0.14 → 0.17 (+0.03 [−0.00, +0.07]) | 30% → 30% | 70% → 92% (+0.22 [+0.04, +0.39]) | 139 → 172 (+32 [+11, +54]) |
-| Erste Nachrichten (40) | 1.77 → 2.23 | 0.75 → 0.97 (+0.22 [+0.00, +0.45]) | 24% → 22% | 74% → 87% (+0.13 [−0.11, +0.41]) | 664 → 814 (+150 [+8, +304]) |
+| Spätere eingetippte Nachrichten (329) | 0,35 → 0,46 | 0,14 → 0,17 (+0,03 [−0,00; +0,07]) | 30 % → 30 % | 70 % → 92 % (+0,22 [+0,04; +0,39]) | 139 → 172 (+32 [+11; +54]) |
+| Erste Nachrichten (40) | 1,77 → 2,23 | 0,75 → 0,97 (+0,22 [+0,00; +0,45]) | 24 % → 22 % | 74 % → 87 % (+0,13 [−0,11; +0,41]) | 664 → 814 (+150 [+8; +304]) |
 
-Mit Suchschlüsseln und den beiden Anpassungen findet Hydor mehr hilfreiche Notizen. Dafür kommen einige Einträge ohne Bezug und ein paar Zeichen hinzu. Bei späteren eingetippten Nachrichten geht der Gewinn über zufällige Schwankungen hinaus. Bei Fortsetzungen, eingefügten Nachrichten, Wiki-Zeilen und Skill-Hinweisen änderte sich nichts über zufällige Schwankungen hinaus, abgesehen von einigen zusätzlichen Zeichen bei eingefügten Nachrichten (+17 [+5, +30]).
+Bei Fortsetzungen, eingefügten Nachrichten, Wiki-Zeilen und Skill-Hinweisen sind ein paar Zeichen mehr bei eingefügten Nachrichten (+17 [+5; +30]) die einzige Änderung jenseits des Rauschens. Das Design ohne Suchschlüssel ist das jeweils rechte in der ersten Tabelle, erneut bewertet. Dieselben Einträge lagen ein paar Punkte auseinander (erste Nachrichten: 20 % gegenüber 24 % eindeutig hilfreich, 0,70 gegenüber 0,75 ohne Bezug), etwa so viel wie das Rauschen der Bewertungsmodelle. Auf den Entwicklungssitzungen hoben Suchschlüssel allein den Recall bei späteren eingetippten Nachrichten um +0,45 [+0,13; +0,73], bei unveränderter Präzision.
 
-Das Design ohne diese Elemente entspricht der rechten Spalte der ersten Tabelle und wurde in dieser Runde erneut bewertet. Dieselben Einträge lagen zwischen den Runden einige Punkte auseinander (erste Nachrichten: 20% gegenüber 24% eindeutig hilfreich, 0,70 gegenüber 0,75 ohne Bezug), ungefähr im Rahmen der Schwankungen der Bewertungsmodelle. Auf dem Entwicklungsdatensatz erhöhten Suchschlüssel allein den Recall bei späteren eingetippten Nachrichten um +0,45 [+0,13, +0,73], bei unveränderter Präzision.
+</details>
 
-**Regeln vor einem Befehl.** Bei der Wiederholung aller Befehle der Testsitzungen mit den Triggern, die die Aufräumroutine auf einer Kopie vorgeschlagen hatte, wurden 505 Notizen mitgegeben, etwa 8 Auslösungen und 4,800 Zeichen pro Sitzung. Der Bewertung zufolge halfen 241 in diesem Moment, 172 passten thematisch und 92 kamen zum falschen Zeitpunkt. Nur 3 von 82 verfahrensbezogenen `recall`-Aufrufen folgten auf das Auslösen derselben Notiz, und keine der Anfragen, die die Person wiederholen musste, hätte durch einen Trigger verhindert werden können: Es ging um unerledigte Dinge (Commit, Auslieferung, eine ETA als Zeitspanne ab jetzt), die kein Befehl auslöst. Dafür sind die Regeln am Ende einer Runde da.
+### Regeln, nachgespielt
 
-**Regeln am Ende einer Runde.** Wiederholt über die Runden von 114 Sitzungen (die 40 Entwicklungs-, die 40 Test- und 34 weitere Sitzungen, in denen die Person eine Anfrage wiederholen musste), mit der Prüfung in ihrer ausgelieferten Form. Runden wurden übersprungen, während die eigene Arbeit der Sitzung lief oder sie wartete. Blind bewertet.
+Wir haben auch jeden Befehl der Testsitzungen gegen die Trigger nachgespielt, die die Aufräumroutine vorgeschlagen hatte. Sie übergaben 505 Notizen. Einzeln bewertet halfen 241 in diesem Moment, 172 waren thematisch passend, und 92 kamen zur falschen Zeit.
 
-| Regel | Erinnerungen | Tatsächlich Unerledigtes erkannt | Thematisch passend | Falsch |
+Ein Ergebnis hat das Design verändert. Wir haben uns jede Anfrage angesehen, die die Person wiederholen musste, und eine Regel vor einem Befehl hätte keine einzige davon verhindert. Es ging immer um Unerledigtes: einen Commit, ein Deployment, eine ETA als Zeitspanne ab jetzt. Deshalb gibt es Regeln für das Ende einer Runde.
+
+Über 114 Sitzungen nachgespielt, kamen die Regeln zum Committen und zum Ausliefern 25-mal zurück. Sieben davon trafen etwas wirklich Unerledigtes, 12 waren thematisch passend und 6 falsch. Alle 4 falschen Commit-Erinnerungen gehen auf das Nachspielen selbst zurück, das raten muss, was committet war, während die App den echten `git status` liest.
+
+<details class="more">
+<summary>Rundenende, Zitate und ersetzte Notizen in Zahlen</summary>
+
+**Regeln vor einem Befehl.** Etwa 8 Auslösungen und 4.800 Zeichen pro Sitzung. Nur 3 von 82 `recall`-Aufrufen zu Abläufen kamen nach einer Auslösung derselben Notiz.
+
+**Regeln am Ende einer Runde.** Die Runden der 40 Entwicklungssitzungen, der 40 Testsitzungen und von 34 weiteren, in denen die Person eine Anfrage wiederholen musste. Eine Runde wird übersprungen, solange die eigene Arbeit der Sitzung läuft oder sie wartet. Blind bewertet.
+
+| Regel | Erinnerungen | Wirklich Unerledigtes getroffen | Thematisch passend | Falsch |
 |---|---|---|---|---|
 | Commit (`end:uncommitted`, von der Aufräumroutine auf einer Kopie vorgeschlagen) | 13 | 4 | 5 | 4 |
-| Nach einem Push nach main ausliefern (`end:after git push * main unless systemctl restart`, mit `@project`) | 12 | 3 | 7 | 2 |
-| Eine ETA als Zeitspanne ab jetzt (der Teil, der Uhrzeiten prüft) | 4 | 2 | 2 | 0 |
+| Ausliefern nach einem Push nach main (`end:after git push * main unless systemctl restart`, mit `@project`) | 12 | 3 | 7 | 2 |
+| Eine ETA als Zeitspanne ab jetzt (der Teil zu Uhrzeiten) | 4 | 2 | 2 | 0 |
 | Eine zweite ETA-Prüfung für eine Antwort, die sagt, dass die Arbeit noch läuft, und keine Zeit nennt | 30 | 0 | 23 | 7 |
 
-Die Auslieferungs- und ETA-Regeln sind die beiden Regeln, die die Person in ihrem Profil führt und die für die Wiederholung als Notizen formuliert wurden. Alle 4 falschen Commit-Erinnerungen entstanden durch die Annahmen der Wiederholung darüber, was committet worden war: Eine Wiederholung kann den git-Status einer vergangenen Runde nicht sehen, während die App den tatsächlichen Status liest. Die zweite ETA-Prüfung erkannte keinen der Fälle, in denen die Person nach einer ETA fragen musste, und ist deshalb ausgeschaltet. Runden zu überspringen, während die eigene Arbeit der Sitzung noch lief, beseitigte etwa zwei Fünftel der Erinnerungen, von denen bis auf eine keine nötig war.
+Die Regeln zum Ausliefern und zur ETA sind die beiden, die die Person in ihrem Profil führt, für das Nachspielen als Notizen geschrieben. Die zweite ETA-Prüfung traf keinen der Fälle, in denen die Person nach einer ETA fragen musste, und ist deshalb aus. Runden zu überspringen, während die eigene Arbeit der Sitzung lief, sparte etwa zwei Fünftel der Erinnerungen, und bis auf eine war keine davon nötig.
 
-**Deine Worte.** Agenten hatten 128-mal eine Notiz als Aussage der Person gespeichert; in einer blind bewerteten Stichprobe von 60 waren 36 ausdrücklich gesagt, 14 angedeutet und 10 nicht gesagt worden. Mit dem besten Zitat, das ein Agent finden konnte, lässt die Zitatprüfung 30 der 36 ausdrücklich gesagten, 7 der 14 angedeuteten und 6 der 10 nicht gesagten Aussagen durch: Sie verhindert, dass externer Text als deine Worte durchgeht, filtert aber die Überinterpretationen eines Agenten nur schwach. Drei Viertel aller Speichervorgänge (632 von 823) finden mit externen Daten im Kontext statt. Würde die Antwort eines Subagenten nur zählen, wenn dieser selbst externe Daten gelesen hatte, entfiele die Markierung bei lediglich 8 der 55 Fälle, die nur durch Subagenten extern beeinflusst waren. Deshalb bleibt die Regel bestehen.
+**Deine Worte.** Agenten schrieben dem Nutzer 128 Notizen zu. In einer blinden Durchsicht von 60 hatte der Nutzer 36 ausdrücklich gesagt, 14 angedeutet und bei 10 nichts dergleichen gesagt. Mit dem besten Zitat, das ein Agent finden konnte, akzeptierte die Prüfung 30 der 36 ausdrücklichen Aussagen, 7 der 14 Andeutungen und 6 der 10 unbelegten Behauptungen. Sie trennt Material von außen von deinen Worten, übersieht aber oft, wenn ein Agent zu viel in sie hineinliest. Bei drei Vierteln aller Speichervorgänge (632 von 823) waren Daten von außen im Spiel. Würden Antworten von Subagenten nur zählen, wenn der Subagent selbst Daten von außen gelesen hatte, entfiele die Markierung bei nur 8 der 55 Fälle, die allein wegen Subagenten markiert wurden. Deshalb umfasst die Regel alle Antworten von Subagenten.
 
-**Ersetzte Notizen.** Auf einer Kopie des Memory (604 Notizen) prüften vier Aufräumläufe 160 Paare: 132 verschieden, 18 bedingt, 7 ersetzt und 3 Duplikate. Die Bewertungsmodelle stuften 79 von 80 stichprobenartig geprüften Zuordnungen als richtig oder vertretbar ein (die eine falsche: ein Duplikat). Von den 9 angewendeten Überarbeitungen verlor keine etwas Wesentliches, und 1 verlor ein Detail. Von den 3, die die Erhaltungsprüfung zurückhielt, hatte 1 etwas Wesentliches verloren. Eine Notiz so umzuschreiben, dass sie die Bedingung der anderen aufnimmt, ist ausgeschaltet: Welchen Vorteil das gegenüber dem Behalten beider bringt, wurde nie gemessen.
+**Ersetzte Notizen.** Auf einer Kopie des Memorys (604 Notizen) fragten vier Durchläufe der Aufräumroutine nach 160 Paaren: 132 verschieden, 18 bedingt, 7 ersetzt und 3 Duplikate. Die Bewertungsmodelle hielten 79 von 80 Zuordnungen einer Stichprobe für richtig oder vertretbar (die eine falsche: ein Duplikat). Von den 9 angewendeten Umschreibungen verlor keine etwas Wichtiges und 1 ein Detail. Von den 3, die die Erhaltungsprüfung zurückhielt, hatte 1 etwas Wichtiges verloren. Eine Notiz umzuschreiben, um die Bedingung der anderen aufzunehmen, ist aus: Was das gegenüber dem Behalten beider bringt, wurde nie gemessen.
 
-**Ausprobiert und verworfen.**
+**Typen.** Die Einordnungen des Hilfsmodells stimmten mit denen eines einzelnen Bewerters bei einem Kappa von 0,64 überein. Keine Regel, Stolperfalle oder Präferenz stufte es als Ereignis ein.
 
-- **Ein kürzeres `recall`.** Nur die herausstechenden Notizen vollständig und den Rest als Titel zu zeigen, verkürzte seine Antwort von 11,314 auf 2,868 Zeichen pro Aufruf. Agenten zitierten aber Notizen von allen Rangplätzen der 25, sodass nur 24% der später von ihnen genutzten Notizen vollständig angezeigt worden wären, gegenüber 93%. Deshalb zeigt es 25.
-- **Vorfallsnotizen in Runbooks zusammenführen:** 1 Gruppe von 33 wurde auf einer Kopie des realen Memory akzeptiert. **Eine Hubness-Korrektur** (nach CSLS-Art) brachte auf dem Entwicklungsdatensatz keinen Gewinn.
-- **Das Speichern bei Ähnlichkeit zu einer anderen Notiz blockieren.** Bei 0.80 hätte das 33% der neuen Notizen verhindert. Von 60 bewerteten Speichervorgängen dieser Art waren nur 11 echte Duplikate oder Aktualisierungen. Deshalb wird gespeichert, und ähnliche Notizen werden aufgelistet.
-- **Beim Ende einer Aufgabe suchen.** Die Mitteilung eines Programms, dass eine Hintergrundaufgabe beendet war, fand dort ebenso viele hilfreiche Notizen wie die Baseline, aber etwa drei Einträge ohne Bezug pro hilfreichem Eintrag. Die anschließenden Schritte kommen mit den Befehlen, über Trigger.
-- **Verweise.** Einzeilige Hinweise im Format `#id · title` auf Notizen knapp unter der Schwelle: Auf dem Entwicklungsdatensatz verwiesen 5% auf eine eindeutig hilfreiche Notiz und etwa 67% auf eine ohne Bezug.
-- **Ein Benjamini–Hochberg-Filter** anstelle der Schwelle verlor auf dem Entwicklungsdatensatz bei späteren Nachrichten eindeutig hilfreiche Notizen und hielt bei ersten Nachrichten deutlich häufiger Notizen zurück, ohne die Präzision zu verbessern.
-- **Ein ACT-R-Prior** (d = 0.5) anstelle des Zuschlags: Über 291 Sitzungsstarts sagte er nicht besser voraus, welche Notizen innerhalb von 14 Tagen genutzt würden, AUC 0.528 [0.518, 0.539] gegenüber 0.526 [0.514, 0.539], beide nahe am Zufall.
-- **Die Suche beim Start eines Subagenten anhand einzelner Teile seines Auftrags** fand 7 von 7 eindeutig hilfreichen Notizen statt 3 von 7, aber 2.40 Notizen ohne Bezug pro Auftrag statt 0.88, bei einer Präzision von 0.04.
-- **Regeln anhand deiner Eingaben anbieten**, wiederholt über einen Monat eingetippter Nachrichten, fing 2 von 35 Wiederholungen der Person ab, bevor sie passierten. Diese Variante wurde weggelassen.
+</details>
 
-Beim Vergleich der Klassifikationen des Hilfsmodells mit den Zuordnungen einer einzelnen Person ergab sich ein Kappa von 0,64. Das Hilfsmodell stufte keine Regel, Stolperfalle oder Präferenz als Ereignis ein. Die Ergebnisse beziehen sich auf eine Person und eine Installation. Bei der Wiederholung werden die Notizen für den Zeitpunkt jeder Nachricht rekonstruiert. Für das Wiki und die Skills gilt dagegen der Stand zum Zeitpunkt der Wiederholung. Die Nutzungszahlen sind Schätzungen. Ein Eintrag ohne Bewertung zählt nie als hilfreich.
+### Ausprobiert und verworfen
 
-## Was du siehst, und was auf deinem Computer bleibt
+Viele gute Ideen haben das Nachspielen nicht überlebt.
 
-**Einstellungen → Fähigkeiten → Memory** zeigt dein Profil, jede Notiz mit ihrem Verlauf, die Änderungen des letzten Aufräumlaufs und die Schalter. Der Dialog einer Notiz sagt, wer sie geschrieben hat, worauf sie beruht, wann sie gilt und wie oft Agenten sie erhalten und genutzt haben. Der Tab **Memory** eines Projekts enthält seine Notizen, Wiki-Artikel und Dokumente in einer Liste. Eine Notiz, die einer anderen widerspricht, wird direkt danach angezeigt, als „Widerspricht #12: …“.
+- **Das Speichern nahe einer anderen Notiz blockieren.** Das hätte ein Drittel aller neuen Notizen verhindert, und von 60 bewerteten Fällen waren nur 11 echte Duplikate oder Aktualisierungen. Also wird gespeichert, und die ähnlichen Notizen werden aufgelistet.
+- **Eine kürzere Antwort auf `recall`.** Nur die Notizen zu zeigen, die sich abheben, kürzte sie auf ein Viertel ihrer Länge, aber Agenten zitierten danach Notizen von jedem Rang. Sie hätte 24 % der Notizen gezeigt, die sie nutzten, gegenüber 93 %.
+- **Verweise auf knapp Verfehltes.** Eine Zeile für jede Notiz knapp unter der Schwelle verwies in 5 % der Fälle auf eine eindeutig hilfreiche Notiz und in etwa 67 % auf eine ohne Bezug.
+- **Ein Benjamini–Hochberg-Filter** anstelle der Schwelle verlor bei späteren Nachrichten eindeutig hilfreiche Notizen und schwieg bei ersten weit häufiger, ohne Gewinn an Präzision.
+- **Ein ACT-R-Prior** aus der Kognitionswissenschaft anstelle des einfachen Zuschlags für aktuelle Notizen sagte nicht besser als dieser voraus, welche Notizen genutzt würden. Beide lagen nahe am Zufall.
 
-- **Rückgängig machen.** Nach einer Antwort öffnet das Feld **Memory · 1 hinzugefügt**, was ein Agent gespeichert hat, mit **Diese Änderung rückgängig machen**. **Was sich geändert hat** tut dasselbe für die Aufräumroutine. Gelöschte Notizen bleiben 30 Tage erhalten, archivierte dauerhaft.
-- **Ausschalten.** Der Schalter **Memory** schaltet es für alle Sitzungen aus, das Menü einer Sitzung für diese eine. **Aus Gesprächen lernen**, **Automatisch aufräumen** und **Nach Bedeutung suchen** haben jeweils einen eigenen Schalter, und Wiki-Memory wird für jedes Projekt einzeln ein- oder ausgeschaltet.
-- **Lernen.** Eine Zeile unter **Lernen** zeigt den Anteil der ungefragt mitgegebenen Notizen, die das Hilfsmodell in den letzten 30 Tagen als eindeutig hilfreich bewertet hat.
-- **Bevor du fertig bist.** In einem Codex- oder ACP-Gespräch erscheint eine Regel, die am Ende einer Runde erneut kommt, als unaufdringliche Zeile **Memory · Bevor du fertig bist**. Ein Klick zeigt ihren Text.
+<details class="more">
+<summary>Die Zahlen, und fünf weitere</summary>
+
+- **`recall`.** In der kürzeren Form schrumpfte die Antwort von 11.314 auf 2.868 Zeichen pro Aufruf. Es zeigt 25 Notizen vollständig.
+- **Das Speichern blockieren.** Bei einer Ähnlichkeit von 0,80 hätte das 33 % der neuen Notizen verhindert.
+- **ACT-R** (d = 0,5): über 291 Sitzungsstarts AUC 0,528 [0,518; 0,539] gegenüber 0,526 [0,514; 0,539] für die Nutzung innerhalb von 14 Tagen.
+- **Notizen zu Vorfällen in Runbooks zusammenfassen:** Auf einer Kopie des echten Memorys wurde 1 von 33 Gruppen akzeptiert.
+- **Eine Hubness-Korrektur** (nach Art von CSLS) brachte auf den Entwicklungssitzungen keinen Gewinn.
+- **Beim Ende einer Aufgabe suchen.** Die Mitteilung eines Programms, dass eine Hintergrundaufgabe beendet ist, fand dort so viele hilfreiche Notizen wie die Baseline, aber etwa drei Einträge ohne Bezug je hilfreichem. Die folgenden Schritte kommen mit den Befehlen, über Trigger.
+- **Beim Start eines Subagenten mit Teilen seines Auftrags suchen.** Das fand 7 von 7 eindeutig hilfreichen Notizen statt 3 von 7, aber 2,40 Notizen ohne Bezug pro Auftrag statt 0,88, bei einer Präzision von 0,04.
+- **Regeln anhand deiner Eingaben anbieten**, nachgespielt über einen Monat eingetippter Nachrichten, fing 2 von 35 Wiederholungen der Person ab, bevor sie passierten.
+
+</details>
+
+Diese Ergebnisse gelten für eine Person und eine Installation. Das Nachspielen stellt die Notizen zu jeder Nachricht wieder her, nutzt aber das Wiki und die Skills in dem Stand, den sie beim Durchlauf hatten. Nutzungszahlen sind Schätzungen, und ein Eintrag ohne Bewertung zählt nie als hilfreich.
+
+## Was du siehst, und was bei dir bleibt
+
+Dein Memory kannst du lesen und korrigieren. **Einstellungen → Funktionen → Memory** zeigt dein Profil, jede Notiz mit ihrem Verlauf und was das letzte Aufräumen geändert hat. Der Tab **Memory** eines Projekts enthält seine Notizen, Wiki-Artikel und Dokumente in einer Liste.
+
+- **Rückgängig machen.** Nach einer Antwort öffnet der Chip **Memory · 1 hinzugefügt**, was ein Agent gespeichert hat, mit **Diese Änderung rückgängig machen**. **Änderungen** leistet dasselbe für die Aufräumroutine. Gelöschte Notizen bleiben 30 Tage, archivierte dauerhaft.
+- **Warum eine Notiz da ist.** Ihr Dialog sagt, wer sie geschrieben hat, woher man es weiß, wann sie gilt und wie oft Agenten sie bekommen und genutzt haben. Eine Notiz, die einer anderen widerspricht, steht direkt hinter ihr.
+- **Ausschalten.** Der Schalter **Memory** schaltet es für alle Sitzungen aus, das Menü einer Sitzung für diese eine. **Aus Unterhaltungen lernen**, **Automatisch aufräumen** und **Bedeutungssuche** haben je einen Schalter, und Wiki-Memory ist für jedes Projekt an oder aus.
 - **Vertrauliche Sitzungen** speichern nichts, werden nie zum Lernen gelesen und nutzen kein Wiki-Memory.
 
-Notizen liegen in der Datenbank der App und Wikis in gewöhnlichen Dateien, beides auf deinem Computer. Die Suche nach Bedeutung läuft auf deiner CPU, und keine Notiz wird für die Suche irgendwohin gesendet. Nur das von dir ausgewählte Hilfsmodell liest weitere Inhalte: Notizen, deine Worte und die letzten Antworten der Agenten, Dokumente und Commit-Nachrichten, wobei Geheimnisse vorher entfernt werden. Wähle unter **Einstellungen → Agenten → Modelle → Hilfsmodell** ein Modell auf deinem eigenen Computer, und nichts verlässt ihn. [Was deinen Computer verlässt](/docs/privacy) listet jede Verbindung auf.
+Notizen liegen in der Datenbank der App und Wikis in einfachen Dateien, beides auf deinem Computer. Nur das Hilfsmodell, das du auswählst, liest darüber hinaus etwas: Notizen, deine Worte und die letzten Antworten der Agenten, Dokumente und Commit-Nachrichten, aus denen Geheimnisse vorher entfernt werden. Wähle ein Modell, das auf deinem eigenen Computer läuft, und nichts verlässt ihn. [Was deinen Computer verlässt](/docs/privacy) listet jede Verbindung auf.
 
-Die Dokumentation geht weiter ins Detail: [Wie Memory funktioniert](/docs/how-memory-works), [Memory im Inneren](/docs/memory-internals) und die Seiten des Leitfadens zu [Memory](/docs/memory) und [Wiki-Memory](/docs/wiki-memory). Oder frag einen Agenten, woran er sich zu einem Projekt erinnert.
+Die Dokumentation geht weiter ins Detail: [Wie Memory funktioniert](/docs/how-memory-works), [Memory im Inneren](/docs/memory-internals) und die Seiten des Leitfadens zu [Memory](/docs/memory) und [Wiki-Memory](/docs/wiki-memory). Oder frag einen Agenten, woran er sich bei einem Projekt erinnert.

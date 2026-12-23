@@ -1,0 +1,14 @@
+<figure class="fig" data-fig="how-hydor-remembers-stand-out">
+<div class="fig-stage">
+<p class="hr-ask">Drag the cutoff. Can you find one that suits every request?</p>
+<div class="hr-so-rows" role="group" aria-label="Five requests, each with how alike the 88 example notes are to it, from 0.1 to 0.6. A fixed cutoff runs through all five; Hydor's bar sits at a different similarity for each."></div>
+<div class="hr-slide hr-so-slide">
+<div><label class="hr-label" for="hr-so-cut">Your cutoff</label><output for="hr-so-cut">0.30</output></div>
+<input class="hr-range" id="hr-so-cut" type="range" min="0.1" max="0.62" step="0.01" value="0.3">
+<div class="hr-ends"><span>less alike</span><span>more alike</span></div>
+</div>
+<div class="fig-legend"><span><i class="hr-so-k dot"></i>A note</span><span><i class="hr-so-k in"></i>Over Hydor's bar</span><span><i class="hr-so-k ring"></i>Over your cutoff</span></div>
+<p class="hr-read" aria-live="polite"></p>
+</div>
+<figcaption>Each dot is one of the 88 example notes, placed by how alike the app's own model finds it to the request. Point at a dot to read the note. The bar is Hydor's at the start of a session: the mean plus 2.47 standard deviations of the scores in that row, leaving out the top 5%.</figcaption>
+</figure>

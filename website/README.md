@@ -65,6 +65,7 @@ include published posts in the languages they are available in.
 | A translation of the post | `blog/posts/<lang>/<slug>.md` |
 | A figure: an HTML fragment | `blog/figures/<slug>/<name>.html` |
 | The post's own figure styles and code, linked from its page when they exist | `src/blog/<slug>.css`, `src/blog/<slug>.js` |
+| The numbers a post's figures show when the app works them out: the example data and the script that makes it | `blog/data/<slug>.json`, `blog/data/<slug>.ts` |
 | The post's pictures (`cover.webp` 1600×900, `og.jpg` 1200×630, anything else it shows, short `.mp4` clips too) | `src/img/blog/<slug>/` |
 | Where a post shows the app itself: its lists of shots, and of clips, for the guide's screenshot tool (`scripts/guide-shots`; their headers say how to take them) | `blog/shots/<slug>.mjs`, `blog/shots/<slug>-clips.mjs` |
 | The pages' look, and the pieces every figure shares | `src/blog/blog.css` |
@@ -85,8 +86,9 @@ and `###` headings get the same address in every language, from their English wo
 hyphens, made unique), and the `##` ones are the "On this page" list. A picture alone on a line, `![alt](/img/blog/<slug>/x.webp "Caption")`, becomes a
 figure with its caption and its size read from the file (WebP, PNG, JPEG or SVG; a missing file stops the build).
 Tables scroll on a phone, code blocks have a copy button, and links to other sites open with `rel="noopener"`. Small
-inline HTML (`<kbd>`, `<span class="chip">`, `<aside class="callout"><p>…</p></aside>`) is fine. The reading time is the
-words outside code, tags and figures over 230 a minute.
+inline HTML (`<kbd>`, `<span class="chip">`, `<aside class="callout"><p>…</p></aside>`) is fine. Detail that only some
+readers want goes in a fold, `<details class="more"><summary>What it holds</summary>`, with a blank line before and after
+the Markdown inside it. The reading time is the words outside code, tags, figures and folds over 230 a minute.
 
 **Figures**: a line `<!-- figure: name -->` on its own (blank lines around it) is replaced by
 `blog/figures/<slug>/<name>.html`. The figure's caption is extracted into `i18n/strings.json` with the blog's

@@ -1,0 +1,20 @@
+<figure class="fig wide" data-fig="how-hydor-remembers-find">
+<div class="fig-stage">
+<p class="hr-ask">Pick a request, then change how much shared words count.</p>
+<div class="hr-fi-picks" role="group" aria-label="The request"></div>
+<div class="hr-fi-weight">
+<div class="hr-slide"><div><label class="hr-label" for="hr-fi-w">How much shared words count</label><output for="hr-fi-w">0.10</output></div>
+<input class="hr-range" id="hr-fi-w" type="range" min="0" max="1" step="0.05" value="0.1"></div>
+<div class="hr-fi-bench"><svg role="img" aria-label="Measured on nine retrieval benchmarks, mean nDCG@10: 53.26 with words at 0, 53.87 at 0.1, 46.18 at 1."></svg><p>Search quality measured at three weights: nDCG@10, the mean of nine benchmarks. Hydor uses 0.1.</p></div>
+</div>
+<div class="hr-fi-map">
+<svg class="hr-fi-lines" aria-hidden="true"></svg>
+<div class="hr-fi-col" data-list="meaning"><p class="hr-fi-cap"><i></i>By meaning</p><div></div><p class="hr-fi-miss"></p></div>
+<div class="hr-fi-col merged"><p class="hr-fi-cap">Merged <small>what each list adds</small></p><div class="hr-fi-stack"></div></div>
+<div class="hr-fi-col" data-list="words"><p class="hr-fi-cap"><i></i>By words</p><div></div><p class="hr-fi-miss"></p>
+<div class="hr-fi-exact"><p class="hr-fi-cap"><i></i>By exact name</p><div></div></div></div>
+</div>
+<p class="hr-read" aria-live="polite"></p>
+</div>
+<figcaption>Four requests, searched in the 88 example notes by the app's own model and keyword index. The merged order is worked out from the ranks as you drag. The three benchmark scores are measured.</figcaption>
+</figure>

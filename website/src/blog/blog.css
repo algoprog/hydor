@@ -868,6 +868,80 @@
   white-space: nowrap;
 }
 
+/* A fold: detail for the readers who want it. The summary says what is inside. */
+
+.post-body details.more {
+  margin: 1.8em 0 2em;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+  transition: border-color 0.3s var(--ease);
+}
+
+.post-body details.more:hover,
+.post-body details.more[open] {
+  border-color: var(--line-2);
+}
+
+.post-body details.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  color: var(--fg-2);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  list-style: none;
+  cursor: pointer;
+  transition: color 0.3s var(--ease);
+}
+
+.post-body details.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The plus that turns into a minus. */
+.post-body details.more > summary::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(var(--w2), var(--w2)) center / 12px 2px no-repeat,
+    linear-gradient(var(--w2), var(--w2)) center / 2px 12px no-repeat;
+  transition: background-size 0.3s var(--ease);
+}
+
+.post-body details.more[open] > summary::before {
+  background-size: 12px 2px, 2px 0;
+}
+
+.post-body details.more > summary:hover {
+  color: var(--fg);
+}
+
+.post-body details.more > summary:focus-visible {
+  outline: 2px solid var(--w2);
+  outline-offset: 2px;
+}
+
+.post-body details.more > :not(summary) {
+  margin-left: 18px;
+  margin-right: 18px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.post-body details.more > summary + * {
+  margin-top: 4px;
+}
+
+.post-body details.more .table-wrap table {
+  font-size: 14px;
+}
+
 /* A picture on its own line. */
 
 .post-figure {

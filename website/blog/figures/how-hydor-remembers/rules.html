@@ -1,0 +1,17 @@
+<figure class="fig" data-fig="how-hydor-remembers-rules">
+<div class="fig-stage">
+<p class="hr-ask">Pick a command for the agent to run, or type your own.</p>
+<ul class="hr-ru-rules" aria-label="The project's rules for commands"></ul>
+<div class="hr-ru-picks" role="group" aria-label="Commands to try"></div>
+<div class="hr-ru-term">
+<form class="hr-ru-line"><label for="hr-ru-cmd"><span class="hr-ru-sr">Command</span><span aria-hidden="true">~/shop $</span></label>
+<input id="hr-ru-cmd" type="text" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+<button type="submit" class="hr-btn on">Run</button></form>
+<div class="hr-ru-parse" role="group" aria-label="How the app reads the command" tabindex="0"></div>
+<div class="hr-ru-logtop"><span>What the agent gets</span><button type="button" class="hr-btn">New session</button></div>
+<div class="hr-ru-log" role="log" aria-label="The last three commands of this session" tabindex="0"></div>
+</div>
+<p class="hr-read" aria-live="polite"></p>
+</div>
+<figcaption>The matching is the app's: a command is split as a shell would, and its words are compared with each pattern in order. No model is asked.</figcaption>
+</figure>
