@@ -31,8 +31,8 @@ Las vistas previas **Oscuro** y **Claro** muestran el tema elegido para cada mod
 
 La app incluye cuatro temas:
 
-- **Hydor Oscuro**: negro puro detrás de tus sesiones, paneles azul negruzco frío y un acento color pervinca. Es el tema oscuro al principio.
-- **Medianoche**: negro puro detrás de tus sesiones, paneles casi negros cálidos y un acento dorado.
+- **Hydor Oscuro**: negro puro detrás de cada página, paneles azul negruzco frío y un acento color pervinca. Es el tema oscuro al principio.
+- **Medianoche**: negro puro detrás de cada página, paneles casi negros cálidos y un acento dorado.
 - **Hydor Claro**: blanco roto cálido con un acento dorado intenso. Es el tema claro al principio.
 - **Salvia**: un papel gris verdoso frío con un acento verde azulado intenso.
 

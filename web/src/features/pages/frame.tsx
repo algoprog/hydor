@@ -390,7 +390,7 @@ export function pageFile(html: string): string {
  * scheme pages are written for: of another scheme than its page, the browser would paint a backdrop of its
  * own (white) behind it, which shows wherever the page paints nothing.
  */
-const FRAME_CLS = 'block h-full w-full border-0 bg-white [color-scheme:light] dark:bg-[#151412]';
+const FRAME_CLS = 'block h-full w-full border-0 bg-white [color-scheme:light] dark:bg-bg';
 /** The page's own colour, which the frame says once it is drawn: shown where it bounces at an end. */
 const paintBg = (f: HTMLIFrameElement | null, bg: unknown) => {
   if (f && typeof bg === 'string' && bg.length < 80) f.style.backgroundColor = bg;
@@ -649,7 +649,7 @@ export function withBase(html: string, base?: string): string {
 /** A page being written, before any of it can be drawn (its head is still coming): the app's mark at work, in the frame's place. */
 function PageComing({ label }: { label: string }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white text-[13px] text-fg-3 dark:bg-[#151412]">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white text-[13px] text-fg-3 dark:bg-bg">
       <Throbber size={26} />
       <span>{tr(label)}</span>
     </div>
@@ -1056,10 +1056,10 @@ export function DeviceStage({ device, zoom = 'fit', width, children, className }
   const innerW = Math.max(size.w, shownW + (fixed ? pad * 2 : 0));
   // One shape of boxes whatever the view: the frame inside is never made again (a page being edited keeps its changes and its undo).
   return (
-    <div ref={box} className={cx('relative h-full w-full', fill ? 'bg-white dark:bg-[#151412]' : cx('overflow-x-auto overflow-y-hidden', fixed ? 'bg-bg-2' : 'bg-white dark:bg-[#151412]'), className)}>
+    <div ref={box} className={cx('relative h-full w-full', fill ? 'bg-white dark:bg-bg' : cx('overflow-x-auto overflow-y-hidden', fixed ? 'bg-bg-2' : 'bg-white dark:bg-bg'), className)}>
       <div className="relative h-full" style={{ width: fill ? '100%' : innerW }}>
         <div
-          className={cx('absolute overflow-hidden', fill ? 'inset-0' : 'bg-white dark:bg-[#151412]', fixed && 'rounded-[14px] shadow-[0_0_0_1px_var(--line-2),0_8px_30px_rgba(0,0,0,.18)]')}
+          className={cx('absolute overflow-hidden', fill ? 'inset-0' : 'bg-white dark:bg-bg', fixed && 'rounded-[14px] shadow-[0_0_0_1px_var(--line-2),0_8px_30px_rgba(0,0,0,.18)]')}
           style={fill ? undefined : { width: frameW, height: frameH, left: fixed ? Math.max(pad, (innerW - shownW) / 2) : 0, top: fixed ? pad : 0, transform: `scale(${scale})`, transformOrigin: 'top left' }}
         >
           {children}

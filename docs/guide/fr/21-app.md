@@ -31,8 +31,8 @@ Les aperçus **Sombre** et **Clair** montrent le thème choisi pour chaque mode.
 
 Quatre thèmes sont fournis avec l’app :
 
-- **Hydor Sombre** : un noir pur derrière vos sessions, des panneaux d’un noir bleuté froid et un accent pervenche. C’est le thème sombre au départ.
-- **Minuit** : un noir pur derrière vos sessions, des panneaux d’un presque-noir chaud et un accent doré.
+- **Hydor Sombre** : un noir pur derrière chaque page, des panneaux d’un noir bleuté froid et un accent pervenche. C’est le thème sombre au départ.
+- **Minuit** : un noir pur derrière chaque page, des panneaux d’un presque-noir chaud et un accent doré.
 - **Hydor Clair** : un blanc cassé chaud avec un accent doré profond. C’est le thème clair au départ.
 - **Sauge** : un papier gris-vert froid avec un accent bleu canard profond.
 

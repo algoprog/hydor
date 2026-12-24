@@ -44,7 +44,7 @@ export interface AppTheme {
 
 /** The stylesheet's palettes (styles.css); the built-in Hydor themes apply no colours of their own. */
 export const HYDOR_DARK: ThemeColors = {
-  bg: '#10131c',
+  bg: '#000000',
   sidebar: '#161a25',
   panel: '#1c2130',
   elevated: '#1f2433',
@@ -66,7 +66,7 @@ export const HYDOR_DARK: ThemeColors = {
   claude: '#ffad87',
   codex: '#bcadff',
   'code-bg': '#111520',
-  'term-bg': '#0b0d11',
+  'term-bg': '#000000',
   'term-fg': '#d5dbe6',
 };
 
@@ -103,7 +103,7 @@ export const BUILT_IN_THEMES: AppTheme[] = [
   { id: 'naget-dark', name: 'Hydor Dark', base: 'dark', colors: HYDOR_DARK },
   { id: 'naget-light', name: 'Hydor Light', base: 'light', colors: HYDOR_LIGHT },
   {
-    // Pure black behind the sessions, warm near-black panels in small steps, a gold accent.
+    // Pure black behind every page, warm near-black panels in small steps, a gold accent.
     id: 'midnight',
     name: 'Midnight',
     base: 'dark',

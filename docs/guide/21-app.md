@@ -31,8 +31,8 @@ The **Dark** and **Light** previews show the theme you picked for each mode. Cho
 
 Four themes come with the app:
 
-- **Hydor Dark**: pure black behind your sessions, cool blue-black panels and a periwinkle accent. The dark theme at first.
-- **Midnight**: pure black behind your sessions, warm near-black panels and a gold accent.
+- **Hydor Dark**: pure black behind every page, cool blue-black panels and a periwinkle accent. The dark theme at first.
+- **Midnight**: pure black behind every page, warm near-black panels and a gold accent.
 - **Hydor Light**: warm off-white with a deep gold accent. The light theme at first.
 - **Sage**: a cool green-grey paper with a deep teal accent.
 

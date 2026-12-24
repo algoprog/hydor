@@ -118,7 +118,7 @@ function Stage({ device, children, onFit }: { device: Device; children: ReactNod
   }, [fitW, fitH, size.w, size.h, onFit]);
   if (!want)
     return (
-      <div ref={box} className="relative h-full w-full bg-white dark:bg-[#151412]">
+      <div ref={box} className="relative h-full w-full bg-white dark:bg-bg">
         {children}
       </div>
     );
@@ -126,7 +126,7 @@ function Stage({ device, children, onFit }: { device: Device; children: ReactNod
     <div ref={box} className="relative h-full w-full overflow-hidden bg-bg-2">
       {size.w > 0 && (
         <div
-          className="absolute top-4 left-1/2 overflow-hidden rounded-[16px] bg-white dark:bg-[#151412] shadow-[0_0_0_1px_var(--line-2),0_10px_30px_rgba(0,0,0,.2)]"
+          className="absolute top-4 left-1/2 overflow-hidden rounded-[16px] bg-white dark:bg-bg shadow-[0_0_0_1px_var(--line-2),0_10px_30px_rgba(0,0,0,.2)]"
           style={{ width: want, height: (size.h - 32) / scale, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center' }}
         >
           {children}
@@ -404,7 +404,7 @@ function Viewer({ s, origin, reach, onBack }: { s: DevServer; origin: string | n
           {live ? (
             src ? (
               <>
-                <iframe ref={frame} key={`${s.port}`} src={src} title={title ?? nameOf(s)} className="block h-full w-full border-0 bg-white dark:bg-[#151412]" allow="clipboard-read; clipboard-write; fullscreen" />
+                <iframe ref={frame} key={`${s.port}`} src={src} title={title ?? nameOf(s)} className="block h-full w-full border-0 bg-white dark:bg-bg" allow="clipboard-read; clipboard-write; fullscreen" />
                 {marking && <PreviewMarkup port={s.port} cwd={s.cwd} device={device} frame={frame} origin={origin} barHost={barHost} onClose={() => setMarking(false)} />}
               </>
             ) : (

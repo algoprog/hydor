@@ -31,8 +31,8 @@ Die Vorschauen **Dunkel** und **Hell** zeigen das gewählte Design für jeden Mo
 
 Vier Designs gehören zur App:
 
-- **Hydor Dark**: tiefes Schwarz hinter deinen Sitzungen, kühle blauschwarze Flächen und ein immergrünblauer Akzent in Vergissmeinnicht-Violett. Das dunkle Design zu Beginn.
-- **Mitternacht**: tiefes Schwarz hinter deinen Sitzungen, warme fast schwarze Flächen und ein goldener Akzent.
+- **Hydor Dark**: tiefes Schwarz hinter jeder Seite, kühle blauschwarze Flächen und ein immergrünblauer Akzent in Vergissmeinnicht-Violett. Das dunkle Design zu Beginn.
+- **Mitternacht**: tiefes Schwarz hinter jeder Seite, warme fast schwarze Flächen und ein goldener Akzent.
 - **Hydor Light**: warmes Off-White mit einem tiefen goldenen Akzent. Das helle Design zu Beginn.
 - **Salbei**: ein kühles grüngraues Papier mit einem tiefen petrolfarbenen Akzent.
 

@@ -31,8 +31,8 @@ As prévias **Escuro** e **Claro** mostram o tema escolhido para cada modo. Sele
 
 Quatro temas já vêm com o app:
 
-- **Hydor Escuro**: preto puro atrás das suas sessões, painéis azul-escuros frios e um destaque azul-pervinca. É o tema escuro inicial.
-- **Meia-noite**: preto puro atrás das suas sessões, painéis quase pretos e quentes e um destaque dourado.
+- **Hydor Escuro**: preto puro atrás de todas as páginas, painéis azul-escuros frios e um destaque azul-pervinca. É o tema escuro inicial.
+- **Meia-noite**: preto puro atrás de todas as páginas, painéis quase pretos e quentes e um destaque dourado.
 - **Hydor Claro**: branco quente e suave com um destaque dourado profundo. É o tema claro inicial.
 - **Sálvia**: um papel cinza-esverdeado frio com um destaque verde-azulado profundo.
 
