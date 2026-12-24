@@ -532,6 +532,33 @@ test('with grouping off, an active session is in Active alone', () => {
   assert.deepEqual(shape(gs), ['Active: Session 1']);
 });
 
+test('every project has its group: one with no session to show comes by when it was last at work, or made', () => {
+  n = 0;
+  const at = (ago: number) => now.getTime() - ago;
+  const shop = { ...space('shop', 'Shop'), createdAt: at(900 * H) };
+  const blog = { ...space('blog', 'Blog'), createdAt: at(900 * H) };
+  const fresh = { ...space('fresh', 'Just made'), createdAt: at(H) };
+  const quiet = { ...space('quiet', 'Quiet'), createdAt: at(800 * H), sessions: 2, lastAt: at(3 * H) };
+  const old = { ...space('old', 'Old'), createdAt: at(700 * H) };
+  const spaces = [old, quiet, shop, fresh, blog];
+  const list = [inBox(undefined, 2 * H, undefined, 'shop'), inBox(undefined, 4 * H, undefined, 'blog'), inBox(undefined, 3 * H, undefined, 'quiet', { pinned: true }), inBox(undefined, 5 * H)];
+  const of = (o: Partial<Parameters<typeof groupSessions>[1]>) => groupSessions(list, { now, byFolder: true, spaces, everySpace: true, unpicked, ...o });
+  const gs = of({});
+  assert.deepEqual(shape(gs), ['Pinned: Session 3', 'Just made: ', 'Shop: Session 1', 'Quiet: ', 'Blog: Session 2', 'Old: ', 'Today: Session 4']);
+  assert.equal(gs[1].space, fresh);
+  assert.equal(groupCount(gs[1]), 0);
+  // One dragged into a place keeps it, with sessions or none.
+  assert.deepEqual(
+    of({ places: ['space:old', 'space:shop', 'space:quiet', 'space:blog', 'space:fresh'] }).filter((g) => g.kind === 'space').map((g) => g.label),
+    ['Old', 'Shop', 'Quiet', 'Blog', 'Just made'],
+  );
+  // A filtered list has the projects with a match alone; with grouping off there are no projects at all.
+  assert.deepEqual(of({ everySpace: false }).filter((g) => g.kind === 'space').map((g) => g.label), ['Shop', 'Blog']);
+  assert.deepEqual(of({ byFolder: false }).map((g) => g.kind), ['pinned', 'day']);
+  // With no session at all the projects still show, the one made last first.
+  assert.deepEqual(groupSessions([], { now, byFolder: true, spaces: [old, fresh], everySpace: true, unpicked }).map((g) => g.label), ['Just made', 'Old']);
+});
+
 for (const [name, fn] of tests) {
   try {
     fn();

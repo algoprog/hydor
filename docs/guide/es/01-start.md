@@ -173,7 +173,8 @@ Bajo **Nueva sesión** está cada sesión, en grupos:
   - Arrastra una sesión desde los grupos de abajo hasta aquí para fijarla. Las filas de **Fijadas** también se pueden arrastrar a una carpeta de su proyecto o al encabezado de otro proyecto, y siguen fijadas.
   - Haz clic en el encabezado para plegarlo; mientras está plegado, al arrastrar una sesión aparece una casilla **Suelta aquí para fijar** bajo el encabezado para soltarla en ella.
 - **Carpetas**: las carpetas que tú mismo creaste para sesiones que no están en ningún proyecto, si creaste alguna (consulta [Ordenar las sesiones en carpetas](#sort-sessions-into-folders)). Está encima de **Proyectos**.
-- **Proyectos**: un grupo por cada uno de tus proyectos que tiene sesiones, y por cada carpeta tuya en la que trabajan dos o más sesiones, bajo su nombre.
+- **Proyectos**: un grupo por cada uno de tus proyectos, y por cada carpeta tuya en la que trabajan dos o más sesiones, bajo su nombre.
+  - Están todos los proyectos, también los que aún no tienen sesiones: abre su grupo y haz clic en **Empezar una sesión**. Mientras filtras la lista por **Agente** o **Se ejecuta en**, solo aparecen los proyectos con alguna coincidencia o con carpetas propias.
   - El que se usó por última vez va primero, hasta que los pongas en un orden propio: arrastra un grupo por su encabezado a otro lugar entre ellos (en un teléfono, mantén pulsado el encabezado un momento antes).
   - Ese orden es el mismo en todos los dispositivos, y un grupo que nunca moviste (un proyecto creado después) va primero.
   - Cada uno muestra sus cinco sesiones más recientes; **Mostrar 12 más** (o las que haya) lista el resto, y **Mostrar menos** vuelve atrás.

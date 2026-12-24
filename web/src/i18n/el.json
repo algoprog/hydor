@@ -37550,5 +37550,6 @@
   "{0} pull request #{1}: {2}{3}{4}": "{0} pull request #{1}: {2}{3}{4}",
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "Το {0} δεν διατηρήθηκε όταν έκλεισε η σελίδα. Επικολλήστε το ξανά ή αφαιρέστε το από το μήνυμα.",
   "· watched": "· παρακολουθείται",
-  "Alongside the setup": "Παράλληλα με την προετοιμασία"
+  "Alongside the setup": "Παράλληλα με την προετοιμασία",
+  "Its sessions are pinned, snoozed or archived.": "Οι συνεδρίες του είναι καρφιτσωμένες, σε αναβολή ή αρχειοθετημένες."
 }

@@ -9,11 +9,13 @@
 // where its sessions came from, as a found project's group does.
 // The folders you made are different: you name them and put sessions in them. One at the top is for sessions in no
 // project and one inside a project is for that project's; each shows by name, even with nothing in it, so it can take
-// sessions, and a project's are in the project's group, which comes when one of its sessions does (or, for a project
-// with a folder and no session listed, after the others). A session in a folder stays in Pinned or Snoozed while it
-// is one of those, and otherwise shows in its folder instead of its project's group, its folder on disk's or its day (a
-// folder on disk then counts one less towards its two). A folder of a project that is gone is ignored, a session whose
-// folder is not in its own project goes as if it had none, and with grouping off all folders are ignored.
+// sessions, and a project's are in the project's group. Every project has its group, one with no session to show in it
+// too (none yet, or all of them pinned or snoozed): it comes by when it was last at work, or made. While the list is
+// filtered (an agent's sessions, a program's) only the projects with a match or a folder show. A session in a folder
+// stays in Pinned or Snoozed while it is one of those, and otherwise shows in its folder instead of its project's group,
+// its folder on disk's or its day (a folder on disk then counts one less towards its two). A folder of a project that is
+// gone is ignored, a session whose folder is not in its own project goes as if it had none, and with grouping off all
+// folders are ignored.
 // An active session (not snoozed) is in Active and also in the place it would be in if it were not active: Pinned for a
 // pinned one; else its folder you made, else its project's group, else its folder on disk's (counting towards its two,
 // as before). Never in a day's group: there Active is its only place. A snoozed session is in Snoozed alone, and a
@@ -128,6 +130,14 @@ export const sessionSpaceId = (s: SessionSummary): string | undefined => (typeof
 /** A space's or a folder's group, which goes under Projects and keeps the place you drag it to. */
 export const isPlaceKind = (kind: GroupKind) => kind === 'space' || kind === 'folder';
 
+/** When a project was last at work, or made: what a project with no session to show goes by among the others. */
+const spaceAt = (sp: SpaceView) => Math.max(sp.lastAt ?? 0, sp.createdAt);
+/** When a space's or a folder's group was last at work: its newest session, else (a project with none to show) the project itself. */
+const placeAt = (g: SessionGroup) => {
+  const items = groupItems(g);
+  return items.length || !g.space ? Math.max(0, ...items.map((s) => s.updatedAt ?? 0)) : spaceAt(g.space);
+};
+
 /**
  * The groups, in order, for sessions listed newest first. Spaces and folders come by their newest session, unless
  * `places` (their ids, as dragged: "space:<id>", "dir:<folder>") gives them a place: those come after the ones it
@@ -140,6 +150,8 @@ export function groupSessions(
     now: Date;
     byFolder: boolean;
     spaces: SpaceView[] | null;
+    /** Every project gets a group (with `byFolder`), also one with no session in `list` for it; off while the list is filtered. */
+    everySpace?: boolean;
     unpicked: (dir: string) => boolean;
     places?: readonly string[];
     names?: Record<string, string>;
@@ -194,15 +206,14 @@ export function groupSessions(
     if (!g) out.set(id, (g = { id, kind, label, items: [], keys: [], ...more }));
     g.items.push(s);
   };
-  /** A project's group, made with its folders the first time one of its sessions (or, at the end, one of its folders) asks for it. */
+  const newSpaceGroup = (sp: SpaceView): SessionGroup => {
+    const boxes = boxesOfSpace.get(sp.id);
+    return { id: `space:${sp.id}`, kind: 'space', label: sp.name, items: [], keys: [], space: sp, ...(boxes ? { boxes } : {}) };
+  };
+  /** A project's group, made with its folders the first time one of its sessions asks for it. */
   const spaceGroup = (sp: SpaceView) => {
-    const id = `space:${sp.id}`;
-    let g = out.get(id);
-    if (!g) {
-      out.set(id, (g = { id, kind: 'space', label: sp.name, items: [], keys: [], space: sp }));
-      const boxes = boxesOfSpace.get(sp.id);
-      if (boxes) g.boxes = boxes;
-    }
+    let g = out.get(`space:${sp.id}`);
+    if (!g) out.set(`space:${sp.id}`, (g = newSpaceGroup(sp)));
     return g;
   };
   const t = o.now.getTime();
@@ -234,9 +245,14 @@ export function groupSessions(
       put(s, `day:${day}`, 'day', day);
     }
   }
-  // A project with folders and no session listed still has its group, for the folders.
-  for (const id of boxesOfSpace.keys()) spaceGroup(spaces.get(id)!);
   const groups = [...out.values()];
+  // The projects with no session to show still have their group (while the list is filtered, only those with folders),
+  // each before the first of the others that was last at work earlier.
+  for (const sp of spaces.values()) {
+    if (out.has(`space:${sp.id}`) || !(boxesOfSpace.has(sp.id) || (o.byFolder && o.everySpace))) continue;
+    const before = groups.findIndex((g) => isPlaceKind(g.kind) && placeAt(g) < spaceAt(sp));
+    groups.splice(before < 0 ? groups.length : before, 0, newSpaceGroup(sp));
+  }
   const folders = groups.filter((g) => g.kind === 'folder');
   const labels = folderLabels(folders.map((g) => g.path!), o.names);
   for (const g of folders) {

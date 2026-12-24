@@ -224,7 +224,8 @@ export const useSessions = create<{
   total: 0,
   load: async () => {
     const started = Date.now();
-    const r = await api<{ sessions: SessionSummary[]; total: number }>('/api/sessions?limit=600');
+    // Each project's newest too, however old: the sidebar has a group for every project.
+    const r = await api<{ sessions: SessionSummary[]; total: number }>('/api/sessions?limit=600&perProject=50');
     const prev = get().byKey;
     const byKey: Record<string, SessionSummary> = {};
     // Updates that arrived while the list was in flight are newer than the list: a session deleted or removed

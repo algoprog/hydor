@@ -35729,5 +35729,6 @@
   "{0} pull request #{1}: {2}{3}{4}": "{0}プルリクエスト#{1}：{2}{3}{4}",
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "ページを閉じたため、{0}は保持されませんでした。もう一度貼り付けるか、メッセージから取り除いてください。",
   "· watched": "· 監視中",
-  "Alongside the setup": "セットアップと同時に"
+  "Alongside the setup": "セットアップと同時に",
+  "Its sessions are pinned, snoozed or archived.": "このプロジェクトのセッションは、ピン留め、スヌーズ中、またはアーカイブ済みです。"
 }

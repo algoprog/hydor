@@ -36343,5 +36343,6 @@
   "{0} pull request #{1}: {2}{3}{4}": "{0} Pull-Request #{1}: {2}{3}{4}",
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "{0} wurde beim Schließen der Seite nicht behalten. Füge den Key erneut ein oder nimm ihn aus der Nachricht.",
   "· watched": "· beobachtet",
-  "Alongside the setup": "Parallel zur Einrichtung"
+  "Alongside the setup": "Parallel zur Einrichtung",
+  "Its sessions are pinned, snoozed or archived.": "Seine Sitzungen sind angepinnt, zurückgestellt oder archiviert."
 }

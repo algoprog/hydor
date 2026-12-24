@@ -22,7 +22,7 @@ import type { AgentAccount, SearchHit, SessionSummary } from '@shared/types';
 import { DEFAULT_ASSISTANT, type Assistant } from '@shared/assistants';
 import { isConfidential } from '@shared/confidential';
 import type { TipId } from '@shared/tips';
-import type { Space } from '@shared/spaces';
+import type { Space, SpaceView } from '@shared/spaces';
 import { api, enc, patch, post } from '../../lib/api';
 import { basename, markRuns, tildify, timeAgo } from '../../lib/format';
 import { filePath, go, openSession, sessionPath } from '../../lib/nav';
@@ -1153,6 +1153,28 @@ function PlaceHead({ g, folded, home, onFold, handle, lifted, touch, hot }: { g:
   );
 }
 
+/** Under an opened project's heading with no session to show there: why, and where they are or a way to start the first one. */
+function EmptyProject({ sp }: { sp: SpaceView }) {
+  const canAgents = useCanUseAgents();
+  const link = 'mt-1 block rounded-md py-0.5 text-accent hover:underline max-md:py-1.5';
+  return (
+    <div className="px-2.5 py-1.5 text-[12px] leading-4 text-fg-3">
+      {sp.sessions > 0 ? 'Its sessions are pinned, snoozed or archived.' : 'No sessions yet.'}
+      {sp.sessions > 0 ? (
+        <button type="button" onClick={() => (useUI.getState().set({ drawerOpen: false }), openProject(sp.id))} className={link}>
+          Project details
+        </button>
+      ) : (
+        canAgents && (
+          <button type="button" onClick={() => startInSpace(sp)} className={link}>
+            Start a session
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
 /**
  * A folder you made for sessions: its heading folds it (a double-click renames it), takes a session dropped on it, and
  * its ⋯ (or a right-click) renames or deletes it. Deleted, its sessions stay in the list.
@@ -1424,7 +1446,9 @@ export function SessionList({ query }: { query: string }) {
   const groups = useMemo(() => {
     const listed = [...standIns, ...order.map((k) => byKey[k])].filter((s): s is SessionSummary => !!s && !s.archived && !s.subagentOf && shown(s) && !nest.under.has(s.key));
     // The list showing one space: its sessions go by day.
-    const out = groupSessions(listed, { now: new Date(), byFolder: byFolder && !spaceFilter, spaces, unpicked, places, names: folderNames, origins, folders });
+    // Every project shows, with no session too, unless the list is down to one agent's or one program's sessions.
+    const everySpace = filter === 'all' && !agentFilter;
+    const out = groupSessions(listed, { now: new Date(), byFolder: byFolder && !spaceFilter, spaces, everySpace, unpicked, places, names: folderNames, origins, folders });
     const snz = out.find((g) => g.kind === 'snoozed');
     if (snz) snz.items.sort((a, b) => (a.snoozedUntil ?? 0) - (b.snoozedUntil ?? 0));
     const act = out.find((g) => g.kind === 'active');
@@ -1795,10 +1819,11 @@ export function SessionList({ query }: { query: string }) {
           ) : place ? (
             // A project's folders first, then its other sessions, all set in under its heading.
             <div className={cx('relative flow-root', !shutNow && 'pb-1')}>
-              {(rows.length > 0 || (!shutNow && !!g.boxes?.length)) && (
+              {(rows.length > 0 || !shutNow) && (
                 <div className={NEST}>
                   {!shutNow && g.boxes?.map(boxBlock)}
                   {rows}
+                  {!shutNow && g.space && !g.boxes?.length && !g.items.length && <EmptyProject sp={g.space} />}
                   {!shutNow && moreLine(g, g.items.length - visible.length)}
                 </div>
               )}

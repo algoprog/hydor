@@ -35729,5 +35729,6 @@
   "{0} pull request #{1}: {2}{3}{4}": "Pull request #{1} ({0}): {2}{3}{4}",
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "{0} não foi mantida quando a página foi fechada. Cole-a novamente ou tire-a da mensagem.",
   "· watched": "· acompanhado",
-  "Alongside the setup": "Junto com a preparação"
+  "Alongside the setup": "Junto com a preparação",
+  "Its sessions are pinned, snoozed or archived.": "As sessões dele estão fixadas, adiadas ou arquivadas."
 }

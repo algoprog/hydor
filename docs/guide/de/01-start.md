@@ -173,7 +173,8 @@ Unter **Neue Sitzung** steht jede Sitzung, in Gruppen:
   - Ziehe eine Sitzung aus den Gruppen darunter darauf, um sie anzuheften. Zeilen in **Angepinnt** lassen sich auch auf einen Ordner ihres Projekts oder die Überschrift eines anderen Projekts ziehen und bleiben angeheftet.
   - Klicke auf die Überschrift, um sie einzuklappen. Solange sie eingeklappt ist, zeigt das Ziehen einer Sitzung unter der Überschrift ein Feld **Zum Anheften hier ablegen**, auf das du sie ablegen kannst.
 - **Ordner**: die Ordner, die du selbst für Sitzungen angelegt hast, die in keinem Projekt sind, falls du welche angelegt hast (siehe [Sitzungen in Ordnern sortieren](#sort-sessions-into-folders)). Sie steht über **Projekte**.
-- **Projekte**: eine Gruppe für jedes deiner Projekte mit Sitzungen und für jeden deiner Ordner, in dem zwei oder mehr Sitzungen arbeiten, unter ihrem Namen.
+- **Projekte**: eine Gruppe für jedes deiner Projekte und für jeden deiner Ordner, in dem zwei oder mehr Sitzungen arbeiten, unter ihrem Namen.
+  - Jedes Projekt ist dabei, auch eines ohne Sitzungen: Öffne seine Gruppe und klicke auf **Sitzung starten**. Solange du die Liste nach **Agent** oder **Ausführungsumgebung** filterst, erscheinen nur die Projekte mit einem Treffer oder mit eigenen Ordnern.
   - Das zuletzt genutzte steht zuerst, bis du sie in eine eigene Reihenfolge bringst: Ziehe eine Gruppe an ihrer Überschrift an eine andere Stelle (auf dem Handy halte die Überschrift zuerst einen Moment).
   - Diese Reihenfolge ist auf jedem Gerät gleich, und eine Gruppe, die du nie verschoben hast (ein seitdem angelegtes Projekt), steht zuerst.
   - Jede zeigt ihre fünf neuesten Sitzungen. **12 weitere anzeigen** (oder wie viele es sind) listet den Rest auf, und **Weniger anzeigen** geht zurück.

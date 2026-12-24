@@ -173,7 +173,8 @@ Under **New session** is every session, in groups:
   - Drag a session from the groups below onto it to pin it. Rows in **Pinned** can be dragged onto a folder of their project or another project's heading too, and stay pinned.
   - Click the heading to fold it; while it is folded, dragging a session shows a **Drop here to pin** box under the heading to drop it on.
 - **Folders**: the folders you made yourself for sessions that are in no project, if you made any (see [Sort sessions into folders](#sort-sessions-into-folders)). It is above **Projects**.
-- **Projects**: a group for each of your projects that has sessions, and for each folder of yours that two or more sessions work in, under its name.
+- **Projects**: a group for each of your projects, and for each folder of yours that two or more sessions work in, under its name.
+  - Every project is there, one with no sessions yet too: open its group and click **Start a session**. While you filter the list by **Agent** or **Runs on**, only the projects with a match or with folders of their own show.
   - The one used last comes first, until you put them in an order of your own: drag a group by its heading to another place among them (on a phone, hold the heading a moment first).
   - That order is the same on every device, and a group you never moved (a project made since) comes first.
   - Each shows its five newest sessions; **Show 12 more** (or however many there are) lists the rest, and **Show fewer** goes back.

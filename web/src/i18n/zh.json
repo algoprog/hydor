@@ -37547,5 +37547,6 @@
   "{0} pull request #{1}: {2}{3}{4}": "{0} 拉取请求 #{1}：{2}{3}{4}",
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "页面关闭时 {0} 没有保留下来。请重新粘贴，或将它从消息中删除。",
   "· watched": "· 关注中",
-  "Alongside the setup": "与初始化同时进行"
+  "Alongside the setup": "与初始化同时进行",
+  "Its sessions are pinned, snoozed or archived.": "它的会话已置顶、已延后或已归档。"
 }

@@ -15473,6 +15473,7 @@
 "Its sessions start as":"web/src/features/spaces/SpacePage.tsx",
 "Its sessions start in a new task folder now.":"shared/agent-files.ts",
 "Its sessions start in the folder on the start page now.":"shared/agent-files.ts",
+"Its sessions are pinned, snoozed or archived.":"web/src/features/sessions/SessionList.tsx",
 "Its sessions stay listed; continuing them needs it set up again.":"web/src/features/settings/AcpSettings.tsx",
 "Its sessions stay on that machine; this app stops showing them.":"web/src/features/settings/MachineSettings.tsx",
 "Its sessions stay: they go back to where they were in the list.":"web/src/features/sessions/SessionList.tsx",

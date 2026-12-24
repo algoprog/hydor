@@ -952,7 +952,8 @@ export class SessionManager extends EventEmitter {
     return tasks.length ? { ...ext, backgroundTasks: tasks } : ext;
   }
 
-  list(o: { agent?: string; archived?: boolean; limit?: number; offset?: number; cwd?: string }): { sessions: SessionSummary[]; total: number } {
+  /** The newest sessions; with `perProject`, the first page also has that many of each project's newest, older than the rest though they may be. */
+  list(o: { agent?: string; archived?: boolean; limit?: number; offset?: number; cwd?: string; perProject?: number }): { sessions: SessionSummary[]; total: number } {
     const where: string[] = ['s.hidden = 0', 'not exists (select 1 from session_agent_parts p where p.key = s.key and p.position > 0)'];
     const args: unknown[] = [];
     if (o.agent === 'claude' || o.agent === 'codex' || o.agent === 'acp') {
@@ -970,6 +971,22 @@ export class SessionManager extends EventEmitter {
       .prepare(`${SELECT} where ${where.join(' and ')} order by max(coalesce(s.updated_at, 0), coalesce(a.updated_at, 0)) desc limit ? offset ?`)
       .all(...args, limit, offset) as Row[];
     const total = (this.db.prepare(`select count(*) as n from sessions s left join app_sessions a on a.key = s.key where ${where.join(' and ')}`).get(...args) as { n: number }).n;
+    const perProject = Math.min(Math.max(Math.floor(o.perProject ?? 0), 0), 100);
+    if (perProject && offset === 0 && rows.length < total) {
+      const have = new Set(rows.map((r) => r.key));
+      const newest = this.db
+        .prepare(
+          `select key from (
+             select s.key, row_number() over (partition by json_extract(a.extra, '$.space') order by max(coalesce(s.updated_at, 0), coalesce(a.updated_at, 0)) desc) as n
+             from sessions s join app_sessions a on a.key = s.key where ${where.join(' and ')} and json_extract(a.extra, '$.space') in (select value from json_each(?))
+           ) where n <= ?`,
+        )
+        .all(...args, JSON.stringify(allSpaces(this.db).map((sp) => sp.id)), perProject) as { key: string }[];
+      for (const { key } of newest) {
+        const row = have.has(key) ? undefined : indexedRow(this.db, key);
+        if (row) rows.push(row);
+      }
+    }
     const helpers = this.runningHelpers();
     let sessions = rows.map((r) => this.rowToSummary(r, helpers));
     if (offset === 0 && !o.archived) {

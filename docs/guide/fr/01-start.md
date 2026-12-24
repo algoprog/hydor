@@ -173,7 +173,8 @@ Sous **Nouvelle session** se trouve chaque session, en groupes :
   - Faites glisser une session des groupes du dessous sur ce groupe pour l’épingler. Les lignes de **Épinglées** peuvent aussi être glissées sur un dossier de leur projet ou sur le titre d’un autre projet, et restent épinglées.
   - Cliquez sur le titre pour replier le groupe ; tant qu’il est replié, faire glisser une session affiche sous le titre une zone **Déposer ici pour épingler** où la déposer.
 - **Dossiers** : les dossiers que vous avez créés vous-même pour des sessions qui ne sont dans aucun projet, si vous en avez créé (voir [Ranger les sessions dans des dossiers](#sort-sessions-into-folders)). Ce groupe se trouve au-dessus de **Projets**.
-- **Projets** : un groupe pour chacun de vos projets qui a des sessions, et pour chacun de vos dossiers dans lequel travaillent au moins deux sessions, sous son nom.
+- **Projets** : un groupe pour chacun de vos projets, et pour chacun de vos dossiers dans lequel travaillent au moins deux sessions, sous son nom.
+  - Tous les projets y sont, même ceux qui n’ont pas encore de session : ouvrez leur groupe et cliquez sur **Démarrer une session**. Tant que vous filtrez la liste par **Agent** ou **Fonctionne avec**, seuls s’affichent les projets avec un résultat ou avec leurs propres dossiers.
   - Le dernier utilisé vient en premier, jusqu’à ce que vous les mettiez dans un ordre à vous : faites glisser un groupe par son titre vers un autre endroit parmi eux (sur un téléphone, maintenez d’abord le titre un instant).
   - Cet ordre est le même sur tous les appareils, et un groupe que vous n’avez jamais déplacé (un projet créé depuis) vient en premier.
   - Chacun affiche ses cinq sessions les plus récentes ; **Afficher 12 de plus** (ou autant qu’il y en a) liste le reste, et **En afficher moins** revient en arrière.

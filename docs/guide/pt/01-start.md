@@ -173,7 +173,8 @@ Abaixo de **Nova sessão** está cada sessão, em grupos:
   - Arraste uma sessão dos grupos abaixo para cá para fixá-la. As linhas em **Fixados** também podem ser arrastadas para uma pasta do projeto delas ou para o título de outro projeto, e continuam fixadas.
   - Clique no título para recolhê-lo; enquanto ele está recolhido, ao arrastar uma sessão aparece uma caixa **Solte aqui para fixar** abaixo do título para soltá-la.
 - **Pastas**: as pastas que você mesmo criou para sessões que não estão em nenhum projeto, se você criou alguma (veja [Organize sessões em pastas](#sort-sessions-into-folders)). Fica acima de **Projetos**.
-- **Projetos**: um grupo para cada um dos seus projetos que tem sessões, e para cada pasta sua em que duas ou mais sessões trabalham, sob o nome dela.
+- **Projetos**: um grupo para cada um dos seus projetos, e para cada pasta sua em que duas ou mais sessões trabalham, sob o nome dela.
+  - Todos os projetos estão ali, também os que ainda não têm sessões: abra o grupo e clique em **Começar uma sessão**. Enquanto você filtra a lista por **Agente** ou **Executa em**, só aparecem os projetos com algum resultado ou com pastas próprias.
   - O usado por último vem primeiro, até você colocá-los em uma ordem própria: arraste um grupo pelo título para outro lugar entre eles (no celular, segure o título por um instante antes).
   - Essa ordem é a mesma em todos os dispositivos, e um grupo que você nunca moveu (um projeto criado depois) vem primeiro.
   - Cada um mostra suas cinco sessões mais recentes; **Mostrar mais 12** (ou quantas houver) lista o restante, e **Mostrar menos** volta.

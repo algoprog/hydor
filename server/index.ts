@@ -564,7 +564,7 @@ app.post('/api/tour', async (req) => {
 app.get('/api/sessions', async (req) => {
   const q = req.query as Record<string, string>;
   const user = getRequestUser(req);
-  const res = sessions.list({ agent: q.agent, archived: q.archived === '1', limit: Number(q.limit) || 300, offset: Number(q.offset) || 0, cwd: q.cwd });
+  const res = sessions.list({ agent: q.agent, archived: q.archived === '1', limit: Number(q.limit) || 300, offset: Number(q.offset) || 0, cwd: q.cwd, perProject: Number(q.perProject) || 0 });
   if (isAdmin(user)) return res;
   const filtered = res.sessions.filter((s) => sessionPermission(db, user, s.key) !== null);
   return { ...res, sessions: filtered, total: filtered.length };
