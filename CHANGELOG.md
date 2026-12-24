@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.166.1 · 24 December 2026
+
+The sessions sidebar shows every project, not only the ones you used lately.
+
+- A project whose sessions are all older used to be missing from **Projects** in the sidebar. It now shows there with its newest sessions, however old they are.
+- A project with no sessions yet shows too. Open its group and click **Start a session**, or drag a session onto its heading.
+- When all of a project’s sessions are pinned, snoozed or archived, its group says so and opens the project’s details.
+- The project used last still comes first, until you drag them into an order of your own. While you filter the list by agent or by **Runs on**, only the projects with a match or with folders of their own show.
+
 ## 0.166.0 · 24 December 2026
 
 A session’s agent can see its pull request through, new worktrees come ready to work in, and a key you paste goes to the vault instead of the conversation.
