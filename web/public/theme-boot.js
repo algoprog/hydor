@@ -18,6 +18,8 @@
     var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     root.classList.toggle('dark', dark);
     var t = b && (dark ? b.dark : b.light);
+    // Hydor Dark, the one dark theme with no colours of its own to paint: the logo is on black, as the sessions are.
+    root.toggleAttribute('data-hydor-dark', dark && !(t && Object.keys(t.vars).length));
     if (!t) return;
     for (var k in t.vars) root.style.setProperty('--' + k, t.vars[k]);
     var meta = document.querySelector('meta[name="theme-color"]');

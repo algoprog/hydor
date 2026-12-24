@@ -753,8 +753,8 @@ export function SessionView({ sessionKey }: { sessionKey: string }) {
     [sessionKey, summary?.cwd, summary?.external, summary?.subagentOf],
   );
 
-  if (missing && !s) return <Empty title="Session not found">It may have been deleted.</Empty>;
-  if (!summary) return <div className="flex h-full items-center justify-center text-fg-3"><Throbber size={34} /></div>;
+  if (missing && !s) return <div data-session-canvas className="h-full"><Empty title="Session not found">It may have been deleted.</Empty></div>;
+  if (!summary) return <div data-session-canvas className="flex h-full items-center justify-center text-fg-3"><Throbber size={34} /></div>;
   const close = () => setDetails(false);
   const details = <Details key={sessionKey} s={summary} version={tl?.total ?? 0} history={history} onHistory={setHistory} onClose={close} />;
   const pane = sessionPaneOf(summary);

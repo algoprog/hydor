@@ -40,7 +40,7 @@ export function StartingSession({ id }: { id: string }) {
   const pictures = st.atts.filter((a) => a.image && a.url);
   const files = st.atts.filter((a) => !(a.image && a.url));
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div data-session-canvas className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-line pt-[var(--safe-top)]">
         <div className="flex min-h-14 items-center gap-2 px-3 py-2 sm:px-5">
           <NavButton />
