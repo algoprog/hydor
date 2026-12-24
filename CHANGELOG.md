@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.166.0 · 24 December 2026
+
+A session’s agent can see its pull request through, new worktrees come ready to work in, and a key you paste goes to the vault instead of the conversation.
+
+- **Wake the agent for news.** Turn it on for a session’s pull request, or ask the agent to watch it. The agent hears when checks fail or pass, when someone who can push to the repository comments or reviews, and when the pull request conflicts. It can then fix what failed or answer the review. It ends when the pull request is merged or closed. Comments by anyone else reach only you. It works with GitHub and Gitea.
+- **Commands for a project’s worktrees.** In a project’s **Settings → Worktrees**, write what a new worktree needs: a setup such as `npm ci`, a dev server, which gets a port of its own, and a clean-up for when the session is archived. The agent starts when the setup is done, or alongside it.
+- A repository can bring its own commands in `.hydor/worktree.json`. They run only after you have allowed them, and you are asked again when they change.
+- **Pasted keys.** Paste an API key, a token or the lines of an `.env` file into a message, and a mark with a name takes its place. **Save in the vault** keeps the key there, and the agent uses it by that name without seeing it. **Paste as it is** puts it in the message after all, and Ctrl+Shift+V (⌘⇧V on a Mac) pastes without the check.
+- **Hydor Dark** and **Midnight** are pure black behind every page, not only your sessions. So are the terminal, previews, saved pages and the loading screen.
+
 ## 0.165.0 · 24 December 2026
 
 The pictures an agent makes one after another show in one card you can flip through, not one below the other.
