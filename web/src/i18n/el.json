@@ -37468,5 +37468,8 @@
   "It did not say until when. This is not a usage limit.": "Δεν ανέφερε έως πότε. Αυτό δεν είναι όριο χρήσης.",
   "Resume when it ends": "Συνέχεια όταν τελειώσει",
   "Sends “Continue where you left off.” a minute after the pause ends": "Στέλνει «Continue where you left off.» ένα λεπτό μετά το τέλος της παύσης",
-  "this model": "αυτό το μοντέλο"
+  "this model": "αυτό το μοντέλο",
+  "{0} more were not made": "{0} ακόμη δεν δημιουργήθηκαν",
+  "1 more was not made": "1 ακόμη δεν δημιουργήθηκε",
+  "Picture {0} of {1}": "Εικόνα {0} από {1}"
 }

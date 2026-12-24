@@ -302,7 +302,7 @@ function imageTool(db: DB): RunTool {
       return [
         `Made ${saved.length === 1 ? 'an image' : `${saved.length} images`} with ${id}${r.cost ? ` (${money(r.cost)})` : ''}${how ? `, ${how}` : ''}:`,
         ...lines,
-        'The user sees it with your reply, a tap away from full size, download and keeping it in their project: don’t repeat it or its path. To look at it yourself, open the file.',
+        'The user sees it with your reply, a tap away from full size, download and keeping it in their project (the pictures of one reply show together, in one card): don’t repeat it or its path. To look at it yourself, open the file.',
         ...(pick.instead && info ? [`${pick.instead} cannot make this, so ${info.label} made it.`] : []),
         ...(pick.cutout ? ['Its background was taken out on this computer.'] : []),
         ...(!asked && tier === 'quick' ? ['It was made with the Quick model, for simple pictures: for more detail, call again with detail: "complex".'] : []),

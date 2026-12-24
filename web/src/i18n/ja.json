@@ -35645,5 +35645,10 @@
   "It did not say until when. This is not a usage limit.": "いつまでかは示されていません。使用量の上限ではありません。",
   "Resume when it ends": "終了後に再開",
   "Sends “Continue where you left off.” a minute after the pause ends": "一時停止が終わった1分後に「Continue where you left off.」を送信します",
-  "this model": "このモデル"
+  "this model": "このモデル",
+  "{0} more were not made": "ほかに{0}枚は作成されませんでした",
+  "1 more was not made": "ほかに1枚は作成されませんでした",
+  "Picture {0} of {1}": "画像 {0} / {1}",
+  "{0} pictures": "画像{0}枚",
+  "1 picture": "画像1枚"
 }

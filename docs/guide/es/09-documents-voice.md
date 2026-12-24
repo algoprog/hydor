@@ -363,6 +363,8 @@ Describe lo que quieres: el tema, el escenario, el estilo (una foto, una ilustra
 
 ![Una imagen creada de un tranvía amarillo bajo la respuesta del agente, con su descripción, el nombre del modelo y Conservar](images/documents-voice-picture.webp)
 
+![Cinco imágenes de una respuesta en una tarjeta: la más nueva en grande, todas en pequeño en una fila debajo, con su descripción, Descargar, Más y Conservar](images/documents-voice-pictures.webp)
+
 El agente también puede:
 
 - **cambiar o combinar tus imágenes**: archivos de imagen de esta computadora (PNG, JPEG, WebP o GIF, de hasta 20 MB cada uno; la mayoría de los modelos aceptan hasta 4, algunos más), en la carpeta de la sesión o por su ruta, o las imágenes que ya están en una presentación, un documento o una página que conservaste; indica qué cambiar.
@@ -378,8 +380,14 @@ En la conversación:
 
 - Mientras el modelo trabaja, un marcador con la forma pedida dice “Creando una imagen” con el tiempo transcurrido, y la descripción debajo.
 - Luego las imágenes aparecen con la respuesta, con la descripción y el nombre del modelo debajo, y **Conservar** (consulta [Conservar lo que creó un agente](#keep-what-an-agent-made)).
+- Cuando una respuesta crea varias, una tras otra, aparecen juntas en una tarjeta: la más nueva en grande, y todas en pequeño en una fila debajo.
+  - Elige una pequeña para verla en grande, desliza la grande en un teléfono, o usa las flechas que tiene encima (o las teclas de flecha) en un ordenador. Un clic en la descripción la muestra entera.
+  - Debajo están **Descargar**, **Más** y **Conservar**, para la imagen que se ve en grande.
+  - **Mostrar todo** las pone una al lado de otra, cada una con **Conservar**; **Mostrar menos** vuelve atrás.
+  - Mientras el agente crea más, la parte de arriba de la tarjeta dice “Creando una imagen” con el tiempo transcurrido, y un hueco espera al final de la fila. Una imagen nueva se muestra en grande cuando llega, salvo que hayas elegido otra.
+  - Las que no se pudieron crear se cuentan abajo (“1 más no se creó”): haz clic ahí para ver el motivo.
 - Haz clic en una para verla grande, y luego:
-  - haz clic otra vez para verla a tamaño completo; las flechas (o las teclas de flecha) pasan de una a otra si hay varias;
+  - haz clic otra vez para verla a tamaño completo; las flechas (o las teclas de flecha, o deslizar en un teléfono) pasan de una a otra si hay varias;
   - **Abrir en una pestaña nueva** la abre sola;
   - **Editar** la abre en el editor de imágenes (lo que guardes allí se conserva como una imagen nueva: [Editar imágenes y videos](/guide/library#edit-pictures-and-videos));
   - Escape la cierra.

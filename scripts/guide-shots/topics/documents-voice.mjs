@@ -135,6 +135,45 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
     settingsShot('documents-voice-images', 'images', { height: 1100 }),
     // What the Lisbon pictures session made, under its reply: the picture, then the clip, then the menu Keep asks (their Kept state, which the demo has, is left out here).
     mediaShot('documents-voice-picture', 'img'),
+    // Several pictures of one reply, in one card: the demo's other pictures, as if the session had made them after the tram.
+    {
+      id: 'documents-voice-pictures',
+      height: 1000,
+      setup: async (ctx) => {
+        const dir = path.join(ctx.sessions.pictures.cwd, 'images');
+        for (const f of ['belem', 'sintra', 'viewpoint', 'boat']) fs.copyFileSync(new URL(`../media/${f}.jpg`, import.meta.url), path.join(dir, `lisbon-${f}.jpg`));
+        return {};
+      },
+      async take(p, ctx) {
+        const more = [
+          ['boat', '720×720', 'A small boat on the Tagus in the evening, calm water, bright flat illustration'],
+          ['belem', '800×600', 'The Belém tower by the river on a clear morning, bright flat illustration'],
+          ['sintra', '800×600', 'The colourful Pena Palace in Sintra above the trees, bright flat illustration'],
+          ['viewpoint', '800×600', 'The roofs of Alfama and the red bridge from a viewpoint, two people looking out, bright flat illustration'],
+        ];
+        await p.route(/\/api\/sessions\/[^/?]+\/timeline\?/, async (req) => {
+          const u = new URL(req.url);
+          const page = await ctx.api('GET', u.pathname + u.search);
+          const at = page.items.findIndex((i) => i.kind === 'tool' && /generate_image$/.test(i.tool.name));
+          if (at < 0) return { json: page };
+          const first = page.items[at];
+          const made = more.map(([f, size, prompt]) => ({
+            ...first,
+            id: `${first.id}-${f}`,
+            tool: { ...first.tool, input: { ...first.tool.input, prompt }, output: `Made an image with recraft/recraft-v4.1-flash ($0.007), 4:3:\n${path.join(ctx.sessions.pictures.cwd, 'images', `lisbon-${f}.jpg`)} (${size}, 90 KB)` },
+          }));
+          return { json: { ...page, items: [...page.items.slice(0, at + 1), ...made, ...page.items.slice(at + 1)] } };
+        });
+        await p.route(/\/api\/media(\?|$)/, async (req) => (req.method === 'GET' ? { json: { ...(await ctx.api('GET', '/api/media')), items: [] } } : null));
+        await ctx.go(session(ctx, 'pictures'), { settle: 2500 });
+        const card = `document.querySelector('section[aria-label="Pictures"]')`;
+        await p.eval(`${card}.scrollIntoView({ block: 'center' })`);
+        await sleep(900);
+        await p.park();
+        await sleep(300);
+        return p.shot(ctx.file, { clip: await around(p, [`js:${card}`], 5) });
+      },
+    },
     mediaShot('documents-voice-video', 'video'),
     mediaShot('documents-voice-keep', 'img', { keep: true }),
     // Word suggestions: the grey rest of the word and the next one in the message box, as the README shows them.

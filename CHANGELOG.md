@@ -3,6 +3,17 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.165.0 · 24 December 2026
+
+The pictures an agent makes one after another show in one card you can flip through, not one below the other.
+
+- The newest picture shows large, with all of them small in a row under it. Tap a small one, swipe on a phone, or use the arrows or the arrow keys.
+- **Show all** lays them out side by side, each with **Keep**. A tap opens one full size, where a swipe now steps through them too.
+- While the agent makes more, the card keeps its size: a place waits at the end of the row, and the new picture shows large when it comes, unless you picked another.
+- **Download**, **More** and **Keep** are under the large picture. A tap on its description shows all of it.
+- Pictures that couldn’t be made are counted at the bottom of the card, with the reason a click away.
+- It works for every picture an agent makes, edits, draws, plots or finds, in the sessions you already have too.
+
 ## 0.164.0 · 23 December 2026
 
 When Anthropic pauses a model for your account, the session says until when, continues by itself afterwards, and offers another agent meanwhile.

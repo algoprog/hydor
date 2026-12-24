@@ -37466,5 +37466,8 @@
   "It did not say until when. This is not a usage limit.": "未说明到何时为止。这不是用量限制。",
   "Resume when it ends": "暂停结束后继续",
   "Sends “Continue where you left off.” a minute after the pause ends": "暂停结束一分钟后发送“Continue where you left off.”",
-  "this model": "此模型"
+  "this model": "此模型",
+  "{0} more were not made": "另有 {0} 张未生成",
+  "1 more was not made": "另有 1 张未生成",
+  "Picture {0} of {1}": "第 {0} 张图片，共 {1} 张"
 }

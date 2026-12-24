@@ -363,6 +363,8 @@ Beschreibe, was du möchtest: das Motiv, die Umgebung, den Stil (ein Foto, eine 
 
 ![Ein erstelltes Bild einer gelben Straßenbahn unter der Antwort des Agenten, mit seiner Beschreibung, dem Namen des Modells und Behalten](images/documents-voice-picture.webp)
 
+![Fünf Bilder einer Antwort in einer Karte: das neueste groß, alle klein in einer Reihe darunter, mit Beschreibung, Herunterladen, Mehr und Behalten](images/documents-voice-pictures.webp)
+
 Der Agent kann außerdem:
 
 - **deine Bilder ändern oder kombinieren**: Bilddateien auf diesem Computer (PNG, JPEG, WebP oder GIF, je bis zu 20 MB; die meisten Modelle nehmen bis zu 4, einige mehr), im Ordner der Sitzung oder über ihren Pfad, oder die Bilder, die schon in einer Folienpräsentation, einem Dokument oder einer Seite stecken, die du behalten hast; sag, was geändert werden soll.
@@ -378,8 +380,14 @@ In der Unterhaltung:
 
 - Während das Modell arbeitet, steht in einem Platzhalter in der gewünschten Form „Bild wird erstellt“ mit der bisherigen Zeit und darunter die Beschreibung.
 - Dann erscheinen die Bilder mit der Antwort, darunter die Beschreibung und der Name des Modells sowie **Behalten** (siehe [Behalten, was ein Agent erstellt hat](#keep-what-an-agent-made)).
+- Erstellt eine Antwort mehrere Bilder nacheinander, erscheinen sie zusammen in einer Karte: das neueste groß und alle klein in einer Reihe darunter.
+  - Wähle ein kleines, um es groß zu sehen, wische auf dem Smartphone über das große oder nutze am Computer die Pfeile darüber (oder die Pfeiltasten). Ein Klick auf die Beschreibung zeigt sie ganz.
+  - Darunter stehen **Herunterladen**, **Mehr** und **Behalten** für das Bild, das gerade groß ist.
+  - **Alle anzeigen** zeigt sie nebeneinander, jedes mit **Behalten**; **Weniger anzeigen** führt zurück.
+  - Während der Agent weitere erstellt, steht oben in der Karte „Bild wird erstellt“ mit der bisherigen Zeit, und am Ende der Reihe wartet ein Platz. Ein neues Bild wird groß gezeigt, sobald es da ist, es sei denn, du hast ein anderes gewählt.
+  - Bilder, die nicht erstellt werden konnten, werden unten gezählt („1 weiteres wurde nicht erstellt“): Klicke darauf, um den Grund zu sehen.
 - Klicke auf eines, um es groß zu sehen, und dann:
-  - klicke erneut für die volle Größe; mit den Pfeilen (oder Pfeiltasten) blätterst du durch mehrere;
+  - klicke erneut für die volle Größe; mit den Pfeilen (oder Pfeiltasten, auf dem Smartphone durch Wischen) blätterst du durch mehrere;
   - **In einem neuen Tab öffnen** öffnet es einzeln;
   - **Bearbeiten** öffnet es im Bildeditor (was du dort speicherst, wird als neues Bild behalten: [Bilder und Videos bearbeiten](/guide/library#edit-pictures-and-videos));
   - Escape schließt.

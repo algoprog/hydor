@@ -363,6 +363,8 @@ Décrivez ce que vous voulez : le sujet, le décor, le style (une photo, une ill
 
 ![Une image créée d’un tramway jaune sous la réponse de l’agent, avec sa description, le nom du modèle et Garder](images/documents-voice-picture.webp)
 
+![Cinq images d’une réponse dans une carte : la plus récente en grand, toutes en petit sur une ligne en dessous, avec la description, Télécharger, Plus et Garder](images/documents-voice-pictures.webp)
+
 L’agent peut aussi :
 
 - **modifier ou combiner vos images** : des fichiers d’image sur cet ordinateur (PNG, JPEG, WebP ou GIF, jusqu’à 20 Mo chacun ; la plupart des modèles en acceptent jusqu’à 4, certains davantage), dans le dossier de la session ou par leur chemin, ou les images déjà présentes dans une présentation, un document ou une page que vous avez gardés ; dites ce qu’il faut changer.
@@ -378,8 +380,14 @@ Dans la conversation :
 
 - Pendant que le modèle travaille, un espace réservé à la forme demandée affiche « Création d’une image » avec le temps écoulé, et la description en dessous.
 - Puis les images s’affichent avec la réponse, avec la description et le nom du modèle en dessous, et **Garder** (voir [Garder ce qu’un agent a créé](#keep-what-an-agent-made)).
+- Quand une réponse en crée plusieurs, l’une après l’autre, elles s’affichent ensemble dans une carte : la plus récente en grand, et toutes en petit sur une ligne en dessous.
+  - Choisissez une petite image pour la voir en grand, balayez la grande sur un téléphone, ou utilisez les flèches posées dessus (ou les touches fléchées) sur un ordinateur. Un clic sur la description l’affiche en entier.
+  - En dessous se trouvent **Télécharger**, **Plus** et **Garder**, pour l’image affichée en grand.
+  - **Tout afficher** les présente côte à côte, chacune avec **Garder** ; **En afficher moins** revient en arrière.
+  - Pendant que l’agent en crée d’autres, le haut de la carte affiche « Création d’une image » avec le temps écoulé, et une place attend au bout de la ligne. Une nouvelle image s’affiche en grand dès qu’elle arrive, sauf si vous en avez choisi une autre.
+  - Celles qui n’ont pas pu être créées sont comptées en bas (« 1 autre n’a pas été créée ») : cliquez dessus pour voir la raison.
 - Cliquez sur l’une d’elles pour la voir en grand, puis :
-  - cliquez à nouveau pour la taille réelle ; les flèches (ou les touches fléchées) permettent de passer de l’une à l’autre quand il y en a plusieurs ;
+  - cliquez à nouveau pour la taille réelle ; les flèches (ou les touches fléchées, ou un balayage sur téléphone) permettent de passer de l’une à l’autre quand il y en a plusieurs ;
   - **Ouvrir dans un nouvel onglet** l’ouvre seule ;
   - **Modifier** l’ouvre dans l’éditeur d’images (ce que vous y enregistrez est gardé comme une nouvelle image : [Modifier des images et des vidéos](/guide/library#edit-pictures-and-videos)) ;
   - Échap ferme la vue.

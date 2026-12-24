@@ -36261,5 +36261,8 @@
   "It did not say until when. This is not a usage limit.": "Bis wann, wurde nicht gesagt. Das ist kein Nutzungslimit.",
   "Resume when it ends": "Nach der Pause fortsetzen",
   "Sends “Continue where you left off.” a minute after the pause ends": "Sendet eine Minute nach dem Ende der Pause „Continue where you left off.“",
-  "this model": "dieses Modell"
+  "this model": "dieses Modell",
+  "{0} more were not made": "{0} weitere wurden nicht erstellt",
+  "1 more was not made": "1 weiteres wurde nicht erstellt",
+  "Picture {0} of {1}": "Bild {0} von {1}"
 }

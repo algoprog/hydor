@@ -3,7 +3,8 @@
 // shows pictures; when it could not be made, why.
 import type { ToolItem } from '@shared/types';
 import { Throbber } from '../../../components/ui';
-import { GeneratedImages, picsOf } from '../../images/GeneratedImages';
+import { GeneratedImages } from '../../images/GeneratedImages';
+import { picsOf } from '../../images/pictures';
 import { GeneratedVideos } from '../../images/GeneratedVideos';
 
 export function EditedVideo({ item, sessionKey }: { item: ToolItem; sessionKey: string }) {

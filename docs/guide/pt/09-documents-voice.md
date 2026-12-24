@@ -363,6 +363,8 @@ Descreva o que você quer: o assunto, o cenário, o estilo (uma foto, uma ilustr
 
 ![Uma imagem criada de um bonde amarelo sob a resposta do agente, com sua descrição, o nome do modelo e Manter](images/documents-voice-picture.webp)
 
+![Cinco imagens de uma resposta em um cartão: a mais nova grande, todas pequenas em uma fileira embaixo, com a descrição, Baixar, Mais e Manter](images/documents-voice-pictures.webp)
+
 O agente também pode:
 
 - **alterar ou combinar suas imagens**: arquivos de imagem neste computador (PNG, JPEG, WebP ou GIF, até 20 MB cada; a maioria dos modelos aceita até 4, alguns mais), na pasta da sessão ou pelo caminho deles, ou as imagens que já estão em uma apresentação, em um documento ou em uma página que você manteve; diga o que mudar.
@@ -378,8 +380,14 @@ Na conversa:
 
 - Enquanto o modelo trabalha, um espaço reservado no formato pedido diz “Criando uma imagem” com o tempo decorrido, e a descrição abaixo.
 - Depois, as imagens aparecem com a resposta, com a descrição e o nome do modelo embaixo, e **Manter** (veja [Mantenha o que um agente criou](#keep-what-an-agent-made)).
+- Quando uma resposta cria várias, uma depois da outra, elas aparecem juntas em um cartão: a mais nova grande, e todas pequenas em uma fileira embaixo.
+  - Escolha uma pequena para vê-la grande, deslize a grande no celular, ou use as setas sobre ela (ou as teclas de seta) no computador. Um clique na descrição a mostra inteira.
+  - Embaixo ficam **Baixar**, **Mais** e **Manter**, para a imagem que aparece grande.
+  - **Mostrar tudo** as coloca lado a lado, cada uma com **Manter**; **Mostrar menos** volta.
+  - Enquanto o agente cria mais, o topo do cartão diz “Criando uma imagem” com o tempo decorrido, e um lugar espera no fim da fileira. Uma imagem nova aparece grande quando chega, a menos que você tenha escolhido outra.
+  - As que não puderam ser criadas são contadas no fim (“Outra não foi criada”): clique ali para ver o motivo.
 - Clique em uma para vê-la grande, e então:
-  - clique de novo para o tamanho real; as setas (ou as teclas de seta) percorrem várias;
+  - clique de novo para o tamanho real; as setas (ou as teclas de seta, ou deslizar no celular) percorrem várias;
   - **Abrir em uma nova aba** a abre sozinha;
   - **Editar** a abre no editor de imagens (o que você salvar lá é mantido como uma nova imagem: [Edite imagens e vídeos](/guide/library#edit-pictures-and-videos));
   - Escape fecha.

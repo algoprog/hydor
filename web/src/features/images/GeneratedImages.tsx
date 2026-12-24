@@ -1,77 +1,37 @@
 // Images an agent made (generate_image), with its reply: while the model works a placeholder of the
 // shape asked for; then the pictures, a tap away from full size (the lightbox), download, and keeping them.
-// Without an OpenRouter key, or with the tool turned off, a way to Settings.
-import { useEffect, useState } from 'react';
-import { Download, FolderOpen, ImageOff, KeyRound, Sparkles } from 'lucide-react';
+// Several calls of one reply show together as one gallery (Gallery.tsx). Without an OpenRouter key, or with
+// the tool turned off, a way to Settings.
+import { useMemo, useState } from 'react';
+import { Download, FolderOpen, ImageOff, Sparkles } from 'lucide-react';
 import type { ToolItem } from '@shared/types';
 import { openLightbox } from '../../components/Lightbox';
-import { basename, duration } from '../../lib/format';
-import { mu } from '../../lib/machine';
-import { go, showInFiles } from '../../lib/nav';
-import { Button, cx, IconButton } from '../../components/ui';
+import { basename } from '../../lib/format';
+import { showInFiles } from '../../lib/nav';
+import { cx, IconButton } from '../../components/ui';
 import { download } from '../documents/FileCards';
 import { FileMore } from '../files/SpaceMenu';
 import { KeepButton, KeepIcon } from '../media/Keep';
 import { OpenRouterKeyCard } from '../connections/OpenRouterKeyCard';
-
-interface Pic {
-  path: string;
-  w?: number;
-  h?: number;
-}
-
-/** The saved images, from the tool's answer: one path per line (or "- " and one, as find_photos lists them), then "(width×height, size)" and, after it, what else the line says. */
-export function picsOf(output?: string): Pic[] {
-  const out: Pic[] = [];
-  for (const line of (output ?? '').split('\n')) {
-    const m = /^(?:- )?(\/.+?\.(?:png|jpe?g|webp|gif|svg|avif))(?= \(|:|$)(?: \((\d+)×(\d+)[^)]*\))?/i.exec(line.trim());
-    if (m) out.push({ path: m[1], ...(m[2] ? { w: Number(m[2]), h: Number(m[3]) } : {}) });
-  }
-  return out;
-}
+import type { ToolView } from '../registry';
+import { Gallery } from './Gallery';
+import { Doing, NoPicture, rawSrc } from './making';
+import { aspectOf, isMaking, modelOf, picsOf, promptOf, replyPictures } from './pictures';
 
 const ratio = (aspect?: string) => {
   const m = /^(\d+):(\d+)$/.exec(aspect ?? '');
   return m ? `${m[1]} / ${m[2]}` : '1 / 1';
 };
 
-/** What the placeholder says while a picture tool works, by the tool (its name as the agent's program gives it ends with it). */
-function doing(tool: string): string {
-  if (/make_plot$/.test(tool)) return 'Drawing the plot';
-  if (/make_svg$/.test(tool)) return 'Making a drawing';
-  if (/remove_background$/.test(tool)) return 'Taking the background out';
-  if (/erase_from_image$/.test(tool)) return 'Erasing';
-  if (/upscale_image$/.test(tool)) return 'Making it larger';
-  if (/edit_image$/.test(tool)) return 'Editing the picture';
-  if (/find_photos$/.test(tool)) return 'Finding free photos';
-  return 'Making an image';
-}
-
-function Working({ since, queued, aspect, prompt, what = 'Making an image' }: { since?: number; queued?: boolean; aspect?: string; prompt?: string; what?: string }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => tick((x) => x + 1), 1000);
-    return () => clearInterval(t);
-  }, []);
+function Working({ item }: { item: ToolItem }) {
+  const prompt = promptOf(item);
   return (
     <div className="tl-item my-1.5 max-w-[26rem]">
-      <div className="relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-xl border border-line bg-bg-2" style={{ aspectRatio: ratio(aspect), maxHeight: 360 }}>
+      <div className="relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-xl border border-line bg-bg-2" style={{ aspectRatio: ratio(aspectOf(item)), maxHeight: 360 }}>
         <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-bg-2 via-bg-3 to-bg-2" />
         <div className="relative flex flex-col items-center gap-2 px-4 text-center text-[13px] text-fg-2">
           <Sparkles size={20} className="spin-gentle text-accent" />
-          <span>
-            {what}
-            {queued ? (
-              <>
-                {' · '}
-                <span title="Waiting for the step before it to finish">Waiting</span>
-              </>
-            ) : since ? (
-              ` · ${duration(Date.now() - since)}`
-            ) : (
-              '…'
-            )}
-          </span>
+          <Doing item={item} />
         </div>
       </div>
       {prompt && <p className="mt-1.5 line-clamp-2 px-0.5 text-[12.5px] text-fg-3">{prompt}</p>}
@@ -79,42 +39,33 @@ function Working({ since, queued, aspect, prompt, what = 'Making an image' }: { 
   );
 }
 
-export function GeneratedImages({ item, sessionKey }: { item: ToolItem; sessionKey: string }) {
+/** A reply's pictures: one call's as they are, several calls' together in one gallery. `more`: the reply's later calls (`many` in feature.tsx). */
+export function GeneratedImages({ item, sessionKey, more }: { item: ToolItem; sessionKey: string; more?: ToolItem[] }) {
+  const calls = useMemo(() => [item, ...(more ?? [])], [item, more]);
+  const { pics, making, failed } = useMemo(() => replyPictures(calls), [calls]);
+  if (calls.length === 1) return <OneCall item={item} sessionKey={sessionKey} />;
+  // Nothing came of any: why, once, not a card for each try.
+  if (!pics.length && !making.length) return <NoPicture item={failed[failed.length - 1]} />;
+  if (!pics.length && making.length === 1) return <OneCall item={making[0]} sessionKey={sessionKey} />;
+  return <Gallery pics={pics} making={making} failed={failed} sessionKey={sessionKey} />;
+}
+
+function OneCall({ item, sessionKey }: { item: ToolItem; sessionKey: string }) {
   const t = item.tool;
-  const input = (t.input ?? {}) as { prompt?: unknown; request?: unknown; aspect_ratio?: unknown; width?: unknown; height?: unknown };
-  // A plot says what it draws in its request, and its shape in pixels.
-  const prompt = typeof input.prompt === 'string' ? input.prompt : typeof input.request === 'string' ? input.request : undefined;
-  const aspect = typeof input.aspect_ratio === 'string' ? input.aspect_ratio : Number(input.width) > 0 && Number(input.height) > 0 ? `${Math.round(Number(input.width))}:${Math.round(Number(input.height))}` : undefined;
+  const prompt = promptOf(item);
   const pics = picsOf(t.output);
   const [broken, setBroken] = useState<Set<string>>(new Set());
   // While it runs it may be waiting for an OpenRouter key: the card to give one (or skip) shows above it.
-  if (t.status === 'running' || t.status === 'pending' || t.status === 'waiting')
+  if (isMaking(item))
     return (
       <>
         <OpenRouterKeyCard sessionKey={sessionKey} />
-        <Working since={t.startedAt ?? item.ts} queued={t.queued} aspect={aspect} prompt={prompt} what={doing(t.name)} />
+        <Working item={item} />
       </>
     );
-  if (!pics.length) {
-    const text = (t.output || t.error || 'No image was made.').trim();
-    const noKey = /no OpenRouter key/i.test(text);
-    return (
-      <div className="tl-item my-1.5 flex max-w-[34rem] items-start gap-3 rounded-xl border border-line bg-panel px-3 py-2.5">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-2 text-fg-3">{noKey ? <KeyRound size={16} /> : <ImageOff size={16} />}</span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-medium text-fg">{noKey ? 'Images need an OpenRouter key' : 'No image this time'}</div>
-          <p className="mt-0.5 line-clamp-4 text-[12.5px] leading-snug text-fg-3">{noKey ? 'Image models are reached through OpenRouter. Add your key in Settings → Models, then ask again.' : text}</p>
-          {noKey && (
-            <Button size="sm" variant="secondary" className="mt-2" icon={<KeyRound size={13} />} onClick={() => go('/settings?s=models')}>
-              Add an OpenRouter key
-            </Button>
-          )}
-        </div>
-      </div>
-    );
-  }
-  const srcs = pics.map((p) => ({ src: mu(`/api/fs/raw?path=${encodeURIComponent(p.path)}`), name: basename(p.path) }));
-  const model = /with ([^\s:(]+)/.exec(t.output ?? '')?.[1];
+  if (!pics.length) return <NoPicture item={item} />;
+  const srcs = pics.map((p) => ({ src: rawSrc(p.path), name: basename(p.path) }));
+  const model = modelOf(t.output);
   return (
     <figure className="tl-item my-1.5">
       <div className={cx('grid gap-2', pics.length > 1 ? 'max-w-[40rem] grid-cols-2' : 'max-w-[30rem]')}>
@@ -163,3 +114,6 @@ export function GeneratedImages({ item, sessionKey }: { item: ToolItem; sessionK
     </figure>
   );
 }
+
+/** How the picture tools show in the conversation: all of a reply's together, whichever tool made each. */
+export const PICTURES: ToolView = { place: 'answer', many: 'pictures', Row: GeneratedImages };

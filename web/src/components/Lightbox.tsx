@@ -1,5 +1,5 @@
 // Images opened large: fitted to the screen, a click (or tap) shows them at full size to pan around,
-// arrows step through several, Escape closes. A step's picture shows where the step acted on it. Edit opens the
+// arrows (or a swipe) step through several, Escape closes. A step's picture shows where the step acted on it. Edit opens the
 // picture in the picture editor, in a tab of its own (saved as a copy, kept, or back in place when the
 // one who opened it says where).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import type { StepMark } from '@shared/pointer';
 import { openEditor, pageName } from '../features/mediaedit/host';
 import { machineBase } from '../lib/machine';
 import { toast } from '../lib/store';
+import { useSwipe } from '../lib/swipe';
 import { StepMarks } from './StepMarks';
 import { cx } from './ui';
 
@@ -75,6 +76,9 @@ export function Lightbox() {
     useLightbox.setState({ index: (index + d + images.length) % images.length });
   };
 
+  // On a touch screen a swipe steps too, unless the picture is at full size (a finger pans it then).
+  const swipe = useSwipe(step, () => images.length > 1, () => shown.current);
+
   useEffect(() => {
     if (!open || editing) return;
     setZoom(false);
@@ -136,7 +140,8 @@ export function Lightbox() {
         </button>
       </div>
       <div
-        className={cx('anim-modal-soft relative min-h-0 flex-1', zoom ? 'overflow-auto' : 'flex items-center justify-center overflow-hidden px-3 pb-3')}
+        className={cx('anim-modal-soft relative min-h-0 flex-1', zoom ? 'overflow-auto' : 'flex items-center justify-center overflow-hidden px-3 pb-3', !zoom && images.length > 1 && 'touch-pan-y touch-pinch-zoom')}
+        {...(!zoom && images.length > 1 ? swipe : {})}
         onClick={(e) => e.target === e.currentTarget && close()}
       >
         <img

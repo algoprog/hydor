@@ -363,6 +363,8 @@ Describe what you want: the subject, the setting, the style (a photo, an illustr
 
 ![A made picture of a yellow tram under the agent's reply, with its description, the model's name and Keep](images/documents-voice-picture.webp)
 
+![Five pictures a reply made, in one card: the newest large, all of them small in a row under it, with its description, Download, More and Keep](images/documents-voice-pictures.webp)
+
 The agent can also:
 
 - **change or combine your pictures**: picture files on this computer (PNG, JPEG, WebP or GIF, up to 20 MB each; most models take up to 4, some more), in the session's folder or by their path, or the pictures already in a deck, a document or a page you kept; say what to change.
@@ -378,8 +380,14 @@ In the conversation:
 
 - While the model works, a placeholder in the shape asked for says "Making an image" with the time so far, and the description under it.
 - Then the pictures show with the reply, with the description and the model's name under them, and **Keep** (see [Keep what an agent made](#keep-what-an-agent-made)).
+- When a reply makes several, one after another, they show together in one card: the newest large, and all of them small in a row under it.
+  - Pick a small one to see it large, swipe the large one on a phone, or use the arrows over it (or the arrow keys) on a computer. A click on the description shows all of it.
+  - Under it are **Download**, **More** and **Keep**, for the picture that shows large.
+  - **Show all** lays them out side by side, each with **Keep**; **Show fewer** goes back.
+  - While the agent makes more, the card's top says "Making an image" with the time so far, and a place waits at the end of the row. A new picture shows large when it comes, unless you picked another.
+  - Those that could not be made are counted at the bottom ("1 more was not made"): click it for the reason.
 - Click one to see it large, and then:
-  - click again for full size; the arrows (or arrow keys) step through several;
+  - click again for full size; the arrows (or arrow keys, or a swipe on a phone) step through several;
   - **Open in a new tab** opens it alone;
   - **Edit** opens it in the picture editor (what you save there is kept as a new picture: [Edit pictures and videos](/guide/library#edit-pictures-and-videos));
   - Escape closes.

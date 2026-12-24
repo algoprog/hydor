@@ -1624,6 +1624,9 @@ All for nothing on this computer (ffmpeg).
 
 - **A form first**: a form in the conversation shows the settings that model takes (shape, resolution, quality, how many, length, sound; for audio, singing or not, length, voice and file) and what the result costs.
   - It comes once per model in a session; scheduled tasks and apps' runs go without it.
+- **A reply's pictures in one card**: when an agent makes several one after another (made, edited, drawn, plotted or found), the newest shows large, with all of them small in a row under it.
+  - Tap a small one, swipe, or use the arrows or arrow keys; Show all lays them out side by side, and a tap opens one full size (a swipe steps there too).
+  - While more are made, the card keeps its size: the one being made waits at the end of the row and shows large when it comes, unless you picked another. Those not made are counted, with the reason.
 - **Playing**: a video is a job the app follows to its end, also after the agent stops waiting, and plays in the app's own player.
   - A sound plays in the app's own audio player, its shape (read from the file) the bar to seek along, with a song's lyrics under it.
 - **Keep** (under each; then Kept, which opens it) keeps one in the session's project (a menu, Keep it in, picks which when there are projects, or No project).

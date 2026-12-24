@@ -4,7 +4,7 @@
 import { ImageIcon } from 'lucide-react';
 import type { WebFeature } from '../registry';
 import { GeneratedAudio } from './GeneratedAudio';
-import { GeneratedImages } from './GeneratedImages';
+import { PICTURES } from './GeneratedImages';
 import { GeneratedVideos } from './GeneratedVideos';
 import { ImagesSettings } from './ImagesSettings';
 import { EditedVideo } from '../mediaedit/video/EditedVideo';
@@ -13,14 +13,14 @@ import { EditedSound } from '../mediaedit/audio/EditedSound';
 export const imagesFeature: WebFeature = {
   id: 'images',
   toolViews: {
-    generate_image: { place: 'answer', Row: GeneratedImages },
-    make_svg: { place: 'answer', Row: GeneratedImages },
-    make_plot: { place: 'answer', Row: GeneratedImages },
-    remove_background: { place: 'answer', Row: GeneratedImages },
-    erase_from_image: { place: 'answer', Row: GeneratedImages },
-    upscale_image: { place: 'answer', Row: GeneratedImages },
-    edit_image: { place: 'answer', Row: GeneratedImages },
-    find_photos: { place: 'answer', Row: GeneratedImages },
+    generate_image: PICTURES,
+    make_svg: PICTURES,
+    make_plot: PICTURES,
+    remove_background: PICTURES,
+    erase_from_image: PICTURES,
+    upscale_image: PICTURES,
+    edit_image: PICTURES,
+    find_photos: PICTURES,
     generate_video: { place: 'answer', Row: GeneratedVideos },
     generate_audio: { place: 'answer', Row: GeneratedAudio },
     edit_video: { place: 'answer', Row: EditedVideo },
