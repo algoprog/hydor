@@ -1047,8 +1047,9 @@ Une [session confidentielle](#keep-a-session-confidential) s’exporte aussi, et
 Un worktree est une copie séparée des fichiers d’un dépôt sur une nouvelle branche, afin qu’un agent puisse modifier des choses sans toucher à votre propre copie, et que plusieurs agents puissent travailler en même temps sur un même dépôt.
 
 - **En démarrer un** : sur la page de démarrage, ouvrez **Dossier** et activez **Nouveau worktree à partir de …** (le dossier doit se trouver dans un dépôt git). L’app crée une branche nommée `agent/` suivie de quelques mots de votre tâche, à partir de la branche extraite, et un dossier pour elle dans le dossier de données de l’app. Le réglage est mémorisé pour la fois suivante.
+- **L’avoir prêt à l’emploi** : un nouveau worktree ne contient que ce qui se trouve dans le dépôt, donc aucun paquet installé ni fichier `.env`. Les commandes de préparation d’un projet les y mettent avant que l’agent démarre, et peuvent lancer un serveur de développement (voir [Commandes pour les worktrees d’un projet](/guide/projects#commands-for-a-projects-worktrees)).
 - **Instantanés** : dans un worktree, l’app garde un instantané des fichiers à chaque message que vous envoyez, afin que [Modifier à partir d’ici](#edit-from-here) puisse les restaurer.
-- **Le consulter** : menu de la session (⋯) → **Dossier et code** → **Worktree : agent/…** affiche la branche et celle dont elle provient, son dossier, le nombre de commits d’avance ou de retard, et les modifications non validées, avec **Examiner ses modifications** et **Ouvrir dans Git**.
+- **Le consulter** : menu de la session (⋯) → **Dossier et code** → **Worktree : agent/…** affiche la branche et celle dont elle provient, son dossier, le nombre de commits d’avance ou de retard, et les modifications non validées, avec **Examiner ses modifications** et **Ouvrir dans Git**. Quand le projet a des commandes de worktree, il indique aussi comment chacune s’est déroulée, avec sa **Sortie**, **Exécuter de nouveau** pour la préparation, et **Début** ou **Arrêter** pour le serveur de développement à côté de son adresse.
 - **Le retirer** quand le travail est terminé : dans la même boîte de dialogue, **Retirer le worktree**. Le dossier disparaît ; la session garde son historique.
   - La branche reste, donc rien de ce qui a été validé n’est perdu, sauf si vous cochez **Supprimer aussi la branche …** (une branche sans rien de nouveau est de toute façon supprimée).
   - S’il y a des modifications non validées, cochez d’abord **Abandonner les … modifications non validées**.
@@ -1061,12 +1062,13 @@ Un worktree est une copie séparée des fichiers d’un dépôt sur une nouvelle
 - **Rédiger pour moi** rédige le titre et la description à partir des commits et du diff.
 - Une case permet de valider d’abord les modifications non validées par un commit.
 - **Brouillon** la marque comme brouillon.
+- **Réveiller l’agent quand il y a du nouveau** permet à l’agent de la session d’être informé de ce qui lui arrive : vérifications échouées ou réussies, commentaires, relectures et conflits (voir [Réveiller l’agent quand il y a du nouveau](/guide/files-git#wake-the-agent-for-news)).
 - La branche est poussée quand vous appuyez sur **Ouvrir la pull request**.
 - **Lier une pull request existante…** lie une pull request ouverte ailleurs.
 
 Les liens vers les pull requests et les tickets des serveurs de vos comptes s’affichent aussi sous forme de pastilles dans [les réponses et les messages](#turns-steps-and-replies).
 
-Une fois liée, son état et ses vérifications s’affichent sous forme de badge dans la barre latérale et dans l’en-tête, et sont mis à jour toutes les quelques minutes, avec une notification quand elle est fusionnée ou que ses vérifications se terminent. Le même élément de menu, qui devient alors **Pull request #12**, propose **Ouvrir sur GitHub** (ou Gitea), **Relire les modifications**, **Vérifier maintenant** et **Dissocier**. **Relire les modifications** dans le sous-menu passe en revue ce que la branche modifie, fichier par fichier. Voir [Fichiers, Git, Terminal et Aperçu](/guide/files-git).
+Une fois liée, son état et ses vérifications s’affichent sous forme de badge dans la barre latérale et dans l’en-tête, et sont mis à jour toutes les quelques minutes, avec une notification quand elle est fusionnée ou que ses vérifications se terminent. Le même élément de menu, qui devient alors **Pull request #12**, propose **Ouvrir sur GitHub** (ou Gitea), **Relire les modifications**, **Vérifier maintenant**, **Dissocier** et l’interrupteur **Réveiller l’agent quand il y a du nouveau**. **Relire les modifications** dans le sous-menu passe en revue ce que la branche modifie, fichier par fichier. Voir [Fichiers, Git, Terminal et Aperçu](/guide/files-git).
 
 ## Quand une limite d’utilisation arrête une session
 
@@ -1390,6 +1392,7 @@ Le bouton ⋯ en haut à droite d’une session ouvre son menu. Certains éléme
 - « Préviens la session que le retriever a été déplacé par les scripts d’évaluation, et dis-moi si elle s’arrête ou atteint sa limite. »
 - « La session à laquelle j’ai écrit tout à l’heure a-t-elle répondu à mon message ? »
 - « Lie la pull request que tu as ouverte dans ta réponse, pour que je voie si elle est fusionnée et si ses vérifications passent. »
+- « Surveille la pull request que tu as ouverte : corrige ce qui échoue et réponds aux commentaires de relecture jusqu’à ce qu’elle soit fusionnée. »
 - « À quelles sessions puis-je m’adresser avec & depuis celle-ci, et lesquelles sont au travail ? »
 - « J’ai envoyé ma question à la session des données avec & : qu’a-t-elle répondu ? »
 - « Une autre session travaille-t-elle en ce moment dans ce dépôt, et l’une d’elles modifie-t-elle des fichiers que je m’apprête à éditer ? »

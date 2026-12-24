@@ -17,6 +17,8 @@ export interface Activity {
   helpers: number;
   /** Its project's memory is being built first: the agent has not had its first message, and the session works on that. */
   memory?: true;
+  /** What it waits for is its worktree's setup commands, not the memory. */
+  setup?: true;
 }
 
 export type TaskKind = 'subagent' | 'command' | 'monitor' | 'workflow' | 'task';
@@ -45,7 +47,7 @@ export function activityOf(s: SessionSummary | undefined | null): Activity | nul
     // A live update can precede the matching summary. Keep the last known work until both agree it ended.
     const busy = continuing(s) || (s.workState?.kind === 'working' && !background && !helpers);
     const status = l.status === 'idle' && busy ? 'working' : l.status;
-    return { kind: 'app', status, background, agents: agentsIn(l.backgroundTasks), helpers, ...(l.memory === 'building' ? { memory: true as const } : {}) };
+    return { kind: 'app', status, background, agents: agentsIn(l.backgroundTasks), helpers, ...(l.memory === 'building' ? { memory: true as const, ...(l.setup ? { setup: true as const } : {}) } : {}) };
   }
   const e = s.external;
   if (e) return { kind: 'external', status: e.status, client: e.client, detail: e.detail, background: (e.backgroundTasks?.length ?? 0) + jobs, agents: agentsIn(e.backgroundTasks), helpers };
@@ -83,7 +85,7 @@ export function activityLabel(a: Activity): string {
   const where = a.kind === 'external' ? ` in ${a.client}` : '';
   switch (a.status) {
     case 'working':
-      return a.memory ? 'Building memory' : `Working${where}`;
+      return a.setup ? 'Setting up the worktree' : a.memory ? 'Building memory' : `Working${where}`;
     case 'starting':
       return 'Starting';
     case 'waiting':
@@ -189,6 +191,8 @@ function needWords(n: Need): string {
       return n.detail ? tr('sign in on') : tr('sign in');
     case 'spending':
       return tr('spending check');
+    case 'setup':
+      return tr('worktree setup');
     default:
       return tr('memory question');
   }
@@ -306,7 +310,7 @@ export function statusLine(s: SessionSummary, o: { confidential?: boolean } = {}
       pieces.push(...tail);
       return { tone: 'busy', icon: d.kind, pieces, title: hover(step, d.detail && !hide ? `${label} · ${d.detail}` : label), id: `doing:${d.kind}` };
     }
-    const label = a.memory ? tr('Building memory') : a.status === 'starting' ? tr('Starting') : client ? tr(`Working in ${client}`) : tr('Working');
+    const label = a.setup ? tr('Setting up the worktree') : a.memory ? tr('Building memory') : a.status === 'starting' ? tr('Starting') : client ? tr(`Working in ${client}`) : tr('Working');
     return { tone: 'busy', pieces: [{ k: 'strong', text: label }, { k: 'time', since, before: s.stats?.workMs }, ...tail], title: hover(step), id: 'working' };
   }
   if (a.status === 'waiting') {

@@ -1047,8 +1047,9 @@ Una [sesión confidencial](#keep-a-session-confidential) también se exporta, y 
 Un worktree es una copia independiente de los archivos de un repositorio en una rama nueva, de modo que un agente pueda cambiar cosas sin tocar tu propia copia, y varios agentes puedan trabajar a la vez en un mismo repositorio.
 
 - **Crear uno**: en la página de inicio, abre **Carpeta** y activa **Nuevo worktree desde …** (la carpeta debe estar en un repositorio git). La app crea una rama llamada `agent/` más unas palabras de tu tarea, a partir de la rama activa, y una carpeta para ella en la carpeta de datos de la app. El ajuste se conserva para la próxima vez.
+- **Tenerlo listo para trabajar**: un worktree nuevo solo contiene lo que está en el repositorio, así que no tiene paquetes instalados ni archivo `.env`. Los comandos de preparación de un proyecto los ponen ahí antes de que el agente empiece, y pueden iniciar un servidor de desarrollo (consulta [Comandos para los worktrees de un proyecto](/guide/projects#commands-for-a-projects-worktrees)).
 - **Instantáneas**: en un worktree, la app guarda una instantánea de los archivos cada vez que envías un mensaje, para que [Editar desde aquí](#edit-from-here) pueda restaurarlos.
-- **Verlo**: el menú de la sesión (⋯) → **Carpeta y código** → **Worktree: agent/…** muestra la rama y aquella de la que salió, su carpeta, cuántos commits lleva de adelanto o de retraso y los cambios sin confirmar, con **Revisar sus cambios** y **Abrir en Git**.
+- **Verlo**: el menú de la sesión (⋯) → **Carpeta y código** → **Worktree: agent/…** muestra la rama y aquella de la que salió, su carpeta, cuántos commits lleva de adelanto o de retraso y los cambios sin confirmar, con **Revisar sus cambios** y **Abrir en Git**. Cuando el proyecto tiene comandos para worktrees, también muestra cómo fue cada uno, con su **Salida**, **Ejecutar de nuevo** para la preparación y **Inicio** o **Detener** para el servidor de desarrollo junto a su dirección.
 - **Quitarlo** cuando el trabajo esté terminado: en el mismo diálogo, **Quitar worktree**. La carpeta desaparece; la sesión conserva su historial.
   - La rama permanece, así que nada de lo confirmado se pierde, a menos que marques **Eliminar también la rama …** (una rama sin nada nuevo se elimina de todos modos).
   - Si hay cambios sin confirmar, marca primero **Descartar los … cambios sin confirmar**.
@@ -1061,12 +1062,13 @@ Desde la rama de una sesión, el menú de la sesión (⋯) → **Carpeta y códi
 - **Escríbelo por mí** redacta el título y la descripción a partir de los commits y del diff.
 - Una casilla puede hacer commit de los cambios sin confirmar antes.
 - **Borrador** lo marca como borrador.
+- **Despertar al agente si hay novedades** hace que el agente de la sesión se entere de lo que le pasa: comprobaciones que fallan o pasan, comentarios, revisiones y conflictos (consulta [Despertar al agente si hay novedades](/guide/files-git#wake-the-agent-for-news)).
 - La rama se sube cuando pulsas **Abrir pull request**.
 - **Vincular un pull request que ya existe…** vincula uno abierto en otro lugar.
 
 Los enlaces a pull requests e issues de los servidores de tus cuentas también se muestran como etiquetas en [respuestas y mensajes](#turns-steps-and-replies).
 
-Una vez vinculado, su estado y sus comprobaciones aparecen como una insignia en la barra lateral y en el encabezado, y se actualizan cada pocos minutos, con un aviso cuando se fusiona o terminan sus comprobaciones. La misma opción del menú, que ahora se llama **Pull request #12**, tiene **Abrir en GitHub** (o Gitea), **Revisar los cambios**, **Comprobar ahora** y **Desvincular**. **Revisar los cambios** en el submenú recorre, archivo por archivo, lo que cambia la rama. Consulta [Archivos, Git, Terminal y vista previa](/guide/files-git).
+Una vez vinculado, su estado y sus comprobaciones aparecen como una insignia en la barra lateral y en el encabezado, y se actualizan cada pocos minutos, con un aviso cuando se fusiona o terminan sus comprobaciones. La misma opción del menú, que ahora se llama **Pull request #12**, tiene **Abrir en GitHub** (o Gitea), **Revisar los cambios**, **Comprobar ahora**, **Desvincular** y el interruptor **Despertar al agente si hay novedades**. **Revisar los cambios** en el submenú recorre, archivo por archivo, lo que cambia la rama. Consulta [Archivos, Git, Terminal y vista previa](/guide/files-git).
 
 ## Cuando un límite de uso detiene una sesión
 
@@ -1390,6 +1392,7 @@ El botón ⋯ en la esquina superior derecha de una sesión abre su menú. Algun
 - "Cuéntale a la sesión que los scripts de evaluación movieron el retriever, y avísame si se detiene o llega a su límite."
 - "¿Respondió la sesión a la que escribí antes a mi mensaje?"
 - "Vincula el pull request que abriste en tu respuesta, para que pueda ver si se fusionó y si sus comprobaciones pasan."
+- “Sigue el pull request que abriste: arregla lo que falle y responde a los comentarios de revisión hasta que se fusione.”
 - "¿A qué sesiones puedo dirigirme con & desde esta, y cuáles de ellas están en curso?"
 - "Envié mi pregunta a la sesión de datos con &: ¿qué respondió?"
 - “¿Hay alguna otra sesión trabajando ahora en este repo, y alguna está cambiando archivos que estoy a punto de editar?”

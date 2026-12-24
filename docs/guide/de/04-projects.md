@@ -420,6 +420,7 @@ Alles zum Projekt selbst, in acht Teilen, jeweils mit einer Zeile dazu, wofür e
 - **Agent beim Sitzungsstart**: unter **Neue Sitzungen starten mit** eine Auswahl zum Antippen:
   - **Auf der Startseite ausgewählter Agent** (Standard): Die Startseite behält den Agenten, den du im Projekt gewählt hast, Allgemein, bis du einen anderen wählst.
   - Einer deiner Agenten, eingebaut oder selbst erstellt. Ein Projekt, in dem du noch nichts gewählt hast, öffnet sich dann auf der Startseite mit diesem Agenten.
+- **Worktrees**, für ein Projekt in einem Git-Repository: die Befehle, die einen Worktree einrichten, der für eine seiner Sitzungen erstellt wurde (siehe [Befehle für die Worktrees eines Projekts](#commands-for-a-projects-worktrees)).
 - **Wiki-Memory**: ob das Projekt ein Wiki aus Artikeln zu seinen Dokumenten und seiner Arbeit führt: **Wie in den Einstellungen (ein)** (oder **(aus)**, je nachdem, wie der Standard gerade ist), **Ein** oder **Aus**. Es wird sofort gespeichert.
   - [Einstellungen → Memory](/settings?s=memory&find=Wiki%20memory) enthält den Standard für jedes Projekt (siehe [Wiki-Memory](/guide/wiki-memory#turn-it-on-or-off)).
   - Darunter ist **Höchstzahl der Dokumente für sein Wiki** entweder **Wie in den Einstellungen (100)** oder **Eine eigene Zahl**: Bei einem Projekt mit mehr Dokumenten liest sein Wiki nur so viele (die angehefteten, die meistgenutzten und die neuesten), und Agenten durchsuchen alle (siehe [Wenn ein Projekt zu viele Dokumente hat](/guide/wiki-memory#when-a-project-has-too-many-documents)).
@@ -430,6 +431,43 @@ Alles zum Projekt selbst, in acht Teilen, jeweils mit einer Zeile dazu, wofür e
 - **Die Projekte, die es zusammenbringt**: Wähle hier Projekte aus, um dieses Projekt zu einer Gruppe zu machen (siehe [Projekte in einer Gruppe zusammenbringen](#bring-projects-together-in-a-group)).
 
 Sobald du etwas änderst, zeigt eine Leiste **Ungespeicherte Änderungen** mit **Änderungen rückgängig machen** und **Speichern**; sie bleibt beim Scrollen sichtbar. Ganz unten sagt **Projekt löschen**, was bestehen bleibt, mit der zugehörigen Schaltfläche.
+
+## Befehle für die Worktrees eines Projekts
+
+Eine Sitzung kann in einem Worktree arbeiten, einer separaten Kopie des Repositorys auf einem eigenen Branch ([In einem Worktree arbeiten](/guide/sessions#work-in-a-worktree)). Ein neuer enthält nur, was im Repository liegt: keine installierten Pakete, keine `.env`-Datei, keinen Dev-Server. Unter **Einstellungen → Worktrees** des Projekts schreibst du die Befehle, die sich darum kümmern, einen pro Zeile:
+
+- **Einrichtung** läuft, wenn ein Worktree erstellt wird, etwa `npm ci` und `cp "$HYDOR_REPO/.env" .`. Der erste fehlschlagende Befehl bricht den Vorgang ab.
+- **Dev-Server** startet nach der Einrichtung und läuft weiter, etwa `npm run dev -- --port $HYDOR_PORT`.
+- **Aufräumen** läuft, wenn die Sitzung archiviert oder ihr Worktree entfernt wird, etwa `docker compose down`. Der Dev-Server stoppt von selbst.
+
+Drücke **Befehle speichern**. Sie laufen im Ordner des Worktrees, auf diesem Computer, in deinem Namen. Sie können Folgendes verwenden:
+
+- `HYDOR_REPO`: der Ordner des Repositorys, aus dem der Worktree stammt;
+- `HYDOR_WORKTREE`: der eigene Ordner des Worktrees;
+- `HYDOR_PORT`: ein freier Port, für jeden Worktree ein anderer, sodass mehrere Dev-Server nebeneinander laufen.
+
+**Der Agent startet** legt fest, ob deine erste Nachricht wartet:
+
+- **Wenn die Einrichtung abgeschlossen ist** (Standard): Eine Karte in der Sitzung zeigt die Einrichtung, während sie läuft, mit **Jetzt starten** und **Einrichtung stoppen**. Wenn sie fehlschlägt, zeigt die Karte, was sie ausgegeben hat, mit **Erneut versuchen** und **Trotzdem starten**.
+- **Parallel zur Einrichtung**: Der Agent startet neben der Einrichtung und erfährt davon, wenn sie fehlschlägt. Eine Einrichtung darf bis zu 30 Minuten dauern, das Aufräumen 2 Minuten.
+
+Das Menü der Sitzung (⋯) → **Ordner und Code** → **Worktree: agent/…** zeigt, wie jeder Befehl gelaufen ist, und stoppt oder startet den Dev-Server. Subagents, die in einem eigenen Worktree arbeiten, bekommen die Einrichtung, aber nicht den Dev-Server.
+
+### Befehle, die im Repository liegen
+
+Ein Repository kann in der Datei `.hydor/worktree.json` eigene Befehle mitbringen, für alle, die mit Hydor daran arbeiten:
+
+```json
+{
+  "setup": ["npm ci", "cp \"$HYDOR_REPO/.env\" ."],
+  "start": "npm run dev -- --port $HYDOR_PORT",
+  "cleanup": "docker compose down"
+}
+```
+
+Jeder Eintrag ist Text oder eine Liste von Befehlen; `"wait": false` startet den Agenten sofort. Da sie mit fremdem Code kommen, laufen sie erst, wenn du sie erlaubst: Die erste Sitzung, die du in einem Worktree startest, zeigt sie auf einer Karte, mit **Ausführen, dann starten** und **Ohne sie starten**. Du wirst erneut gefragt, wenn sie sich ändern. **Einstellungen → Worktrees** zeigt sie ebenfalls, mit **Diese Befehle erlauben** oder **Nicht ausführen**, und sagt, was an einer Datei falsch ist, die nicht gelesen werden kann. Ein Befehl, den du in den Einstellungen des Projekts schreibst, hat Vorrang vor dem des Repositorys.
+
+Eine Sitzung, bei der niemand da ist, der antworten kann (eine geplante Aufgabe, eine App, ein anderer Agent), führt niemals Befehle eines Repositorys aus, die du noch nicht erlaubt hast.
 
 ## Einem Projekt eigene Skills geben
 
@@ -1086,6 +1124,7 @@ Die Wissenswerkzeuge zeigen nie Dokumente eines anderen Projekts, selbst dann ni
 - „Spiele meinen gespeicherten Test ab und sag mir, welche Szenenobjekte sich im letzten Frame geändert haben.“
 - „Leg ein Projekt namens Steuern 2026 für meine Belege und meine Steuererklärung an. Seine Sitzungen sollen als Forscher starten, und jeder Agent darin soll wissen, dass Beträge in EUR angegeben sind.“
 - „Leg ein Projekt namens Shop für meinen Code in ~/code/shop an.“
+- „Richte die Worktrees meines Shop-Projekts ein: Installiere die Pakete, kopiere die .env-Datei und starte den Dev-Server auf einem eigenen Port.“
 - „Was enthält mein Projekt Abschlussarbeit in seinen Dateien? Verschiebe den Lese-Tracker hinein.“
 - „Speichere diesen Bericht in meinem Projekt Abschlussarbeit, in seinem Ordner reports.“
 - „In welchen Ordnern habe ich gearbeitet, die noch nicht in einem Projekt sind? Leg Projekte für die zwei an, die ich am häufigsten nutze.“

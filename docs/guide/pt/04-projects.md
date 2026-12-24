@@ -420,6 +420,7 @@ Tudo sobre o próprio projeto, em oito partes, cada uma com uma linha sobre para
 - **Como as sessões começam**: em **Suas sessões começam como**, uma opção para tocar:
   - **O agente escolhido na página inicial** (o padrão): a página inicial mantém o agente que você escolheu no projeto, Geral até você escolher outro.
   - Um dos seus agentes, nativo ou seu. Um projeto em que você ainda não escolheu nada abre então na página inicial com esse agente.
+- **Worktrees**, para um projeto em um repositório git: os comandos que preparam uma worktree criada para uma das sessões dele (veja [Comandos para as worktrees de um projeto](#commands-for-a-projects-worktrees)).
 - **Memória wiki**: se o projeto mantém uma wiki de artigos a partir dos seus documentos e do seu trabalho: **Como em Configurações (Ativado)** (ou **(Desativado)**, conforme o padrão atual), **Ativada** ou **Desativada**. Salva na hora.
   - [Configurações → Memória](/settings?s=memory&find=Wiki%20memory) tem o padrão para todos os projetos (veja [Memória wiki](/guide/wiki-memory#turn-it-on-or-off)).
   - Abaixo dela, **Mais documentos para ler na Memória wiki** é **Como em Configurações (100)** ou **Uma numeração própria**: um projeto com mais documentos que isso tem a wiki lendo só essa quantidade (os fixados, os mais usados e os mais novos), e os agentes pesquisam em todos (veja [Quando um projeto tem documentos demais](/guide/wiki-memory#when-a-project-has-too-many-documents)).
@@ -430,6 +431,43 @@ Tudo sobre o próprio projeto, em oito partes, cada uma com uma linha sobre para
 - **Os projetos que ele reúne**: escolha projetos aqui para transformar este projeto em um grupo (veja [Reunir projetos em um grupo](#bring-projects-together-in-a-group)).
 
 Assim que você muda algo, uma barra diz **Alterações não salvas**, com **Desfazer alterações** e **Salvar**; ela fica à vista enquanto você rola a página. No fim, **Excluir o projeto** diz o que permanece, com o botão dele.
+
+## Comandos para as worktrees de um projeto
+
+Uma sessão pode trabalhar em uma worktree, uma cópia separada do repositório em um branch próprio ([Trabalhar em uma worktree](/guide/sessions#work-in-a-worktree)). Uma worktree nova contém apenas o que está no repositório: sem pacotes instalados, sem arquivo `.env`, sem servidor de desenvolvimento. Em **Configurações → Worktrees** do projeto, você escreve os comandos que cuidam disso, um por linha:
+
+- **Preparação** é executada quando uma worktree é criada, como `npm ci` e `cp "$HYDOR_REPO/.env" .`. O primeiro comando que falhar interrompe a execução.
+- **Servidor de desenvolvimento** inicia depois da preparação e continua em execução, como `npm run dev -- --port $HYDOR_PORT`.
+- **Limpeza** é executada quando a sessão é arquivada ou a worktree dela é removida, como `docker compose down`. O servidor de desenvolvimento para sozinho.
+
+Clique em **Salvar os comandos**. Eles são executados na pasta da worktree, neste computador, com o seu usuário. Eles podem usar:
+
+- `HYDOR_REPO`: a pasta do repositório de onde a worktree veio;
+- `HYDOR_WORKTREE`: a pasta da própria worktree;
+- `HYDOR_PORT`: uma porta livre, diferente para cada worktree, para que vários servidores de desenvolvimento rodem lado a lado.
+
+**O agente começa** define se a sua primeira mensagem espera:
+
+- **Quando a preparação terminar** (o padrão): um cartão na sessão mostra a preparação enquanto ela é executada, com **Começar agora** e **Parar a preparação**. Quando ela falha, o cartão mostra o que ela exibiu, com **Tentar de novo** e **Começar mesmo assim**.
+- **Junto com a preparação**: o agente começa junto com a preparação e é avisado se ela falhar. Uma preparação pode levar até 30 minutos; uma limpeza, 2 minutos.
+
+O menu da sessão (⋯) → **Pasta e código** → **Worktree: agent/…** mostra como foi cada comando e para ou inicia o servidor de desenvolvimento. Subagentes que trabalham em uma worktree própria recebem a preparação, mas não o servidor de desenvolvimento.
+
+### Comandos mantidos no repositório
+
+Um repositório pode trazer os próprios comandos, para todos que trabalham nele com o Hydor, no arquivo `.hydor/worktree.json`:
+
+```json
+{
+  "setup": ["npm ci", "cp \"$HYDOR_REPO/.env\" ."],
+  "start": "npm run dev -- --port $HYDOR_PORT",
+  "cleanup": "docker compose down"
+}
+```
+
+Cada um é um texto ou uma lista de comandos; `"wait": false` faz o agente começar ao mesmo tempo. Como eles vêm junto com o código de outra pessoa, só são executados depois que você permitir: a primeira sessão que você começar em uma worktree os mostra em um cartão, com **Executar e depois começar** e **Começar sem eles**. A pergunta é feita de novo quando eles mudam. **Configurações → Worktrees** também os mostra, com **Permitir estes comandos** ou **Não executar**, e informa o que há de errado com um arquivo que não pode ser lido. Um comando que você escreve nas configurações do projeto tem prioridade sobre o do repositório.
+
+Uma sessão em que não há ninguém para responder (uma tarefa agendada, um app, outro agente) nunca executa comandos de um repositório que você ainda não permitiu.
 
 ## Dar habilidades próprias a um projeto
 
@@ -1086,6 +1124,7 @@ As ferramentas de conhecimento nunca trazem os documentos de outro projeto, nem 
 - “Reproduza meu teste salvo e diga quais objetos da cena mudaram no último quadro.”
 - “Crie um projeto chamado Impostos 2026 para meus recibos e minha declaração de imposto de renda. As sessões dele devem começar como Pesquisador, e todos os agentes nele devem saber que os valores estão em EUR.”
 - “Crie um projeto chamado Loja para o meu código em ~/code/shop.”
+- “Configure as worktrees do meu projeto Shop: instale os pacotes, copie o arquivo .env e inicie o servidor de desenvolvimento em uma porta própria.”
 - “O que o meu projeto Tese guarda nos arquivos dele? Mova a planilha de acompanhamento de leituras para dentro dele.”
 - “Salve este relatório no meu projeto Tese, na pasta de relatórios dele.”
 - “Em quais pastas tenho trabalhado que ainda não estão em um projeto? Crie projetos para as duas que mais uso.”

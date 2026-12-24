@@ -1047,8 +1047,9 @@ Uma [sessão confidencial](#keep-a-session-confidential) também pode ser export
 Um worktree é uma cópia separada dos arquivos de um repositório em um novo branch, para que um agente possa alterar coisas sem mexer na sua própria cópia, e para que vários agentes trabalhem em um mesmo repositório ao mesmo tempo.
 
 - **Começar um**: na página inicial, abra **Pasta** e ative **Novo worktree a partir de …** (a pasta precisa estar em um repositório git). O app cria um branch chamado `agent/` mais algumas palavras da sua tarefa, a partir do branch em uso, e uma pasta para ele na pasta de dados do app. A opção fica guardada para a próxima vez.
+- **Deixar tudo pronto para o trabalho**: uma worktree nova contém apenas o que está no repositório, ou seja, sem pacotes instalados e sem o arquivo `.env`. Os comandos de preparação de um projeto colocam isso lá antes de o agente começar e podem iniciar um servidor de desenvolvimento (veja [Comandos para as worktrees de um projeto](/guide/projects#commands-for-a-projects-worktrees)).
 - **Instantâneos**: em um worktree, o app guarda um instantâneo dos arquivos a cada mensagem que você envia, para que [Editar a partir daqui](#edit-from-here) possa restaurá-los.
-- **Ver**: o menu da sessão (⋯) → **Pasta e código** → **Worktree: agent/…** mostra o branch e aquele de que ele partiu, a pasta dele, quantos commits ele tem à frente ou atrás, e as alterações ainda sem commit, com **Revisar as alterações** e **Abrir no Git**.
+- **Ver**: o menu da sessão (⋯) → **Pasta e código** → **Worktree: agent/…** mostra o branch e aquele de que ele partiu, a pasta dele, quantos commits ele tem à frente ou atrás, e as alterações ainda sem commit, com **Revisar as alterações** e **Abrir no Git**. Quando o projeto tem comandos de worktree, também mostra como foi cada um, com a **Saída**, **Executar de novo** para a preparação, e **Início** ou **Parar** para o servidor de desenvolvimento ao lado do endereço dele.
 - **Remover** quando o trabalho terminar: na mesma caixa de diálogo, **Remover worktree**. A pasta some; a sessão mantém o histórico.
   - O branch permanece, então nada do que foi commitado se perde, a menos que você marque **Excluir também o branch …** (um branch sem nada novo é excluído de qualquer jeito).
   - Se houver alterações sem commit, marque antes **Descartar as … alterações sem commit**.
@@ -1061,12 +1062,13 @@ A partir do branch de uma sessão, o menu da sessão (⋯) → **Pasta e código
 - **Escrever para mim** cria um rascunho do título e da descrição a partir dos commits e do diff.
 - Uma caixa de seleção pode fazer commit das alterações pendentes antes.
 - **Rascunho** marca o pull request como rascunho.
+- **Acordar o agente quando houver novidades** faz o agente da sessão saber o que acontece com ele: verificações que falharam ou passaram, comentários, revisões e conflitos (veja [Acordar o agente quando houver novidades](/guide/files-git#wake-the-agent-for-news)).
 - O branch é enviado quando você pressiona **Abrir pull request**.
 - **Vincular um pull request que já existe…** vincula um que foi aberto em outro lugar.
 
 Links para pull requests e issues dos servidores das suas contas também aparecem como chips em [respostas e mensagens](#turns-steps-and-replies).
 
-Depois de vinculado, o estado e as verificações dele aparecem como um selo na barra lateral e no cabeçalho, e são atualizados a cada poucos minutos, com um aviso quando ele é mesclado ou quando as verificações terminam. O mesmo item de menu, agora **Pull request #12**, tem **Abrir no GitHub** (ou no Gitea), **Revisar as alterações**, **Verificar agora** e **Desvincular**. **Revisar as alterações** no submenu percorre o que o branch altera, arquivo por arquivo. Veja [Arquivos, Git, Terminal e Preview](/guide/files-git).
+Depois de vinculado, o estado e as verificações dele aparecem como um selo na barra lateral e no cabeçalho, e são atualizados a cada poucos minutos, com um aviso quando ele é mesclado ou quando as verificações terminam. O mesmo item de menu, agora **Pull request #12**, tem **Abrir no GitHub** (ou no Gitea), **Revisar as alterações**, **Verificar agora**, **Desvincular** e a opção **Acordar o agente quando houver novidades**. **Revisar as alterações** no submenu percorre o que o branch altera, arquivo por arquivo. Veja [Arquivos, Git, Terminal e Preview](/guide/files-git).
 
 ## Quando um limite de uso interrompe uma sessão
 
@@ -1390,6 +1392,7 @@ O botão ⋯ no canto superior direito de uma sessão abre o menu dela. Alguns i
 - "Avise a sessão sobre o retriever que os scripts de avaliação moveram, e me avise se ela parar ou atingir o limite."
 - "A sessão para a qual escrevi antes respondeu à minha mensagem?"
 - "Vincule o pull request que você abriu na sua resposta, para eu ver se ele foi mesclado e se as verificações passam."
+- “Acompanhe o pull request que você abriu: corrija o que falhar e responda aos comentários de revisão até ele ser mesclado.”
 - "Quais sessões posso endereçar com & a partir desta, e quais delas estão em andamento?"
 - "Enviei minha pergunta à sessão de dados com &: o que ela respondeu?"
 - "Alguma outra sessão está trabalhando agora neste repositório, e alguma delas está alterando arquivos que estou prestes a editar?"

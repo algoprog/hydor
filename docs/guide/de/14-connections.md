@@ -338,6 +338,20 @@ Auch Apps können Keys brauchen (den eines Wetterdienstes, eines Kartenanbieters
 
 Ein Name, der schon im Tresor vorhanden ist, wird abgelehnt: Gib stattdessen diesem Key einen neuen Wert.
 
+### Wenn du einen Key in eine Nachricht einfügst
+
+Ein Key, der in eine Nachricht eingefügt wird, würde in der Unterhaltung bleiben, wo der Agent und der Anbieter seines Modells ihn lesen. Wenn du also einen in ein Nachrichtenfeld einfügst, tritt an seine Stelle eine Markierung mit einem Namen, etwa `[GITHUB_TOKEN, not saved yet]`, und eine Zeile über dem Feld fragt, was damit geschehen soll:
+
+- **Im Tresor speichern** (oder **Alles speichern** bei mehreren): Er wird hier unter dem angezeigten Namen aufbewahrt, den du vorher ändern kannst. Die Markierung wird zu `[GITHUB_TOKEN, in the vault]`, und der Agent verwendet den Key unter diesem Namen, ohne ihn zu sehen.
+- **Unverändert einfügen**: Der Key kommt doch in die Nachricht.
+- **×** nimmt ihn heraus.
+
+Unter jedem Key legt ein Kästchen fest, ob gilt: **Befehle auf diesem Computer dürfen den Key verwenden**, und du siehst die Hosts, an die ein bekannter Key gesendet werden darf (ein GitHub-Token: api.github.com und github.com). Ändern kannst du das später mit dem Stift im Tab „Keys“. Wenn im Tresor bereits ein anderer Key mit diesem Namen ist, wählst du **Ersetzen** oder **Beide behalten**.
+
+Die Nachricht wartet, bis du dich entschieden hast. Bis dahin ist der Key nur auf der geöffneten Seite: Er ist nicht im Entwurf, und wenn du die Seite schließt, wird er vergessen.
+
+Erkannt werden Keys bekannter Dienste (GitHub, OpenAI, Anthropic, Stripe, AWS, Google, Hugging Face, Slack und andere), private Keys, Adressen mit einem Passwort darin und die Zeilen einer `.env`-Datei, deren Namen sie als geheim ausweisen. Um ohne die Prüfung einzufügen, drücke Ctrl+Shift+V (⌘⇧V auf einem Mac). Sie funktioniert auf der Startseite, in einer Sitzung, in einer wartenden Nachricht und in der Antwort auf eine Frage. [Vertrauliche Sitzungen](/guide/sessions#keep-a-session-confidential) und Konten, die keinem Administrator gehören, haben keine solche Prüfung, da sie den Tresor nicht nutzen können.
+
 ### Einem Key einen neuen Wert geben
 
 Klicke auf den Kreispfeil (**Neuer Wert**) neben dem Key, füge den neuen Wert in **Neuer Wert** ein und klicke auf **Ersetzen**. Die Hosts, der Hinweis und die Übermittlung bleiben, wie sie waren.

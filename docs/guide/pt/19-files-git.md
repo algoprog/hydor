@@ -904,7 +904,8 @@ Para abrir um:
 3. Se houver alterações sem commit, marque **Commit the … uncommitted changes first, with the title as the message** para incluí-las. Caso contrário, elas ficam de fora. (Vem marcado quando o branch ainda não tem commits.)
 4. Escreva um título e uma descrição (Markdown), ou clique em **Escrever para mim**: o [modelo auxiliar](/settings?s=models&find=Helper%20model) lê os commits, as alterações e a tarefa dada à sessão e escreve os dois. É preciso pelo menos um commit.
 5. Marque **Rascunho** para abri-lo como rascunho. (O Gitea marca um rascunho com "WIP:" antes do título.)
-6. Clique em **Abrir pull request**. O app envia o branch, abre o pull request, o vincula à sessão e o abre em uma nova aba.
+6. Marque **Acordar o agente quando houver novidades** para que o agente da sessão acompanhe o pull request até o fim (veja [abaixo](#wake-the-agent-for-news)).
+7. Clique em **Abrir pull request**. O app envia o branch, abre o pull request, vincula-o à sessão e o abre em uma nova aba.
 
 Se o branch já tiver um pull request aberto, a caixa de diálogo avisa e oferece **Vincular a esta sessão**. Para vincular qualquer outro, clique em **Vincular um pull request que já existe…**, cole o endereço dele e clique em **Link**.
 
@@ -918,6 +919,24 @@ Clique no número no cabeçalho (ou em **Pull request #12** no menu da sessão �
 - **Revisar as alterações**: a página de revisão, abaixo.
 - **Verificar agora**: pede o estado e as verificações na hora.
 - **Desvincular**: o tira da sessão (o pull request em si continua).
+- **Acordar o agente quando houver novidades**: a opção descrita a seguir.
+
+### Acordar o agente quando houver novidades
+
+Com **Acordar o agente quando houver novidades** ativada, o agente da sessão fica sabendo o que acontece com o pull request e pode agir: corrigir uma verificação que falhou, responder a uma revisão, resolver um conflito. Ative-a na caixa de diálogo do pull request, marque-a ao abrir um ou peça ao agente para acompanhá-lo. Um sino ao lado do número no cabeçalho mostra que ela está ativada.
+
+O agente recebe uma mensagem quando:
+
+- **as verificações falham**: a primeira falha na hora, com o que a verificação diz, e as demais juntas depois que o restante terminar;
+- **as verificações passam**, todas elas;
+- **alguém comenta ou faz uma revisão**: pessoas que podem fazer push no repositório, e bots no GitHub. Um comentário de qualquer outra pessoa nunca chega ao agente, já que qualquer um pode escrever em um repositório público; em vez disso, você recebe um aviso sobre ele;
+- **ele entra em conflito** com o branch de destino.
+
+Na conversa, cada uma aparece como uma linha, como **Pull request · As verificações falharam**, que se abre para mostrar a mensagem inteira. O app verifica a cada dois minutos. Um agente que está trabalhando recebe a novidade quando o turno dele termina.
+
+O acompanhamento termina sozinho quando o pull request é mesclado ou fechado (você recebe o aviso; o agente só é acordado na mesclagem se você tiver pedido algo para ele fazer nesse momento) e quando a sessão é arquivada. Ele também termina quando comentários, sozinhos, acordaram o agente dez vezes seguidas, para que dois bots não fiquem conversando entre si sem parar; ative-o novamente para continuar. O agente não mescla nada, a menos que você tenha pedido.
+
+Essa opção não é oferecida para o Antigravity CLI (nele, o app não inicia turnos por conta própria), em uma [sessão confidencial](/guide/sessions#keep-a-session-confidential) ou sem uma conta em [Controle de código-fonte](/settings?s=scm). O pull request de um subagente do Hydor é acompanhado pela sessão que o iniciou.
 
 ## Revisar o que um branch altera
 

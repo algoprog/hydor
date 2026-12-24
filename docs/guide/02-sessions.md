@@ -1047,8 +1047,9 @@ A [confidential session](#keep-a-session-confidential) exports as well, and its 
 A worktree is a separate copy of a repository's files on a new branch, so an agent can change things without touching your own copy, and several agents can work on one repository at once.
 
 - **Start one**: on the start page, open **Folder** and turn on **New worktree from …** (the folder must be in a git repository). The app makes a branch named `agent/` plus a few words of your task, from the branch checked out, and a folder for it in the app's data folder. The switch is kept for next time.
+- **Have it ready to work in**: a new worktree holds only what is in the repository, so no installed packages and no `.env` file. A project's setup commands put those there before the agent starts, and can start a dev server (see [Commands for a project's worktrees](/guide/projects#commands-for-a-projects-worktrees)).
 - **Snapshots**: in a worktree, the app keeps a snapshot of the files each time you send a message, so [Edit from here](#edit-from-here) can put them back.
-- **See it**: the session's menu (⋯) → **Folder and code** → **Worktree: agent/…** shows the branch and the one it came from, its folder, how many commits it is ahead or behind, and uncommitted changes, with **Review its changes** and **Open in Git**.
+- **See it**: the session's menu (⋯) → **Folder and code** → **Worktree: agent/…** shows the branch and the one it came from, its folder, how many commits it is ahead or behind, and uncommitted changes, with **Review its changes** and **Open in Git**. When the project has worktree commands, it also shows how each went, with its **Output**, **Run again** for the setup, and **Start** or **Stop** for the dev server beside its address.
 - **Remove it** when the work is done: in the same dialog, **Remove worktree**. The folder goes; the session keeps its history.
   - The branch stays, so nothing committed is lost, unless you tick **Delete branch … too** (a branch with nothing new on it goes anyway).
   - With uncommitted changes, tick **Discard the … uncommitted changes** first.
@@ -1061,12 +1062,13 @@ From a session's branch, the session's menu (⋯) → **Folder and code** → **
 - **Write it for me** drafts the title and description from the commits and the diff.
 - A box can commit uncommitted changes first.
 - **Draft** marks it as a draft.
+- **Wake the agent for news** has the session's agent hear of what happens to it: failed or passed checks, comments, reviews and conflicts (see [Wake the agent for news](/guide/files-git#wake-the-agent-for-news)).
 - The branch is pushed when you press **Open pull request**.
 - **Link a pull request that already exists…** links one opened elsewhere.
 
 Links to pull requests and issues of your accounts' servers also show as chips in [replies and messages](#turns-steps-and-replies).
 
-Once linked, its state and checks show as a badge in the sidebar and the header, and update every few minutes, with a notice when it is merged or its checks finish. The same menu item, now **Pull request #12**, has **Open on GitHub** (or Gitea), **Review the changes**, **Check now** and **Unlink**. **Review the changes** in the submenu goes through what the branch changes, file by file. See [Files, Git, Terminal and Preview](/guide/files-git).
+Once linked, its state and checks show as a badge in the sidebar and the header, and update every few minutes, with a notice when it is merged or its checks finish. The same menu item, now **Pull request #12**, has **Open on GitHub** (or Gitea), **Review the changes**, **Check now**, **Unlink** and the switch **Wake the agent for news**. **Review the changes** in the submenu goes through what the branch changes, file by file. See [Files, Git, Terminal and Preview](/guide/files-git).
 
 ## When a usage limit stops a session
 
@@ -1390,6 +1392,7 @@ The ⋯ button at the top right of a session opens its menu. Some items show onl
 - "Tell the session about the retriever that the eval scripts moved, and let me know if it stops or hits its limit."
 - "Did the session I wrote to earlier answer my message?"
 - "Link the pull request you opened in your reply, so I can see whether it is merged and its checks pass."
+- "Watch the pull request you opened: fix what fails and answer the review comments until it is merged."
 - "Which sessions can I address with & from this one, and which of them are at work?"
 - "I sent my question to the data session with &: what did it answer?"
 - "Is any other session working in this repo right now, and are any of them changing files I'm about to edit?"

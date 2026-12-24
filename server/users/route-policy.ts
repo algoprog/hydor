@@ -296,6 +296,8 @@ export function workspaceProjectFolder(userId: string, name: string): string {
  */
 export function confineProjectBody(db: DB, user: AuthStateUser, body: Record<string, unknown>): Record<string, unknown> {
   if (isAdmin(user)) return body;
+  // They run as the person who runs the app, outside any sandbox.
+  if (body.worktree !== undefined) throw new HttpError(403, 'Only an admin sets the commands of a project’s worktrees');
   // A group may bring together only projects the account can see.
   if (Array.isArray(body.members)) for (const m of body.members) if (!hasLevel(projectPermission(db, user, String(m)), 'view')) throw new HttpError(403, 'Permission denied');
   const real = (f: unknown): string => {

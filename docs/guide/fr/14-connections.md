@@ -338,6 +338,20 @@ Les apps peuvent aussi avoir besoin de clés (celle d’un service météo, d’
 
 Un nom déjà présent dans le coffre est refusé : donnez plutôt une nouvelle valeur à cette clé.
 
+### Quand vous collez une clé dans un message
+
+Une clé collée dans un message resterait dans la conversation, où l’agent et le fournisseur de son modèle la lisent. Ainsi, quand vous en collez une dans une zone de message, un repère portant un nom prend sa place, comme `[GITHUB_TOKEN, not saved yet]`, et une ligne au-dessus de la zone demande quoi en faire :
+
+- **Enregistrer dans le coffre** (ou **Tout enregistrer** s’il y en a plusieurs) : la clé y est conservée sous le nom affiché, que vous pouvez modifier au préalable. Le repère devient `[GITHUB_TOKEN, in the vault]`, et l’agent utilise la clé par ce nom sans la voir.
+- **Coller tel quel** : la clé est finalement placée dans le message.
+- **×** la retire.
+
+Sous chaque clé, une case indique si **Les commandes sur cet ordinateur peuvent l’utiliser**, ainsi que les hôtes auxquels une clé connue peut être envoyée (un jeton GitHub : api.github.com et github.com). Vous pourrez les modifier plus tard avec le crayon dans l’onglet Clés. Quand le coffre contient une autre clé portant ce nom, vous choisissez **La remplacer** ou **Garder les deux**.
+
+Le message attend que vous ayez décidé. D’ici là, la clé se trouve uniquement dans la page ouverte : elle n’est pas dans le brouillon, et fermer la page l’efface.
+
+La détection repère les clés de services connus (GitHub, OpenAI, Anthropic, Stripe, AWS, Google, Hugging Face, Slack et d’autres), les clés privées, les adresses contenant un mot de passe, et les lignes d’un fichier `.env` dont le nom indique qu’elles sont secrètes. Pour coller sans ce contrôle, appuyez sur Ctrl+Shift+V (⌘⇧V sur Mac). Il fonctionne sur la page de démarrage, dans une session, dans un message en attente et dans la réponse à une question. Les [sessions confidentielles](/guide/sessions#keep-a-session-confidential) et les comptes qui ne sont pas administrateurs n’ont pas ce contrôle, car ils ne peuvent pas utiliser le coffre.
+
 ### Donner une nouvelle valeur à une clé
 
 Cliquez sur la flèche circulaire (**Nouvelle valeur**) à côté de la clé, collez la nouvelle valeur dans **Nouvelle valeur**, puis cliquez sur **La remplacer**. Les hôtes, la note et le mode d’envoi restent inchangés.

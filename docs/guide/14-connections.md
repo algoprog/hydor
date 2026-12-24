@@ -338,6 +338,20 @@ Apps can need keys too (a weather service's, a maps provider's): an app names th
 
 A name that is already in the vault is refused: give that key a new value instead.
 
+### When you paste a key into a message
+
+A key pasted into a message would stay in the conversation, where the agent and its model's provider read it. So when you paste one into a message box, a mark with a name takes its place, such as `[GITHUB_TOKEN, not saved yet]`, and a row above the box asks what to do with it:
+
+- **Save in the vault** (or **Save all** for several): it is kept here under the name shown, which you can change first. The mark becomes `[GITHUB_TOKEN, in the vault]`, and the agent uses the key by that name without seeing it.
+- **Paste as it is**: the key goes into the message after all.
+- **×** takes it out.
+
+Under each key a box says whether **Commands on this computer may use it**, and the hosts a well-known key may be sent to (a GitHub token: api.github.com and github.com). Change those later with the pencil on the Keys tab. When the vault has another key by that name, you choose **Replace it** or **Keep both**.
+
+The message waits until you have decided. Until then the key is only in the open page: it is not in the draft, and closing the page forgets it.
+
+It catches keys of well-known services (GitHub, OpenAI, Anthropic, Stripe, AWS, Google, Hugging Face, Slack and others), private keys, addresses with a password in them, and the lines of an `.env` file whose names say they are secret. To paste without the check, press Ctrl+Shift+V (⌘⇧V on a Mac). It works on the start page, in a session, in a waiting message and in the answer to a question. [Confidential sessions](/guide/sessions#keep-a-session-confidential) and accounts that are not an administrator's have no such check, as they cannot use the vault.
+
 ### Give a key a new value
 
 Click the circular arrow (**New value**) beside the key, paste the new value into **New value**, and click **Replace it**. The hosts, note and how it is sent stay as they were.

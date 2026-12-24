@@ -18,6 +18,7 @@ import { Elapsed } from './items';
 import { allAnswered, answerOf, QuestionForm, type Picks } from './QuestionForm';
 import { tr } from '../../i18n/runtime';
 import { MemoryBuildCard } from './MemoryBuildCard';
+import { WorktreeSetupCard } from './WorktreeSetup';
 import { ChooseCard } from '../webapps/ChooseCard';
 import { KindsCard } from '../webapps/KindsCard';
 import { ApprovalFacts } from './ApprovalFacts';
@@ -56,6 +57,7 @@ const SignatureApproval = lazy(() => import('../signatures/Cards').then((m) => (
 /** `base`: the machine the session is on, when it is not the one the page shows (the inbox lists them all). */
 export function ApprovalCard(props: { a: ApprovalRequest; sessionKey: string; agent: Agent; id?: string; base?: string; onDone?: () => void }) {
   // Whether to build the project's memory first, and the build while the agent's first message waits for it.
+  if (props.a.setup) return <WorktreeSetupCard a={props.a} sessionKey={props.sessionKey} id={props.id} base={props.base} onDone={props.onDone} />;
   if (props.a.memory) return <MemoryBuildCard a={props.a} sessionKey={props.sessionKey} id={props.id} base={props.base} onDone={props.onDone} />;
   if (props.a.kinds) return <KindsCard a={props.a} sessionKey={props.sessionKey} id={props.id} base={props.base} onDone={props.onDone} />;
   if (props.a.choose) return <ChooseCard a={props.a} sessionKey={props.sessionKey} id={props.id} base={props.base} onDone={props.onDone} />;

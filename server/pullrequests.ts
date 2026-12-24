@@ -368,16 +368,143 @@ export async function refreshPr(db: DB, pr: PullRequestInfo): Promise<PullReques
 }
 
 async function checksOf(h: Hosted, sha: string): Promise<PullRequestInfo['checks']> {
-  const st = await call(h.account, 'GET', `/repos/${h.owner}/${h.repo}/commits/${sha}/status`);
-  const states: string[] = (st?.statuses ?? []).map((s: any) => String(s.state ?? s.status));
+  return checksState(await checkList(h, sha));
+}
+
+/** One check of a commit: a status someone set, or a check run (GitHub). */
+export interface PrCheck {
+  name: string;
+  state: 'pending' | 'success' | 'failure';
+  url?: string;
+  /** What it says of itself ("3 tests failed"). */
+  says?: string;
+}
+
+const checksState = (checks: PrCheck[]): PullRequestInfo['checks'] =>
+  !checks.length ? undefined : checks.some((c) => c.state === 'failure') ? 'failure' : checks.some((c) => c.state === 'pending') ? 'pending' : 'success';
+
+async function checkList(h: Hosted, sha: string): Promise<PrCheck[]> {
+  const at = `/repos/${h.owner}/${h.repo}/commits/${sha}`;
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+  const st = await call(h.account, 'GET', `${at}/status`);
+  const out: PrCheck[] = (st?.statuses ?? []).map((s: any) => {
+    const state = String(s.state ?? s.status);
+    return { name: text(s.context) ?? 'status', state: state === 'failure' || state === 'error' ? 'failure' : state === 'pending' || state === 'warning' ? 'pending' : 'success', url: text(s.target_url), says: text(s.description) };
+  });
   if (h.account.provider === 'github') {
-    const runs = await call(h.account, 'GET', `/repos/${h.owner}/${h.repo}/commits/${sha}/check-runs?per_page=100`).catch(() => null);
-    for (const r of runs?.check_runs ?? []) states.push(r.status !== 'completed' ? 'pending' : ['success', 'neutral', 'skipped'].includes(r.conclusion) ? 'success' : 'failure');
+    const runs = await call(h.account, 'GET', `${at}/check-runs?per_page=100`).catch(() => null);
+    for (const r of runs?.check_runs ?? []) {
+      const state = r.status !== 'completed' ? 'pending' : ['success', 'neutral', 'skipped'].includes(r.conclusion) ? 'success' : 'failure';
+      const says = text(r.output?.title) ?? (r.conclusion === 'action_required' ? 'needs a maintainer’s approval' : r.conclusion === 'timed_out' ? 'ran out of time' : r.conclusion === 'cancelled' ? 'cancelled' : undefined);
+      out.push({ name: text(r.name) ?? 'check', state, url: text(r.html_url) ?? text(r.details_url), says });
+    }
   }
-  if (!states.length) return undefined;
-  if (states.some((s) => s === 'failure' || s === 'error')) return 'failure';
-  if (states.some((s) => s === 'pending' || s === 'warning')) return 'pending';
-  return 'success';
+  return out;
+}
+
+// ---- all that a watch reads --------------------------------------------------------------------
+
+/** A comment on the pull request, on a line of it, or a review. */
+export interface PrComment {
+  /** Unique on the pull request: its kind and the host's id. */
+  id: string;
+  at: number;
+  by: string;
+  /** Written by the account the app reads it with: the person, or an agent of theirs. */
+  mine: boolean;
+  /** By someone with a say in the repository (who can push to it), or an app its owner put there. */
+  trusted: boolean;
+  verdict?: 'approved' | 'changes';
+  body: string;
+  url?: string;
+  path?: string;
+  line?: number;
+}
+
+/** A pull request as a watch sees it (server/prwatch): its state, each check, and what was written since a time. */
+export interface PrSnapshot {
+  pr: PullRequestInfo;
+  sha: string;
+  head: string;
+  base: string;
+  /** Whether it conflicts with its base; null while the host works it out. */
+  conflict: boolean | null;
+  checks: PrCheck[];
+  comments: PrComment[];
+}
+
+/** Everything a list has, a page at a time (at most ten). */
+async function pages(acc: Account, p: string): Promise<any[]> {
+  const size = acc.provider === 'github' ? 100 : 50;
+  const out: any[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const list = await call(acc, 'GET', `${p}${p.includes('?') ? '&' : '?'}${acc.provider === 'github' ? 'per_page' : 'limit'}=${size}&page=${page}`);
+    if (!Array.isArray(list)) break;
+    out.push(...list);
+    if (list.length < size) break;
+  }
+  return out;
+}
+
+const SAY_TTL = 3600_000;
+const sayCache = new Map<string, { at: number; yes: boolean }>();
+
+/** Whether someone may push to a Gitea repository, which does not say so with their comments. When it cannot be told, no. */
+async function hasSay(h: Hosted, login: string): Promise<boolean> {
+  if (login.toLowerCase() === h.owner.toLowerCase()) return true;
+  const key = `${h.account.id}:${h.owner}/${h.repo}:${login}`;
+  const hit = sayCache.get(key);
+  if (hit && Date.now() - hit.at < SAY_TTL) return hit.yes;
+  const p = await call(h.account, 'GET', `/repos/${h.owner}/${h.repo}/collaborators/${encodeURIComponent(login)}/permission`).catch(() => null);
+  const yes = ['write', 'admin', 'owner'].includes(String(p?.permission));
+  sayCache.set(key, { at: Date.now(), yes });
+  if (sayCache.size > 500) sayCache.delete(sayCache.keys().next().value!);
+  return yes;
+}
+
+/** The pull request as it is now, with what was written on it from `since` (the host's time, in ms) on. */
+export async function prSnapshot(db: DB, pr: PullRequestInfo, since: number): Promise<PrSnapshot> {
+  const acc = accounts(db).find((a) => a.provider === pr.provider && pr.url.startsWith(a.web + '/'));
+  if (!acc) throw new HttpError(400, 'No account for that server: add one in Settings → Source control');
+  const [owner, repo] = pr.repo.split('/');
+  const h: Hosted = { account: acc, owner, repo };
+  const at = `/repos/${owner}/${repo}`;
+  const p = await call(acc, 'GET', `${at}/pulls/${pr.number}`);
+  const info = toInfo(h, p);
+  const out: PrSnapshot = { pr: info, sha: String(p?.head?.sha ?? ''), head: String(p?.head?.ref ?? ''), base: String(p?.base?.ref ?? ''), conflict: null, checks: [], comments: [] };
+  if (info.state === 'merged' || info.state === 'closed') return out;
+  // GitHub says null while it works it out. Gitea says "not mergeable" of a draft too, and meanwhile (the watch asks twice).
+  if (typeof p?.mergeable === 'boolean') out.conflict = p.mergeable ? false : acc.provider === 'gitea' && info.state === 'draft' ? null : true;
+  if (out.sha) out.checks = await checkList(h, out.sha);
+  info.checks = checksState(out.checks);
+
+  const from = since > 0 ? `?since=${encodeURIComponent(new Date(since).toISOString())}` : '';
+  const github = acc.provider === 'github';
+  const [comments, reviews] = await Promise.all([pages(acc, `${at}/issues/${pr.number}/comments${from}`), pages(acc, `${at}/pulls/${pr.number}/reviews`)]);
+  const raw: { c: any; id: string; at: number; verdict?: PrComment['verdict'] }[] = comments.map((c) => ({ c, id: `c${c.id}`, at: date(c.created_at) ?? 0 }));
+  const recent = reviews.map((r) => ({ r, at: date(r.submitted_at) ?? 0, state: String(r.state ?? '').toUpperCase() })).filter((r) => r.at >= since && r.state !== 'PENDING' && r.state !== 'REQUEST_REVIEW');
+  for (const { r, at, state } of recent) {
+    const verdict = state === 'APPROVED' ? 'approved' : state === 'CHANGES_REQUESTED' || state === 'REQUEST_CHANGES' ? 'changes' : undefined;
+    // A review with nothing but comments on lines says nothing of its own.
+    if (verdict || String(r.body ?? '').trim()) raw.push({ c: r, id: `r${r.id}`, at, verdict });
+  }
+  // Comments on lines: GitHub lists them all together, Gitea with their review.
+  const lines = github ? await pages(acc, `${at}/pulls/${pr.number}/comments${from}`) : (await Promise.all(recent.filter(({ r }) => r.comments_count !== 0).map(({ r }) => call(acc, 'GET', `${at}/pulls/${pr.number}/reviews/${r.id}/comments`)))).flat().filter(Boolean);
+  for (const c of lines) raw.push({ c, id: `l${c.id}`, at: date(c.created_at) ?? 0 });
+  for (const x of raw) {
+    if (x.at < since) continue;
+    const by = String(x.c.user?.login ?? 'someone');
+    const mine = !!acc.login && by.toLowerCase() === acc.login.toLowerCase();
+    const trusted = mine || (github ? x.c.user?.type === 'Bot' || ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(String(x.c.author_association)) : await hasSay(h, by));
+    const line = Number(x.c.line ?? x.c.original_line ?? x.c.position ?? 0);
+    out.comments.push({ id: x.id, at: x.at, by, mine, trusted, ...(x.verdict ? { verdict: x.verdict } : {}), body: String(x.c.body ?? ''), ...(x.c.html_url ? { url: String(x.c.html_url) } : {}), ...(x.c.path ? { path: String(x.c.path) } : {}), ...(x.c.path && line > 0 ? { line } : {}) });
+  }
+  return out;
+}
+
+/** The pull request a session's branch has open, when an account covers its server. */
+export async function prOfBranch(db: DB, cwd: string, wt?: WorktreeInfo): Promise<PullRequestInfo | null> {
+  return (await prDraft(db, cwd, wt)).existing ?? null;
 }
 
 // ---- chips in messages -------------------------------------------------------------------------

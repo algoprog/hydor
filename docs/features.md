@@ -13,6 +13,8 @@ How the start page and the folder menu work, what the app remembers for each pla
 ![The start page with model, folder and Options inside the message box](guide/images/sessions-start.webp)
 
 - **Start in any folder.** Start a Claude Code or Codex session in any folder, optionally in a worktree of its own (a new branch in a separate folder, so several agents can change one repository at once).
+  - **Worktrees ready to work in**: a project's setup commands install the packages and copy the settings files before the agent starts, start a dev server on a port of its own, and clean up when the session is archived.
+  - A repository can bring its own in `.hydor/worktree.json`: they run only once you allowed exactly those commands.
   - The folder menu lists your projects and the folders you used last under their own headings, each with where it is (a project's own folder only as the project), with Browse for any other folder and a new task folder.
   - It opens on the side of its chip with more room and fits without scrolling.
   - Pick the model and folder in the message box. On desktop, **Runs on** sits just before **Model**. On any device, **Options** holds **Runs on** (the program and where it runs, including the cloud), **Agent**, **Effort** and **Permissions**. Use **+** to attach files or screenshots where capture is supported. On phones without capture, the attachment button opens the file picker directly.
@@ -1803,6 +1805,7 @@ Services signed in once for every agent and app, with a vault for keys and a hol
   - The server can send with `sendMail` (server/mail/send.ts). Outlook.com and Microsoft 365 are not possible this way: Microsoft turned off app passwords for them.
 - **Keys and sign-ins** live in an encrypted vault:
   - When a task needs one that isn't there, the agent asks with a card (one key, or a sign-in's fields), and uses it by name without ever seeing it, in API calls and site sign-ins on the hosts you allow, and in commands on this computer that you allow (what they print comes back masked).
+  - **A key pasted into a message** is caught before it is sent: a mark with its name takes its place, and one click keeps it in the vault, so it never enters the conversation.
   - Several keys come on **one card**, a tab each (rows on a phone), with who gives each, how to get it in short steps, a link to the provider's page, a quiet warning when a paste plainly is not it, **Skip for now** where it may be, and a saved one offered as it is or replaced, never shown.
   - The agent hears once every needed one is saved, per key saved, skipped or left. Removing a key names the apps that use it, and web apps that keep their own value under that name.
   - When an app needs something from you partway through (a date, a choice, a page to approve on), its form shows as a card in the session, whichever agent is working; Codex's own servers ask the same way.
@@ -3293,6 +3296,7 @@ A table, a chart, key figures, a ranking, a histogram with box plots or values o
 Pull requests, review, sharing and exporting what a session did.
 
 - **Open a pull request** on GitHub or Gitea from a session's branch, with a description written for you by the helper model. Its state and checks show in the sidebar.
+- **Wake the agent for news** of a pull request: the session's agent hears when its checks fail or pass, someone who can push comments or reviews, or it conflicts, and works on it until it is merged or closed. Comments by strangers on a public repository never reach it. On GitHub and Gitea, looked at every two minutes; it stops after ten wakes in a row for comments alone.
 - **Pull requests and issues as chips** in replies and in your messages: a link to one on GitHub or Gitea, or a `#123` in a session whose folder is that repository, shows its state's icon and colour (open, draft, merged, closed), title, number and checks, and opens its page. The host is asked by the server with your source-control accounts and the answer kept for a few minutes; without an account the plain link stays. A link to another session of the app shows as a chip with its title and a dot while it is at work.
 - **Review what a branch changes** file by file, mark files viewed, and let a guide put them in an order that is easy to read, with a note on each.
 - **Share a session** with a read-only link that ends when you want.

@@ -904,7 +904,8 @@ To open one:
 3. If there are uncommitted changes, tick **Commit the … uncommitted changes first, with the title as the message** to include them. Otherwise they stay out. (It's ticked for you when the branch has no commits yet.)
 4. Write a title and a description (Markdown), or click **Write it for me**: the [helper model](/settings?s=models&find=Helper%20model) reads the commits, the changes and the task the session was given, and writes both. It needs at least one commit.
 5. Tick **Draft** to open it as a draft. (Gitea marks a draft with "WIP:" before the title.)
-6. Click **Open pull request**. The app pushes the branch, opens the pull request, links it to the session and opens it in a new tab.
+6. Tick **Wake the agent for news** to have the session's agent see the pull request through (see [below](#wake-the-agent-for-news)).
+7. Click **Open pull request**. The app pushes the branch, opens the pull request, links it to the session and opens it in a new tab.
 
 If the branch already has an open pull request, the dialog says so and offers **Link it to this session**. To link any other one, click **Link a pull request that already exists…**, paste its address and click **Link**.
 
@@ -918,6 +919,24 @@ Click the number in the header (or **Pull request #12** in the session's menu �
 - **Review the changes**: the review page, below.
 - **Check now**: asks for its state and checks at once.
 - **Unlink**: takes it off the session (the pull request itself stays).
+- **Wake the agent for news**: the switch described next.
+
+### Wake the agent for news
+
+With **Wake the agent for news** on, the session's agent hears what happens to the pull request and can act on it: fix a failed check, answer a review, settle a conflict. Turn it on in the pull request's dialog, tick it when you open one, or ask the agent to watch it. A bell beside the number in the header shows it is on.
+
+The agent gets a message when:
+
+- **checks fail**: the first failure at once, with what the check says, and the others together once the rest have finished;
+- **checks pass**, all of them;
+- **someone comments or reviews**: people who can push to the repository, and bots on GitHub. A comment by anyone else never reaches the agent, as anyone can write on a public repository; you get a notice of it instead;
+- **it conflicts** with the branch it goes into.
+
+In the conversation each shows as one line, such as **Pull request · Checks failed**, which opens to the whole message. The app looks every two minutes. An agent that is working gets the news when its turn ends.
+
+It ends by itself when the pull request is merged or closed (you get the notice; the agent is woken at the merge only when you asked it for something to do then), and when the session is archived. It also ends when comments alone have woken the agent ten times in a row, so that two bots cannot keep each other talking; turn it on again to go on. The agent merges nothing unless you asked it to.
+
+It is not offered for Antigravity CLI (the app starts no turns there by itself), in a [confidential session](/guide/sessions#keep-a-session-confidential), or without an account in [Source control](/settings?s=scm). A Hydor subagent's pull request is watched by the session that started it.
 
 ## Review what a branch changes
 

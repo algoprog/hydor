@@ -904,7 +904,8 @@ Para abrir uno:
 3. Si hay cambios sin confirmar, marca **Commit the … uncommitted changes first, with the title as the message** para incluirlos. Si no, quedan fuera. (Viene marcada cuando la rama aún no tiene commits.)
 4. Escribe un título y una descripción (Markdown), o haz clic en **Escríbelo por mí**: el [modelo auxiliar](/settings?s=models&find=Helper%20model) lee los commits, los cambios y la tarea que se dio a la sesión, y escribe ambos. Necesita al menos un commit.
 5. Marca **Borrador** para abrirlo como borrador. (Gitea marca un borrador con “WIP:” antes del título.)
-6. Haz clic en **Abrir pull request**. La app envía la rama, abre el pull request, lo vincula a la sesión y lo abre en una pestaña nueva.
+6. Marca **Despertar al agente si hay novedades** para que el agente de la sesión acompañe el pull request hasta el final (consulta [más abajo](#wake-the-agent-for-news)).
+7. Haz clic en **Abrir pull request**. La app sube la rama, abre el pull request, lo vincula a la sesión y lo abre en una pestaña nueva.
 
 Si la rama ya tiene un pull request abierto, el diálogo lo indica y ofrece **Vincularlo a esta sesión**. Para vincular cualquier otro, haz clic en **Vincular un pull request que ya existe…**, pega su dirección y haz clic en **Enlace**.
 
@@ -918,6 +919,24 @@ Haz clic en el número del encabezado (o en **Pull request #12** en el menú de 
 - **Revisar los cambios**: la página de revisión, más abajo.
 - **Comprobar ahora**: pide de inmediato su estado y sus comprobaciones.
 - **Desvincular**: lo quita de la sesión (el pull request en sí permanece).
+- **Despertar al agente si hay novedades**: el interruptor que se describe a continuación.
+
+### Despertar al agente si hay novedades
+
+Con **Despertar al agente si hay novedades** activado, el agente de la sesión se entera de lo que le pasa al pull request y puede actuar: arreglar una comprobación fallida, responder a una revisión, resolver un conflicto. Actívalo en el cuadro de diálogo del pull request, márcalo cuando abras uno o pide al agente que le haga seguimiento. Una campana junto al número en el encabezado indica que está activado.
+
+El agente recibe un mensaje cuando:
+
+- **las comprobaciones fallan**: el primer fallo de inmediato, con lo que dice la comprobación, y los demás juntos cuando terminen las restantes;
+- **las comprobaciones pasan**, todas;
+- **alguien comenta o revisa**: personas que pueden hacer push al repositorio y bots en GitHub. Un comentario de cualquier otra persona nunca llega al agente, ya que cualquiera puede escribir en un repositorio público; en su lugar, recibes un aviso;
+- **tiene conflictos** con la rama en la que se va a fusionar.
+
+En la conversación, cada uno aparece como una sola línea, como **Pull request · Las comprobaciones fallaron**, que se despliega para mostrar el mensaje completo. La app comprueba cada dos minutos. Un agente que está trabajando recibe las novedades cuando termina su turno.
+
+Termina solo cuando el pull request se fusiona o se cierra (recibes el aviso; al agente solo se le despierta con la fusión si le pediste que hiciera algo entonces) y cuando la sesión se archiva. También termina cuando los comentarios por sí solos han despertado al agente diez veces seguidas, para que dos bots no puedan mantenerse hablando entre sí; vuelve a activarlo para continuar. El agente no fusiona nada a menos que se lo hayas pedido.
+
+No está disponible para Antigravity CLI (ahí la app no inicia turnos por sí sola), en una [sesión confidencial](/guide/sessions#keep-a-session-confidential) ni sin una cuenta en [Control de código fuente](/settings?s=scm). Al pull request de un subagente de Hydor le hace seguimiento la sesión que lo inició.
 
 ## Revisar lo que cambia una rama
 

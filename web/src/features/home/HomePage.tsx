@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearch } from 'wouter';
 import { ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, CircleHelp, Folder, GitBranch, Lightbulb, SlidersHorizontal, X } from 'lucide-react';
+import { usePastedKeys } from '../connections/PastedKeys';
 import { startTour } from '../tour/Tour';
 import { clearSuggestionDraft, suggestionDraft } from '../suggestions/draft';
 import type { CompletionRule } from '@shared/suggestions';
@@ -322,6 +323,9 @@ function StartComposer({
     ta.current?.focus();
   };
 
+  // A key pasted into the box goes to the vault instead of the message, unless the person says otherwise.
+  const keys = usePastedKeys({ box: 'start', text, setText, field: ta, off: isConfidential(extra), className: 'mx-3 mt-3' });
+
   // Automatic: the tiers pick the model (Best's, and Max's if its agent steps up). Offered where the team is on and the
   // program has tiers (Custom once its Best names a model); a confidential session picks among this computer's models.
   const auto = useAutoModel({ agent, acpId, cat, confidential: isConfidential(extra) });
@@ -439,6 +443,7 @@ function StartComposer({
   const cloud = useCloudStart(!machineId && !confidential && admin);
   const start = () => {
     if (starting.current || !cwd || notSetUp || noModel || (confidential && local && !local.models.length)) return;
+    if (keys.hold()) return;
     // A cloud box: the dialog shows its price, what goes there and how it comes back, and starts nothing until asked.
     if (cloud.on) {
       const prompt = text.trim();
@@ -724,6 +729,7 @@ function StartComposer({
           }}
           className="px-4 pt-4"
         />
+        {keys.panel}
         <textarea
           ref={ta}
           value={text}
@@ -740,6 +746,7 @@ function StartComposer({
           onClick={menu.update}
           onKeyUp={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') && menu.update()}
           onKeyDown={(e) => {
+            keys.onKeyDown(e);
             if (menu.onKeyDown(e)) return;
             if (words.onKeyDown(e)) return;
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && (!mobile || e.metaKey || e.ctrlKey)) {
@@ -752,6 +759,7 @@ function StartComposer({
             }
           }}
           onPaste={(e) => {
+            if (keys.onPaste(e)) return;
             const files = Array.from(e.clipboardData.files);
             if (!files.length) return;
             e.preventDefault();

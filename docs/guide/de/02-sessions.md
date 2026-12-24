@@ -1047,8 +1047,9 @@ Eine [vertrauliche Sitzung](#keep-a-session-confidential) lässt sich ebenfalls 
 Ein Worktree ist eine separate Kopie der Dateien eines Repositorys auf einem neuen Branch, sodass ein Agent Dinge ändern kann, ohne deine eigene Kopie anzufassen, und mehrere Agenten gleichzeitig an einem Repository arbeiten können.
 
 - **Eines starten**: Öffne auf der Startseite **Ordner** und aktiviere **Neues Worktree aus …** (der Ordner muss in einem Git-Repository liegen). Die App erstellt einen Branch namens `agent/` plus ein paar Wörter deiner Aufgabe, ausgehend vom ausgecheckten Branch, und einen Ordner dafür im Datenordner der App. Der Schalter bleibt für das nächste Mal gespeichert.
+- **Startklar zum Arbeiten**: Ein neuer Worktree enthält nur, was im Repository liegt, also keine installierten Pakete und keine `.env`-Datei. Die Einrichtungsbefehle eines Projekts legen beides dort ab, bevor der Agent startet, und können einen Dev-Server starten (siehe [Befehle für die Worktrees eines Projekts](/guide/projects#commands-for-a-projects-worktrees)).
 - **Snapshots**: In einem Worktree speichert die App bei jeder gesendeten Nachricht einen Snapshot der Dateien, damit [Ab hier bearbeiten](#edit-from-here) sie zurücksetzen kann.
-- **Ansehen**: Das Menü der Sitzung (⋯) → **Ordner und Code** → **Worktree: agent/…** zeigt den Branch und den, von dem er abstammt, seinen Ordner, wie viele Commits er voraus oder zurück ist, und nicht committete Änderungen, mit **Änderungen prüfen** und **In Git öffnen**.
+- **Ansehen**: Das Menü der Sitzung (⋯) → **Ordner und Code** → **Worktree: agent/…** zeigt den Branch und den, von dem er abstammt, seinen Ordner, wie viele Commits er voraus oder zurück ist, und nicht committete Änderungen, mit **Änderungen prüfen** und **In Git öffnen**. Wenn das Projekt Worktree-Befehle hat, zeigt es außerdem, wie jeder gelaufen ist, mit seiner **Ausgabe**, **Erneut ausführen** für die Einrichtung sowie **Starten** oder **Stoppen** für den Dev-Server neben dessen Adresse.
 - **Entfernen**, wenn die Arbeit erledigt ist: im selben Dialog mit **Worktree entfernen**. Der Ordner verschwindet; die Sitzung behält ihren Verlauf.
   - Der Branch bleibt bestehen, sodass nichts Committetes verloren geht, es sei denn, du setzt ein Häkchen bei **Branch … auch löschen** (ein Branch ohne neue Inhalte wird ohnehin gelöscht).
   - Bei nicht committeten Änderungen setze zuerst ein Häkchen bei **Die … nicht committeten Änderungen verwerfen**.
@@ -1061,12 +1062,13 @@ Vom Branch einer Sitzung aus öffnet das Menü der Sitzung (⋯) → **Ordner un
 - **Für mich schreiben** entwirft Titel und Beschreibung aus den Commits und dem Diff.
 - Ein Kästchen kann zuvor nicht committete Änderungen committen.
 - **Entwurf** markiert ihn als Entwurf.
+- **Den Agenten bei Neuigkeiten wecken** sorgt dafür, dass der Agent der Sitzung erfährt, was mit ihm passiert: fehlgeschlagene oder bestandene Prüfungen, Kommentare, Reviews und Konflikte (siehe [Den Agenten bei Neuigkeiten wecken](/guide/files-git#wake-the-agent-for-news)).
 - Der Branch wird gepusht, wenn du auf **Pull-Request öffnen** klickst.
 - **Vorhandenen Pull-Request verknüpfen …** verknüpft einen, der anderswo geöffnet wurde.
 
 Links zu Pull-Requests und Issues der Server deiner Konten werden auch als Chips in [Antworten und Nachrichten](#turns-steps-and-replies) angezeigt.
 
-Nach dem Verknüpfen erscheinen sein Status und seine Prüfungen als Badge in der Seitenleiste und in der Kopfzeile und werden alle paar Minuten aktualisiert, mit einem Hinweis, wenn er gemergt wurde oder seine Prüfungen abgeschlossen sind. Derselbe Menüpunkt, jetzt **Pull-Request #12**, bietet **Auf GitHub öffnen** (oder Gitea), **Änderungen prüfen**, **Jetzt prüfen** und **Verknüpfung aufheben**. **Änderungen prüfen** im Untermenü geht Datei für Datei durch, was der Branch ändert. Siehe [Dateien, Git, Terminal und Vorschau](/guide/files-git).
+Nach dem Verknüpfen erscheinen sein Status und seine Prüfungen als Badge in der Seitenleiste und in der Kopfzeile und werden alle paar Minuten aktualisiert, mit einem Hinweis, wenn er gemergt wurde oder seine Prüfungen abgeschlossen sind. Derselbe Menüpunkt, jetzt **Pull-Request #12**, bietet **Auf GitHub öffnen** (oder Gitea), **Änderungen prüfen**, **Jetzt prüfen**, **Verknüpfung aufheben** und den Schalter **Den Agenten bei Neuigkeiten wecken**. **Änderungen prüfen** im Untermenü geht Datei für Datei durch, was der Branch ändert. Siehe [Dateien, Git, Terminal und Vorschau](/guide/files-git).
 
 ## Wenn ein Nutzungslimit eine Sitzung stoppt
 
@@ -1390,6 +1392,7 @@ Die Schaltfläche ⋯ oben rechts in einer Sitzung öffnet ihr Menü. Einige Ein
 - „Sag der Sitzung Bescheid, dass die Eval-Skripte den Retriever verschoben haben, und lass es mich wissen, wenn sie stoppt oder ihr Limit erreicht."
 - „Hat die Sitzung, der ich vorhin geschrieben habe, auf meine Nachricht geantwortet?"
 - „Verknüpfe den Pull-Request, den du in deiner Antwort geöffnet hast, damit ich sehen kann, ob er gemergt ist und seine Prüfungen bestehen.“
+- „Beobachte den Pull-Request, den du geöffnet hast: Behebe, was fehlschlägt, und beantworte die Review-Kommentare, bis er gemergt ist.“
 - „Welche Sitzungen kann ich von hier aus mit & ansprechen, und welche davon arbeiten gerade?“
 - „Ich habe meine Frage mit & an die Datensitzung geschickt: Was hat sie geantwortet?“
 - „Arbeitet gerade eine andere Sitzung in diesem Repo, und ändert eine davon Dateien, die ich gleich bearbeiten will?“

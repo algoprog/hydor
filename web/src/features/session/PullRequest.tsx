@@ -1,12 +1,16 @@
 // A session's pull request: a badge for its state and checks, and a dialog that opens one (with a
 // description a model can write), links one that exists, or shows how the linked one stands.
 import { useEffect, useState } from 'react';
-import { ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Sparkles } from 'lucide-react';
+import { BellRing, ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Sparkles } from 'lucide-react';
+import { ANTIGRAVITY_ID } from '@shared/account-agents';
+import { isConfidential } from '@shared/confidential';
+import type { PrNews } from '@shared/pr-watch';
 import type { PullRequestInfo, SessionSummary } from '@shared/types';
-import { api, del, enc, post } from '../../lib/api';
+import { api, del, enc, post, put } from '../../lib/api';
 import { go } from '../../lib/nav';
 import { toast, toastError } from '../../lib/store';
-import { Button, cx, Dialog, Throbber, inputCls } from '../../components/ui';
+import { Button, cx, Dialog, Switch, Throbber, inputCls } from '../../components/ui';
+import { NoticeRow } from '../../components/NoticeRow';
 import { RefreshIcon } from '../../components/RefreshIcon';
 
 export const STATE: Record<PullRequestInfo['state'], { icon: typeof GitPullRequest; label: string; cls: string }> = {
@@ -24,16 +28,42 @@ export const CHECKS: Record<NonNullable<PullRequestInfo['checks']>, { label: str
 
 const hostName = (pr: PullRequestInfo) => (pr.provider === 'github' ? 'GitHub' : 'Gitea');
 
-/** "#12" with the state's icon and colour, and a dot for the checks. */
-export function PrBadge({ pr, className, onClick }: { pr: PullRequestInfo; className?: string; onClick?: () => void }) {
+const NEWS: Record<PrNews, string> = {
+  'checks failed': 'Checks failed',
+  'checks passed': 'Checks passed',
+  comments: 'New comments',
+  conflict: 'Conflicts with its base',
+  merged: 'Merged',
+  closed: 'Closed',
+  news: 'News',
+};
+
+/** The words of a message the watch woke the agent with (server/prwatch), also while it waits in the queue. */
+export function PrNoticeLabel({ what }: { what: PrNews }) {
+  return (
+    <>
+      <span className="font-medium text-fg">Pull request</span>
+      {' · '}
+      <span>{NEWS[what]}</span>
+    </>
+  );
+}
+
+export function PrNotice({ ts, body, what }: { ts?: number; body: string; what: PrNews }) {
+  return <NoticeRow icon={what === 'merged' ? GitMerge : GitPullRequest} label={<PrNoticeLabel what={what} />} from="Sent by the pull request watch" ts={ts} body={body} />;
+}
+
+/** "#12" with the state's icon and colour, a dot for the checks, and a bell while the session's agent is woken by news on it. */
+export function PrBadge({ pr, watched, className, onClick }: { pr: PullRequestInfo; watched?: boolean; className?: string; onClick?: () => void }) {
   const st = STATE[pr.state];
   const Icon = st.icon;
-  const title = `${st.label} pull request #${pr.number}: ${pr.title}${pr.checks ? ` · ${CHECKS[pr.checks].label}` : ''}`;
+  const title = `${st.label} pull request #${pr.number}: ${pr.title}${pr.checks ? ` · ${CHECKS[pr.checks].label}` : ''}${watched ? ' · watched' : ''}`;
   const body = (
     <>
       <Icon size={12} className={st.cls} />
       <span className="tabular-nums">#{pr.number}</span>
       {pr.checks && <span className={cx('h-1.5 w-1.5 rounded-full', CHECKS[pr.checks].cls)} />}
+      {watched && <BellRing size={11} className="text-accent" />}
     </>
   );
   const cls = cx('inline-flex shrink-0 items-center gap-1 text-[11.5px] text-fg-3', className);
@@ -131,8 +161,40 @@ function PrStatus({ s, pr, onClose }: { s: SessionSummary; pr: PullRequestInfo; 
           Unlink
         </Button>
       </div>
+      {(pr.state === 'open' || pr.state === 'draft') && canWatch(s) && <WatchSwitch s={s} />}
       <p className="text-[12px] leading-relaxed text-fg-3">The state and checks update every few minutes; you get a notice when it is merged or its checks finish.</p>
     </div>
+  );
+}
+
+/** Antigravity CLI gets only what the person sends, and a confidential session reads nothing outside this computer. */
+const canWatch = (s: SessionSummary) => s.acpAgent !== ANTIGRAVITY_ID && !isConfidential(s.extra);
+
+const WATCH_SUB = 'When its checks fail or pass, someone who can push to the repository comments or reviews, or it conflicts. Until it is merged or closed.';
+
+/** Wakes the session's agent by news on its pull request (server/prwatch). Its agent can turn it on too. */
+function WatchSwitch({ s }: { s: SessionSummary }) {
+  const on = !!s.extra?.prWatch;
+  const [busy, setBusy] = useState(false);
+  const set = async (next: boolean) => {
+    setBusy(true);
+    try {
+      await put(`/api/sessions/${enc(s.key)}/pr/watch`, { on: next });
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3.5 py-3">
+      <BellRing size={16} className={cx('mt-0.5 shrink-0', on ? 'text-accent' : 'text-fg-3')} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">Wake the agent for news</span>
+        <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-3">{WATCH_SUB}</span>
+      </span>
+      <Switch on={on} label="Wake the agent for news" disabled={busy} onChange={(v) => void set(v)} />
+    </label>
   );
 }
 
@@ -142,6 +204,7 @@ function PrCreate({ s, onClose }: { s: SessionSummary; onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [draft, setDraft] = useState(false);
+  const [watch, setWatch] = useState(false);
   const [commitAll, setCommitAll] = useState(false);
   const [writing, setWriting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -174,8 +237,9 @@ function PrCreate({ s, onClose }: { s: SessionSummary; onClose: () => void }) {
   const create = async () => {
     setBusy(true);
     try {
-      const r = await post<{ pr: PullRequestInfo }>(`/api/sessions/${enc(s.key)}/pr`, { title, body, draft, commitAll });
-      toast(`Opened pull request #${r.pr.number}`, 'ok');
+      const r = await post<{ pr: PullRequestInfo; watching?: boolean }>(`/api/sessions/${enc(s.key)}/pr`, { title, body, draft, commitAll, watch });
+      if (watch && !r.watching) toast(`Opened pull request #${r.pr.number}, but it could not be watched: try the switch in its window`, 'error');
+      else toast(`Opened pull request #${r.pr.number}`, 'ok');
       window.open(r.pr.url, '_blank', 'noopener');
       onClose();
     } catch (e) {
@@ -281,6 +345,12 @@ function PrCreate({ s, onClose }: { s: SessionSummary; onClose: () => void }) {
               <input type="checkbox" checked={draft} onChange={(e) => setDraft(e.target.checked)} className="accent-[var(--accent)]" />
               Draft
             </label>
+            {canWatch(s) && (
+              <label className="flex items-center gap-2 text-[13px]" title={WATCH_SUB}>
+                <input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} className="accent-[var(--accent)]" />
+                Wake the agent for news
+              </label>
+            )}
             <span className="flex-1" />
             <Button variant="ghost" onClick={onClose}>
               Cancel

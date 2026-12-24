@@ -19,6 +19,7 @@ const PERSON = {
   'sign-in': () => tr('Needs sign-in'),
   spending: () => tr('Needs a spending decision'),
   memory: () => tr('Needs a memory decision'),
+  setup: () => tr('Needs you for its worktree’s setup'),
   queue: () => tr('Needs the queue resumed'),
   external: () => tr('Needs you in the other app'),
   unknown: () => tr('Needs you'),

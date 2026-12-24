@@ -56,6 +56,7 @@ import { pdfNotes } from '../pdfnotes/index.ts';
 import { plan } from '../plan/index.ts';
 import { photos } from '../photos/index.ts';
 import { plugins } from '../plugins/index.ts';
+import { prWatch } from '../prwatch/index.ts';
 import { releaseNotes } from '../releases/index.ts';
 import { research } from '../research/index.ts';
 import { rules } from '../rules/index.ts';
@@ -84,6 +85,7 @@ import { projectTransfer } from '../spaces/transfer/routes.ts';
 import { swarm } from '../swarm/index.ts';
 import { voice } from '../voice/index.ts';
 import { webapps } from '../webapps/index.ts';
+import { worktreeSetupFeature } from '../worktree-setup/index.ts';
 import { write } from '../write/index.ts';
 import type { Feature } from './types.ts';
 import { telegram } from '../telegram/index.ts';
@@ -93,4 +95,4 @@ import { matrix } from '../chatapps/matrix.ts';
 
 // The user's guidelines lead what an agent is told, their profile right after them, then what a confidential session
 // may not do; how to format replies follows the pages it may show instead.
-export const FEATURES: Feature[] = [guidelines, profile, confidential, browserHandoff, pages, myThemesFeature, slidesShow, formatting, answers, shots, search, browser, study, computer, memory, findings, knowledge, wikiSettingsFeature, wikiSession, wiki, wikiBrowse, wikiDigest, spaces, sharing, projectTransfer, projectHub, itemsEndpoint, itemsHub, children, sessionDependencies, swarm, goals, plan, aware, research, lean, opinion, commits, budget, rules, cloud, agentChecks, documents, fileAsk, pdfNotes, images, plots, pictureTools, photos, write, media, mediaEdit, videoEdit, soundEdit, connections, mcpServersFeature, outbox, mail, signatures, automations, scheduleMove, experiments, jobs, voice, suggest, suggestions, assistants, apps, webapps, papers, plugins, skillpack, cleanup, shelltools, steps, custom, arena, language, guide, keep, find, releaseNotes, sidebar, sessionFoldersFeature, sessionBulkFeature, tips, telegram, discord, slack, matrix];
+export const FEATURES: Feature[] = [guidelines, profile, confidential, browserHandoff, pages, myThemesFeature, slidesShow, formatting, answers, shots, search, browser, study, computer, memory, findings, knowledge, wikiSettingsFeature, wikiSession, wiki, wikiBrowse, wikiDigest, spaces, sharing, projectTransfer, projectHub, itemsEndpoint, itemsHub, children, sessionDependencies, swarm, goals, plan, aware, research, lean, opinion, commits, worktreeSetupFeature, prWatch, budget, rules, cloud, agentChecks, documents, fileAsk, pdfNotes, images, plots, pictureTools, photos, write, media, mediaEdit, videoEdit, soundEdit, connections, mcpServersFeature, outbox, mail, signatures, automations, scheduleMove, experiments, jobs, voice, suggest, suggestions, assistants, apps, webapps, papers, plugins, skillpack, cleanup, shelltools, steps, custom, arena, language, guide, keep, find, releaseNotes, sidebar, sessionFoldersFeature, sessionBulkFeature, tips, telegram, discord, slack, matrix];

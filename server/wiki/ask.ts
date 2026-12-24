@@ -5,6 +5,7 @@
 import type { MemoryAsk } from '../../shared/types.ts';
 import type { SessionExtra } from '../../shared/features.ts';
 import { isConfidential } from '../../shared/confidential.ts';
+import type { WorktreeSetupAsk } from '../../shared/worktree-setup.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { memoryOn } from '../memory/store.ts';
 import { spaceById } from '../spaces/index.ts';
@@ -83,6 +84,8 @@ export interface Gate {
   said: string;
   images: { path: string; mediaType: string }[];
   error?: string;
+  /** It waits for its worktree's setup, not for the memory (server/worktree-setup): building while it runs, asking while the repository's commands wait for a yes. */
+  setup?: WorktreeSetupAsk;
   /** The failure is the agent not starting again for its message, not the build. */
   startFailed?: true;
 }
@@ -100,8 +103,49 @@ export function loadGates(db: DB): Map<string, Gate> {
 
 export const saveGates = (db: DB, gates: Map<string, Gate>) => kvSet(db, GATES, JSON.stringify(Object.fromEntries(gates)));
 
+/** A session that waits for its worktree's setup, with its first message. */
+export const setupGate = (setup: WorktreeSetupAsk, m: Pick<Gate, 'text' | 'said' | 'images' | 'name'>): Gate => ({
+  state: setup.state === 'ask' ? 'asking' : setup.state === 'failed' ? 'failed' : 'building',
+  setup,
+  project: '',
+  name: m.name,
+  counts: { sessions: 0, commits: 0, documents: 0, notes: 0, files: [] },
+  minutes: 0,
+  helper: { label: '', priced: false } as MemoryAsk['helper'],
+  at: Date.now(),
+  text: m.text,
+  said: m.said,
+  images: m.images,
+});
+
+const setupCard = (g: Gate, setup: WorktreeSetupAsk): import('../../shared/types.ts').ApprovalRequest => ({
+  id: 'worktree-setup',
+  title: setup.state === 'ask' ? 'Run the repository’s setup commands?' : setup.state === 'failed' ? 'Setting up the worktree failed' : 'Setting up the worktree',
+  kind: 'other',
+  detail: setup.state === 'ask' ? (['setup', 'start', 'cleanup'] as const).flatMap((k) => setup.commands[k] ?? []).join('\n') : setup.state === 'failed' ? setup.output : undefined,
+  options:
+    setup.state === 'ask'
+      ? [
+          { id: 'run', label: 'Run them, then start', style: 'primary' },
+          { id: 'skip', label: 'Start without them' },
+        ]
+      : setup.state === 'failed'
+        ? [
+            { id: 'retry', label: 'Try again', style: 'primary' },
+            { id: 'now', label: 'Start anyway' },
+          ]
+        : [
+            { id: 'now', label: 'Start now' },
+            { id: 'stop', label: 'Stop the setup' },
+          ],
+  setup,
+  createdAt: g.at,
+});
+
 /** The card a gate shows (the id is the session's, so the page's cards keep one place). */
-export const cardOf = (g: Gate): import('../../shared/types.ts').ApprovalRequest => ({
+export const cardOf = (g: Gate): import('../../shared/types.ts').ApprovalRequest => (g.setup ? setupCard(g, g.setup) : memoryCard(g));
+
+const memoryCard = (g: Gate): import('../../shared/types.ts').ApprovalRequest => ({
   id: 'memory-ask',
   title: g.state === 'asking' ? `Build ${g.name}’s memory first?` : g.state === 'failed' ? `Building ${g.name}’s memory did not finish` : `Building ${g.name}’s memory`,
   kind: 'other',

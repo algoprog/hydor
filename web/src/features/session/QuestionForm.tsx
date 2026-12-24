@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { FileText, Paperclip, X } from 'lucide-react';
+import { keysWaiting } from '@shared/pasted-keys';
 import type { Question } from '@shared/types';
+import { usePastedKeys } from '../connections/PastedKeys';
 import { post } from '../../lib/api';
 import { attachmentPayload, readAttachments } from '../../lib/attachments';
 import { toastError } from '../../lib/store';
@@ -41,12 +43,21 @@ export function answerOf(q: Question, p: Pick | undefined, sep: string): string 
   return `${text || 'See the attached files.'}\n\nAttached files (open them to see them):\n${list}`;
 }
 
-export const allAnswered = (qs: Question[], v: Picks) => qs.every((q) => answerOf(q, v[q.id], ', ') !== '');
+/** Every question has an answer, none with a pasted key still to decide on. */
+export const allAnswered = (qs: Question[], v: Picks) => qs.every((q) => answerOf(q, v[q.id], ', ') !== '' && !(v[q.id]?.otherOn && keysWaiting(v[q.id].other).length));
 
 function Field({ q, value, onChange, onSubmit, disabled, keys, attachments }: { q: Question; value: Pick; onChange: (p: Pick) => void; onSubmit?: () => void; disabled?: boolean; keys?: boolean; attachments: boolean }) {
   const name = useId();
   const otherRef = useRef<HTMLInputElement>(null);
   const uploads = useAnswerUploads(value, onChange);
+  // The answer as it is now: saving a key takes a moment, and the text may have changed by then.
+  const now = useRef(value);
+  now.current = value;
+  const setOther = (f: (cur: string) => string) => {
+    now.current = { ...now.current, other: f(now.current.other), otherOn: true };
+    onChange(now.current);
+  };
+  const keyRow = usePastedKeys({ box: `answer:${name}`, text: value.other, setText: setOther, field: otherRef, className: 'mt-1.5' });
   const multi = !!q.multiSelect;
   const type = multi ? 'checkbox' : 'radio';
   const toggle = (label: string) =>
@@ -99,7 +110,7 @@ function Field({ q, value, onChange, onSubmit, disabled, keys, attachments }: { 
             <input
               ref={otherRef}
               onPaste={(e) => {
-                if (!attachments) return;
+                if (keyRow.onPaste(e) || !attachments) return;
                 // A pasted screenshot goes with the answer as a file, not into the text.
                 const f = Array.from(e.clipboardData.files);
                 if (!f.length) return;
@@ -110,6 +121,7 @@ function Field({ q, value, onChange, onSubmit, disabled, keys, attachments }: { 
               onFocus={() => !value.otherOn && onChange({ ...value, otherOn: true, picks: multi ? value.picks : [] })}
               onChange={(e) => onChange({ ...value, other: e.target.value, otherOn: true, picks: multi ? value.picks : [] })}
               onKeyDown={(e) => {
+                keyRow.onKeyDown(e);
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   onSubmit?.();
@@ -124,6 +136,7 @@ function Field({ q, value, onChange, onSubmit, disabled, keys, attachments }: { 
           </label>
         )}
       </div>
+      {keyRow.panel}
       {attachments && <AnswerFiles value={value} onChange={onChange} disabled={disabled} add={uploads.add} busy={uploads.busy} />}
     </fieldset>
   );

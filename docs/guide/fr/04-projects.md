@@ -420,6 +420,7 @@ Tout ce qui concerne le projet lui-même, en huit parties, chacune avec une lign
 - **Comment ses sessions démarrent** : sous **Ses sessions démarrent comme**, un choix à toucher :
   - **L’agent choisi sur la page de démarrage** (par défaut) : la page de démarrage garde l’agent que vous avez choisi dans le projet, Général tant que vous n’en choisissez pas un autre.
   - L’un de vos agents, intégré ou à vous. Un projet où vous n’avez encore rien choisi s’ouvre alors sur la page de démarrage avec cet agent.
+- **Worktrees**, pour un projet dans un dépôt git : les commandes qui préparent un worktree créé pour l’une de ses sessions (voir [Commandes pour les worktrees d’un projet](#commands-for-a-projects-worktrees)).
 - **Mémoire wiki** : si le projet tient un wiki d’articles tirés de ses documents et de son travail : **Comme dans les Paramètres (Activé)** (ou **(Désactivé)**, selon la valeur par défaut actuelle), **Activé** ou **Désactivé**. Le choix s’enregistre aussitôt.
   - [Paramètres → Mémoire](/settings?s=memory&find=Wiki%20memory) contient la valeur par défaut pour chaque projet (voir [Mémoire wiki](/guide/wiki-memory#turn-it-on-or-off)).
   - En dessous, **Documents les plus lus pour sa mémoire wiki** vaut **Comme dans les Paramètres (100)** ou **Un nombre propre** : pour un projet qui a plus de documents que ce nombre, son wiki ne lit que ce nombre de documents (les épinglés, les plus utilisés et les plus récents), et les agents les parcourent tous (voir [Quand un projet a trop de documents](/guide/wiki-memory#when-a-project-has-too-many-documents)).
@@ -430,6 +431,43 @@ Tout ce qui concerne le projet lui-même, en huit parties, chacune avec une lign
 - **Les projets qu’il réunit** : choisissez ici des projets pour transformer ce projet en groupe (voir [Réunir des projets dans un groupe](#bring-projects-together-in-a-group)).
 
 Dès que vous changez quelque chose, une barre indique **Modifications non enregistrées**, avec **Annuler les modifications** et **Enregistrer** ; elle reste visible pendant le défilement. En bas, **Supprimer le projet** indique ce qui reste, avec son bouton.
+
+## Commandes pour les worktrees d’un projet
+
+Une session peut travailler dans un worktree, une copie séparée du dépôt sur sa propre branche ([Travailler dans un worktree](/guide/sessions#work-in-a-worktree)). Un nouveau worktree ne contient que ce qui se trouve dans le dépôt : aucun paquet installé, aucun fichier `.env`, aucun serveur de développement. Dans **Paramètres → Worktrees** du projet, vous écrivez les commandes qui s’en chargent, une par ligne :
+
+- **Préparation** s’exécute à la création d’un worktree, par exemple `npm ci` et `cp "$HYDOR_REPO/.env" .`. La première commande qui échoue interrompt la suite.
+- **Serveur de développement** démarre après la préparation et reste en fonctionnement, par exemple `npm run dev -- --port $HYDOR_PORT`.
+- **Nettoyage** s’exécute quand la session est archivée ou son worktree retiré, par exemple `docker compose down`. Le serveur de développement s’arrête de lui-même.
+
+Appuyez sur **Enregistrer les commandes**. Elles s’exécutent dans le dossier du worktree, sur cet ordinateur, sous votre identité. Elles peuvent utiliser :
+
+- `HYDOR_REPO` : le dossier du dépôt dont provient le worktree ;
+- `HYDOR_WORKTREE` : le dossier propre au worktree ;
+- `HYDOR_PORT` : un port libre, différent pour chaque worktree, pour que plusieurs serveurs de développement fonctionnent côte à côte.
+
+**L’agent démarre** indique si votre premier message attend :
+
+- **Une fois la préparation terminée** (par défaut) : une carte dans la session montre la préparation en cours d’exécution, avec **Démarrer maintenant** et **Arrêter la préparation**. En cas d’échec, la carte affiche ce que la préparation a écrit, avec **Réessayer** et **Démarrer quand même**.
+- **En même temps que la préparation** : l’agent démarre en parallèle de la préparation, et il est informé si elle échoue. Une préparation peut durer jusqu’à 30 minutes, un nettoyage 2 minutes.
+
+Le menu de la session (⋯) → **Dossier et code** → **Worktree : agent/…** indique comment chaque commande s’est déroulée et permet d’arrêter ou de démarrer le serveur de développement. Les sous-agents qui travaillent dans leur propre worktree bénéficient de la préparation, mais pas du serveur de développement.
+
+### Commandes conservées dans le dépôt
+
+Un dépôt peut apporter ses propres commandes, pour toutes les personnes qui y travaillent avec Hydor, dans le fichier `.hydor/worktree.json` :
+
+```json
+{
+  "setup": ["npm ci", "cp \"$HYDOR_REPO/.env\" ."],
+  "start": "npm run dev -- --port $HYDOR_PORT",
+  "cleanup": "docker compose down"
+}
+```
+
+Chacune est un texte ou une liste de commandes ; `"wait": false` démarre l’agent immédiatement. Comme elles arrivent avec du code écrit par quelqu’un d’autre, elles ne s’exécutent qu’une fois que vous les avez autorisées : la première session que vous démarrez dans un worktree les affiche sur une carte, avec **Les exécuter, puis démarrer** et **Démarrer sans elles**. Votre accord vous est redemandé quand elles changent. **Paramètres → Worktrees** les affiche aussi, avec **Autoriser ces commandes** ou **Ne pas les exécuter**, et indique ce qui ne va pas dans un fichier illisible. Une commande que vous écrivez dans les paramètres du projet a priorité sur celle du dépôt.
+
+Une session pour laquelle personne n’est là pour répondre (une tâche planifiée, une app, un autre agent) n’exécute jamais les commandes d’un dépôt que vous n’avez pas encore autorisées.
 
 ## Donner à un projet ses propres compétences
 
@@ -1086,6 +1124,7 @@ Les outils de connaissances ne font jamais remonter les documents d’un autre p
 - « Rejoue mon test enregistré et dis-moi quels objets de la scène ont changé à la dernière image. »
 - « Crée un projet appelé Impôts 2026 pour mes justificatifs et ma déclaration de revenus. Ses sessions doivent démarrer avec le Chercheur, et chaque agent doit savoir que les montants sont en EUR. »
 - « Crée un projet appelé Boutique pour mon code dans ~/code/shop. »
+- « Prépare les worktrees de mon projet Shop : installe les paquets, copie le fichier .env et démarre le serveur de développement sur son propre port. »
 - « Que contient mon projet Thèse dans ses fichiers ? Déplace-y le suivi de lectures. »
 - « Enregistre ce rapport dans mon projet Thèse, dans son dossier reports. »
 - « Dans quels dossiers ai-je travaillé qui ne sont pas encore dans un projet ? Crée des projets pour les deux que j’utilise le plus. »

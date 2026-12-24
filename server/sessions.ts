@@ -44,7 +44,9 @@ import { DoingTracker, type TrackOut } from './doing/tracker.ts';
 import { getPlan } from './plan/store.ts';
 import { removeSessionScratch } from './tasklog.ts';
 import { projectOfFolder } from './spaces/found.ts';
-import { askFor, askLater, askNever, buildApi, cardOf, loadGates, offerOf, saveGates, type Gate } from './wiki/ask.ts';
+import { askFor, askLater, askNever, buildApi, cardOf, loadGates, offerOf, saveGates, setupGate, startedByPerson, type Gate } from './wiki/ask.ts';
+import type { WorktreeSetupAsk } from '../shared/worktree-setup.ts';
+import { someoneThere, failedNotice, type WorktreeSetup } from './worktree-setup/index.ts';
 import { jobRunning, jobState, wikiJobEvents } from './wiki/areas/jobs.ts';
 import { folderAtStart } from './sidebar/folders.ts';
 import { allSpaces, setSpaceNotify, spaceById } from './spaces/index.ts';
@@ -456,6 +458,7 @@ class GateStartError extends Error {}
 
 /** The id of the card that asks to build the project's memory first (one to a session). */
 const MEMORY_CARD = 'memory-ask';
+const SETUP_CARD = 'worktree-setup';
 
 /** A message waiting in a session's queue. */
 interface Queued {
@@ -2632,6 +2635,9 @@ export class SessionManager extends EventEmitter {
       const sp = projectOfFolder(allSpaces(this.db), wt?.repo ?? cwd, config.home);
       if (sp) o = { ...o, extra: { ...o.extra, space: sp.id } };
     }
+    // Its worktree is a fresh checkout: the project's commands set it up from now on. Never for an account that is not an admin's.
+    if (wt) this.creatingIn.add(wt.path);
+    if (wt && !o.isolatedUser) await this.worktreeSetup?.begin(wt, { space: typeof o.extra?.space === 'string' ? o.extra.space : undefined, person: someoneThere(o), server: !o.extra?.parent });
     // Started into a sidebar folder: kept only when that folder is of the session's own project (server/sidebar/folders.ts).
     if (o.extra && 'folder' in o.extra) {
       const folder = folderAtStart(this.db, o.extra.folder, o.extra.space);
@@ -2705,13 +2711,17 @@ export class SessionManager extends EventEmitter {
     if (prompt || images.length) {
       // What the capabilities have to say of the request (an app that does it); not of a conversation handed over.
       const said = splitHandoff(o.prompt ?? '') ? '' : (o.prompt?.trim() ?? '');
+      const setup = ask || !wt ? null : (this.worktreeSetup?.holds(wt) ?? null);
       if (ask) await this.holdFirst(l.key, ask, { text: prompt, said, images });
+      else if (setup) this.holdForSetup(l.key, setup, { text: prompt, said, images: this.saveImages(images).map((i) => ({ path: i.path!, mediaType: i.mediaType })), name: path.basename(wt!.repo) });
       else {
         await beforeSend(l.key);
         await this.snapshot(l.key);
         await l.adapter.sendMessage(await withNotes(l.key, prompt, said || null, takeFirst(l, prompt)), this.saveImages(images));
       }
     }
+    if (wt) this.creatingIn.delete(wt.path);
+    if (wt && this.setupFailed.delete(wt.path)) void this.setupEnded(wt, false).catch(() => {});
     this.queueSummary(l.key);
     // Its settings name its parent only now: the parent's entry counts it as a helper at work.
     this.queueAncestors(l.key);
@@ -2782,11 +2792,41 @@ export class SessionManager extends EventEmitter {
     return { ...w, ...(await worktreeState(w)) };
   }
 
+  /** A project's commands in the worktrees made for its sessions (server/worktree-setup sets it). */
+  worktreeSetup?: WorktreeSetup;
+  /** Worktrees whose session is still being made, and those whose setup failed meanwhile. */
+  private creatingIn = new Set<string>();
+  private setupFailed = new Set<string>();
+
+  /** A worktree's setup ended: the session whose first message waits for it starts, or shows why not; an agent already at work is told only of a failure. */
+  async setupEnded(wt: WorktreeInfo, ok: boolean) {
+    const rows = this.db.prepare('select key from app_sessions where worktree is not null and coalesce(archived, 0) = 0 order by created_at').all() as { key: string }[];
+    const keys = rows.map((r) => r.key).filter((k) => this.worktreeOf(k)?.path === wt.path);
+    const waiting = keys.filter((k) => this.gates.get(k)?.setup);
+    for (const key of waiting) await this.releaseGate(key);
+    if (ok || waiting.length) return;
+    // Its first message is held for the memory question, or about to be for this: that gate looks at the setup as it opens.
+    if (keys.some((k) => this.gates.has(k)) || this.worktreeSetup?.holds(wt)) return;
+    if (this.creatingIn.has(wt.path)) this.setupFailed.add(wt.path);
+    else if (keys.length) await this.deliverOrQueue(keys[0], failedNotice(wt));
+  }
+
+  /** Its sessions are all put away: the dev server of the worktree stops and its clean-up runs. */
+  private worktreeArchived(key: string) {
+    const wt = this.worktreeSetup && this.worktreeOf(key);
+    if (!wt) return;
+    const rows = this.db.prepare('select worktree from app_sessions where worktree is not null and coalesce(archived, 0) = 0 and key != ?').all(key) as { worktree: string }[];
+    if (!rows.some((r) => parseJson<WorktreeInfo>(r.worktree)?.path === wt.path)) this.worktreeSetup!.archived(wt);
+  }
+
   /** Removes a session's worktree folder (and its branch when asked); the session keeps its history. */
   async dropWorktree(key: string, o: { force?: boolean; deleteBranch?: boolean }) {
     const w = this.worktreeOf(key);
     if (!w) throw new HttpError(404, 'This session has no worktree');
     if (this.lives.has(key)) await this.stop(key);
+    // Refused with changes not committed: nothing is stopped or cleaned up then.
+    if (!o.force && (await worktreeState(w)).dirty) await removeWorktree(w, o);
+    await this.worktreeSetup?.removing(w);
     const r = await removeWorktree(w, o);
     // Other sessions in the same worktree (forks, edits) lose it too.
     for (const row of this.db.prepare('select key, worktree from app_sessions where worktree is not null').all() as { key: string; worktree: string }[]) {
@@ -2854,6 +2894,13 @@ export class SessionManager extends EventEmitter {
           extra: kept,
         });
     this.db.prepare('update app_sessions set title = ?, worktree = ? where key = ?').run(s.title, s.worktree ? JSON.stringify(s.worktree) : null, next);
+    // The pull request it watches goes on with the session that takes its place.
+    const { prWatch } = sessionExtra(this.db, key);
+    if (prWatch && s.pr) {
+      this.setPr(next, s.pr);
+      setSessionExtra(this.db, next, { prWatch });
+      setSessionExtra(this.db, key, { prWatch: null });
+    }
     this.setFlags(key, { archived: true });
     this.queueSummary(next);
     return next;
@@ -4559,11 +4606,12 @@ export class SessionManager extends EventEmitter {
         return own.status === 'working' ? own : { ...own, status: 'waiting', pendingApprovals: own.pendingApprovals + held };
       }
       const base: LiveState = l && !l.adapter.exited ? { ...l.adapter.state } : { status: 'idle', startedAt: g.at, pendingApprovals: 0 };
-      if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building' };
-      return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state };
+      const setup = g.setup ? { setup: true as const } : {};
+      if (g.state === 'building') return { ...base, status: 'working', turnStartedAt: base.turnStartedAt ?? g.at, memory: 'building', ...setup };
+      return { ...base, status: 'waiting', pendingApprovals: base.pendingApprovals + 1, memory: g.state, ...setup };
     };
     const s = state();
-    if (s?.status === 'waiting' && s.memory && s.memory !== 'building') return { ...s, need: { kind: 'memory' } };
+    if (s?.status === 'waiting' && s.memory && s.memory !== 'building') return { ...s, need: { kind: s.setup ? 'setup' : 'memory' } };
     return s && (s.status === 'working' || s.status === 'waiting') && !s.memory ? (this.withDoing?.(key, s) ?? s) : s;
   }
 
@@ -4741,13 +4789,28 @@ export class SessionManager extends EventEmitter {
     this.notify({ key, title: this.summary(key)?.title ?? 'New session', agent: agentFor(this.db, key), at: now, kind: 'waiting', body: cardOf(g).title });
   }
 
-  /** The person's choice on the card (its option ids: build, start, never, now, stop, retry). */
+  /** Holds a new session's first message until its worktree is set up. */
+  private holdForSetup(key: string, setup: WorktreeSetupAsk, m: Pick<Gate, 'text' | 'said' | 'images' | 'name'>) {
+    const g = setupGate(setup, m);
+    this.gates.set(key, g);
+    if (g.state !== 'building') this.statuses.set(key, { status: 'waiting', turnStart: g.at });
+    this.gateChanged(key);
+    if (g.state !== 'building') this.notify({ key, title: this.summary(key)?.title ?? 'New session', agent: agentFor(this.db, key), at: g.at, kind: 'waiting', body: cardOf(g).title });
+  }
+
+  /** The person's choice on the card (its option ids: build, start, never, now, stop, retry; for a worktree's setup run, skip, retry, now, stop). */
   private async answerGate(key: string, decision: string): Promise<{ key: string } | void> {
     const g = this.gates.get(key);
     if (!g) throw new HttpError(404, 'That question is answered already');
     const ok = (...ids: string[]) => {
       if (!ids.includes(decision)) throw new HttpError(400, 'That choice is not on the card');
     };
+    if (g.setup) {
+      const wt = this.worktreeOf(key);
+      ok(...cardOf(g).options.map((x) => x.id));
+      if (wt) await this.worktreeSetup?.answer(wt, decision);
+      return this.releaseGate(key);
+    }
     if (g.state === 'asking') {
       ok('build', 'start', 'never');
       if (decision === 'build') return this.startGateBuild(key, g);
@@ -4847,7 +4910,7 @@ export class SessionManager extends EventEmitter {
   /** A build the sessions waiting on a project's memory wait for read its essentials ('essentials') or ended ('done', 'stopped', 'failed'). */
   private async buildReached(space: string | null, what: string) {
     for (const [key, g] of [...this.gates]) {
-      if (g.project !== space || g.state !== 'building') continue;
+      if (g.setup || g.project !== space || g.state !== 'building') continue;
       if (what === 'failed') {
         g.state = 'failed';
         g.error = jobState(this.db, g.project)?.error || 'The build stopped with an error';
@@ -4860,6 +4923,10 @@ export class SessionManager extends EventEmitter {
   private async releaseGate(key: string) {
     const g = this.gates.get(key);
     if (!g || this.releasing.has(key)) return;
+    // Its worktree's setup may still run, or have failed: the message waits for that now.
+    const wt = this.worktreeOf(key);
+    const setup = wt ? this.worktreeSetup?.holds(wt) : null;
+    if (setup) return this.holdForSetup(key, setup, { ...g, name: path.basename(wt!.repo) });
     this.releasing.add(key);
     try {
       const images: ImageInput[] = g.images.flatMap((i) => {
@@ -4895,7 +4962,9 @@ export class SessionManager extends EventEmitter {
       // It did not go: the card stays, to start again.
       g.state = 'failed';
       g.error = (e as Error).message;
-      if (e instanceof GateStartError) g.startFailed = true;
+      // Set up, but not started: the card is the one for an agent that did not start.
+      if (e instanceof GateStartError || g.setup) g.startFailed = true;
+      delete g.setup;
       this.gateChanged(key);
       throw e;
     } finally {
@@ -4914,7 +4983,8 @@ export class SessionManager extends EventEmitter {
         this.saveGates();
         continue;
       }
-      if (g.state === 'building') {
+      if (g.setup) await this.releaseGate(key).catch(() => {});
+      else if (g.state === 'building') {
         const j = jobState(this.db, g.project);
         if (!j || j.kind !== 'build') {
           g.state = 'failed';
@@ -5568,7 +5638,7 @@ export class SessionManager extends EventEmitter {
 
   async answer(key: string, approvalId: string, a: ApprovalAnswer): Promise<{ key: string } | void> {
     // The question of building the project's memory first: answered here, not by the agent.
-    if (approvalId === MEMORY_CARD && this.gates.has(key)) return this.answerGate(key, a.decision);
+    if ((approvalId === MEMORY_CARD || approvalId === SETUP_CARD) && this.gates.has(key)) return this.answerGate(key, a.decision);
     // A card a capability holds itself (a spending checkpoint): it takes the answer.
     if (await answerHeld(key, approvalId, a)) return;
     // A standing form: its answers go to the session as your message (the agent reads them in its next turn).
@@ -5848,7 +5918,10 @@ export class SessionManager extends EventEmitter {
     if (!this.exists(key)) return;
     const agent = agentFor(this.db, key);
     this.db.prepare(`insert into app_sessions (key, agent, created_at, updated_at) values (?, ?, ?, ?) on conflict(key) do nothing`).run(key, agent, Date.now(), Date.now());
-    if (flags.archived !== undefined) this.db.prepare('update app_sessions set archived = ? where key = ?').run(flags.archived ? 1 : 0, key);
+    if (flags.archived !== undefined) {
+      this.db.prepare('update app_sessions set archived = ? where key = ?').run(flags.archived ? 1 : 0, key);
+      if (flags.archived) this.worktreeArchived(key);
+    }
     if (flags.pinned !== undefined) this.db.prepare('update app_sessions set pinned = ? where key = ?').run(flags.pinned ? 1 : 0, key);
     if (flags.snoozedUntil !== undefined) this.db.prepare('update app_sessions set snooze_until = ? where key = ?').run(flags.snoozedUntil && flags.snoozedUntil > Date.now() ? Math.round(flags.snoozedUntil) : null, key);
     this.queueSummary(key);

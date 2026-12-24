@@ -5,11 +5,10 @@ import { childReplyOf } from '@shared/children';
 import { peerItem } from '@shared/peer-message';
 import { MENTION_MAX, mentionsIn, splitAlsoSent, tokenOf, withoutMention, type Mention } from '@shared/mentions';
 import { isConfidential } from '@shared/confidential';
-import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
-import { goalMessageOf } from '@shared/goals';
-import { experimentNoticeOf } from '@shared/experiments';
+import { isAppNotice } from '@shared/app-notice';
 import { OWN_ACCOUNT, accountAgentOf } from '@shared/account-agents';
 import { NEVER_ASKS } from '@shared/assistants';
+import { usePastedKeys } from '../connections/PastedKeys';
 import { enc, lostOnTheWay, post } from '../../lib/api';
 import { restoreStartFocus, warmMemory } from '../../lib/starting';
 import { chatContext } from '../suggest/chat';
@@ -241,6 +240,8 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
     setText((cur) => (cur.trim() ? `${cur.replace(/\s*$/, '')} ${t}` : t));
     ta.current?.focus();
   };
+  // A key pasted into the box goes to the vault instead of the message, unless the person says otherwise.
+  const keys = usePastedKeys({ box: key, text, setText, field: ta, off: confidential || locked, className: 'mx-3 mt-3' });
   // What the listener below needs fresh (it is set up once per session): the box as it is now, and the latest send.
   const now = useRef({ text, atts, busy, locked, move: !!move });
   now.current = { text, atts, busy, locked, move: !!move };
@@ -291,7 +292,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   // Up in an empty box walks back through this session's prompts; -1 is the draft.
   const [recall, setRecall] = useState(-1);
   const prompts = useTimeline((x) => x.byKey[key]?.items)
-    ?.filter((i) => i.kind === 'user' && !i.meta && !peerItem(i) && !childReplyOf(i.text) && !goalMessageOf(i.text) && !experimentNoticeOf(i.text) && !memoryEndNoticeOf(i.text) && !deliveryNoteOf(i.text))
+    ?.filter((i) => i.kind === 'user' && !i.meta && !peerItem(i) && !childReplyOf(i.text) && !isAppNotice(i.text))
     .map((i) => splitAlsoSent((i as { text: string }).text).text)
     .reverse();
 
@@ -429,6 +430,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const send = async (opposite = false, override?: string, alone = false): Promise<boolean> => {
     const t = (override ?? text).trim();
     if (busy || locked || handingOff.current) return false;
+    if (override === undefined && keys.hold()) return false;
     if (move) {
       if (!moveOptions) return false;
       handingOff.current = true;
@@ -532,7 +534,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
   const ctxTitle = [canCompact ? `${ctx}% of the context in use (${tokensNow} of ${tokensMax} tokens) · click to compact` : `${ctx}% of the context in use (${tokensNow} of ${tokensMax} tokens)`, ...contextLines(live)].join('\n');
   const touch = isTouch();
   const mobile = useIsMobile();
-  const canSend = (!!(text.trim() || atts.length) || !!move) && !busy && !locked;
+  const canSend = (!!(text.trim() || atts.length) || !!move) && !busy && !locked && !keys.waiting;
   // Send later (the arrow beside Send, or a long press on it on a phone): not while the next message continues in another agent, nor in a session another program holds.
   const later = !move && !locked && !takeover;
   const press = useSendLaterPress(key, later);
@@ -625,6 +627,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
             }}
             className="px-4 pt-4"
           />
+          {keys.panel}
           <textarea
             ref={ta}
             value={text}
@@ -644,6 +647,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
             onClick={menu.update}
             onKeyUp={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') && menu.update()}
             onKeyDown={(e) => {
+              keys.onKeyDown(e);
               if (menu.onKeyDown(e)) return;
               if (words.onKeyDown(e)) return;
               const el = e.currentTarget;
@@ -705,6 +709,7 @@ export function Composer({ s, hint }: { s: SessionSummary; hint?: string }) {
                 toast(`Long paste attached as a file (${Math.round(pasted.length / 1000)}K characters)`);
                 return;
               }
+              if (keys.onPaste(e)) return;
               if (!files.length) return;
               // The clipboard also carries the file's name as text: attach instead of pasting it.
               e.preventDefault();

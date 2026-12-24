@@ -13,6 +13,7 @@ import os from 'node:os';
 import { isAbsPath } from '../platform.ts';
 import fs from 'node:fs';
 import path from 'node:path';
+import { cleanWorktreeCommands, COMMAND_FIELDS, MAX_COMMANDS } from '../../shared/worktree-setup.ts';
 import { MAX_WIKI_DOCUMENTS } from '../../shared/wiki.ts';
 import { parseNotifyBody, type NotifySetting } from '../../shared/notify-level.ts';
 import { isGroup, MAX_FOLDERS, MAX_GROUP, MAX_SPACE_INSTRUCTIONS, SPACE_COLORS, type FoundIn, type Space, type SpaceView } from '../../shared/spaces.ts';
@@ -170,6 +171,11 @@ function fields(b: Record<string, unknown>, prev: Space | undefined, nextColor =
   // The most documents its wiki reads: a whole number, null follows Settings, absent keeps what it was.
   if (b.wikiDocumentLimit !== undefined && b.wikiDocumentLimit !== null && (typeof b.wikiDocumentLimit !== 'number' || !Number.isInteger(b.wikiDocumentLimit) || b.wikiDocumentLimit < 0 || b.wikiDocumentLimit > MAX_WIKI_DOCUMENTS)) throw new HttpError(400, `wikiDocumentLimit: a whole number from 0 to ${MAX_WIKI_DOCUMENTS}, or null`);
   const wikiDocumentLimit: number | null = b.wikiDocumentLimit !== undefined ? (b.wikiDocumentLimit as number | null) : (prev?.wikiDocumentLimit ?? null);
+  // The commands of its worktrees: given whole, null (or all empty) for none, absent keeps what they were.
+  if (b.worktree !== undefined && b.worktree !== null && (typeof b.worktree !== 'object' || Array.isArray(b.worktree))) throw new HttpError(400, 'worktree: { setup, start, cleanup, wait } or null');
+  const long = b.worktree && COMMAND_FIELDS.find((k) => String((b.worktree as Record<string, unknown>)[k] ?? '').length > MAX_COMMANDS);
+  if (long) throw new HttpError(400, `${long} is longer than ${MAX_COMMANDS} characters: put it in a script in the repository and run that`);
+  const worktree = b.worktree !== undefined ? cleanWorktreeCommands(b.worktree) : prev?.worktree;
   // Searchable from other projects: true (the default, left unwritten) or false; absent keeps what it was.
   if (b.memoryShared !== undefined && typeof b.memoryShared !== 'boolean') throw new HttpError(400, 'memoryShared: true or false');
   const memoryShared = b.memoryShared !== undefined ? b.memoryShared !== false : prev?.memoryShared !== false;
@@ -180,6 +186,7 @@ function fields(b: Record<string, unknown>, prev: Space | undefined, nextColor =
     instructions: (b.instructions !== undefined ? clean(b.instructions, MAX_SPACE_INSTRUCTIONS) : prev?.instructions) || undefined,
     assistant: (b.assistant !== undefined ? clean(b.assistant, 80) : prev?.assistant) || undefined,
     titleRules: (b.titleRules !== undefined ? clean(b.titleRules, MAX_TITLE_RULES) : prev?.titleRules) || undefined,
+    ...(worktree ? { worktree } : {}),
     ...(shared ? {} : { sharedKnowledge: false }),
     ...(wikiMemory === null ? {} : { wikiMemory }),
     ...(wikiDocumentLimit === null ? {} : { wikiDocumentLimit }),
@@ -237,7 +244,7 @@ export function setSpaceNotify(db: DB, id: string, setting: NotifySetting | null
 export function updateSpace(db: DB, id: string, b: Record<string, unknown>): Space {
   const prev = spaceById(db, id);
   if (!prev) throw new HttpError(404, 'No such project');
-  const { sharedKnowledge: _was, wikiMemory: _wm, wikiDocumentLimit: _wl, memoryShared: _ms, members: _had, folders: _also, ...kept } = prev;
+  const { sharedKnowledge: _was, wikiMemory: _wm, wikiDocumentLimit: _wl, memoryShared: _ms, worktree: _wt, members: _had, folders: _also, ...kept } = prev;
   const members = membersOf(db, b, prev);
   const folders = foldersOf(b, prev, prev.folder);
   const next: Space = { ...kept, ...fields(b, prev), ...(members ? { members } : {}), ...(folders ? { folders } : {}) };

@@ -420,6 +420,7 @@ Todo lo relativo al proyecto en sí, en ocho partes, cada una con una línea sob
 - **Cómo empiezan sus sesiones**: en **Sus sesiones empiezan como**, una opción para tocar:
   - **El agente elegido en la página de inicio** (la predeterminada): la página de inicio conserva el agente que elegiste en el proyecto, General hasta que elijas otro.
   - Uno de tus agentes, integrado o propio. Un proyecto donde aún no has elegido nada se abre entonces en la página de inicio con ese agente.
+- **Worktrees**, para un proyecto en un repositorio git: los comandos que preparan un worktree creado para una de sus sesiones (consulta [Comandos para los worktrees de un proyecto](#commands-for-a-projects-worktrees)).
 - **Memoria wiki**: si el proyecto mantiene una wiki de artículos a partir de sus documentos y su trabajo: **Como en Configuración (Activado)** (o **(Desactivado)**, según el valor predeterminado actual), **Activado** o **Desactivado**. Se guarda al instante.
   - [Configuración → Memoria](/settings?s=memory&find=Wiki%20memory) tiene el valor predeterminado para todos los proyectos (consulta [Memoria wiki](/guide/wiki-memory#turn-it-on-or-off)).
   - Debajo, **Más documentos para leer en su wiki** es **Como en Configuración (100)** o **Un número propio**: en un proyecto con más documentos que ese número, su wiki lee solo esa cantidad (los fijados, los más usados y los más recientes), y los agentes buscan en todos (consulta [Cuando un proyecto tiene demasiados documentos](/guide/wiki-memory#when-a-project-has-too-many-documents)).
@@ -430,6 +431,43 @@ Todo lo relativo al proyecto en sí, en ocho partes, cada una con una línea sob
 - **Los proyectos que reúne**: elige aquí proyectos para convertir este proyecto en un grupo (consulta [Reúne proyectos en un grupo](#bring-projects-together-in-a-group)).
 
 En cuanto cambias algo, una barra dice **Cambios sin guardar**, con **Deshacer cambios** y **Guardar**; permanece a la vista mientras te desplazas. Al final, **Eliminar el proyecto** explica qué se conserva, con su botón.
+
+## Comandos para los worktrees de un proyecto
+
+Una sesión puede trabajar en un worktree, una copia aparte del repositorio en su propia rama ([Trabajar en un worktree](/guide/sessions#work-in-a-worktree)). Uno nuevo solo contiene lo que está en el repositorio: no tiene paquetes instalados, ni archivo `.env`, ni servidor de desarrollo. En **Configuración → Worktrees** del proyecto escribes los comandos que se encargan de eso, uno por línea:
+
+- **Preparación** se ejecuta cuando se crea un worktree, por ejemplo `npm ci` y `cp "$HYDOR_REPO/.env" .`. El primer comando que falle detiene el proceso.
+- **Servidor de desarrollo** se inicia después de la preparación y sigue en marcha, por ejemplo `npm run dev -- --port $HYDOR_PORT`.
+- **Limpieza** se ejecuta cuando la sesión se archiva o se elimina su worktree, por ejemplo `docker compose down`. El servidor de desarrollo se detiene solo.
+
+Pulsa **Guardar los comandos**. Se ejecutan en la carpeta del worktree, en esta computadora, con tu usuario. Pueden usar:
+
+- `HYDOR_REPO`: la carpeta del repositorio del que salió el worktree;
+- `HYDOR_WORKTREE`: la carpeta propia del worktree;
+- `HYDOR_PORT`: un puerto libre, distinto para cada worktree, para que varios servidores de desarrollo funcionen a la vez.
+
+**El agente empieza** indica si tu primer mensaje espera:
+
+- **Cuando termine la preparación** (la opción predeterminada): una tarjeta en la sesión muestra la preparación mientras se ejecuta, con **Empezar ahora** y **Detener la preparación**. Si falla, la tarjeta muestra lo que imprimió, con **Reintentar** y **Empezar de todos modos**.
+- **A la vez que la preparación**: el agente empieza mientras se hace la preparación, y se entera si esta falla. Una preparación puede tardar hasta 30 minutos; una limpieza, 2 minutos.
+
+El menú de la sesión (⋯) → **Carpeta y código** → **Worktree: agent/…** muestra cómo fue cada comando y permite detener o iniciar el servidor de desarrollo. Los subagentes que trabajan en un worktree propio reciben la preparación, pero no el servidor de desarrollo.
+
+### Comandos guardados en el repositorio
+
+Un repositorio puede traer sus propios comandos, para todas las personas que trabajen en él con Hydor, en el archivo `.hydor/worktree.json`:
+
+```json
+{
+  "setup": ["npm ci", "cp \"$HYDOR_REPO/.env\" ."],
+  "start": "npm run dev -- --port $HYDOR_PORT",
+  "cleanup": "docker compose down"
+}
+```
+
+Cada uno es un texto o una lista de comandos; `"wait": false` hace que el agente empiece de inmediato. Como vienen con código de otra persona, solo se ejecutan cuando tú lo permites: la primera sesión que empieces en un worktree los muestra en una tarjeta, con **Ejecutarlos y empezar** y **Empezar sin ellos**. Se te vuelve a preguntar cuando cambian. **Configuración → Worktrees** también los muestra, con **Permitir estos comandos** o **No ejecutarlos**, e indica qué está mal en un archivo que no se puede leer. Un comando que escribas en la configuración del proyecto tiene prioridad sobre el del repositorio.
+
+Una sesión en la que no hay nadie para responder (una tarea programada, una app, otro agente) nunca ejecuta comandos de un repositorio que todavía no hayas permitido.
 
 ## Dar a un proyecto habilidades propias
 
@@ -1086,6 +1124,7 @@ Las herramientas de conocimiento nunca muestran los documentos de otro proyecto,
 - “Reproduce mi prueba guardada y dime qué objetos de la escena cambiaron en el último fotograma.”
 - “Crea un proyecto llamado Impuestos 2026 para mis recibos y mi declaración de impuestos. Sus sesiones deben empezar como el Investigador, y todos los agentes del proyecto deben saber que los importes están en EUR.”
 - “Crea un proyecto llamado Tienda para mi código en ~/code/shop.”
+- “Configura los worktrees de mi proyecto Shop: instala los paquetes, copia el archivo .env e inicia el servidor de desarrollo en su propio puerto.”
 - “¿Qué guarda mi proyecto Tesis en sus archivos? Mueve a él el seguimiento de lecturas.”
 - “Guarda este informe en mi proyecto Tesis, en su carpeta de informes.”
 - “¿En qué carpetas he estado trabajando que todavía no están en un proyecto? Crea proyectos para las dos que más uso.”

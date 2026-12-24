@@ -5,6 +5,8 @@ import { ChevronRight, FilePen, Globe, ListChecks, MessageSquareText, Search, Te
 import { splitRunMessage } from '@shared/automations';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
+import { prNoticeOf } from '@shared/pr-watch';
+import { setupNoticeOf } from '@shared/worktree-setup';
 import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
 import { DeliveryNoteLabel } from '../children/DeliveryNote';
 import type { Agent, ToolItem, TimelineItem } from '@shared/types';
@@ -17,6 +19,8 @@ import { Markdown } from '../../components/Markdown';
 import { cx, Throbber } from '../../components/ui';
 import { HtmlPage, isPageTool } from '../session/HtmlPage';
 import { ExperimentNoticeLabel } from '../experiments/Notice';
+import { PrNoticeLabel } from '../session/PullRequest';
+import { SetupNoticeLabel } from '../session/WorktreeSetup';
 import { MemoryEndNoticeLabel } from '../memory/EndNotice';
 import { mu } from '../../lib/machine';
 
@@ -131,6 +135,9 @@ export function GuestItem({ it }: { it: TimelineItem }) {
       if (goal) return <div data-i18n="goal" className="px-1 text-[12.5px] text-fg-3">Goal{goal.head && <span className="text-fg-2"> · {goal.head}</span>}</div>;
       const notice = experimentNoticeOf(it.text);
       if (notice) return <div className="px-1 text-[12.5px] text-fg-3"><ExperimentNoticeLabel wrong={notice.wrong} says={notice.says} /></div>;
+      const pr = prNoticeOf(it.text);
+      if (pr) return <div className="px-1 text-[12.5px] text-fg-3"><PrNoticeLabel what={pr.what} /></div>;
+      if (setupNoticeOf(it.text)) return <div className="px-1 text-[12.5px] text-fg-3"><SetupNoticeLabel /></div>;
       if (deliveryNoteOf(it.text)) return <div className="px-1 text-[12.5px] text-fg-3"><DeliveryNoteLabel /></div>;
       if (memoryEndNoticeOf(it.text)) return <div className="px-1 text-[12.5px] text-fg-3"><MemoryEndNoticeLabel /></div>;
       const run = splitRunMessage(it.text);

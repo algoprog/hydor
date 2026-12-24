@@ -4,14 +4,20 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Bot, Brain, ChevronRight, CornerDownLeft, FileText, FlaskConical, GripVertical, ListOrdered, MoreHorizontal, Paperclip, Pause, Pencil, Play, Reply, Send, Target, Trash2, User, X } from 'lucide-react';
+import { Bot, Brain, ChevronRight, CornerDownLeft, FileText, FlaskConical, FolderCog, GitPullRequest, GripVertical, ListOrdered, MoreHorizontal, Paperclip, Pause, Pencil, Play, Reply, Send, Target, Trash2, User, X } from 'lucide-react';
 import { editPeerCopy, peerMessageOf } from '@shared/peer-message';
 import { childRepliesOf } from '@shared/children';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
+import { prNoticeOf } from '@shared/pr-watch';
+import { setupNoticeOf } from '@shared/worktree-setup';
 import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
+import { isConfidential } from '@shared/confidential';
+import { usePastedKeys } from '../connections/PastedKeys';
 import { DeliveryNoteLabel } from '../children/DeliveryNote';
 import { ExperimentNoticeLabel } from '../experiments/Notice';
+import { PrNoticeLabel } from './PullRequest';
+import { SetupNoticeLabel } from './WorktreeSetup';
 import { MemoryEndNoticeLabel } from '../memory/EndNotice';
 import type { QueuedAttachment, QueuedMessage, SessionSummary } from '@shared/types';
 import { enc, post } from '../../lib/api';
@@ -124,6 +130,9 @@ function queueNotice(text: string) {
   ) };
   const notice = experimentNoticeOf(text);
   if (notice) return { icon: FlaskConical, label: <ExperimentNoticeLabel wrong={notice.wrong} says={notice.says} /> };
+  const pr = prNoticeOf(text);
+  if (pr) return { icon: GitPullRequest, label: <PrNoticeLabel what={pr.what} /> };
+  if (setupNoticeOf(text)) return { icon: FolderCog, label: <SetupNoticeLabel /> };
   if (memoryEndNoticeOf(text)) return { icon: Brain, label: <MemoryEndNoticeLabel /> };
   if (deliveryNoteOf(text)) return { icon: Send, label: <DeliveryNoteLabel /> };
   const replies = childRepliesOf(text);
@@ -311,6 +320,7 @@ function QueueEditor({ s, m, sent, onDone }: { s: SessionSummary; m: QueuedMessa
   const [busy, setBusy] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const words = useTextareaSuggest(ta, { place: 'other', value: text });
+  const keys = usePastedKeys({ box: `queued:${m.id}`, text, setText, field: ta, off: isConfidential(s.extra), className: 'mb-1.5' });
   const fileRef = useRef<HTMLInputElement>(null);
   const addedRef = useRef(added);
   addedRef.current = added;
@@ -322,6 +332,7 @@ function QueueEditor({ s, m, sent, onDone }: { s: SessionSummary; m: QueuedMessa
   const kept = (m.att ?? []).filter((a) => keep.includes(a.ref));
   const save = async () => {
     if (!text.trim() && !kept.length && !added.length) return toast('A message needs some text or an attachment', 'error');
+    if (keys.hold()) return;
     setBusy(true);
     try {
       const outgoing = peer ? editPeerCopy(m.text, text) : text;
@@ -347,12 +358,14 @@ function QueueEditor({ s, m, sent, onDone }: { s: SessionSummary; m: QueuedMessa
         add(e.dataTransfer.files);
       }}
     >
+      {keys.panel}
       <textarea
         ref={ta}
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
+          keys.onKeyDown(e);
           if (words.onKeyDown(e)) return;
           if (e.key === 'Escape') onDone();
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -361,6 +374,7 @@ function QueueEditor({ s, m, sent, onDone }: { s: SessionSummary; m: QueuedMessa
           }
         }}
         onPaste={(e) => {
+          if (keys.onPaste(e)) return;
           const files = Array.from(e.clipboardData.files);
           if (!files.length) return;
           e.preventDefault();

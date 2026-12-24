@@ -4,6 +4,7 @@ import type { ArenaStart } from './arena.ts';
 import type { MakeExtra } from './content-asks.ts';
 import type { GoalSettings } from './goals.ts';
 import type { NotifySetting } from './notify-level.ts';
+import type { PrWatch } from './pr-watch.ts';
 import type { ResearchSettings } from './research.ts';
 import type { DependencyRef } from './session-dependencies.ts';
 import type { WebKindPick } from './webapps.ts';
@@ -68,6 +69,8 @@ export interface SessionExtra {
    * `title` is the one it got from the first message, if any. The mark goes after that, and a session whose title was changed meanwhile keeps its own.
    */
   retitle?: { title?: string };
+  /** It watches its pull request: its agent is woken by news on it (server/prwatch). */
+  prWatch?: PrWatch;
   /** Any other capability's settings, under its own name. */
   [field: string]: unknown;
 }

@@ -16,7 +16,7 @@ import { Button, cx, Empty, IconButton, inputCls, Segmented, Switch, Tabs, Throb
 import { api, enc, patch } from '../../lib/api';
 import { tildify } from '../../lib/format';
 import { closeProject, go, openProject, projectHref, type ProjectPart, type ProjectTab } from '../../lib/nav';
-import { toastError, useApp, useCanUseAgents, useSessions } from '../../lib/store';
+import { toastError, useApp, useCanUseAgents, useIsAdmin, useSessions } from '../../lib/store';
 import { tr, trIn } from '../../i18n/runtime';
 import { AgentsBoard } from '../assistants/AgentsBoard';
 import { RulesPanel } from '../rules/parts';
@@ -45,6 +45,7 @@ import { useFeatureEvent } from '../../lib/featureEvents';
 import { loadSpaces, useSpaces } from './state';
 import { projectNotify, setProjectNotify, untilText } from '../sessions/NotifyMenu';
 import { notifyUntil, type NotifyFor, type NotifyLevel, type NotifySetting } from '@shared/notify-level';
+import { useWorktreeCommands, WorktreeCommands } from './WorktreeCommands';
 
 const GameTab = lazy(() => import('../games/GameTab'));
 
@@ -379,6 +380,9 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 /** The space itself: its name, what it is about, its colour, what its agents follow, the assistant they start as, its group. */
 function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: Space) => void; onWikiChanged: () => void }) {
   const [form, setForm] = useState<Partial<Space>>(s);
+  // The commands of its worktrees run as the person who runs the app: only an admin sees and sets them.
+  const admin = useIsAdmin();
+  const worktrees = useWorktreeCommands(s, admin && !isGroup(s));
   const [confirm, confirmNode] = useConfirm();
   const assistants = useAssistantsState()?.assistants ?? [];
   const spaces = useSpaces();
@@ -557,6 +561,11 @@ function SettingsTab({ s, onSaved, onWikiChanged }: { s: Space; onSaved: (next: 
             ))}
           </div>
         </Row>
+        {worktrees && (
+          <Row title="Worktrees" sub="What runs in a worktree made for one of its sessions, so the agent finds it ready: dependencies, settings files, a dev server">
+            <WorktreeCommands s={s} loaded={worktrees} onSaved={onSaved} />
+          </Row>
+        )}
         <Row title="Wiki memory" sub="Articles agents keep for this project, from its documents and its work.">
           <Segmented
             size="sm"

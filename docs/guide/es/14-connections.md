@@ -338,6 +338,20 @@ Las apps también pueden necesitar claves (la de un servicio del clima, la de un
 
 Se rechaza un nombre que ya está en la bóveda: dale un valor nuevo a esa clave.
 
+### Cuando pegas una clave en un mensaje
+
+Una clave pegada en un mensaje se quedaría en la conversación, donde la leen el agente y el proveedor de su modelo. Por eso, cuando pegas una en un cuadro de mensaje, una marca con un nombre ocupa su lugar, como `[GITHUB_TOKEN, not saved yet]`, y una fila encima del cuadro te pregunta qué hacer con ella:
+
+- **Guardar en la bóveda** (o **Guardar todo** si son varias): se conserva aquí con el nombre que se muestra, que puedes cambiar antes. La marca pasa a ser `[GITHUB_TOKEN, in the vault]`, y el agente usa la clave por ese nombre sin verla.
+- **Pegar tal cual**: la clave va en el mensaje de todos modos.
+- **×** la quita.
+
+Debajo de cada clave, una casilla indica si **Los comandos de esta computadora pueden usarla**, además de los hosts a los que se puede enviar una clave conocida (un token de GitHub: api.github.com y github.com). Puedes cambiarlos más tarde con el lápiz en la pestaña Claves. Cuando la bóveda tiene otra clave con ese nombre, eliges **Reemplazarla** o **Conservar ambas**.
+
+El mensaje espera hasta que decidas. Hasta entonces, la clave solo está en la página abierta: no está en el borrador, y si cierras la página se olvida.
+
+Detecta claves de servicios conocidos (GitHub, OpenAI, Anthropic, Stripe, AWS, Google, Hugging Face, Slack y otros), claves privadas, direcciones que incluyen una contraseña y las líneas de un archivo `.env` cuyos nombres indican que son secretas. Para pegar sin esta comprobación, pulsa Ctrl+Shift+V (⌘⇧V en una Mac). Funciona en la página de inicio, en una sesión, en un mensaje en espera y en la respuesta a una pregunta. Las [sesiones confidenciales](/guide/sessions#keep-a-session-confidential) y las cuentas que no son de un administrador no tienen esta comprobación, ya que no pueden usar la bóveda.
+
 ### Dar un valor nuevo a una clave
 
 Haz clic en la flecha circular (**Valor nuevo**) junto a la clave, pega el valor nuevo en **Valor nuevo** y haz clic en **Reemplazarla**. Los hosts, la nota y cómo se envía quedan como estaban.

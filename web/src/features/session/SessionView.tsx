@@ -78,7 +78,7 @@ function StatusPill({ s, end }: { s: SessionSummary; end: SessionEnd | null | un
   let dot = end?.ended === 'done' ? 'bg-ok/70' : end?.ended === 'failed' ? 'bg-err' : 'bg-fg-3/60';
   if (a) {
     const where = a.kind === 'external' ? ` in ${a.client}` : '';
-    if (isBusy(a)) [label, tone, dot] = [a.memory ? 'Building memory' : a.status === 'starting' ? 'Starting' : `Working${where}`, 'text-busy', 'bg-busy'];
+    if (isBusy(a)) [label, tone, dot] = [a.setup ? 'Setting up the worktree' : a.memory ? 'Building memory' : a.status === 'starting' ? 'Starting' : `Working${where}`, 'text-busy', 'bg-busy'];
     else if (a.status === 'waiting') [label, tone, dot] = [`Needs you${where}`, 'text-warn', 'bg-warn'];
     else if (a.status === 'stopping') [label, tone, dot] = ['Stopping', 'text-fg-3', 'bg-fg-3'];
     else if (inBackground(a)) [label, tone, dot] = [backgroundLine(a), 'text-busy', 'bg-busy'];
@@ -205,7 +205,7 @@ function Header({ s, detailsOpen, onDetails, onFork, conversation }: { s: Sessio
                 <GitBranch size={13} className="shrink-0" /> <span translate="no" className="truncate" title={s.gitBranch}>{s.gitBranch}</span>
               </span>
             )}
-            {s.pr && <PrBadge pr={s.pr} onClick={() => setPrOpen(true)} />}
+            {s.pr && <PrBadge pr={s.pr} watched={!!s.extra?.prWatch} onClick={() => setPrOpen(true)} />}
             {accountName && <span className="flex min-w-0 items-center gap-1 whitespace-nowrap @max-[761px]:shrink-0"><UserRound size={13} className="shrink-0" /> <span translate="no" className="truncate" title={accountName}>{accountName}</span></span>}
             {s.apiCredit && (
               <span className="shrink-0" title="This session is billed through a saved API key after reaching a subscription usage limit.">

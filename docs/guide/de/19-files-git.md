@@ -904,7 +904,8 @@ So öffnest du einen:
 3. Bei nicht committeten Änderungen hake **Die … nicht committeten Änderungen zuerst committen, mit dem Titel als Nachricht** an, um sie einzubeziehen. Sonst bleiben sie draußen. (Es ist für dich angehakt, wenn der Branch noch keine Commits hat.)
 4. Schreibe einen Titel und eine Beschreibung (Markdown) oder klicke auf **Für mich schreiben**: Das [Hilfsmodell](/settings?s=models&find=Helper%20model) liest die Commits, die Änderungen und die Aufgabe, die der Sitzung gestellt wurde, und schreibt beides. Dafür braucht es mindestens einen Commit.
 5. Hake **Entwurf** an, um ihn als Entwurf zu öffnen. (Gitea kennzeichnet einen Entwurf mit „WIP:“ vor dem Titel.)
-6. Klicke auf **Pull-Request öffnen**. Die App pusht den Branch, öffnet den Pull-Request, verknüpft ihn mit der Sitzung und öffnet ihn in einem neuen Tab.
+6. Setze den Haken bei **Den Agenten bei Neuigkeiten wecken**, damit der Agent der Sitzung den Pull-Request bis zum Ende begleitet (siehe [unten](#wake-the-agent-for-news)).
+7. Klicke auf **Pull-Request öffnen**. Die App pusht den Branch, öffnet den Pull-Request, verknüpft ihn mit der Sitzung und öffnet ihn in einem neuen Tab.
 
 Hat der Branch bereits einen offenen Pull-Request, sagt der Dialog das und bietet **Mit dieser Sitzung verknüpfen** an. Um einen anderen zu verknüpfen, klicke auf **Vorhandenen Pull-Request verknüpfen …**, füge seine Adresse ein und klicke auf **Link**.
 
@@ -918,6 +919,24 @@ Klicke auf die Nummer im Kopf (oder auf **Pull-Request #12** im Menü der Sitzun
 - **Änderungen prüfen**: die Prüfseite, siehe unten.
 - **Jetzt prüfen**: fragt seinen Zustand und seine Prüfungen sofort ab.
 - **Verknüpfung aufheben**: nimmt ihn von der Sitzung ab (der Pull-Request selbst bleibt bestehen).
+- **Den Agenten bei Neuigkeiten wecken**: der Schalter, der als Nächstes beschrieben wird.
+
+### Den Agenten bei Neuigkeiten wecken
+
+Ist **Den Agenten bei Neuigkeiten wecken** eingeschaltet, erfährt der Agent der Sitzung, was mit dem Pull-Request passiert, und kann darauf reagieren: eine fehlgeschlagene Prüfung beheben, auf ein Review antworten, einen Konflikt lösen. Schalte es im Dialog des Pull-Requests ein, setze den Haken beim Öffnen eines Pull-Requests oder bitte den Agenten, ihn zu beobachten. Eine Glocke neben der Nummer in der Kopfzeile zeigt an, dass es eingeschaltet ist.
+
+Der Agent erhält eine Nachricht, wenn:
+
+- **Prüfungen fehlschlagen**: der erste Fehlschlag sofort, mit dem, was die Prüfung meldet, und die übrigen gesammelt, sobald der Rest abgeschlossen ist;
+- **Prüfungen bestanden** sind, und zwar alle;
+- **jemand kommentiert oder ein Review abgibt**: Personen, die ins Repository pushen dürfen, und Bots auf GitHub. Ein Kommentar von anderen erreicht den Agenten nie, da in einem öffentlichen Repository jeder schreiben kann; stattdessen bekommst du einen Hinweis darauf;
+- **er in Konflikt steht** mit dem Branch, in den er gemergt werden soll.
+
+In der Unterhaltung erscheint jede davon als eine Zeile, etwa **Pull-Request · Checks fehlgeschlagen**, die sich zur ganzen Nachricht aufklappen lässt. Die App sieht alle zwei Minuten nach. Ein Agent, der gerade arbeitet, erhält die Neuigkeit, wenn sein Zug endet.
+
+Die Beobachtung endet von selbst, wenn der Pull-Request gemergt oder geschlossen wird (du bekommst den Hinweis; beim Merge wird der Agent nur geweckt, wenn du ihn gebeten hast, dann etwas zu tun), und wenn die Sitzung archiviert wird. Sie endet auch, wenn allein Kommentare den Agenten zehnmal hintereinander geweckt haben, damit sich zwei Bots nicht gegenseitig endlos beschäftigen; schalte sie wieder ein, um weiterzumachen. Der Agent mergt nichts, außer du hast ihn darum gebeten.
+
+Sie wird nicht angeboten für Antigravity CLI (dort startet die App von sich aus keine Züge), in einer [vertraulichen Sitzung](/guide/sessions#keep-a-session-confidential) oder ohne ein Konto in der [Quellcodeverwaltung](/settings?s=scm). Den Pull-Request eines Hydor-Subagents beobachtet die Sitzung, die ihn gestartet hat.
 
 ## Prüfen, was ein Branch ändert
 

@@ -1,4 +1,5 @@
 // Types shared by the server and the web client.
+import type { WorktreeSetupAsk } from './worktree-setup.ts';
 import type { ScheduledMessage } from './automations.ts';
 import type { CheckKind } from './checks.ts';
 import type { Doing, DoingAlert, DoingStep, Need, SessionWork } from './doing.ts';
@@ -143,6 +144,8 @@ export interface ApprovalRequest {
    * answered, the build's progress: answered by its own options (build, start, never, now, stop, retry).
    */
   memory?: MemoryAsk;
+  /** A new session's first message waits for its worktree's setup commands (server/worktree-setup): the question, their progress, or their failure. */
+  setup?: WorktreeSetupAsk;
   /** A rule of the person's asks first about this step (Settings → Capabilities → Rules): its words and layer; `unsure`, it may apply. */
   rule?: RuleRef & { unsure?: boolean };
   /** What the step does as the rules read it: counted when the person allows it, for the offer to make it a rule. */
@@ -460,6 +463,8 @@ export interface LiveState {
   goal?: GoalInfo;
   /** A new session in a project with no wiki memory first asks to build it (asking, failed: it needs you) and waits for it (building): the agent has not got its first message yet. */
   memory?: 'asking' | 'building' | 'failed';
+  /** What `memory` says it waits for is its worktree's setup commands instead. */
+  setup?: true;
   /**
    * What an ACP agent said it can do when it started (agentCapabilities): whether it takes pictures with a message, can reopen
    * an earlier session, and takes the app's tools by address (else through a bridge). Agent checks read it to tell a program

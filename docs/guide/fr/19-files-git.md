@@ -904,7 +904,8 @@ Pour en ouvrir une :
 3. S’il y a des modifications non commitées, cochez **Commiter d’abord les … modifications non commitées, avec le titre comme message** pour les inclure. Sinon elles restent à l’écart. (La case est cochée pour vous quand la branche n’a encore aucun commit.)
 4. Écrivez un titre et une description (en Markdown), ou cliquez sur **Rédiger pour moi** : le [modèle d’appoint](/settings?s=models&find=Helper%20model) lit les commits, les modifications et la tâche confiée à la session, et écrit les deux. Il faut au moins un commit.
 5. Cochez **Brouillon** pour l’ouvrir comme brouillon. (Gitea marque un brouillon avec « WIP: » avant le titre.)
-6. Cliquez sur **Ouvrir la pull request**. L’app pousse la branche, ouvre la pull request, la lie à la session et l’ouvre dans un nouvel onglet.
+6. Cochez **Réveiller l’agent quand il y a du nouveau** pour que l’agent de la session suive la pull request jusqu’au bout (voir [ci-dessous](#wake-the-agent-for-news)).
+7. Cliquez sur **Ouvrir la pull request**. L’app pousse la branche, ouvre la pull request, la lie à la session et l’ouvre dans un nouvel onglet.
 
 Si la branche a déjà une pull request ouverte, la boîte de dialogue l’indique et propose **La lier à cette session**. Pour en lier une autre, cliquez sur **Lier une pull request existante…**, collez son adresse et cliquez sur **Lien**.
 
@@ -918,6 +919,24 @@ Cliquez sur le numéro dans l’en-tête (ou sur **Pull request #12** dans le me
 - **Relire les modifications** : la page de relecture, ci-dessous.
 - **Vérifier maintenant** : demande tout de suite son état et ses vérifications.
 - **Dissocier** : la retire de la session (la pull request elle-même reste).
+- **Réveiller l’agent quand il y a du nouveau** : l’interrupteur décrit ci-après.
+
+### Réveiller l’agent quand il y a du nouveau
+
+Quand **Réveiller l’agent quand il y a du nouveau** est activé, l’agent de la session est informé de ce qui arrive à la pull request et peut agir : corriger une vérification en échec, répondre à une relecture, résoudre un conflit. Activez-le dans la boîte de dialogue de la pull request, cochez-le quand vous en ouvrez une, ou demandez à l’agent de la surveiller. Une cloche à côté du numéro dans l’en-tête indique qu’il est activé.
+
+L’agent reçoit un message quand :
+
+- **des vérifications échouent** : le premier échec immédiatement, avec ce que dit la vérification, puis les autres ensemble une fois le reste terminé ;
+- **vérifications réussies**, toutes ;
+- **quelqu’un commente ou relit** : les personnes qui peuvent pousser vers le dépôt, ainsi que les bots sur GitHub. Un commentaire de toute autre personne n’arrive jamais à l’agent, puisque n’importe qui peut écrire sur un dépôt public ; vous en recevez une notification à la place ;
+- **elle est en conflit** avec la branche dans laquelle elle doit être fusionnée.
+
+Dans la conversation, chacun apparaît sur une ligne, comme **Pull request · Échec des vérifications**, qui s’ouvre sur le message complet. L’app vérifie toutes les deux minutes. Un agent en train de travailler reçoit la nouvelle à la fin de son tour.
+
+La surveillance s’arrête d’elle-même quand la pull request est fusionnée ou fermée (vous recevez la notification ; l’agent n’est réveillé à la fusion que si vous lui aviez demandé de faire quelque chose à ce moment-là), et quand la session est archivée. Elle s’arrête aussi quand des commentaires seuls ont réveillé l’agent dix fois de suite, pour que deux bots ne puissent pas se répondre sans fin ; réactivez-la pour continuer. L’agent ne fusionne rien sans que vous le lui ayez demandé.
+
+Elle n’est pas proposée pour Antigravity CLI (l’app n’y lance aucun tour d’elle-même), dans une [session confidentielle](/guide/sessions#keep-a-session-confidential), ni sans compte dans [Contrôle de code source](/settings?s=scm). La pull request d’un sous-agent Hydor est surveillée par la session qui l’a démarré.
 
 ## Relire ce qu’une branche modifie
 

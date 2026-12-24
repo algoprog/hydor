@@ -7,6 +7,7 @@
 
 import type { NotifySetting } from './notify-level.ts';
 import type { ProjectSyncMark, SendHow } from './transfer.ts';
+import type { WorktreeCommands } from './worktree-setup.ts';
 
 export interface Space {
   id: string;
@@ -26,6 +27,8 @@ export interface Space {
   notify?: NotifySetting;
   /** Rules in words for the titles of its sessions, added to the title prompt (a date in front, a ticket number, a language); absent: Settings → General → Title rules alone. */
   titleRules?: string;
+  /** What runs in the worktrees made for its sessions: setup, dev server, clean-up (shared/worktree-setup.ts). */
+  worktree?: WorktreeCommands;
   /** False: its sessions search only the space's own knowledge, not the shared knowledge too. */
   sharedKnowledge?: boolean;
   /** Wiki memory for this project: true on, false off; absent: as Settings → Memory → Wiki memory says for projects (shared/wiki.ts). */

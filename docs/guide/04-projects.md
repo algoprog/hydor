@@ -420,6 +420,7 @@ Everything about the project itself, in eight parts, each with a line on what it
 - **How its sessions start**: under **Its sessions start as**, one choice to tap:
   - **The agent picked on the start page** (the default): the start page keeps the agent you picked in the project, General until you pick another.
   - One of your agents, built in or your own. A project where you have not picked anything yet then opens on the start page with that agent.
+- **Worktrees**, for a project in a git repository: the commands that set up a worktree made for one of its sessions (see [Commands for a project's worktrees](#commands-for-a-projects-worktrees)).
 - **Wiki memory**: whether the project keeps a wiki of articles from its documents and its work: **As in Settings (On)** (or **(Off)**, as the default is now), **On** or **Off**. It saves at once.
   - [Settings → Memory](/settings?s=memory&find=Wiki%20memory) has the default for every project (see [Wiki memory](/guide/wiki-memory#turn-it-on-or-off)).
   - Under it, **Most documents to read into its wiki** is **As in Settings (100)** or **A number of its own**: a project with more documents than that has its wiki read only that many (the pinned, the most used and the newest), and agents search all of them (see [When a project has too many documents](/guide/wiki-memory#when-a-project-has-too-many-documents)).
@@ -430,6 +431,43 @@ Everything about the project itself, in eight parts, each with a line on what it
 - **The projects it brings together**: pick projects here to turn this project into a group (see [Bring projects together in a group](#bring-projects-together-in-a-group)).
 
 Once you change something, a bar says **Unsaved changes**, with **Undo changes** and **Save**; it stays in view while you scroll. At the bottom, **Delete the project** says what stays, with its button.
+
+## Commands for a project's worktrees
+
+A session can work in a worktree, a separate copy of the repository on a branch of its own ([Work in a worktree](/guide/sessions#work-in-a-worktree)). A new one holds only what is in the repository: no installed packages, no `.env` file, no dev server. In the project's **Settings → Worktrees** you write the commands that take care of that, one a line:
+
+- **Setup** runs when a worktree is made, like `npm ci` and `cp "$HYDOR_REPO/.env" .`. The first command that fails stops it.
+- **Dev server** starts after the setup and keeps running, like `npm run dev -- --port $HYDOR_PORT`.
+- **Clean-up** runs when the session is archived or its worktree removed, like `docker compose down`. The dev server stops by itself.
+
+Press **Save the commands**. They run in the worktree's folder, on this computer, as you. They can use:
+
+- `HYDOR_REPO`: the folder of the repository the worktree came from;
+- `HYDOR_WORKTREE`: the worktree's own folder;
+- `HYDOR_PORT`: a free port, another one for each worktree, so several dev servers run side by side.
+
+**The agent starts** says whether your first message waits:
+
+- **When the setup is done** (the default): a card in the session shows the setup as it runs, with **Start now** and **Stop the setup**. When it fails, the card shows what it printed, with **Try again** and **Start anyway**.
+- **Alongside the setup**: the agent does not wait, and hears of it if it fails. A setup may take up to 30 minutes, a clean-up 2 minutes.
+
+The session's menu (⋯) → **Folder and code** → **Worktree: agent/…** shows how each command went and stops or starts the dev server. Subagents that work in a worktree of their own get the setup, not the dev server.
+
+### Commands kept in the repository
+
+A repository can bring its own commands, for everyone who works on it with Hydor, in the file `.hydor/worktree.json`:
+
+```json
+{
+  "setup": ["npm ci", "cp \"$HYDOR_REPO/.env\" ."],
+  "start": "npm run dev -- --port $HYDOR_PORT",
+  "cleanup": "docker compose down"
+}
+```
+
+Each is text or a list of commands; `"wait": false` starts the agent at once. As they come with someone's code, they run only once you allow them: the first session you start in a worktree shows them on a card, with **Run them, then start** and **Start without them**. You are asked again when they change. **Settings → Worktrees** shows them too, with **Allow these commands** or **Do not run them**, and says what is wrong with a file that cannot be read. A command you write in the project's settings goes before the repository's own.
+
+A session that no one is there to answer for (a scheduled task, an app, another agent) never runs a repository's commands you have not allowed yet.
 
 ## Give a project skills of its own
 
@@ -1086,6 +1124,7 @@ The knowledge tools never bring up another project's documents, not even when an
 - "Replay my saved playtest and tell me which scene objects changed at the final frame."
 - "Make a project called Taxes 2026 for my receipts and tax return. Its sessions should start as the Researcher, and every agent in it should know that amounts are in EUR."
 - "Make a project called Shop for my code in ~/code/shop."
+- "Set up my Shop project's worktrees: install the packages, copy the .env file and start the dev server on its own port."
 - "What does my Thesis project keep in its files? Move the reading tracker into it."
 - "Save this report in my Thesis project, in its reports folder."
 - "Which folders have I been working in that aren't in a project yet? Make projects for the two I use most."

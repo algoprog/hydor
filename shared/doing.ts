@@ -81,7 +81,7 @@ export function doingWords(d: Pick<Doing, 'kind' | 'detail'> | undefined): strin
 }
 
 /** Why a waiting session needs you, in a word and a few words more. */
-export type NeedKind = 'approve' | 'answer' | 'plan' | 'form' | 'sign-in' | 'spending' | 'memory';
+export type NeedKind = 'approve' | 'answer' | 'plan' | 'form' | 'sign-in' | 'spending' | 'memory' | 'setup';
 export interface Need {
   kind: NeedKind;
   detail?: string;

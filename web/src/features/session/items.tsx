@@ -35,6 +35,8 @@ import { peerItem } from '@shared/peer-message';
 import { splitAlsoSent } from '@shared/mentions';
 import { goalMessageOf } from '@shared/goals';
 import { experimentNoticeOf } from '@shared/experiments';
+import { prNoticeOf } from '@shared/pr-watch';
+import { setupNoticeOf } from '@shared/worktree-setup';
 import { deliveryNoteOf, memoryEndNoticeOf } from '@shared/app-notice';
 import type { FileChange, HandoffInfo, Question, TimelineItem, ToolInfo, ToolItem } from '@shared/types';
 import { api, enc, post } from '../../lib/api';
@@ -68,6 +70,8 @@ import { TriggerIcon } from '../automations/parts';
 import { ChildReplyRow } from '../children/ChildReply';
 import { GoalMessage } from '../goal/GoalMessage';
 import { ExperimentNotice } from '../experiments/Notice';
+import { PrNotice } from './PullRequest';
+import { SetupNotice } from './WorktreeSetup';
 import { MemoryEndNotice } from '../memory/EndNotice';
 import { DeliveryNote } from '../children/DeliveryNote';
 import { CopyMark } from '../children/CopyMark';
@@ -971,6 +975,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
     const s = sessionKey ? x.byKey[sessionKey] : undefined;
     return !!s && !s.external && !s.subagentOf && (s.agent !== 'acp' || s.acpAgent === 'console') && !item.meta && !peerItem(item) && !item.id.startsWith('held:');
   });
+  const settingUp = useLive((x) => item.meta === 'held' && !!sessionKey && !!x.byKey[sessionKey]?.live?.setup);
   const [showContext, setShowContext] = useState(false);
   const parsed = useMemo(() => {
     const split = splitAttachedFiles(item.text);
@@ -978,7 +983,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
     const also = splitAlsoSent(split.text);
     const { files } = split;
     const ide = splitIdeContext(also.text);
-    return { text: ide ? ide.request : also.text, files, sent: also.sent, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text), delivery: deliveryNoteOf(item.text) };
+    return { text: ide ? ide.request : also.text, files, sent: also.sent, context: ide?.context, run: splitRunMessage(item.text), child: childRepliesOf(item.text), goal: goalMessageOf(item.text), notice: experimentNoticeOf(item.text), pr: prNoticeOf(item.text), setup: setupNoticeOf(item.text), endNotice: memoryEndNoticeOf(item.text), delivery: deliveryNoteOf(item.text) };
   }, [item.text]);
   // A long message shows its first lines, the rest a click away; it folds again after.
   const long = useRunsPast(body, FOLD_PAST, parsed.text);
@@ -994,6 +999,8 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
   if (parsed.run) return <RunMessageRow item={item} run={parsed.run} />;
   if (parsed.goal) return <GoalMessage ts={item.ts} message={parsed.goal} />;
   if (parsed.notice) return <ExperimentNotice ts={item.ts} body={parsed.notice.body} wrong={parsed.notice.wrong} says={parsed.notice.says} />;
+  if (parsed.pr) return <PrNotice ts={item.ts} body={parsed.pr.body} what={parsed.pr.what} />;
+  if (parsed.setup) return <SetupNotice ts={item.ts} body={parsed.setup.body} />;
   if (parsed.endNotice) return <MemoryEndNotice ts={item.ts} body={parsed.endNotice.body} />;
   if (parsed.delivery) return <DeliveryNote ts={item.ts} body={parsed.delivery.body} />;
   if (parsed.child) return <>{parsed.child.map((r, i) => <ChildReplyRow key={`${i}:${r.key}:${r.ended}`} ts={item.ts} reply={r} />)}</>;
@@ -1097,7 +1104,7 @@ export const UserBubble = memo(function UserBubble({ item, arrive, sent }: { ite
             {item.meta === 'queued' && <span>sent while working ·</span>}
             {item.meta === 'held' && (
               <>
-                <span>Sent to the agent when the memory is ready</span>
+                {settingUp ? <span>Sent to the agent when the worktree is set up</span> : <span>Sent to the agent when the memory is ready</span>}
                 <span>·</span>
               </>
             )}

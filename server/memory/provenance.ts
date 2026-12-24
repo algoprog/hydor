@@ -128,11 +128,12 @@ export interface Exposure {
   sources: string[];
 }
 
-/** Messages that bring words from outside into a session (server/children resultMessage, assistants/inbox, apps/use tellAsker). */
+/** Messages that bring words from outside into a session (server/children resultMessage, assistants/inbox, apps/use tellAsker, prwatch/events noticeText). */
 const BROUGHT: [RegExp, string][] = [
   [/^\[(?:Reply from the (?:Hydor subagent|child session) "|The (?:Hydor subagent|child session) "[^\n]*?(?:was stopped before it finished|stopped with an error))/m, 'a subagent’s reply'],
   [/^\[Reply from [^\]\n]{1,200}, to the message you put in its inbox\]/m, 'another agent’s reply'],
   [/^\[[^\]\n]{1,200} (?:finished|changed|was stopped|failed)\] The (?:run you started for the user|change you asked of it)/m, 'an app’s answer'],
+  [/^\[Pull request · [a-z ]+\][ \t]*$/m, 'a pull request'],
 ];
 
 /** What a message the session got brought from outside ("a subagent’s reply", "an app’s answer"), or null. */

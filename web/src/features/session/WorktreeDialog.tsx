@@ -8,6 +8,7 @@ import { tildify } from '../../lib/format';
 import { go } from '../../lib/nav';
 import { toast, toastError, useApp } from '../../lib/store';
 import { Button, Dialog, Throbber } from '../../components/ui';
+import { WorktreeSetupPanel } from './WorktreeSetup';
 
 type State = WorktreeInfo & { exists: boolean; dirty: number; ahead: number; behind: number };
 
@@ -70,6 +71,7 @@ export function WorktreeDialog({ s, open, onClose }: { s: SessionSummary; open: 
               Open in Git
             </Button>
           </div>
+          {st.exists && <WorktreeSetupPanel sessionKey={s.key} />}
           <div className="space-y-2 border-t border-line pt-3">
             <div className="font-medium">Remove the worktree</div>
             <p className="text-[12.5px] leading-relaxed text-fg-3">The folder goes; the session keeps its history. Its branch stays, so nothing committed is lost, unless you delete it too.</p>

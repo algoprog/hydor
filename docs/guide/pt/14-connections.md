@@ -338,6 +338,20 @@ Apps também podem precisar de chaves (a de um serviço de clima, a de um proved
 
 Um nome que já existe no cofre é recusado: dê um novo valor a essa chave.
 
+### Quando você cola uma chave em uma mensagem
+
+Uma chave colada em uma mensagem ficaria na conversa, onde o agente e o provedor do modelo dele a leem. Por isso, quando você cola uma em uma caixa de mensagem, uma marca com um nome toma o lugar dela, como `[GITHUB_TOKEN, not saved yet]`, e uma linha acima da caixa pergunta o que fazer com ela:
+
+- **Salvar no cofre** (ou **Salvar todos**, para várias): ela é guardada aqui com o nome exibido, que você pode mudar antes. A marca passa a ser `[GITHUB_TOKEN, in the vault]`, e o agente usa a chave por esse nome sem vê-la.
+- **Colar como está**: a chave vai para a mensagem mesmo assim.
+- **×** a retira.
+
+Abaixo de cada chave, uma caixa define se **Comandos neste computador podem usá-la**, além dos hosts para os quais uma chave conhecida pode ser enviada (um token do GitHub: api.github.com e github.com). Altere isso depois com o lápis na aba Chaves. Quando o cofre tem outra chave com esse nome, você escolhe **Substituir** ou **Manter as duas**.
+
+A mensagem espera até você decidir. Até lá, a chave fica apenas na página aberta: ela não está no rascunho, e fechar a página faz com que seja esquecida.
+
+São detectadas chaves de serviços conhecidos (GitHub, OpenAI, Anthropic, Stripe, AWS, Google, Hugging Face, Slack e outros), chaves privadas, endereços que contêm uma senha e as linhas de um arquivo `.env` cujos nomes indicam que são secretas. Para colar sem essa checagem, pressione Ctrl+Shift+V (⌘⇧V no Mac). Ela funciona na página inicial, em uma sessão, em uma mensagem em espera e na resposta a uma pergunta. [Sessões confidenciais](/guide/sessions#keep-a-session-confidential) e contas que não são de administrador não têm essa checagem, pois não podem usar o cofre.
+
 ### Dar um novo valor a uma chave
 
 Clique na seta circular (**Novo valor**) ao lado da chave, cole o novo valor em **Novo valor** e clique em **Substituir**. Os hosts, a nota e a forma de envio continuam como estavam.

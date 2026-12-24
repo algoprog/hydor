@@ -43,6 +43,7 @@ import { parseNotifyBody } from '../shared/notify-level.ts';
 import { MAX_TITLE_RULES } from './titles.ts';
 import { CHIP_LIMIT } from '../shared/link-chips.ts';
 import { accountViews, createPr, ghToken, linkChips, prDescribe, prDraft, prFromUrl, refreshPr, removeAccount, reviewChanges, saveAccount, writeGuide } from './pullrequests.ts';
+import { startWatch, stopWatch, watchOf } from './prwatch/index.ts';
 import { askCommands, commandHistory, complete, migrateTermHistory, recordCommand } from './termsuggest.ts';
 import { repoInfo, WORKTREES_ROOT } from './worktrees.ts';
 import { DEFAULT_TASK_ROOT, taskRoot } from './assistants/store.ts';
@@ -2209,7 +2210,9 @@ app.post('/api/sessions/:key/pr', async (req) => {
   const { cwd, wt } = sessionDir(K(req));
   const pr = await createPr(db, cwd, wt, { title: String(b.title ?? ''), body: String(b.body ?? ''), draft: !!b.draft, commitAll: !!b.commitAll });
   sessions.setPr(K(req), pr);
-  return { pr };
+  // Asked to watch it from the start; one that cannot be watched is still open, so that is no error of this call.
+  const watching = b.watch === true && (await startWatch(featureDeps(), K(req), pr, { told: false }).then(() => true, () => false));
+  return { pr, ...(b.watch === true ? { watching } : {}) };
 });
 app.post('/api/sessions/:key/pr/link', async (req) => {
   const pr = await prFromUrl(db, String((req.body as any)?.url ?? ''));
@@ -2224,6 +2227,7 @@ app.post('/api/sessions/:key/pr/refresh', async (req) => {
   return { pr };
 });
 app.delete('/api/sessions/:key/pr', async (req) => {
+  stopWatch(featureDeps(), K(req));
   sessions.setPr(K(req), null);
   return { ok: true };
 });
@@ -2241,6 +2245,8 @@ const datedPrs = new Set<string>();
 async function refreshPrs() {
   // A closed or merged one the app has no dates for is read once per run of the app (they never change after).
   for (const { key, pr } of sessions.openPrs(true)) {
+    // A watched one is read by its watch, which says the same (server/prwatch).
+    if (watchOf(db, key)) continue;
     const closed = pr.state === 'merged' || pr.state === 'closed';
     if (closed) {
       if (datedPrs.has(pr.url)) continue;
