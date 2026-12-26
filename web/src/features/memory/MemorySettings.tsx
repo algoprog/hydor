@@ -1,7 +1,7 @@
 // Settings → Memory: memory on or off for all sessions (beside the title); your profile, which every agent gets;
 // every note kept, as an index of places (about you, each project, the sessions', the notes no agent needed lately,
 // the deleted ones) that open as pages of their own, searchable by words and meaning, and each note whole in a
-// dialog; learning from conversations and the daily tidy-up; what agents get (search by meaning, how many notes,
+// dialog; learning from conversations and the daily tidy-up; what agents get (search by meaning, Crowl, how many notes,
 // how long the profile may be); wiki memory (the wiki folder, learning from new documents); and your data (bring in from other assistants, export, clear). On a phone the menus are sheets.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearch } from 'wouter';

@@ -434,7 +434,7 @@ Tant qu’elle est désactivée :
 - Aucun agent ne reçoit de notes, votre profil ni d’outils de mémoire, et rien n’est enregistré.
 - Vos notes restent. Réactivez l’interrupteur et les agents les reçoivent de nouveau.
 - L’option Mémoire disparaît de la page d’accueil, et la zone de recherche (Ctrl+K) cesse d’afficher les notes.
-- **Apprendre des conversations**, **Ranger automatiquement**, la ligne **Dernier rangement** avec **Ranger maintenant**, et **Recherche par le sens** sont grisés.
+- **Apprendre des conversations**, **Ranger automatiquement**, la ligne **Dernier rangement** avec **Ranger maintenant**, **Recherche par le sens** et **Recherche avec Crowl** sont grisés.
 - Votre profil et vos notes restent sur la page : vous pouvez toujours les lire, les modifier, en ajouter, les supprimer et les exporter.
 
 ## Paramètres → Mémoire
@@ -447,7 +447,7 @@ Tout ce qui concerne la mémoire se trouve dans [Paramètres → Capacités → 
 | **Notes** | Toutes les notes conservées, avec **Ajouter une note**, un champ de recherche et un index des emplacements (voir [Notes](/guide/memory#notes)). |
 | **Apprentissage** | **Apprendre des conversations**, **Ranger automatiquement**, et le **Dernier rangement** avec **Ce qui a changé** et **Ranger maintenant**. |
 | **Mémoire wiki** | Si les projets tiennent un wiki, l’apprentissage à partir des nouveaux documents, et l’endroit où les wikis sont conservés (voir [Mémoire wiki](#wiki-memory)). |
-| **Ce que reçoivent les agents** | **Recherche par le sens**, **Notes avec lesquelles chaque agent démarre** et **Longueur du profil**. |
+| **Ce que reçoivent les agents** | **Recherche par le sens**, **Recherche avec Crowl** (dès que Crowl a été sur cet ordinateur), **Notes avec lesquelles chaque agent démarre** et **Longueur du profil**. |
 | **Vos données** | **Importer…** depuis d’autres assistants, **Sauvegarde de la mémoire…** pour votre mémoire Hydor, **Exporter** (Markdown, JSON) et **Tout effacer…**. |
 
 Le nom d’une ligne peut avoir à côté un bouton **(i)**, qui en dit plus sur ce que fait la ligne. Sur un téléphone, les Paramètres s’ouvrent sous forme de liste : touchez **Mémoire** pour l’ouvrir sur sa propre page. Les notes y occupent toute la largeur de l’écran, et chaque menu de la page s’ouvre en feuille depuis le bas de l’écran.
@@ -779,6 +779,29 @@ Elle est activée tant que vous ne la désactivez pas, de sorte que les notes et
 - Les conversations passées et les enregistrements des apps sont toujours lus sur le disque, et la zone de recherche (Ctrl+K) ne garde que les vecteurs de ce qui existe à l’instant.
 
 Quand quelque chose ne va pas, la ligne d’état se transforme en avertissement avec la raison (par exemple « Le chargement du modèle a pris trop de temps ») et un bouton **Réessayer**. Désactiver l’interrupteur arrête le modèle ; ce qui a été mis en place reste, donc le réactiver est rapide.
+
+### Recherche avec Crowl
+
+[Recherche avec Crowl](/settings?s=memory&find=Search%20with%20Crowl), sous **Recherche par le sens**, s’affiche dès que Crowl a été sur cet ordinateur. [Crowl](https://github.com/algoprog/crowl) est une app qui cherche dans vos fichiers, vos apps, votre courrier et vos comptes, et d’autres apps peuvent chercher avec elle. Hydor le fait tant que Crowl est ouverte, sauf si vous désactivez cette option :
+
+- **Le modèle de Crowl fait le travail de celui de Hydor.** Les notes, les conversations passées, les documents, l’historique de votre navigateur et les enregistrements des apps sont trouvés par leur sens avec le modèle que Crowl fait déjà tourner. Celui de Hydor ne démarre pas, et n’est pas téléchargé s’il ne l’était pas encore.
+- **La zone de recherche (Ctrl+K) et les agents trouvent plus souvent ce qu’il faut dans l’app.** Crowl range les paramètres, les pages d’aide, les sessions, les projets, les apps et les pages que vous avez gardées dans l’ordre qui correspond le mieux à vos mots, et trouve le paramètre ou la page d’aide qui répond à la question d’un agent sur Hydor.
+
+**Tout reste sur cet ordinateur.** Hydor remet à Crowl les noms et les courtes descriptions de ce que trouve la zone de recherche, ainsi que ses pages d’aide. Crowl les garde à l’écart de ce que vous y cherchez et des autres apps. Les [sessions confidentielles](/guide/sessions#keep-a-session-confidential) n’en font pas partie. Tous les autres textes ne font que passer par le modèle de Crowl, qui n’en garde rien. Si Crowl utilise un modèle sur un serveur, Hydor n’y envoie rien et cherche par lui-même.
+
+**Quand le changement se fait** :
+
+- La première fois, le modèle de Crowl lit en arrière-plan tout ce qu’il y a à trouver. Tant que ce n’est pas fini, Hydor cherche par lui-même.
+- Quand Crowl est fermée, Hydor cherche de nouveau par lui-même : en quelques secondes si vous cherchez quelque chose, sinon au bout d’une minute environ. Si son propre modèle n’a jamais été mis en place, il attend un quart d’heure avant de le télécharger, et jusque-là il trouve par les mots.
+- Ce que chacun des deux modèles a produit est conservé, donc rien n’est fait deux fois quand Crowl s’ouvre de nouveau.
+
+**La ligne sous cette option** dit où cela en est : « En cours d’utilisation », ou pourquoi ce n’est pas le cas :
+
+- « Crowl n’est pas ouverte, donc Hydor cherche par lui-même » : ouvrez Crowl pour l’utiliser.
+- « Hydor est désactivé dans les paramètres de Crowl » : quelqu’un l’a fait là-bas. Activez-le là-bas, puis désactivez et réactivez cette option.
+- « Crowl utilise un modèle sur un serveur » ou « La recherche par le sens est désactivée dans Crowl » : cela se change dans les paramètres de Crowl.
+
+Désactivez cette option, et Crowl oublie tout ce que Hydor lui a remis.
 
 ### Notes de départ de chaque agent
 

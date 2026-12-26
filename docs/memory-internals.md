@@ -191,6 +191,9 @@ flowchart TD
 - **SQLite's page cache.** Below 4 GB of memory it is a 64th of it (at least 16 MB), otherwise 64 MB.
 - **Start.** A session start waits at most 1.5 seconds for a worker that is about to be up (`START_WAIT_MS`), and otherwise finds notes by words alone.
 - **Floor.** Notes with a cosine below 0.15 are not offered by meaning at all.
+- **Two sets.** While the Crowl app runs on the same computer its model may make the vectors (`server/crowl/`). They are a set of their own: every table of vectors keeps a second one beside the first (`other_model`, `other_code`), made in the background, and then the two change places (`two-sets.ts`). Which set is in use is `VECTOR_MODEL`, read each time.
+  - Its vectors are put on the scale of Hydor's own model (`server/crowl/space.ts`), so every threshold here holds with either. How is in `scripts/memory-embeddings/README.md`.
+  - The bulk's spread is widened by how much better that model tells right from wrong (`bulkStats`), so "stands out" means the same with both.
 
 ### Fusion and ranking
 

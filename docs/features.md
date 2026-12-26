@@ -1109,6 +1109,15 @@ Memory is one system of three parts, notes, Wiki memory and documents (below), a
 - **When memory runs short** nothing is held, it is let go within half a minute, and searches read from disk a little slower. The least recently used goes first.
 - **Always from disk**: past conversations and apps' records are always read from disk, and the search box keeps only what exists now.
 
+#### Search with Crowl
+
+[Crowl](https://github.com/algoprog/crowl) is an app that searches a computer's files, apps, mail and accounts, and lends its search to other apps. While it runs on the same computer, Hydor uses it (Settings → Memory → Search with Crowl; on unless turned off):
+
+- **Its model** makes the vectors of notes, conversations, documents, browsing and apps' records. Hydor's own model does not run then, and is not downloaded where it was not set up yet.
+- **Its search** orders what the search box finds by meaning, and finds the settings and help pages, the API's among them, that answer an agent's question about the app.
+- **Nothing leaves the computer**: when Crowl is set to use a model on a server, Hydor sends it nothing to put there. Confidential sessions are not handed over.
+- **Without it** Hydor searches by itself: within seconds when someone searches, else after about a minute. Both models' vectors are kept, so nothing is made twice when Crowl comes and goes.
+
 ### Wiki memory
 
 Formerly the LLM Wiki (Settings → Memory → Wiki memory): linked Markdown articles that agents keep for each project, and one shared wiki, from its documents and its work, each with its sources.
@@ -1778,7 +1787,7 @@ flowchart TD
     - The app is called at the version people use (the launched one when it is launched inside Hydor, else the version being made).
   - **Search by meaning in a web app**:
     - A web app whose `hydor.json` lists `embed` asks Hydor for its vectors (`POST /api/apps/<address>/embed`, with a key that opens only that) and Hydor makes them with the model memory and the search box use, on the processor, without ever downloading it for an app.
-    - When search by meaning is off or the model is not set up the app searches by words and says so.
+    - When search by meaning is off or the model is not set up the app searches by words and says so. (Not set up, but Crowl lends its model: the vectors are made with that, and say so.)
     - Hydor's own work goes first (an app's texts go to the model four at a time, one such piece at a time in all, each only while Hydor is not answering its own search), and each app has limits (64 texts a call, 30 calls a minute, 20,000 texts a day, counted on its page).
 
 ```mermaid
@@ -3647,7 +3656,7 @@ The desktop apps, how the app looks and finds things, how it teaches itself, upd
 - **Results.** Pictures, videos, sounds, kept pages and files show with a thumbnail and their details (what each is, size or length, project, when it changed, a page's description).
   - On a wide screen the preview shows a picture or a page larger and plays a video or a sound in place; on a phone the rows are big enough to tap.
   - Opening a result goes where it is: a setting opens its page and points at it, a project opens its page when you are in the Projects section and else its details window over the page you are on, a kept thing opens in its editor or viewer, a message opens its session at the words.
-- **By meaning.** With search by meaning on (Settings → Memory; on unless you turn it off) things also match what they mean, in nine languages. What ships with the app has its vectors made ahead of time, and what you make gets them as you make it.
+- **By meaning.** With search by meaning on (Settings → Memory; on unless you turn it off) things also match what they mean, in nine languages. What ships with the app has its vectors made ahead of time, and what you make gets them as you make it. While the Crowl app runs on the computer, it puts them in order ([Search with Crowl](#search-with-crowl)).
 - **Search in**, beside the field, looks only in the places you pick (sessions, messages, projects, kept files, files, settings…), the same on every device; with nothing typed it lists what those places hold.
 - **Your browser's history.** In the desktop app the box also finds your own browser's history, bookmarks and downloads (**Browser** in Search in), by words and by meaning.
   - A page or bookmark opens in a new tab of the Browser page, a download shows its file in its folder.
