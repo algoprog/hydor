@@ -299,6 +299,7 @@ You don’t have to know where an option lives: type what you want in the search
 - [**Folder inside each project**](/settings?s=memory&find=Folder%20inside%20each%20project): Where inside its folder each project keeps its wiki.
 - [**Leave it out of Git**](/settings?s=memory&find=Leave%20it%20out%20of%20Git): Adds the project’s wiki folder to its .gitignore, in Git repositories only.
 - [**Search by meaning**](/settings?s=memory&find=Search%20by%20meaning): Finds notes, and anything in this search, by what it means.
+- [**Search with Crowl**](/settings?s=memory&find=Search%20with%20Crowl): While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents.
 - [**Notes each agent starts with**](/settings?s=memory&find=Notes%20each%20agent%20starts%20with): Besides your profile: at most this many notes that bear on what you ask, and the titles of the rest.
 - [**Tidy up automatically**](/settings?s=memory&find=Tidy%20up%20automatically): About once a day, after something new: merges notes that say the same thing, sums related ones up and titles them.
 - [**Learn from conversations**](/settings?s=memory&find=Learn%20from%20conversations): With the tidy-up: corrects notes the conversations show wrong, checks the unchecked, keeps a few new things.

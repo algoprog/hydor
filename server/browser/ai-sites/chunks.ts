@@ -59,7 +59,7 @@ export function missingChatChunks(db: DB, model: string, limit: number): { ref: 
     db
       .prepare(
         `select c.id as id, h.title as title, c.text_z as z from ai_chat_chunks c join ai_chats h on h.id = c.chat_id
-         left join browser_vectors v on v.kind = 'chat' and v.ref = cast(c.id as text) and v.model = ?
+         left join browser_vectors v on v.kind = 'chat' and v.ref = cast(c.id as text) and ? in (v.model, v.other_model)
          where v.ref is null order by h.updated_at desc, c.id desc limit ?`,
       )
       .all(model, limit) as { id: number; title: string; z: Buffer }[]

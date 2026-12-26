@@ -434,7 +434,7 @@ Solange er aus ist:
 - Kein Agent bekommt Notizen, dein Profil oder Memory-Tools, und nichts wird gespeichert.
 - Deine Notizen bleiben erhalten. Schalte den Schalter wieder ein, und Agenten bekommen sie wieder.
 - Die Memory-Option verschwindet von der Startseite, und das Suchfeld (Ctrl+K) zeigt keine Notizen mehr.
-- **Aus Unterhaltungen lernen**, **Automatisch aufräumen**, die Zeile **Letztes Aufräumen** mit **Jetzt aufräumen** und **Bedeutungssuche** sind ausgegraut.
+- **Aus Unterhaltungen lernen**, **Automatisch aufräumen**, die Zeile **Letztes Aufräumen** mit **Jetzt aufräumen**, **Bedeutungssuche** und **Suche mit Crowl** sind ausgegraut.
 - Dein Profil und deine Notizen bleiben auf der Seite: Du kannst sie weiterhin lesen, bearbeiten, hinzufügen, löschen und exportieren.
 
 ## Einstellungen → Memory
@@ -447,7 +447,7 @@ Alles zum Memory findest du unter [Einstellungen → Funktionen → Memory](/set
 | **Notizen** | Jede gespeicherte Notiz, mit **Notiz hinzufügen**, einem Suchfeld und einem Index der Orte (siehe [Notizen](/guide/memory#notes)). |
 | **Lernen** | **Aus Unterhaltungen lernen**, **Automatisch aufräumen** und das **Letztes Aufräumen** mit **Änderungen** und **Jetzt aufräumen**. |
 | **Wiki-Memory** | Ob Projekte ein Wiki führen, das Lernen aus neuen Dokumenten und wo Wikis gespeichert werden (siehe [Wiki-Memory](#wiki-memory)). |
-| **Für Agenten bereitgestellte Informationen** | **Bedeutungssuche**, **Notizen, mit denen jeder Agent beginnt** und **Profillänge**. |
+| **Für Agenten bereitgestellte Informationen** | **Bedeutungssuche**, **Suche mit Crowl** (sobald Crowl auf diesem Computer war), **Notizen, mit denen jeder Agent beginnt** und **Profillänge**. |
 | **Deine Daten** | **Importieren …** von anderen Assistenten, **Memory-Sicherung …** für dein Hydor-Memory, **Exportieren** (Markdown, JSON) und **Alles löschen…**. |
 
 Neben dem Namen einer Zeile kann eine **(i)**-Schaltfläche stehen, die mehr dazu sagt, was die Zeile bewirkt. Auf dem Smartphone öffnen sich die Einstellungen als Liste: Tippe auf **Memory**, um es auf einer eigenen Seite zu öffnen. Dort nehmen die Notizen die ganze Bildschirmbreite ein, und jedes Menü auf der Seite öffnet sich als Sheet vom unteren Bildschirmrand.
@@ -779,6 +779,29 @@ Sie ist eingeschaltet, solange du sie nicht ausschaltest. Notizen und Gespeicher
 - Vergangene Unterhaltungen und die Aufzeichnungen von Apps werden immer von der Festplatte gelesen, und das Suchfeld (Ctrl+K) hält nur die Vektoren dessen, was jetzt existiert.
 
 Wenn etwas schiefgeht, wird die Statuszeile zu einer Warnung mit dem Grund (zum Beispiel „Das Modell hat zu lange zum Laden gebraucht“) und einer Schaltfläche **Erneut versuchen**. Wenn du den Schalter ausschaltest, stoppt das Modell; was eingerichtet wurde, bleibt, sodass das erneute Einschalten schnell geht.
+
+### Suche mit Crowl
+
+[Suche mit Crowl](/settings?s=memory&find=Search%20with%20Crowl), unter **Bedeutungssuche**, erscheint, sobald Crowl auf diesem Computer war. [Crowl](https://github.com/algoprog/crowl) ist eine App, die deine Dateien, Apps, E-Mails und Konten durchsucht, und andere Apps können mit ihr suchen. Hydor tut das, solange Crowl läuft, außer du schaltest diese Option aus:
+
+- **Das Modell von Crowl übernimmt die Arbeit von Hydors Modell.** Notizen, frühere Unterhaltungen, Dokumente, der Verlauf deines Browsers und die Einträge von Apps werden mit dem Modell, das bei Crowl ohnehin läuft, nach ihrer Bedeutung gefunden. Hydors eigenes startet nicht und wird auch nicht heruntergeladen, falls das noch nicht geschehen ist.
+- **Das Suchfeld (Ctrl+K) und die Agenten finden in der App öfter das Richtige.** Crowl bringt Einstellungen, Hilfeseiten, Sitzungen, Projekte, Apps und die Seiten, die du behalten hast, in die Reihenfolge, die am besten zu deinen Wörtern passt, und findet die Einstellung oder Hilfeseite, die die Frage eines Agenten zu Hydor beantwortet.
+
+**Alles bleibt auf diesem Computer.** Hydor übergibt Crowl die Namen und kurzen Beschreibungen dessen, was das Suchfeld findet, und seine Hilfeseiten. Crowl hält sie getrennt von dem, was du dort suchst, und von anderen Apps. [Vertrauliche Sitzungen](/guide/sessions#keep-a-session-confidential) sind nicht dabei. Alle anderen Texte laufen nur durch das Modell von Crowl, und es behält nichts davon. Verwendet Crowl ein Modell auf einem Server, sendet Hydor nichts dorthin und sucht selbst.
+
+**Wann gewechselt wird**:
+
+- Beim ersten Mal liest das Modell von Crowl im Hintergrund alles, was es zu finden gibt. Bis das fertig ist, sucht Hydor selbst.
+- Wird Crowl geschlossen, sucht Hydor wieder selbst: nach wenigen Sekunden, wenn du etwas suchst, sonst nach etwa einer Minute. Wurde sein eigenes Modell nie eingerichtet, wartet es eine Viertelstunde, bevor es das Modell herunterlädt, und findet bis dahin alles nach den Wörtern.
+- Was jedes der beiden Modelle erstellt hat, bleibt erhalten, sodass nichts doppelt gemacht wird, wenn Crowl wieder geöffnet wird.
+
+**Die Zeile unter der Option** sagt, wie es steht: „Im Einsatz“, oder warum nicht:
+
+- „Crowl läuft nicht, daher sucht Hydor selbst“: Öffne Crowl, um es zu verwenden.
+- „Hydor ist in den Einstellungen von Crowl ausgeschaltet“: Das hat dort jemand getan. Schalte es dort ein und diese Option dann einmal aus und wieder ein.
+- „Crowl verwendet ein Modell auf einem Server“ oder „Die Bedeutungssuche ist in Crowl ausgeschaltet“: Das änderst du in den Einstellungen von Crowl.
+
+Schalte die Option aus, und Crowl vergisst alles, was Hydor übergeben hat.
 
 ### Notizen, mit denen jeder Agent startet
 

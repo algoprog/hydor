@@ -46,7 +46,7 @@ export const EMBED_LIMITS = {
   textsPerDay: 20_000,
 };
 
-/** The model's name as the app sees it: vectors made with another name are made again. */
+/** The model's name as the app sees it (or that of the app that lends its own, embedForApp): vectors made with another name are made again. */
 export const EMBED_MODEL = `${MODEL}@${MODEL_REVISION.slice(0, 8)}`;
 
 const limiter = new Limiter(Date.now, "web-embed");
@@ -158,7 +158,7 @@ export function embedRoutes(d: Deps, ctx: { secret: (webId: string) => string; e
     countUse(db, web.id, b.texts.length);
     reply.header("cache-control", "no-store");
     return {
-      model: EMBED_MODEL,
+      model: out.model ?? EMBED_MODEL,
       dim: DIM,
       vectors: out.vectors.map((v) => Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString("base64")),
     };

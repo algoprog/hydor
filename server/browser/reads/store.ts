@@ -79,7 +79,7 @@ export function missingPassages(db: DB, model: string, limit: number): { ref: st
     .prepare(
       `select p.read_id as rid, p.seq as seq, p.start_at as a, p.end_at as b, r.title as title, r.text_z as z
        from browser_read_passages p join browser_reads r on r.id = p.read_id
-       left join browser_vectors v on v.kind = 'passage' and v.ref = (p.read_id || ':' || p.seq) and v.model = ?
+       left join browser_vectors v on v.kind = 'passage' and v.ref = (p.read_id || ':' || p.seq) and ? in (v.model, v.other_model)
        where v.ref is null order by r.read_at desc, p.read_id desc, p.seq limit ?`,
     )
     .all(model, limit) as { rid: number; seq: number; a: number; b: number; title: string; z: Buffer }[];

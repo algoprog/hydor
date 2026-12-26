@@ -15,6 +15,7 @@ import type { Ask } from './learn.ts';
 import { secretIn, steeringIn } from './secrets.ts';
 import { cleanText, memorySchema, placeSql, words, type Place } from './store.ts';
 import { batches, day, shut, textOk } from './tidy-parts.ts';
+import { roomForBoth } from './two-sets.ts';
 import { dot, dropPlace, hasKeyTables, keyTablesMade, setKeyVectors, vectorsOf } from './vectors.ts';
 
 /**
@@ -61,6 +62,7 @@ export function keysSchema(db: DB) {
       insert into memory_keys_fts(memory_keys_fts, rowid, text) values ('delete', old.id, old.text);
     end;
   `);
+  roomForBoth(db, 'memory_key_vectors');
   made.add(db);
   keyTablesMade(db);
 }

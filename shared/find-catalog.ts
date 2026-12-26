@@ -306,6 +306,7 @@ export const OPTIONS: [string, string, string, string, string?][] = [
   ['memory', 'Folder inside each project', 'wiki memory project folder path relative dot wiki agents.md binding', 'Where inside its folder each project keeps its wiki'],
   ['memory', 'Leave it out of Git', 'wiki memory gitignore git ignore project folder repository exclude commit', 'Adds the project’s wiki folder to its .gitignore, in Git repositories only'],
   ['memory', 'Search by meaning', 'embeddings semantic mdenseon model onnx local', 'Finds notes, and anything in this search, by what it means'],
+  ['memory', 'Search with Crowl', 'crowl app search engine backend local index embeddings vectors other app', 'While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents'],
   ['memory', 'Notes each agent starts with', 'top k how many notes retrieval relevant context memory count index titles', 'Besides your profile: at most this many notes that bear on what you ask, and the titles of the rest'],
   ['memory', 'Tidy up automatically', 'nightly daily each night schedule merge duplicates summaries topics profile consolidate titles', 'About once a day, after something new: merges notes that say the same thing, sums related ones up and titles them'],
   ['memory', 'Learn from conversations', 'dreaming learn sessions transcripts correct check verify notes nightly consolidate', 'With the tidy-up: corrects notes the conversations show wrong, checks the unchecked, keeps a few new things'],

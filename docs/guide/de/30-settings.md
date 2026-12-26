@@ -299,6 +299,7 @@ Du musst nicht wissen, wo eine Option liegt: Gib in der Suche (Strg+K, auf dem M
 - [**Ordner innerhalb jedes Projekts**](/settings?s=memory&find=Folder%20inside%20each%20project): Wo in seinem Ordner jedes Projekt sein Wiki führt.
 - [**Aus Git heraushalten**](/settings?s=memory&find=Leave%20it%20out%20of%20Git): Fügt den Wiki-Ordner des Projekts seiner .gitignore hinzu, nur in Git-Repositories.
 - [**Bedeutungssuche**](/settings?s=memory&find=Search%20by%20meaning): Findet Notizen und alles in dieser Suche anhand ihrer Bedeutung.
+- [**Suche mit Crowl**](/settings?s=memory&find=Search%20with%20Crowl): Solange die App Crowl auf diesem Computer läuft, sucht sie auch für Hydor: Einstellungen, Hilfeseiten, Sitzungen, Notizen und Dokumente.
 - [**Notizen, mit denen jeder Agent beginnt**](/settings?s=memory&find=Notes%20each%20agent%20starts%20with): Zusätzlich zu deinem Profil: höchstens diese Anzahl an Notizen, die für deine Anfrage relevant sind, und die Titel der übrigen.
 - [**Automatisch aufräumen**](/settings?s=memory&find=Tidy%20up%20automatically): Ungefähr einmal am Tag, nach etwas Neuem: Fügt Notizen zusammen, die dasselbe sagen, fasst verwandte zusammen und betitelt sie.
 - [**Aus Unterhaltungen lernen**](/settings?s=memory&find=Learn%20from%20conversations): Beim Aufräumen: Durch Unterhaltungen widerlegte Notizen korrigieren, ungeprüfte Angaben prüfen und ausgewählte neue Erkenntnisse speichern.

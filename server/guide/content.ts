@@ -8,7 +8,7 @@ import { AGENT_TOPICS, parseTopic, plainText, sectionText, translatedTopic, type
 import type { Lang } from '../../shared/i18n.ts';
 import { APP_ROOT } from '../config.ts';
 import type { DB } from '../db.ts';
-import { hashOf, shippedVectors } from '../find/index.ts';
+import { API_LIST, foundElsewhere, vectorOfText } from '../find/index.ts';
 import { meaningOn, queryVector } from '../memory/embed.ts';
 import { queryTable, scale, scoreAt } from '../memory/vectors.ts';
 
@@ -142,11 +142,10 @@ async function findByMeaning(db: DB, query: string, limit: number): Promise<Hit[
   const v = await queryVector(db, query, { wait: false }).catch(() => null);
   if (!v) return [];
   const t = queryTable(v);
-  const have = shippedVectors();
   const out: Hit[] = [];
   for (const topic of guideTopics())
-    for (const section of topic.sections) {
-      const c = have.get(hashOf(sectionText(topic, section)));
+    for (const section of AGENT_TOPICS.includes(topic.id) ? [] : topic.sections) {
+      const c = vectorOfText(db, sectionText(topic, section));
       if (!c) continue;
       const score = scoreAt(t, c, 0) * scale(c, 0);
       if (score >= MIN_SIMILARITY) out.push({ topic, section, score });
@@ -154,8 +153,21 @@ async function findByMeaning(db: DB, query: string, limit: number): Promise<Hit[
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-/** The sections that answer a question: by words and by meaning, the two lists merged by rank. */
+/** The section with this id (guideItems; the API's are named the same way). */
+function sectionOf(id: string): Omit<Hit, 'score'> | null {
+  const [topicId, sectionId] = id.replace(/^guide:/, '').split('#');
+  const topic = guideTopics().find((t) => t.id === topicId);
+  const section = topic?.sections.find((s) => s.id === sectionId);
+  return topic && section ? { topic, section } : null;
+}
+
+/**
+ * The sections that answer a question: by words and by meaning, the two lists merged by rank; or as Crowl finds them,
+ * while it does the searching (server/crowl), the API's too, which have no vectors here.
+ */
 export async function findSections(db: DB, query: string, limit = 5): Promise<Hit[]> {
+  const crowls = (await foundElsewhere(query, ['guide', API_LIST], { limit: limit * 2 }))?.map(sectionOf).filter((h) => !!h);
+  if (crowls?.length) return crowls.slice(0, limit).map((h, i) => ({ ...h, score: 1 / (1 + i) }));
   const lists = [findByWords(query, 12), await findByMeaning(db, query, 12)];
   const merged = new Map<string, Hit>();
   for (const list of lists)

@@ -11,6 +11,7 @@ import { findingOf, findingText, type FindingData } from '../../shared/findings.
 import { MEMORY_BASES, PROFILE_WORDS_DEFAULT, PROFILE_WORDS_MAX, PROFILE_WORDS_MIN, TOP_K_DEFAULT, TOP_K_MAX, isSummary, isUserProfile, memoryType, type MemoryBasis, type MemoryDrift, type MemoryEntry, type MemoryHistoryRow, type MemoryKind, type MemoryScope, type MemorySource, type MemoryStatus, type MemoryType } from '../../shared/memory.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import { sessionExtra } from '../sessionExtra.ts';
+import { roomForBoth } from './two-sets.ts';
 
 /** The longest a note may be; topics and profiles, which sum several up, get more. */
 export const MAX_TEXT = 500;
@@ -106,6 +107,7 @@ export function memorySchema(db: DB) {
     -- area looked up for file touches; \`used\`: an agent used that entry since. Cleared when its conversation is condensed.
     create table if not exists memory_given (key text not null, ref text not null, at integer not null, used integer not null default 0, primary key (key, ref)) without rowid;
   `);
+  roomForBoth(db, 'memory_vectors');
   // Until now \`uses\` counted every time an entry was given as bearing on a request as well as looked up: from here on
   // being given is counted apart (\`given\`), and \`uses\` keeps what agents looked up (\`hits\`), once.
   if (kvGet(db, 'memory.given.migrated') !== '1') {
@@ -1015,14 +1017,11 @@ export function carrySessionMemory(db: DB, fromKey: string, toKey: string, now =
     `insert into memory_entries (scope, scope_key, kind, text, title, basis, status, created_at, updated_at, expires_at, session, source, finding, type, area)
      values ('session', ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const getVec = db.prepare('select model, code from memory_vectors where entry = ?');
-  const putVec = db.prepare('insert or replace into memory_vectors (entry, model, code) values (?, ?, ?)');
+  const copyVec = db.prepare('insert into memory_vectors (entry, model, code, other_model, other_code) select ?, model, code, other_model, other_code from memory_vectors where entry = ?');
   db.transaction(() => {
     for (const r of rows) {
       const res = insert.run(toKey, r.kind, r.text, r.title, r.basis, r.created_at, r.updated_at, r.expires_at, toKey, r.source, r.finding, r.type, r.area);
-      const nextId = Number(res.lastInsertRowid);
-      const vec = getVec.get(r.id) as { model: string; code: Buffer } | undefined;
-      if (vec) putVec.run(nextId, vec.model, vec.code);
+      copyVec.run(Number(res.lastInsertRowid), r.id);
     }
   })();
   changed(db, { scope: 'session', scopeKey: toKey });
