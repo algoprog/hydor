@@ -1,8 +1,9 @@
 // Pictures of a PDF's pages (PNG), drawn by whatever this computer has: poppler's pdftoppm where it is installed (the
-// Docker image and most Linux systems; Macs with Homebrew's poppler), else what the system itself has: on a Mac,
-// sips draws a PDF's first page, so the page goes alone into a PDF of its own first; on Windows, the PDF renderer of
-// Windows 10 and 11 (Windows.Data.Pdf) through PowerShell; else the browser the app takes its pictures with, drawing
-// the page with pdf.js loaded from jsDelivr. Pictures are kept by the PDF's hash, so asking again costs nothing.
+// Docker image and most Linux systems; Macs with Homebrew's poppler), else what the system itself has: on a Mac, PDFKit
+// (what Preview draws with) through osascript; on Windows, the PDF renderer of Windows 10 and 11 (Windows.Data.Pdf)
+// through PowerShell; else the browser the app takes its pictures with, drawing the page with pdf.js loaded from
+// jsDelivr; and on a Mac where none of these did, sips, which draws a page at 72 dots an inch and stretches the picture
+// to the width asked for, so it is blurred. Pictures are kept by the PDF's hash, so asking again costs nothing.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -30,6 +31,9 @@ export interface PictureOpts {
   width?: number;
 }
 
+/** Part of a kept picture's name: a new number when they are drawn another way, so that no picture from before shows (2: Macs' were blurred). */
+const DRAWN = 2;
+
 const drawing = new Map<string, Promise<Buffer>>();
 
 /**
@@ -38,7 +42,7 @@ const drawing = new Map<string, Promise<Buffer>>();
  */
 export async function renderPage(pdf: Buffer, page: number, o: PictureOpts = {}, pageOnly?: () => Buffer): Promise<Buffer> {
   const width = Math.max(64, Math.min(4000, Math.round(o.width ?? 1200)));
-  const key = crypto.createHash('sha256').update(pdf).digest('hex').slice(0, 32) + `-${page}-${width}`;
+  const key = crypto.createHash('sha256').update(pdf).digest('hex').slice(0, 32) + `-${page}-${width}-${DRAWN}`;
   const file = path.join(CACHE, `${key}.png`);
   try {
     const hit = fs.readFileSync(file);
@@ -73,14 +77,11 @@ async function draw(pdf: Buffer, page: number, width: number, pageOnly?: () => B
       if (fs.existsSync(out)) return fs.readFileSync(out);
       errors.push(`poppler: ${r.err.trim().split('\n').pop() ?? 'no picture'}`);
     }
-    if (process.platform === 'darwin' && fs.existsSync('/usr/bin/sips')) {
-      // sips draws the first page only: the page goes alone into a PDF of its own.
-      const one = path.join(dir, 'page.pdf');
-      fs.writeFileSync(one, page === 1 || !pageOnly ? pdf : pageOnly());
+    if (process.platform === 'darwin') {
       const out = path.join(dir, 'out.png');
-      const r = await run('/usr/bin/sips', ['-s', 'format', 'png', '--resampleWidth', String(width), one, '--out', out], { timeout: 60_000 });
-      if (fs.existsSync(out)) return fs.readFileSync(out);
-      errors.push(`sips: ${r.err.trim().split('\n').pop() ?? 'no picture'}`);
+      const r = await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC_SCRIPT, input, String(page - 1), String(width), out], { timeout: 60_000 });
+      if (fs.existsSync(out) && fs.statSync(out).size > 0) return fs.readFileSync(out);
+      errors.push(`PDFKit: ${r.err.trim().split('\n').pop() ?? 'no picture'}`);
     }
     if (process.platform === 'win32') {
       const out = path.join(dir, 'out.png');
@@ -95,6 +96,15 @@ async function draw(pdf: Buffer, page: number, width: number, pageOnly?: () => B
         errors.push(`the browser: ${(e as Error).message}`);
       }
     }
+    if (process.platform === 'darwin' && fs.existsSync('/usr/bin/sips')) {
+      // sips draws the first page only: the page goes alone into a PDF of its own.
+      const one = path.join(dir, 'page.pdf');
+      fs.writeFileSync(one, page === 1 || !pageOnly ? pdf : pageOnly());
+      const out = path.join(dir, 'out.png');
+      const r = await run('/usr/bin/sips', ['-s', 'format', 'png', '--resampleWidth', String(width), one, '--out', out], { timeout: 60_000 });
+      if (fs.existsSync(out)) return fs.readFileSync(out);
+      errors.push(`sips: ${r.err.trim().split('\n').pop() ?? 'no picture'}`);
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -102,6 +112,34 @@ async function draw(pdf: Buffer, page: number, width: number, pageOnly?: () => B
     `The page could not be drawn here${errors.length ? ` (${errors.join('; ')})` : ''}. Install poppler (Debian or Ubuntu: sudo apt install poppler-utils; a Mac: brew install poppler), or let the app download a browser in Settings → Browser.`,
   );
 }
+
+// A Mac's own PDF drawing, from JavaScript for Automation: the page's shapes and words drawn at the size asked for, on white.
+const MAC_SCRIPT = `
+ObjC.import('AppKit');
+ObjC.import('PDFKit');
+function run(argv) {
+  const doc = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(argv[0]));
+  if (doc.isNil()) throw new Error('it could not read the file');
+  const page = doc.pageAtIndex(Number(argv[1]));
+  if (page.isNil()) throw new Error('it found no such page');
+  const box = page.boundsForBox($.kPDFDisplayBoxCropBox).size;
+  const turned = page.rotation % 180 !== 0;
+  const width = Number(argv[2]);
+  const k = width / (turned ? box.height : box.width);
+  const height = Math.max(1, Math.round((turned ? box.width : box.height) * k));
+  const rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(null, width, height, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
+  const g = $.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep);
+  $.NSGraphicsContext.setCurrentContext(g);
+  $.NSColor.whiteColor.setFill;
+  $.NSRectFill($.NSMakeRect(0, 0, width, height));
+  const c = g.CGContext;
+  $.CGContextScaleCTM(c, k, k);
+  page.drawWithBoxToContext($.kPDFDisplayBoxCropBox, c);
+  g.flushGraphics;
+  const png = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $());
+  if (!png.writeToFileAtomically(argv[3], true)) throw new Error('it could not write the picture');
+}
+`;
 
 // Windows' own PDF renderer, from PowerShell: its asynchronous calls are waited for through .NET's AsTask.
 const WINDOWS_SCRIPT = `

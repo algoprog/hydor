@@ -1119,7 +1119,7 @@ function Page({
     assets.current[n - 1] = el ? { setNearby, setWords } : undefined;
     if (el) observer.current?.observe(el);
   }, [elements, assets, observer, n]);
-  const imageWidth = Math.min(2400, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
+  const imageWidth = Math.min(3200, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
   const [rasterWidth, setRasterWidth] = useState(0);
   useEffect(() => {
     if (!nearby || imageWidth === rasterWidth) return;

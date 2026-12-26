@@ -446,7 +446,7 @@ function PageView({
   const k = width / size.width;
   const height = size.height * k;
   // The picture a little sharper than the screen needs, in steps, so the server keeps few sizes.
-  const px = Math.min(2400, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
+  const px = Math.min(3200, Math.ceil((width * Math.min(2, window.devicePixelRatio || 1)) / 400) * 400);
   const [loaded, setLoaded] = useState(false);
   const here = fields.flatMap((f) => f.widgets.filter((w) => w.page === n && w.w > 0 && w.h > 0).map((w) => ({ f, w })));
   return (

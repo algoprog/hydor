@@ -506,12 +506,53 @@ const png = (() => {
 
 // ---- pictures of pages ------------------------------------------------------------------------------
 
-if (poppler) {
+/** The largest step in brightness between two pixels side by side: near 255 where edges are sharp, far less in a picture stretched from a smaller one. */
+function sharpest(png: Buffer): number {
+  const w = png.readUInt32BE(16);
+  const h = png.readUInt32BE(20);
+  const n = ({ 0: 1, 2: 3, 4: 2, 6: 4 } as Record<number, number>)[png[25]];
+  assert.ok(png[24] === 8 && n && !png[28], 'an 8-bit PNG, not interlaced');
+  const idat: Buffer[] = [];
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) if (png.toString('latin1', at + 4, at + 8) === 'IDAT') idat.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const row = w * n;
+  let up = Buffer.alloc(row);
+  let most = 0;
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (row + 1)];
+    const line = Buffer.from(raw.subarray(y * (row + 1) + 1, (y + 1) * (row + 1)));
+    for (let i = 0; i < row; i++) {
+      const a = i >= n ? line[i - n] : 0;
+      const b = up[i];
+      const c = i >= n ? up[i - n] : 0;
+      const [pa, pb, pc] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)];
+      line[i] += [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter];
+      if (i >= n && i % n === 0) most = Math.max(most, Math.abs(line[i] - line[i - n]));
+    }
+    up = line;
+  }
+  return most;
+}
+
+// Drawn at the size asked for, not stretched to it: a Mac without poppler showed every page blurred.
+if (poppler || process.platform === 'darwin') {
+  const big = await pagePicture(form, 1, { width: 2400 });
+  assert.equal(big.readUInt32BE(16), 2400);
+  assert.ok(sharpest(big) > 200, `sharp edges at 2400 pixels (${sharpest(big)})`);
+}
+if (poppler || process.platform === 'darwin') {
   const pic = await pagePicture(form, 1, { width: 300 });
   assert.ok(pic.subarray(1, 4).toString() === 'PNG' && pic.readUInt32BE(16) === 300, 'a PNG 300 pixels wide');
   const bare = await pagePicture(form, 1, { width: 300, fields: false });
   assert.ok(!bare.equals(pic), 'without the fields drawn');
 } else notes.push('poppler is not installed: pictures of pages not tested');
+if (process.platform === 'darwin') {
+  // A page turned on its side, and the second of two: their size as they show.
+  const turned = editPages(form, [{ op: 'rotate', pages: [1], angle: 90 }]).data;
+  const [p] = pdfInfo(turned).pages;
+  const side = await pagePicture(turned, 1, { width: 800 });
+  assert.equal(side.readUInt32BE(20), Math.round((800 * p.height) / p.width), 'a turned page keeps its shape');
+}
 
 function write(name: string, data: Buffer) {
   fs.writeFileSync(path.join(tmp, name), data);
