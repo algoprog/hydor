@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.166.2 · 26 December 2026
+
+An agent program’s update that is cut short no longer breaks signing in, and PDFs are sharp on a Mac.
+
+- Quitting the app or losing power while Claude Code was updating could leave it unable to start. **Sign in** then failed without a reason, sessions said “spawn claude EACCES”, and every later update of Claude Code and Codex stopped with “ENOTEMPTY: directory not empty”. The new version is now made beside the one in use and takes its place only once it works.
+- If this happened to you, this version puts it right by itself: it installs the broken program again when the app starts, when you sign in or when a session needs it.
+- When Claude Code can’t be started, **Settings → Accounts** says so. It used to ask whether you are behind a proxy.
+- On a Mac without Poppler, PDF pages looked blurred in Files, beside a conversation and in **Fill & sign**. They are now drawn at your screen’s full resolution, by the same part of macOS that Preview uses.
+- PDF pages also stay sharp when you zoom in further on a high-resolution screen, on every system.
+
 ## 0.166.1 · 24 December 2026
 
 The sessions sidebar shows every project, not only the ones you used lately.
