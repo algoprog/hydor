@@ -19,10 +19,13 @@ type Json = Record<string, any>;
 
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
 
-function execJson(cmd: string, args: string[], env: Record<string, string>, timeoutMs = 20_000): Promise<{ out: string; code: number; timedOut: boolean }> {
+/** `spawn`: why the program could not be started at all (ENOENT, EACCES…); `err`: the last it wrote to its error output. */
+function execJson(cmd: string, args: string[], env: Record<string, string>, timeoutMs = 20_000): Promise<{ out: string; code: number; timedOut: boolean; spawn?: string; err: string }> {
   return new Promise((resolve) => {
-    execProgram(cmd, args, { env, cwd: paths.probe, timeout: timeoutMs, maxBuffer: 4 << 20 }, (err, stdout) => {
-      resolve({ out: stdout, code: err ? ((err as any).code ?? 1) : 0, timedOut: !!(err && (err as any).killed) });
+    execProgram(cmd, args, { env, cwd: paths.probe, timeout: timeoutMs, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+      const code = err?.code;
+      const said = stderr.trim().split('\n').at(-1)!.trim().slice(0, 200);
+      resolve({ out: stdout, code: err ? (typeof code === 'number' ? code : 1) : 0, timedOut: !!(err && (err as any).killed), spawn: typeof code === 'string' && /^spawn/.test((err as NodeJS.ErrnoException).syscall ?? '') ? code : undefined, err: said });
     });
   });
 }
@@ -730,7 +733,10 @@ export class ClaudeControl extends EventEmitter {
   }
 
   async account(): Promise<AccountStatus> {
-    const { out, timedOut } = await execJson(config.claudeBin, ['auth', 'status'], this.env());
+    const { out, timedOut, spawn, err } = await execJson(config.claudeBin, ['auth', 'status'], this.env());
+    // Not a sign-in that could not be read: there is no program to ask, or one that does not run. Signing in installs it.
+    if (spawn === 'ENOENT') return { agent: 'claude', loggedIn: false, error: 'Claude Code is not installed yet: it installs itself the first time you sign in or start a session.' };
+    if (spawn) return { agent: 'claude', loggedIn: false, error: `Claude Code could not be started here (${spawn}). Sign in to install it again.` };
     // No answer in 20 seconds is what a computer that reaches the internet only through a proxy gets from it.
     if (timedOut && !out.trim()) return { agent: 'claude', loggedIn: false, error: 'Claude Code did not answer in time (timed out)' };
     try {
@@ -745,7 +751,7 @@ export class ClaudeControl extends EventEmitter {
         detail: j.orgName ?? undefined,
       };
     } catch {
-      return { agent: 'claude', loggedIn: false, error: out.trim().slice(0, 300) || 'Could not read Claude Code sign-in status' };
+      return { agent: 'claude', loggedIn: false, error: out.trim().slice(0, 300) || `Could not read Claude Code sign-in status${err ? `: ${err}` : ''}` };
     }
   }
 
@@ -786,7 +792,7 @@ export class ClaudeControl extends EventEmitter {
       if (flow.state === 'cancelled') return;
       flow.state = exitCode === 0 ? 'done' : 'failed';
       if (exitCode === 0) flow.message = 'Signed in to Claude';
-      else flow.error = flow.error ?? (flow.buf ?? '').replace(ANSI, '').trim().split('\n').slice(-3).join(' ').slice(0, 300);
+      else flow.error = flow.error ?? ((flow.buf ?? '').replace(ANSI, '').trim().split('\n').slice(-3).join(' ').slice(0, 300) || `Claude Code stopped without saying why (exit code ${exitCode})`);
       this.initCache = null;
       this.usageCache = null;
       this.refused.clear();

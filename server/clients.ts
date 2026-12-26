@@ -1,12 +1,14 @@
 // The agents' own programs (Claude Code, Codex, Gemini CLI, OpenCode…). One that is missing when it
 // is needed (signing in, a session starting, an agent added) is installed with npm into the app's own
-// folder, so no administrator rights are needed. Once a day (and on Update now in Settings) each one is
+// folder, so no administrator rights are needed. npm never works on the programs in use: it changes a copy of that
+// folder, which takes its place only once it is whole and starts, so an install that is cut short (the app closed, the
+// computer off, no network) leaves everything as it was. A copy found broken is installed again. Once a day (and on Update now in Settings) each one is
 // brought up to its newest version: the app's copies with npm, your own installs with their own updater
 // (claude update, codex update, opencode upgrade) or with npm when that is how they came; with Update
 // automatically off, the daily run only looks. A new version must then start and answer the way the
 // sessions talk to it (Claude Code's and Codex's handshakes, the others' --version), within a minute of the
 // computer being awake, or two more on a second start. One that does not is
-// undone: the app's copy goes back to the version before, an npm install of yours too, and the sessions
+// undone: the app's copy is never replaced, an npm install of yours goes back to the version before, and the sessions
 // keep running your Claude Code's previous version, which its installer keeps beside the new one. A
 // version that failed is not tried again by itself; the next one is.
 import fs from 'node:fs';
@@ -134,12 +136,21 @@ export function newer(a: string, b: string): boolean {
 
 /** The version the app installed of a program, if it did. */
 export const managedVersion = (cmd: string): string | null => (PACKAGES[cmd] ? (readJson(path.join(CLIENTS_DIR, 'node_modules', PACKAGES[cmd].pkg, 'package.json'))?.version ?? null) : null);
-const managedBin = (cmd: string) => (WIN ? programFile(path.join(CLIENTS_BIN, cmd)) : fs.existsSync(path.join(CLIENTS_BIN, cmd)) ? path.join(CLIENTS_BIN, cmd) : null);
+/** A program's command in an npm folder (the app's own when left out), when it is one that can be run. */
+const binIn = (root: string, cmd: string) => programFile(path.join(root, 'node_modules', '.bin', cmd));
+const managedBin = (cmd: string) => binIn(CLIENTS_DIR, cmd);
+/** The version of a program that the app's folder should hold: what its last whole install wrote down (null: none). */
+function lockedVersion(cmd: string): string | null {
+  const at = `node_modules/${PACKAGES[cmd].pkg}`;
+  const all: Json = readJson(path.join(CLIENTS_DIR, 'package-lock.json'))?.packages ?? {};
+  // `../…/node_modules/<it>`: written while the data folder was reached through a link.
+  return (all[at] ?? Object.entries(all).find(([k]) => k.startsWith('..') && k.endsWith(`/${at}`))?.[1])?.version ?? null;
+}
 const bundledCodex = (): string | null => readJson(path.join(APP_ROOT, 'node_modules/@openai/codex/package.json'))?.version ?? null;
 
-/** A command on the agents' PATH, the app's own folder aside (or a path that exists). */
+/** A command on the agents' PATH, the app's own folder aside (or a path, when a program that can be run is there). */
 function onPath(cmd: string): string | null {
-  if (/[\\/]/.test(cmd)) return WIN ? programFile(cmd) : fs.existsSync(cmd) ? cmd : null;
+  if (/[\\/]/.test(cmd)) return programFile(cmd);
   return which(cmd, withPath(agentBaseEnv(), [], [path.join(config.home, '.local', 'bin')]), (d) => d === CLIENTS_BIN);
 }
 
@@ -151,45 +162,256 @@ function ownCopy(cmd: string): string | null {
   return onPath(cmd);
 }
 
-const busy = new Map<string, Promise<string>>();
+/** Why npm failed, from what it printed: without its prefixes, its codes and where its log is. */
+export function npmWhy(out: string): string {
+  const lines = out
+    .split('\n')
+    .map((l) => l.replace(/^npm (error|ERR!|warn)\s*/i, '').trim())
+    .filter((l) => l && !/^(A complete log of|code |errno |syscall |path |dest |\/\S+-debug-\d+\.log)/i.test(l));
+  return tail(lines.join('\n'));
+}
 
-/** Installs (or updates) a program into the app's folder; its command's path. */
-export function install(cmd: string, version = 'latest'): Promise<string> {
+/** A version that was installed beside the one in use and does not work here, so it never took its place. */
+class Unfit extends Error {
+  constructor(
+    readonly why: string,
+    readonly version: string,
+  ) {
+    super(why);
+  }
+}
+
+/** What npm calls a package it moved aside while the new one goes in (`.name-` and 8 characters). It takes it away at the end; one left over makes every later install fail (ENOTEMPTY). */
+const ASIDE = /^\..+-[A-Za-z0-9]{8}$/;
+
+/** The packages at the top of a node_modules, by name (`@scope/name` too), and what npm left there half done. */
+function packagesIn(nm: string): { whole: string[]; broken: string[] } {
+  const whole: string[] = [];
+  const broken: string[] = [];
+  const list = (d: string) => {
+    try {
+      return fs.readdirSync(path.join(nm, d));
+    } catch {
+      return [];
+    }
+  };
+  const look = (scope: string) => {
+    for (const n of list(scope)) {
+      const name = scope ? `${scope}/${n}` : n;
+      if (ASIDE.test(n)) broken.push(name);
+      else if (n.startsWith('.')) continue;
+      else if (!scope && n.startsWith('@')) look(n);
+      else (fs.existsSync(path.join(nm, name, 'package.json')) ? whole : broken).push(name);
+    }
+  };
+  look('');
+  for (const n of list('.bin')) if (ASIDE.test(n)) broken.push(`.bin/${n}`);
+  return { whole, broken };
+}
+
+/**
+ * Beside the app's folder, not in it (a program made there would find the old ones' files): `clients.next-…`, where the
+ * new programs are made, and `clients.old-…`, the node_modules from before while the new one takes its place.
+ */
+const NEXT = `${path.basename(CLIENTS_DIR)}.next-`;
+const OLD = `${path.basename(CLIENTS_DIR)}.old-`;
+let made = 0;
+const beside = (kind: string) => path.join(config.dataDir, `${kind}${Date.now()}-${process.pid}-${++made}`);
+const remove = (p: string) => fs.promises.rm(p, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
+
+/**
+ * Puts right what a stop in the middle of an install left: the programs from before go back when the new ones were not in
+ * their place yet, and unfinished copies go away. Only while no install runs.
+ */
+export function tidyClients(): void {
+  let names: string[];
+  try {
+    names = fs.readdirSync(config.dataDir);
+  } catch {
+    return;
+  }
+  const live = path.join(CLIENTS_DIR, 'node_modules');
+  const olds = names.filter((n) => n.startsWith(OLD)).sort();
+  if (olds.length && !fs.existsSync(live)) {
+    try {
+      fs.mkdirSync(CLIENTS_DIR, { recursive: true });
+      fs.renameSync(path.join(config.dataDir, olds.at(-1)!), live);
+      olds.pop();
+      console.log('[clients] an install was cut short: the programs from before are back');
+    } catch (e) {
+      console.warn(`[clients] the programs from before could not be put back: ${(e as Error).message}`);
+      return;
+    }
+  }
+  for (const n of [...olds, ...names.filter((n) => n.startsWith(NEXT))]) void remove(path.join(config.dataDir, n));
+}
+
+/** A copy of the app's npm folder at `to`, for npm to change: its whole packages, but the one that is installed anew (with its programs for each platform). */
+async function copyClients(to: string, pkg: string): Promise<void> {
+  const from = path.join(CLIENTS_DIR, 'node_modules');
+  fs.mkdirSync(path.join(to, 'node_modules'), { recursive: true });
+  fs.writeFileSync(path.join(to, 'package.json'), JSON.stringify(readJson(path.join(CLIENTS_DIR, 'package.json')) ?? { private: true }));
+  const lock = readJson(path.join(CLIENTS_DIR, 'package-lock.json'));
+  const locked: Json = lock?.packages ?? {};
+  const anew = new Set([pkg, ...Object.keys(locked[`node_modules/${pkg}`]?.optionalDependencies ?? {}), ...Object.keys(readJson(path.join(from, pkg, 'package.json'))?.optionalDependencies ?? {})]);
+  // Out of the lock too: npm would take from it the programs for every kind of Linux (it does not keep there which is which).
+  for (const name of anew) delete locked[`node_modules/${name}`];
+  for (const k of Object.keys(locked)) if (k.startsWith('..')) delete locked[k];
+  if (lock) fs.writeFileSync(path.join(to, 'package-lock.json'), JSON.stringify(lock));
+  // Copied as clones where the disk can (a Mac's): no time and no room.
+  const how = { recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE } as const;
+  for (const name of packagesIn(from).whole) if (!anew.has(name)) await fs.promises.cp(path.join(from, name), path.join(to, 'node_modules', name), how);
+  const bin = path.join(to, 'node_modules', '.bin');
+  if (!fs.existsSync(CLIENTS_BIN)) return;
+  await fs.promises.cp(CLIENTS_BIN, bin, how);
+  // The commands of what was left out: npm makes them again.
+  for (const n of fs.readdirSync(bin)) if (ASIDE.test(n) || !fs.existsSync(path.join(bin, n))) fs.rmSync(path.join(bin, n), { force: true });
+}
+
+/** The npm folder made at `next` takes the place of the app's: two renames, undone when the second fails. False: it could not (a program in use on Windows). */
+function takePlace(next: string): boolean {
+  const live = path.join(CLIENTS_DIR, 'node_modules');
+  const old = fs.existsSync(live) ? beside(OLD) : null;
+  try {
+    if (old) fs.renameSync(live, old);
+  } catch (e) {
+    console.log(`[clients] the programs in use could not be moved aside (${(e as Error).message}): npm changes them where they are`);
+    return false;
+  }
+  try {
+    fs.renameSync(path.join(next, 'node_modules'), live);
+  } catch (e) {
+    if (old) fs.renameSync(old, live);
+    console.log(`[clients] the new programs could not be put in place (${(e as Error).message}): npm changes them where they are`);
+    return false;
+  }
+  for (const f of ['package.json', 'package-lock.json'])
+    try {
+      fs.renameSync(path.join(next, f), path.join(CLIENTS_DIR, f));
+    } catch {}
+  if (old) void remove(old);
+  return true;
+}
+
+/** Whether a program starts: it says its version (the Pi adapter has none: that it is there is all). Slow is not broken. Null: it does. */
+async function starts(cmd: string, bin: string): Promise<string | null> {
+  if (cmd === 'pi-acp') return null;
+  const r = await run(bin, ['--version'], limits.answer, agentBaseEnv());
+  return r.ok || r.late ? null : `it does not start: ${tail(r.out)}`;
+}
+
+const sound = new Map<string, string>();
+/** The app's own copy of a program, when it is there and starts (looked at once, until its file changes). */
+async function soundCopy(cmd: string): Promise<string | null> {
+  const bin = managedBin(cmd);
+  if (!bin) return null;
+  const real = realpath(bin)!;
+  const key = `${real}:${fs.statSync(real).mtimeMs}`;
+  if (sound.get(cmd) === key) return bin;
+  const why = await starts(cmd, bin);
+  if (why) {
+    console.log(`[clients] the app's ${PACKAGES[cmd].name} is broken (${why}): installing it again`);
+    return null;
+  }
+  sound.set(cmd, key);
+  return bin;
+}
+
+const busy = new Map<string, Promise<string>>();
+/** One install at a time: each starts from what the one before it left. */
+let last: Promise<unknown> = Promise.resolve();
+
+/**
+ * Installs (or updates) a program into the app's folder; its command's path. `fits` says why a new version does not
+ * work, given the npm folder it is in (null: it does): one that does not is thrown as Unfit, and nothing changes.
+ */
+export function install(cmd: string, version = 'latest', fits?: (root: string) => Promise<string | null>): Promise<string> {
   const p = PACKAGES[cmd];
   if (!p) throw new HttpError(400, `The app cannot install ${cmd} by itself`);
   const running = busy.get(cmd);
   if (running) return running;
-  const job = (async () => {
+  const work = async () => {
     fs.mkdirSync(CLIENTS_DIR, { recursive: true });
-    if (!fs.existsSync(path.join(CLIENTS_DIR, 'package.json'))) fs.writeFileSync(path.join(CLIENTS_DIR, 'package.json'), '{ "private": true }\n');
+    tidyClients();
     // What it needs and the machine lacks goes in with it, in one npm run.
     const needs = (p.with ?? []).filter((c) => PACKAGES[c] && !onPath(c) && !managedBin(c)).map((c) => PACKAGES[c]);
     const specs = [`${p.pkg}@${version}`, ...needs.map((n) => `${n.pkg}@latest`)];
     const quiet = p.ignoreScripts || needs.some((n) => n.ignoreScripts) ? ['--ignore-scripts'] : [];
     // Codex's executable is a platform-specific optional dependency, even on machines configured to omit those.
     const platform = cmd === 'codex' || managedVersion('codex') ? ['--include=optional'] : [];
-    const r = await npm(['install', '--prefix', CLIENTS_DIR, ...specs, ...quiet, ...platform, '--no-audit', '--no-fund', '--loglevel=error'], 15 * 60_000);
+    // The folder's real path: given one through a link, npm writes places outside it in its lock.
+    const into = (root: string) => npm(['install', '--prefix', realpath(root) ?? root, ...specs, ...quiet, ...platform, '--no-audit', '--no-fund', '--loglevel=error'], 15 * 60_000);
+    const failed = (why: string) => new HttpError(500, `Could not install ${p.name}: ${why}`);
+    const next = beside(NEXT);
+    try {
+      await copyClients(next, p.pkg).catch((e: Error) => Promise.reject(failed(e.message)));
+      const r = await into(next);
+      if (!r.ok) throw failed(npmWhy(r.out));
+      const bin = binIn(next, cmd);
+      if (fits) {
+        const why = await fits(next);
+        if (why) throw new Unfit(why, readJson(path.join(next, 'node_modules', p.pkg, 'package.json'))?.version ?? version);
+      } else {
+        const why = bin ? await starts(cmd, bin) : `npm did not install its command${r.out ? ` (${npmWhy(r.out)})` : ''}`;
+        if (why) throw failed(why);
+      }
+      if (!takePlace(next)) {
+        // As npm does it by itself, once what an earlier try left is out of its way.
+        const live = path.join(CLIENTS_DIR, 'node_modules');
+        for (const n of packagesIn(live).broken) await remove(path.join(live, n));
+        const again = await into(CLIENTS_DIR);
+        if (!again.ok) throw failed(npmWhy(again.out));
+      }
+    } finally {
+      await remove(next);
+    }
     const bin = managedBin(cmd);
-    if (!r.ok || !bin) throw new HttpError(500, `Could not install ${p.name}: ${r.out.split('\n').slice(-3).join(' ').slice(0, 300)}`);
+    if (!bin) throw failed('npm did not install its command');
     if (cmd === 'codex' && version === 'latest') useNewestCodex();
     return bin;
-  })().finally(() => busy.delete(cmd));
+  };
+  const job = last.then(work).finally(() => busy.delete(cmd));
+  last = job.catch(() => {});
   busy.set(cmd, job);
   return job;
 }
 
-/** Claude Code's command, installed now when there is none (the user's own copy comes first). */
+/** The app's own copy of a program: the one it has when that starts, else installed now (a broken one at the version it was). */
+const ownInstall = async (cmd: string) => (await soundCopy(cmd)) ?? (await install(cmd, lockedVersion(cmd) ?? undefined));
+
+/** Claude Code's command, installed now when there is none that starts (the user's own copy comes first). */
 export async function ensureClaude(): Promise<string> {
-  const own = onPath(config.claudeBin) ?? onPath('claude');
-  if (own) return (config.claudeBin = own);
-  return (config.claudeBin = managedBin('claude') ?? (await install('claude')));
+  const apps = config.claudeBin.startsWith(CLIENTS_DIR + path.sep);
+  const own = (apps ? null : onPath(config.claudeBin)) ?? onPath('claude');
+  return (config.claudeBin = own ?? (await ownInstall('claude')));
 }
 
 /** An ACP agent's command: there already, or installed when the app knows its package. */
 export async function ensureCommand(cmd: string): Promise<string | null> {
-  const found = onPath(cmd) ?? managedBin(cmd);
+  const found = onPath(cmd);
   if (found || !PACKAGES[cmd]) return found;
-  return install(cmd);
+  return ownInstall(cmd);
+}
+
+/**
+ * Installs again, at the version they were, the programs of the app's own that no longer start (an update cut short
+ * before 0.166.2 could leave them so, and every later one failing). Codex is left: the app comes with one to run
+ * meanwhile. The programs it put right.
+ */
+export async function repairClients(): Promise<string[]> {
+  const done: string[] = [];
+  for (const cmd of Object.keys(PACKAGES)) {
+    const version = cmd === 'codex' || ownCopy(cmd) ? null : lockedVersion(cmd);
+    if (!version || busy.has(cmd) || (await soundCopy(cmd))) continue;
+    try {
+      await install(cmd, version);
+      done.push(cmd);
+      console.log(`[clients] ${PACKAGES[cmd].name} ${version} is installed again`);
+    } catch (e) {
+      console.warn(`[clients] ${(e as Error).message}`);
+    }
+  }
+  return done;
 }
 
 /**
@@ -469,34 +691,27 @@ function globalNpm(bin: string, pkg: string): { npm: string; prefix: string; env
 const npmGlobal = (g: NonNullable<ReturnType<typeof globalNpm>>, spec: string) =>
   run(g.npm, ['install', '-g', '--prefix', g.prefix, spec, '--no-audit', '--no-fund', '--loglevel=error'], 15 * 60_000, g.env);
 
-/** The app's own copy to `to`, checked; one that does not work goes back to the version before (none: Codex runs the one the app came with again). */
+/** The app's own copy to `to`, once that version is checked to work; until then, and when it does not, the one before stays. */
 async function updateApp(cmd: string, from: string, to: string, bad: Bad): Promise<ClientUpdateItem> {
   const name = PACKAGES[cmd].name;
-  // Roll back to a managed copy only when it was the working one. Otherwise revert to the bundle.
-  const before = cmd === 'codex' && config.codexBin !== codexNative(CLIENTS_DIR) ? null : from;
+  const fits = async (root: string) => {
+    const bin = cmd === 'codex' ? codexNative(root) : binIn(root, cmd);
+    if (!bin) return 'npm did not install the executable for this platform';
+    if (cmd === 'codex') {
+      const actual = await versionOf(bin);
+      if (actual !== to) return `expected Codex ${to}, but the executable reported ${actual ?? 'no version'}`;
+    }
+    return works(cmd, bin);
+  };
   try {
-    await install(cmd, to);
+    await install(cmd, to, fits);
   } catch (e) {
-    return { id: cmd, name, from, to, ok: false, error: (e as Error).message };
+    if (!(e instanceof Unfit)) return { id: cmd, name, from, to, ok: false, error: (e as Error).message };
+    bad[cmd] = e.version;
+    return { id: cmd, name, from, to: e.version, ok: false, error: e.why, kept: from };
   }
-  const now = managedVersion(cmd) ?? to;
-  const bin = cmd === 'codex' ? codexNative(CLIENTS_DIR) : managedBin(cmd);
-  const actual = bin && cmd === 'codex' ? await versionOf(bin) : null;
-  const why = !bin ? 'npm did not install the executable for this platform'
-    : cmd === 'codex' && actual !== to ? `expected Codex ${to}, but the executable reported ${actual ?? 'no version'}`
-    : await works(cmd, bin);
-  if (!why) {
-    delete bad[cmd];
-    return { id: cmd, name, from, to: now, ok: true };
-  }
-  bad[cmd] = now;
-  const back = before
-    ? await install(cmd, before).then(
-        () => true,
-        () => false,
-      )
-    : (await npm(['uninstall', '--prefix', CLIENTS_DIR, PACKAGES[cmd].pkg, '--no-audit', '--no-fund', '--loglevel=error'], 5 * 60_000)).ok;
-  return { id: cmd, name, from, to: now, ok: false, error: why, kept: back ? from : undefined };
+  delete bad[cmd];
+  return { id: cmd, name, from, to: managedVersion(cmd) ?? to, ok: true };
 }
 
 /**
@@ -548,6 +763,8 @@ async function runUpdates(mode: Mode): Promise<void> {
   const latest: Record<string, string> = {};
   const items: ClientUpdateItem[] = [];
   const errors: { name: string; message: string }[] = [];
+  // A broken copy may be of the newest version already, so it would not count as behind.
+  const repaired = installs ? await repairClients() : [];
   const here = Object.keys(PACKAGES).filter((cmd) => managedVersion(cmd) || (cmd === 'codex' && bundledCodex()) || ownCopy(cmd));
   const wants = await Promise.all(
     here.map((cmd) =>
@@ -585,7 +802,7 @@ async function runUpdates(mode: Mode): Promise<void> {
   kvPut('clients.latest', { latest, checkedAt: Date.now(), error });
   if (items.length) kvPut('clients.last', { at: Date.now(), auto, items });
   for (const it of items) console.log(`[clients] ${it.name}${it.yours ? ' (your own)' : ''} ${it.from ?? '?'} → ${it.to ?? '?'}: ${it.ok ? 'updated' : `${it.error}${it.kept ? `; kept ${it.kept}` : ''}`}`);
-  const changed = [...new Set(items.filter((i) => i.ok || i.kept).map((i) => i.id))];
+  const changed = [...new Set([...repaired, ...items.filter((i) => i.ok || i.kept).map((i) => i.id)])];
   if (changed.length) ctx!.onUpdated(changed);
 }
 
@@ -617,11 +834,13 @@ export const clientUpdatesRunning = () => !!job;
 /** Keeps the programs current: a run about ten minutes after the start, then once a day. */
 export function watchClients(db: DB, onUpdated: (ids: string[]) => void) {
   ctx = { db, onUpdated };
+  tidyClients();
   const p = pinned();
   if (p && !process.env.CLAUDE_BIN) config.claudeBin = p.path;
   useNewestCodex();
   // A copy run from a temporary folder (a test's, the guide's pictures') or in development leaves the programs to the real one.
   if (process.env.NODE_ENV === 'development' || [os.tmpdir(), '/dev/shm'].some((d) => APP_ROOT.startsWith(d + path.sep))) return;
+  void repairClients().then((ids) => ids.length && onUpdated(ids));
   const tick = () => {
     if (job || Date.now() - Number(kvGet(db, 'clients.autoAt') ?? 0) < 23 * HOUR) return;
     kvSet(db, 'clients.autoAt', String(Date.now()));

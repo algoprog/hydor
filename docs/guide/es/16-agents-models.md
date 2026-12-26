@@ -226,6 +226,7 @@ Con [**Actualizar automáticamente**](/settings?s=accounts&find=Update%20automat
 Cómo se actualiza cada programa:
 
 - Las copias que instaló la app se actualizan con npm, en su propia carpeta. Codex cambia a una copia más reciente que la que venía con la app.
+- La app prepara la versión nueva de su copia junto a la que está en uso, y solo la sustituye cuando la nueva funciona. Una actualización que se corta (cierras la app, el equipo se apaga, se pierde la conexión) no cambia nada. Una copia que ya no arranca se vuelve a instalar sola: cuando arranca la app, cuando inicias sesión en el programa o cuando una sesión la necesita.
 - Tus propias instalaciones se actualizan con su propio actualizador:
   - `claude update` para Claude Code;
   - `codex update` para Codex (el que ejecuta tu terminal);
