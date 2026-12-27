@@ -109,7 +109,7 @@ export async function embedRecords(db: DB, to?: Lender): Promise<number> {
     'document',
     { to },
   );
-  if (!vectors) return -1;
+  if (!vectors || !db.open) return -1;
   // A record changed or deleted while the model worked is not what this vector is of.
   const now = db.prepare('select 1 from app_data where app_id = ? and collection = ? and id = ? and data = ?');
   const put = db.prepare(keepVector('app_data_vec', ['app_id', 'collection', 'rid'], [], model !== VECTOR_MODEL));
@@ -124,7 +124,8 @@ export async function embedRecords(db: DB, to?: Lender): Promise<number> {
 
 /** Makes vectors for records that lack one, 64 at a time, until none is left or search by meaning cannot answer. */
 export async function embedMissing(db: DB): Promise<number> {
-  if (embedding) return 0;
+  // Scheduled work may outlive the database that asked for it.
+  if (embedding || !db.open) return 0;
   embedding = true;
   let made = 0;
   try {

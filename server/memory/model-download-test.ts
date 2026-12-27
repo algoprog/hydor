@@ -1,13 +1,15 @@
 // Script tests for search by meaning's model download (embed.ts downloadFiles): each file whole and checked against its
 // SHA-256, a download cut short going on from where it stopped, a server that sends the whole file again, a file that
 // arrives wrong refused, progress told, and the mark written only when every file is there; against a stand-in server.
+// And the environment beside it: one an older version made is kept when what it holds works.
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/memory/model-download-test.ts && DATA_DIR=/tmp/hydor-test-download node dist/dev/model-download-test.js
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { downloadFiles, MODEL_FILES, MODEL_REPO, MODEL_REVISION, type ModelFile } from './embed.ts';
+import { config } from '../config.ts';
+import { downloadFiles, MODEL_FILES, MODEL_REPO, MODEL_REVISION, packagesReady, type ModelFile } from './embed.ts';
 
 const tmp = fs.mkdtempSync(path.join(process.env.DATA_DIR ?? '/tmp', 'model-download-'));
 let passed = 0;
@@ -94,6 +96,40 @@ test('a file that arrives wrong is refused, kept nowhere, and leaves no mark', a
   mode = 'ok';
   assert.deepEqual(fs.readdirSync(to), []);
   await assert.rejects(downloadFiles(path.join(tmp, 'e'), [{ ...list[1], from: 'missing.json' }], { url, mark: 'rev1' }), /HTTP 404/);
+});
+
+test('an environment from before is kept when its tokenizers works, and made again when it got 1.0 or cannot tell', () => {
+  delete process.env.HYDOR_EMBED_PYTHON;
+  const win = process.platform === 'win32';
+  const venv = path.join(config.dataDir, 'memory', 'venv');
+  const python = path.join(venv, ...(win ? ['Scripts', 'python.exe'] : ['bin', 'python']));
+  const site = path.join(venv, ...(win ? ['Lib'] : ['lib', 'python3.11']), 'site-packages');
+  const note = path.join(venv, '.packages');
+  const made = (holds: string | null, installed: string[]) => {
+    fs.rmSync(venv, { recursive: true, force: true });
+    for (const d of [path.dirname(python), site, ...installed.map((n) => path.join(site, n))]) fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(python, '');
+    if (holds !== null) fs.writeFileSync(note, holds);
+  };
+  const before = 'onnxruntime>=1.23 tokenizers>=0.20 numpy';
+  made(before, ['tokenizers', 'tokenizers-0.23.3.dist-info']);
+  assert.equal(packagesReady(), true, 'it works: not made again');
+  const now = fs.readFileSync(note, 'utf8');
+  assert.match(now, /tokenizers>=0\.20,<1/, 'and is noted as today’s');
+  assert.equal(packagesReady(), true);
+  made(before, ['tokenizers', 'tokenizers-1.0.1.dist-info']);
+  assert.equal(packagesReady(), false, 'the one the worker cannot use');
+  assert.equal(fs.readFileSync(note, 'utf8'), before);
+  made(before, []);
+  assert.equal(packagesReady(), false);
+  made('torch transformers', ['tokenizers-0.23.3.dist-info']);
+  assert.equal(packagesReady(), false, 'another list altogether');
+  made(null, ['tokenizers-0.23.3.dist-info']);
+  assert.equal(packagesReady(), false, 'cut short while it was being made');
+  made(now, []);
+  assert.equal(packagesReady(), true);
+  fs.rmSync(venv, { recursive: true, force: true });
+  assert.equal(packagesReady(), false);
 });
 
 for (const [name, fn] of tests) {

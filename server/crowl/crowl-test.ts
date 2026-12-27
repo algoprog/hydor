@@ -698,6 +698,23 @@ test('no model here: Crowl’s is in use at once, and none is set up while it co
   borrow(d2.db, null);
 });
 
+test('records still without a vector when the database closes, before their turn or while the model works: left alone', async () => {
+  const late = openDb(path.join(tmp, 'late.db'));
+  ensureDataTables(late);
+  late.prepare("insert into app_data (app_id, collection, id, data, created_at, updated_at) values ('a', 'plants', 'r1', ?, 1, 1)").run(JSON.stringify({ name: 'Quince' }));
+  let asked = 0;
+  setEmbedderForTests(async (texts) => {
+    asked++;
+    late.close();
+    return texts.map(() => new Float32Array(vec.DIM));
+  });
+  assert.equal(await embedMissing(late), 0);
+  assert.equal(asked, 1);
+  assert.equal(await embedMissing(late), 0);
+  assert.equal(asked, 1);
+  setEmbedderForTests(null);
+});
+
 // ---- run them --------------------------------------------------------------------------------------------------------
 
 for (const [name, fn] of tests) {

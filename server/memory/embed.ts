@@ -36,6 +36,8 @@ const python = () => process.env.HYDOR_EMBED_PYTHON || path.join(venv(), ...(pro
  * tokenizers 1.0 has no enable_truncation, which the worker calls.
  */
 const PACKAGES = 'onnxruntime>=1.23 tokenizers>=0.20,<1 numpy';
+/** The list before tokenizers 1 was kept out: what it installed holds the same, unless it got that one. */
+const PACKAGES_BEFORE = 'onnxruntime>=1.23 tokenizers>=0.20 numpy';
 const WORKER = path.join(APP_ROOT, 'server/memory/embed_worker.py');
 
 /**
@@ -63,8 +65,33 @@ const meaningChosen = (db: DB): boolean | null => {
   return v === '1' ? true : v === '0' ? false : null;
 };
 export const meaningOn = (db: DB) => meaningChosen(db) ?? process.env.HYDOR_EMBED !== 'off';
-const packagesReady = () => (process.env.HYDOR_EMBED_PYTHON ? fs.existsSync(python()) : fs.existsSync(python()) && readText(path.join(venv(), '.packages')) === PACKAGES);
+
+/**
+ * The environment holds what the worker needs. One made from the list before that got an older tokenizers works, so it is
+ * kept and noted as today's: made again, search by meaning would be gone until the packages are downloaded anew, and
+ * without a connection for good.
+ */
+export function packagesReady(): boolean {
+  if (!fs.existsSync(python())) return false;
+  if (process.env.HYDOR_EMBED_PYTHON) return true;
+  const note = path.join(venv(), '.packages');
+  const holds = readText(note);
+  if (holds !== PACKAGES_BEFORE || !olderTokenizers()) return holds === PACKAGES;
+  try {
+    fs.writeFileSync(note, PACKAGES);
+  } catch {}
+  return true;
+}
 const envReady = () => packagesReady() && modelReady();
+
+/** The private environment's tokenizers is one before 1.0, as its folder of installed packages says. */
+function olderTokenizers(): boolean {
+  const names = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d) : []);
+  const lib = path.join(venv(), process.platform === 'win32' ? 'Lib' : 'lib');
+  const places = process.platform === 'win32' ? [lib] : names(lib).map((v) => path.join(lib, v));
+  const found = places.flatMap((p) => names(path.join(p, 'site-packages'))).filter((n) => /^tokenizers-.*\.dist-info$/.test(n));
+  return found.length > 0 && found.every((n) => n.startsWith('tokenizers-0.'));
+}
 /** The model here is set up (or a stand-in is there): search by meaning can go on with it when nobody lends one. */
 export const ownModelHere = () => !!stub || envReady();
 
