@@ -3,7 +3,7 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
-## 0.167.0 · 27 December 2026
+## 0.167.1 · 27 December 2026
 
 While the Crowl app runs on your computer, Hydor searches with it, and you and your agents find the right setting, page or session more often.
 
