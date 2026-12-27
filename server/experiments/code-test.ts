@@ -752,7 +752,7 @@ test('experiment_get: as many lines as asked, and one that has just ended is clo
   assert.equal((await lines(8)).trimEnd().split('\n').length, 8);
   // It ends without the queue having looked: what is read says how it ended, with all its steps.
   const r = await submitJob('echo "step=11 loss=0.5"; while [ ! -e go ]; do sleep 0.05; done; echo "step=20 loss=0.2"', p.dir);
-  await until(() => getRun(db, r.id)!.status === 'running' && /step=11/.test(log(r)), 'it to be going');
+  await until(() => getRun(db, r.id)!.status === 'running' && fs.existsSync(path.join(runFolder(r.id), 'log.txt')) && /step=11/.test(log(r)), 'it to be going');
   write(p.dir, 'go', '');
   for (let i = 0; i < 200 && !fs.existsSync(path.join(runFolder(r.id), 'exit')); i++) await sleep(25);
   const got = await call('experiment_get', { id: r.id });

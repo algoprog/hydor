@@ -20,6 +20,9 @@ if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
 
 // A fake Claude Code: reads the turn's message, and answers by FAKE_CLAUDE (the account's environment says how).
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-plans-test-'));
+// A temporary folder of its own: other tests, running beside this one, keep files of the same kind of name in the shared one.
+process.env.TMPDIR = process.env.TEMP = process.env.TMP = path.join(dir, 'tmp');
+fs.mkdirSync(process.env.TMPDIR);
 const fake = path.join(dir, 'claude');
 fs.writeFileSync(
   fake,

@@ -765,7 +765,7 @@ test("what comes back: the app's plain sentence on a refusal, the answer cut to 
   assert.equal((c403 as any).failure.status, 403);
   const c500 = await callTool(tool, { query: "boom" }, s.ctx, { random: () => 0.5 });
   assert.equal(c500.ok, false);
-  assert.equal(c500.tries, 3, "a read that failed on the app's side is tried again, as every read is");
+  assert.equal(c500.tries, 1, "not tried again: an app's own word that a function only reads is no proof (replayable, apps/sturdy.ts)");
   s.finish();
   await waitFor(run.id, 10_000);
   // A call that changes things is not tried again after a failure that may have been taken (500), as the tools of Hydor that change things are not.
