@@ -434,7 +434,7 @@ While it is off:
 - No agent gets notes, your profile or memory tools, and nothing is saved.
 - Your notes stay. Turn the switch back on and agents get them again.
 - The Memory option leaves the start page, and the search box (Ctrl+K) stops showing notes.
-- **Learn from conversations**, **Tidy up automatically**, the **Last tidy-up** row with **Tidy up now**, and **Search by meaning** are greyed out.
+- **Learn from conversations**, **Tidy up automatically**, the **Last tidy-up** row with **Tidy up now**, **Search by meaning** and **Search with Crowl** are greyed out.
 - Your profile and your notes stay on the page: you can still read, edit, add, delete and export them.
 
 ## Settings → Memory
@@ -447,7 +447,7 @@ Everything about memory is in [Settings → Capabilities → Memory](/settings?s
 | **Notes** | Every note kept, with **Add a note**, a search field and an index of places (see [Notes](/guide/memory#notes)). |
 | **Learning** | **Learn from conversations**, **Tidy up automatically**, and the **Last tidy-up** with **What changed** and **Tidy up now**. |
 | **Wiki memory** | Whether projects keep a wiki, learning from new documents, and where wikis are kept (see [Wiki memory](#wiki-memory)). |
-| **What agents get** | **Search by meaning**, **Notes each agent starts with** and **Profile length**. |
+| **What agents get** | **Search by meaning**, **Search with Crowl** (once Crowl has been on this computer), **Notes each agent starts with** and **Profile length**. |
 | **Your data** | **Bring in…** from other assistants, **Memory backup…** for your Hydor memory, **Export** (Markdown, JSON) and **Clear all…**. |
 
 A row's name can have an **(i)** button beside it, which says more about what the row does. On a phone, Settings opens as a list: tap **Memory** to open it on its own page. There the notes take the screen's whole width, and every menu on the page opens as a sheet from the bottom of the screen.
@@ -779,6 +779,29 @@ It is on unless you turn it off, so notes and what you keep are found by hybrid 
 - Past conversations and the records of apps are always read from disk, and the search box (Ctrl+K) holds only the vectors of what exists now.
 
 When something goes wrong, the status line turns into a warning with the reason (for example "The model took too long to load") and a **Try again** button. Turning the switch off stops the model; what was set up stays, so turning it on again is quick.
+
+### Search with Crowl
+
+[Search with Crowl](/settings?s=memory&find=Search%20with%20Crowl), under **Search by meaning**, shows once Crowl has been on this computer. [Crowl](https://github.com/algoprog/crowl) is an app that searches your files, apps, mail and accounts, and other apps can search with it. Hydor does so while Crowl runs, unless you turn this off:
+
+- **Crowl's model does the work of Hydor's.** Notes, past conversations, documents, your browser's history and apps' records are found by what they mean with the model Crowl already runs. Hydor's own doesn't start, and isn't downloaded if it wasn't yet.
+- **The search box (Ctrl+K) and agents find the right thing in the app more often.** Crowl puts settings, help pages, sessions, projects, apps and the pages you kept in the order that fits your words best, and finds the setting or the help page that answers an agent's question about Hydor.
+
+**It all stays on this computer.** Hydor hands Crowl the names and short descriptions of what the search box finds, and its help pages. Crowl keeps these apart from what you search there and from other apps. [Confidential sessions](/guide/sessions#keep-a-session-confidential) are not among them. All other texts only pass through Crowl's model, and it keeps nothing of them. If Crowl uses a model on a server, Hydor sends nothing there and searches by itself.
+
+**When it changes over**:
+
+- The first time, Crowl's model reads everything there is to find, in the background. Until that is done, Hydor searches by itself.
+- When Crowl is closed, Hydor searches by itself again: within seconds when you search for something, else after about a minute. If its own model was never set up, it waits a quarter of an hour before it downloads it, and finds things by their words until then.
+- What each of the two models made is kept, so nothing is made twice when Crowl opens again.
+
+**The line under the row** says how it goes: "In use", or why not:
+
+- "Crowl is not running, so Hydor searches by itself": open Crowl to use it.
+- "Hydor is switched off in Crowl's settings": somebody did that there. Switch it on there, then turn this row off and on again.
+- "Crowl uses a model on a server" or "Search by meaning is off in Crowl": this changes in Crowl's settings.
+
+Turn the row off, and Crowl forgets all that Hydor handed over.
 
 ### Notes each agent starts with
 

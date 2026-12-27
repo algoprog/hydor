@@ -4,8 +4,9 @@
 // tasks, assistants, skills, pages and connected apps (sources.ts). Their vectors come from two places. What ships
 // with the app has them in shipped-vectors.json, made ahead of time (npm run find:vectors), so no one computes
 // them. What people make gets its vector the moment it is made or changed, as the pages are told (event, below),
-// and keeps it in find_vectors by the hash of its text, 4 bits a number like memory's notes. Memory holds only the
-// vectors of what exists now (what the lists below hold); the table keeps the rest, on disk. A search can look in
+// and keeps it in find_vectors by the hash of its text, 4 bits a number like memory's notes (when another app lends its
+// model, server/crowl, those of what ships are made and kept there too: they cannot come with the app). Memory holds only
+// the vectors of what exists now (what the lists below hold); the table keeps the rest, on disk. A search can look in
 // some places only (the box's Search in, kept here for every device: scope). What you pick from the box and the
 // places you visit are kept too (usage.ts), and lift what matches.
 import crypto from 'node:crypto';
@@ -19,13 +20,14 @@ import { APP_ROOT } from '../config.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
 import type { Deps, Feature } from '../features/types.ts';
 import { findSessions } from '../indexer/index.ts';
-import { embed, meaningOn, meaningReady, queryVector } from '../memory/embed.ts';
+import { embed, meaningOn, meaningReady, queryVector, type Lender } from '../memory/embed.ts';
 import { readsOn } from '../browser/reads/switch.ts';
 import { findBrowsing } from '../browser/search.ts';
 import { findNotes } from '../memory/search.ts';
 import { memoryOn } from '../memory/store.ts';
-import { BYTES, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
-import { itemsOf, KIND_PLACES, KINDS, MAX_SESSIONS, sessionItem, type Item, type Kind } from './sources.ts';
+import { keepVector, OWN_MODEL, roomForBoth } from '../memory/two-sets.ts';
+import { BYTES, onVectorSet, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
+import { itemsOf, KIND_PLACES, KINDS, MAX_SESSIONS, sessionItem, shippedItems, type Item, type Kind } from './sources.ts';
 import { findUsage, noteUsage } from './usage.ts';
 
 /**
@@ -38,18 +40,36 @@ export const SHIPPED_FILE = path.join(APP_ROOT, 'server/find/shipped-vectors.jso
 
 export const hashOf = (text: string) => crypto.createHash('sha1').update(text).digest('base64url').slice(0, 22);
 
-type D = Pick<Deps, 'db' | 'sessions' | 'scheduler'>;
+export type D = Pick<Deps, 'db' | 'sessions' | 'scheduler'>;
+
+// ---- another search that helps (server/crowl) ---------------------------------------------------------------------
+
+/** The guide's part for agents, the API, beside the lists of the search box: only found through such a search. */
+export const API_LIST = 'api';
+
+/** The ids of what fits a query, best first, from these lists; null when it cannot say now. */
+type Finder = (query: string, lists: string[], o?: { limit?: number; typing?: boolean }) => Promise<string[] | null>;
+let finder: Finder | null = null;
+/** From now on this one says in which order things fit (null: nobody but the vectors here). */
+export const searchWith = (f: Finder | null) => void (finder = f);
+export const foundElsewhere: Finder = async (query, lists, o) => (finder && lists.length ? finder(query, lists, o) : null);
+
+let listHeard: ((kind: Kind) => void) | null = null;
+/** Hears that a list is another now. */
+export const onList = (fn: ((kind: Kind) => void) | null) => void (listHeard = fn);
 
 // ---- vectors, by the hash of their text ---------------------------------------------------------
 
-/** The vectors made ahead of time for what ships with the app (none when they were made for another model). */
+/** The vectors made ahead of time for what ships with the app (none when they were made for another model, or while another's are in use). */
 let shipped: Map<string, Uint8Array> | null = null;
+const NONE_SHIP = new Map<string, Uint8Array>();
 export function shippedVectors(): Map<string, Uint8Array> {
+  if (VECTOR_MODEL !== OWN_MODEL) return NONE_SHIP;
   if (shipped) return shipped;
   shipped = new Map();
   try {
     const f = JSON.parse(fs.readFileSync(SHIPPED_FILE, 'utf8')) as { model: string; vectors: Record<string, string> };
-    if (f.model !== VECTOR_MODEL) console.warn(`[find] ${path.basename(SHIPPED_FILE)} was made for ${f.model}, not ${VECTOR_MODEL}: run npm run find:vectors`);
+    if (f.model !== OWN_MODEL) console.warn(`[find] ${path.basename(SHIPPED_FILE)} was made for ${f.model}, not ${OWN_MODEL}: run npm run find:vectors`);
     else for (const [h, b64] of Object.entries(f.vectors)) shipped.set(h, new Uint8Array(Buffer.from(b64, 'base64')));
   } catch {}
   return shipped;
@@ -64,6 +84,7 @@ const ready = new WeakSet<DB>();
 function table(db: DB) {
   if (ready.has(db)) return;
   db.exec('create table if not exists find_vectors (hash text primary key, model text not null, code blob not null)');
+  roomForBoth(db, 'find_vectors');
   ready.add(db);
 }
 
@@ -105,15 +126,68 @@ export const vectorOfText = (db: DB, text: string): Uint8Array | undefined => {
   return r && r.code.length === BYTES ? new Uint8Array(r.code) : undefined;
 };
 
+/** Of some items, those that have no vector of this model in the table. */
+function without(db: DB, items: (Item & { hash: string })[], model: string) {
+  table(db);
+  const by = new Map(items.map((it) => [it.hash, it]));
+  const all = [...by.keys()];
+  for (let i = 0; i < all.length; i += 500) {
+    const part = all.slice(i, i + 500);
+    for (const r of db.prepare(`select hash from find_vectors where ? in (model, other_model) and hash in (${part.map(() => '?').join(',')})`).all(model, ...part) as { hash: string }[]) by.delete(r.hash);
+  }
+  return [...by.values()];
+}
+
+/**
+ * One batch of the set a lender makes (embed.ts), beside the one in use, for all there is to find and all that ships. How
+ * many got one; 0 when all have one, −1 when it cannot now.
+ */
+export async function fillFind(d: D, to: Lender): Promise<number> {
+  const { db } = d;
+  if (to.set.name === VECTOR_MODEL) {
+    // In use by now: made as those of what is new are.
+    for (const k of KINDS) want(db, listOf(d, k));
+    wantShipped(db);
+    await making;
+    return waiting.size ? -1 : 0;
+  }
+  const some = without(db, [...KINDS.flatMap((k) => listOf(d, k)), ...hashed(shippedItems(db))], to.set.name).slice(0, 64);
+  if (!some.length) return 0;
+  const vecs = await embed(
+    db,
+    some.map((it) => it.text),
+    'document',
+    { to, timeoutMs: 180_000 },
+  );
+  if (!vecs) return -1;
+  // (It may have come into use meanwhile.)
+  const put = db.prepare(keepVector('find_vectors', ['hash'], [], to.set.name !== VECTOR_MODEL));
+  db.transaction(() => some.forEach((it, i) => put.run(it.hash, to.set.name, Buffer.from(quantize(vecs[i], to.set)))))();
+  return some.length;
+}
+
 /** Texts still without a vector, made in order in the background. */
 const waiting = new Map<string, string>();
 let making: Promise<void> | null = null;
 
-function want(d: D, items: (Item & { hash: string })[]) {
-  if (!meaningOn(d.db)) return;
+function want(db: DB, items: (Item & { hash: string })[]) {
+  if (!meaningOn(db)) return;
   for (const it of items) if (!vectorOf(it.hash)) waiting.set(it.hash, it.text);
-  if (waiting.size && !making) making = make(d.db).finally(() => (making = null));
+  if (waiting.size && !making) making = make(db).finally(() => (making = null));
 }
+
+/** While another app's vectors are in use, those of what ships are made here too, a new version's among them. */
+const wantShipped = (db: DB) => VECTOR_MODEL !== OWN_MODEL && want(db, without(db, hashed(shippedItems(db)), VECTOR_MODEL));
+
+onVectorSet((db) => {
+  codes.clear();
+  waiting.clear();
+  for (const l of lists.values()) {
+    loadCodes(db, l);
+    want(db, l);
+  }
+  wantShipped(db);
+});
 
 async function make(db: DB) {
   try {
@@ -127,7 +201,7 @@ async function make(db: DB) {
       );
       if (!vecs) break;
       table(db);
-      const put = db.prepare('insert or replace into find_vectors (hash, model, code) values (?, ?, ?)');
+      const put = db.prepare(keepVector('find_vectors', ['hash']));
       db.transaction(() =>
         batch.forEach(([h], i) => {
           const code = quantize(vecs[i]);
@@ -166,15 +240,19 @@ function listOf(d: D, kind: Kind) {
     lists.set(kind, l);
     loadCodes(d.db, l);
     prune();
-    want(d, l);
+    want(d.db, l);
   }
   return l;
 }
+
+/** A kind's items now, each with the hash of its text. */
+export const listNow = (d: D, kind: Kind): readonly (Item & { hash: string })[] => listOf(d, kind);
 
 /** A kind's list changed: read it again, and make the vectors of what is new. */
 function refresh(d: D, kind: Kind) {
   lists.delete(kind);
   listOf(d, kind);
+  listHeard?.(kind);
 }
 
 const later = new Map<Kind, NodeJS.Timeout>();
@@ -197,10 +275,12 @@ export function onEvent(e: ServerEvent, d: D) {
     const gone = new Set([...(e.remove ?? []), ...e.upsert.filter((s) => s.archived).map((s) => s.key)].map((k) => `s:${k}`));
     const fresh = hashed(e.upsert.filter((s) => !s.archived).map(sessionItem));
     const ids = new Set(fresh.map((x) => x.id));
+    const had = new Map(l.map((x) => [x.id, x.hash]));
     lists.set('sessions', [...fresh, ...l.filter((x) => !ids.has(x.id) && !gone.has(x.id))].slice(0, MAX_SESSIONS));
     loadCodes(d.db, fresh);
     prune();
-    want(d, fresh);
+    want(d.db, fresh);
+    if (fresh.some((x) => had.get(x.id) !== x.hash) || [...gone].some((id) => had.has(id))) listHeard?.('sessions');
   } else if (e.t === 'tasks') soon(d, 'tasks');
   else if (e.t === 'feature') {
     const k = FEATURE_KIND[e.id];
@@ -216,8 +296,8 @@ export function onEvent(e: ServerEvent, d: D) {
 
 // ---- finding ----------------------------------------------------------------------------------
 
-/** The items alike in meaning to the query's vector, best first. */
-function alike(db: DB, items: (Item & { hash: string })[], q: Float32Array, limit: number): { id: string; score: number }[] {
+/** The items alike in meaning to the query's vector, best first: the nearest, and those of the ones found elsewhere (`first`) that are near enough. */
+function alike(db: DB, items: (Item & { hash: string })[], q: Float32Array, limit: number, first: Map<string, number>): { id: string; score: number }[] {
   const t = queryTable(q);
   const out: { id: string; score: number }[] = [];
   for (const it of items) {
@@ -226,8 +306,13 @@ function alike(db: DB, items: (Item & { hash: string })[], q: Float32Array, limi
     const s = scoreAt(t, c, 0) * scale(c, 0);
     if (s >= MIN_SIMILARITY) out.push({ id: it.id, score: s });
   }
-  return out.sort((a, b) => b.score - a.score).slice(0, limit);
+  return out.sort((a, b) => b.score - a.score).filter((h, i) => i < limit || first.has(h.id));
 }
+
+/** Another search's order, by id. */
+const placesOf = (ids: string[] | null) => new Map((ids ?? []).map((id, i) => [id, i]));
+/** In that order, then the rest as alike as they are. */
+const inOrder = (hits: { id: string; score: number }[], first: Map<string, number>) => hits.sort((a, b) => (first.get(a.id) ?? first.size) - (first.get(b.id) ?? first.size) || b.score - a.score);
 
 /** What a search finds on the server: everywhere, or in the places given (FIND_PLACES; none is everywhere). */
 export async function findAll(d: D, query: string, places: FindPlace[] = [], o: { browsing?: boolean } = {}): Promise<FindResponse> {
@@ -246,13 +331,20 @@ export async function findAll(d: D, query: string, places: FindPlace[] = [], o: 
       .forEach((h, i) => sessions.set(h.key, { key: h.key, agent: h.agent, title: h.title, cwd: h.cwd, updatedAt: h.updatedAt, score: 1 / (61 + i) }));
   if (wants('messages')) out.messages = hits.filter((h) => h.kind !== 'title' && h.snippet).slice(0, 10);
   // By meaning, when it answers now (otherwise it starts, for the next search).
-  const v = meaningOn(db) && q.length >= 3 ? await queryVector(db, q, { wait: false }) : null;
+  const others = kinds.filter((k) => k !== 'sessions');
+  const typed = { typing: true, limit: 40 };
+  const [v, first, firstSessions] =
+    meaningOn(db) && q.length >= 3
+      ? await Promise.all([queryVector(db, q, { wait: false }), foundElsewhere(q, others, typed).then(placesOf), foundElsewhere(q, kinds.includes('sessions') ? ['sessions'] : [], typed).then(placesOf)])
+      : [null];
   if (v) {
     out.meaning = true;
-    for (const kind of kinds) if (kind !== 'sessions') out.alike.push(...alike(db, listOf(d, kind), v, 12));
-    out.alike.sort((a, b) => b.score - a.score);
+    out.alike = inOrder(
+      others.flatMap((kind) => alike(db, listOf(d, kind), v, 12, first)),
+      first,
+    );
     if (kinds.includes('sessions'))
-      alike(db, listOf(d, 'sessions'), v, 12).forEach((h, i) => {
+      inOrder(alike(db, listOf(d, 'sessions'), v, 12, firstSessions), firstSessions).slice(0, 12).forEach((h, i) => {
         const key = h.id.slice(2);
         const s = sessions.get(key);
         if (s) {
@@ -337,6 +429,7 @@ export const find: Feature = {
     // What was made while search by meaning was off (or before this version) gets its vector soon after start.
     setTimeout(() => {
       if (meaningOn(d.db)) for (const kind of KINDS) listOf(d, kind);
+      wantShipped(d.db);
     }, 30_000).unref();
   },
 };

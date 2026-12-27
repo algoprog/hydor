@@ -766,6 +766,11 @@ row('memory', 'Search by meaning', 'switch', {
   write: put('/api/memory', (v) => ({ meaning: v })),
   note: 'Turning it on downloads a 340 MB model the first time.',
 });
+row('memory', 'Search with Crowl', 'switch', {
+  read: rd('/api/memory', 'crowl.on'),
+  write: put('/api/memory', (v) => ({ crowl: v })),
+  note: 'On by default. It matters only while the Crowl app runs on this computer.',
+});
 row('memory', 'Notes each agent starts with', 'number', { range: { min: 1, max: 50 }, read: rd('/api/memory', 'topK'), write: put('/api/memory', (v) => ({ topK: v })) });
 row('memory', 'Tidy up automatically', 'switch', { read: rd('/api/memory', 'tidyOn'), write: put('/api/memory', (v) => ({ tidy: v })) });
 row('memory', 'Learn from conversations', 'switch', { read: rd('/api/memory', 'learnOn'), write: put('/api/memory', (v) => ({ learn: v })) });

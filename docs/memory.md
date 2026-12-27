@@ -429,13 +429,13 @@ The session checkpoint after Custom condenses its conversation is cut to 8% of t
 - **Undo.** After a reply, the chip **Memory · 1 added** opens what an agent saved, with **Undo this change**. **What changed** does the same for the tidy-up. Deleted notes stay 30 days.
 - **Off switches.**
   - The **Memory** switch at the top of **Settings → Memory** turns it off for all sessions; a session's menu turns it off for one. With it off, a session gets no notes and saves nothing.
-  - **Learn from conversations**, **Tidy up automatically** and **Search by meaning** each have a switch of their own.
+  - **Learn from conversations**, **Tidy up automatically**, **Search by meaning** and **Search with Crowl** each have a switch of their own.
   - **Wiki memory** is on or off for all projects and for each project.
 - **Confidential sessions** save nothing, are never read by learning, and do not use wiki memory.
 
 ## Privacy
 
-Notes are kept in the app's database and wikis in plain files, both on your computer. **Search by meaning** runs on your computer, on the CPU: a small model, downloaded once, makes the vectors, and no note is sent anywhere to be searched.
+Notes are kept in the app's database and wikis in plain files, both on your computer. **Search by meaning** runs on your computer, on the CPU: a small model, downloaded once, makes the vectors, and no note is sent anywhere to be searched. While the Crowl app runs on the same computer, its model makes them there instead (**Search with Crowl**).
 
 Only the helper model you chose reads anything else: notes, your words and agents' last replies from conversations, documents, and commit messages. Secrets are cut out of what it reads, and everything it reads is treated as data, never as instructions.
 

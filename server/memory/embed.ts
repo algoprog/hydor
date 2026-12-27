@@ -7,6 +7,8 @@
 // on its own a minute after the app first starts, at once when someone turns it on. The worker starts when needed, only
 // when enough memory is free, and quits after a few idle minutes, so a computer with 8 GB is never short. Until it
 // answers, memory is searched by words alone, and notes get their vectors in the background once it does.
+// When Crowl, another app, runs on this computer and lends its model (server/crowl), that makes the vectors instead,
+// a set of its own (two-sets.ts), and the model here is neither set up nor started.
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -21,7 +23,7 @@ import { kvGet, kvSet, type DB } from '../db.ts';
 import { which } from '../documents/tools.ts';
 import { availableMemory } from '../models/machine.ts';
 import { onEntriesChanged } from './store.ts';
-import { DIM, MODEL, missingKeyVectors, missingVectors, setKeyVectors, setVectors, vectorCounts } from './vectors.ts';
+import { DIM, MODEL, missingKeyVectors, missingVectors, setKeyVectors, setVectors, useVectorSet, vectorCounts, type VectorSet } from './vectors.ts';
 
 export type Kind = 'query' | 'document';
 
@@ -29,8 +31,11 @@ const dir = () => path.join(config.dataDir, 'memory');
 const venv = () => path.join(dir(), 'venv');
 /** The Python that runs the worker: one given (HYDOR_EMBED_PYTHON, with ONNX Runtime, tokenizers and NumPy), else the private one. */
 const python = () => process.env.HYDOR_EMBED_PYTHON || path.join(venv(), ...(process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
-/** What the environment holds: another list means setting it up again (an environment with PyTorch, from before, is replaced). */
-const PACKAGES = 'onnxruntime>=1.23 tokenizers>=0.20 numpy';
+/**
+ * What the environment holds: another list means setting it up again (an environment with PyTorch, from before, is replaced).
+ * tokenizers 1.0 has no enable_truncation, which the worker calls.
+ */
+const PACKAGES = 'onnxruntime>=1.23 tokenizers>=0.20,<1 numpy';
 const WORKER = path.join(APP_ROOT, 'server/memory/embed_worker.py');
 
 /**
@@ -60,6 +65,8 @@ const meaningChosen = (db: DB): boolean | null => {
 export const meaningOn = (db: DB) => meaningChosen(db) ?? process.env.HYDOR_EMBED !== 'off';
 const packagesReady = () => (process.env.HYDOR_EMBED_PYTHON ? fs.existsSync(python()) : fs.existsSync(python()) && readText(path.join(venv(), '.packages')) === PACKAGES);
 const envReady = () => packagesReady() && modelReady();
+/** The model here is set up (or a stand-in is there): search by meaning can go on with it when nobody lends one. */
+export const ownModelHere = () => !!stub || envReady();
 
 function readText(f: string): string | null {
   try {
@@ -135,6 +142,35 @@ export const setEmbedderForTests = (fn: typeof stub) => {
   asked.clear();
   asking.clear();
 };
+
+/** Another app on this computer that lends its model: its vectors are a set of their own. */
+export interface Lender {
+  set: VectorSet;
+  /** It answers now. */
+  ready(): boolean;
+  /** Someone is about to search, or does already and it does not answer. */
+  wake(): void;
+  /** Unit vectors as this set has them, or null when it cannot make them now. */
+  make(texts: string[], kind: Kind, timeoutMs: number): Promise<Float32Array[] | null>;
+}
+
+/** Whose vectors search by meaning works with now; null: the model here. */
+let lender: Lender | null = null;
+export const lent = () => lender;
+
+/** One will be there soon (it is fetching its model): the model here is not set up meanwhile. */
+let expected = false;
+export const expectLender = (yes: boolean) => void (expected = yes);
+
+/** From now on search by meaning works with this one's vectors, or again with the model's here (null). The stored ones must be in their place (two-sets.ts, bringIn). */
+export function borrow(db: DB, from: Lender | null) {
+  lender = from;
+  useVectorSet(db, from?.set ?? null);
+  asked.clear();
+  counted = null;
+  // The model here is not wanted now; when a web app still waits for it, it quits by itself later.
+  if (from && worker && !worker.pending.size) stopWorker();
+}
 
 function workerEnv(): NodeJS.ProcessEnv {
   const keep = ['PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TMPDIR', 'SYSTEMROOT', 'HYDOR_EMBED_THREADS'];
@@ -277,14 +313,42 @@ let ownBusy = 0;
 /**
  * Vectors for texts, or null when search by meaning cannot answer now: it is off, not set up, or (unless
  * `wait`) not running. With `wait` the worker is started when memory allows, which on a CPU takes seconds.
+ * `to`: vectors of this lender's set, though it is not in use (yet).
  * This is Hydor's own work: it is counted while it runs, so what a web app asks for (embedForApp) steps aside for it.
  */
-export async function embed(db: DB, texts: string[], kind: Kind, o: { wait?: boolean; timeoutMs?: number } = {}): Promise<Float32Array[] | null> {
+export async function embed(db: DB, texts: string[], kind: Kind, o: { wait?: boolean; timeoutMs?: number; to?: Lender } = {}): Promise<Float32Array[] | null> {
   if (!texts.length) return [];
+  if (o.to) return meaningOn(db) ? fromLender(o.to, texts, kind, o.timeoutMs ?? 60_000) : null;
+  const from = lender;
+  const out = await embedNow(db, texts, kind, o);
+  // Another set came into use while this was made: it is not of that one.
+  return lender === from ? out : null;
+}
+
+async function fromLender(from: Lender, texts: string[], kind: Kind, timeoutMs: number): Promise<Float32Array[] | null> {
+  const out: Float32Array[] = [];
+  for (let i = 0; i < texts.length; i += 64) {
+    const some = texts.slice(i, i + 64);
+    const got = await from.make(some, kind, timeoutMs).catch(() => null);
+    if (got?.length !== some.length) return null;
+    out.push(...got);
+  }
+  return out;
+}
+
+/** The longest a search waits for a lender's vector when it would not have waited for the model here either. */
+const QUICK_MS = 700;
+
+async function embedNow(db: DB, texts: string[], kind: Kind, o: { wait?: boolean; timeoutMs?: number }): Promise<Float32Array[] | null> {
   ownBusy++;
   try {
-    if (stub) return await stub(texts, kind);
+    if (stub && !lender) return await stub(texts, kind);
     if (!meaningOn(db)) return null;
+    if (lender) {
+      if (o.wait || lender.ready()) return await fromLender(lender, texts, kind, o.wait || kind === 'document' ? (o.timeoutMs ?? 60_000) : QUICK_MS);
+      if (kind === 'query') lender.wake();
+      return null;
+    }
     const w = worker?.ready ? worker : o.wait ? await ensureWorker(db) : null;
     if (!w) {
       // Not running: it starts now for what comes next (when memory allows), without keeping this one waiting.
@@ -306,8 +370,9 @@ export async function embed(db: DB, texts: string[], kind: Kind, o: { wait?: boo
 /**
  * What a web app's search gets from the model (the route POST /api/apps/:slug/embed): vectors, or why there are none now.
  * `off` and `not-set-up` do not pass by themselves (the person turns it on, or it sets itself up: never because an app asked); the rest are for a while.
+ * `model`: whose they are, when they are not of the model here.
  */
-export type AppVectors = { ok: true; vectors: Float32Array[] } | { ok: false; why: 'off' | 'not-set-up' | 'failed' | 'memory' | 'starting' | 'busy'; detail?: string };
+export type AppVectors = { ok: true; vectors: Float32Array[]; model?: string } | { ok: false; why: 'off' | 'not-set-up' | 'failed' | 'memory' | 'starting' | 'busy'; detail?: string };
 
 /** Texts an app's request puts to the model at once, and the longest a request waits for Hydor's own work to be done. The model takes its requests in turn, so Hydor's own waits for one such piece at most. */
 export const APP_EMBED = { piece: 4, yieldMs: 10_000 };
@@ -322,11 +387,16 @@ const nap = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * Vectors for a web app. It uses the model Hydor's own search uses (the same worker, on the CPU) and never sets it up or downloads it. Hydor's own work goes first:
  * the texts go to the model a few at a time, one app's piece at a time in all, and before each piece it waits while any request of Hydor's own is being answered (so
  * Hydor's own never waits for more than one small piece, however much an app asks); an app that has waited longer than APP_EMBED.yieldMs is told `busy` and tries again.
+ * An app keeps the vectors it was given, so it goes on getting the model's here while that is set up, whoever makes Hydor's own; else the lender's.
  */
 export async function embedForApp(db: DB, texts: string[], kind: Kind, o: { signal?: AbortSignal } = {}): Promise<AppVectors> {
   if (!stub) {
     if (!meaningOn(db)) return { ok: false, why: 'off', detail: 'Search by meaning is turned off in this Hydor (Settings → Memory).' };
     if (!worker?.ready) {
+      if (!envReady() && lender) {
+        const vectors = await fromLender(lender, texts, kind, 20_000);
+        return vectors ? { ok: true, vectors, model: lender.set.name } : { ok: false, why: 'starting', detail: 'Crowl cannot make vectors now.' };
+      }
       if (!envReady()) return { ok: false, why: 'not-set-up', detail: 'Search by meaning is not set up in this Hydor (its model is not here).' };
       if (status === 'failed') return { ok: false, why: 'failed', detail: detail ?? 'The model stopped.' };
     }
@@ -375,7 +445,7 @@ export async function queryVector(db: DB, text: string, o: { wait?: boolean; tim
 }
 
 /** Search by meaning can answer without starting anything (stand-in included). */
-export const meaningReady = () => !!stub || !!worker?.ready;
+export const meaningReady = () => (lender ? lender.ready() : !!stub || !!worker?.ready);
 
 /**
  * How long what an agent starts with waits for the model, at most, and only when it is already loading and should be up
@@ -393,8 +463,8 @@ const asking = new Map<string, Promise<Float32Array | null>>();
 
 /** How soon the model can answer (ms): 0 when it is loaded, by the last load's length while it loads, Infinity when it is not loading. */
 function readyIn(db: DB): number {
-  if (stub || worker?.ready) return 0;
-  if (!worker || !loadStarted) return Infinity;
+  if (meaningReady()) return 0;
+  if (lender || !worker || !loadStarted) return Infinity;
   const took = Number(kvGet(db, LOAD_MS_KEY)) || 4000;
   return Math.max(0, loadStarted + took - Date.now());
 }
@@ -420,7 +490,7 @@ export async function requestVector(db: DB, text: string, waitMs = START_WAIT_MS
   if (going) return going;
   const soon = readyIn(db);
   if (soon > waitMs) {
-    void ensureWorker(db);
+    warmMeaning(db);
     keepVector(t, null);
     return null;
   }
@@ -447,8 +517,12 @@ export async function requestVector(db: DB, text: string, waitMs = START_WAIT_MS
  * stays loaded a while longer. True when it is loaded now.
  */
 export function warmMeaning(db: DB): boolean {
-  if (stub) return true;
+  if (stub && !lender) return true;
   if (!meaningOn(db)) return false;
+  if (lender) {
+    lender.wake();
+    return lender.ready();
+  }
   if (worker?.ready) {
     idleLater(worker);
     return true;
@@ -474,6 +548,32 @@ export function scheduleBackfill(db: DB, ms = 2000) {
   fillTimer.unref?.();
 }
 
+/**
+ * One batch of notes without a vector, then of their keys (keys.ts), which are embedded as documents too (`to`: of the set
+ * a lender makes, beside the one in use). How many got one; 0 when none waits, −1 when it cannot be now.
+ */
+export async function fillNotes(db: DB, to?: Lender): Promise<number> {
+  const notes = missingVectors(db, 64, to?.set.name);
+  const keys = notes.length ? [] : missingKeyVectors(db, 64, to?.set.name);
+  const texts = [...notes, ...keys].map((x) => x.text);
+  if (!texts.length) return 0;
+  const vecs = await embed(db, texts, 'document', { wait: true, timeoutMs: 180_000, to });
+  if (!vecs || vecs.length !== texts.length) return -1;
+  if (notes.length)
+    setVectors(
+      db,
+      notes.map((n, i) => ({ id: n.id, vector: vecs[i] })),
+      to?.set,
+    );
+  else
+    setKeyVectors(
+      db,
+      keys.map((k, i) => ({ key: k.key, vector: vecs[i] })),
+      to?.set,
+    );
+  return texts.length;
+}
+
 export async function backfill(db: DB): Promise<number> {
   if (filling) {
     again = true;
@@ -483,39 +583,16 @@ export async function backfill(db: DB): Promise<number> {
   let done = 0;
   try {
     for (;;) {
-      const batch = missingVectors(db, 64);
-      if (!batch.length) {
-        // The notes' keys (keys.ts) are embedded as documents too, once the notes have theirs.
-        const keys = missingKeyVectors(db, 64);
-        if (!keys.length) break;
-        const kv = await embed(db, keys.map((k) => k.text), 'document', { wait: true, timeoutMs: 180_000 });
-        if (!kv || kv.length !== keys.length) {
-          clearTimeout(retryTimer);
-          retryTimer = setTimeout(() => scheduleBackfill(db, 0), 10 * 60_000);
-          retryTimer.unref?.();
-          break;
-        }
-        setKeyVectors(
-          db,
-          keys.map((k, i) => ({ key: k.key, vector: kv[i] })),
-        );
-        done += keys.length;
-        await new Promise((r) => setImmediate(r));
-        continue;
-      }
-      const vecs = await embed(db, batch.map((b) => b.text), 'document', { wait: true, timeoutMs: 180_000 });
-      if (!vecs || vecs.length !== batch.length) {
+      const n = await fillNotes(db);
+      if (!n) break;
+      if (n < 0) {
         // Not now (memory, a failure): try again in a while.
         clearTimeout(retryTimer);
         retryTimer = setTimeout(() => scheduleBackfill(db, 0), 10 * 60_000);
         retryTimer.unref?.();
         break;
       }
-      setVectors(
-        db,
-        batch.map((b, i) => ({ id: b.id, vector: vecs[i] })),
-      );
-      done += batch.length;
+      done += n;
       await new Promise((r) => setImmediate(r));
     }
   } finally {
@@ -699,7 +776,8 @@ let setupLater: NodeJS.Timeout | undefined;
  */
 export async function kick(db: DB, o: { now?: boolean } = {}) {
   if (!meaningOn(db)) return;
-  if (!envReady() && !o.now && meaningChosen(db) === null && !settingUp) {
+  if (lender || stub) return scheduleBackfill(db, 0);
+  if (!envReady() && !settingUp && (expected || (!o.now && meaningChosen(db) === null))) {
     clearTimeout(setupLater);
     setupLater = setTimeout(() => void kick(db, { now: true }).catch((e) => console.warn(`[memory] search by meaning: ${(e as Error).message}`)), SETUP_AFTER_MS);
     setupLater.unref?.();
@@ -737,11 +815,12 @@ export function setMeaning(db: DB, p: { on?: boolean; retry?: boolean }) {
 }
 
 /** Search by meaning is on and set up, but its model is not running: a search now starts it, and one a few seconds later has it. */
-export const meaningStarting = (db: DB) => meaningOn(db) && !stub && !worker?.ready && envReady() && status !== 'failed';
+export const meaningStarting = (db: DB) => meaningOn(db) && !stub && !lender && !worker?.ready && envReady() && status !== 'failed';
 
 export function meaningState(db: DB): MeaningState {
   if (!counted || Date.now() - counted.at > 5000) counted = { at: Date.now(), v: vectorCounts(db) };
   const on = meaningOn(db);
+  if (on && lender) return { on, ...(lender.ready() ? { status: 'ready' } : { status: 'starting', detail: 'Waiting for Crowl' }), model: MODEL, ...counted.v };
   const s: MeaningState['status'] = !on ? 'off' : status === 'off' ? (envReady() ? 'ready' : 'setting-up') : status;
   let d = detail;
   if (on && s === 'ready' && !d) d = worker?.ready ? 'Loaded' : 'Starts when needed, and stops after a few idle minutes';
@@ -754,7 +833,8 @@ export function meaningState(db: DB): MeaningState {
  * it can (or it is off).
  */
 export function meaningHeld(db: DB): MeaningHeld | undefined {
-  if (!meaningOn(db) || stub || worker?.ready) return undefined;
+  if (!meaningOn(db) || meaningReady()) return undefined;
+  if (lender) return { why: 'starting' };
   if (status === 'failed') return { why: 'failed', detail };
   if (settingUp || !envReady()) return { why: 'setting-up', detail: settingUp ? detail : undefined };
   if (status === 'starting' && (starting || worker)) return { why: 'starting', detail };

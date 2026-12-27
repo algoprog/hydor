@@ -25,7 +25,7 @@ The variables, by what they are for:
 | [Where it listens and where apps open](#where-it-listens-and-where-apps-open) | `HOST`, `PORT`, `APPS_PORT`, `APPS_DOMAIN`, `APPS_ORIGIN`, `PREVIEW_CF_PORT`, `ALLOWED_ORIGINS`, `TAILSCALE_BIN` |
 | [Data, sessions and attachments](#data-sessions-and-attachments) | `DATA_DIR`, `DEFAULT_CWD`, `IDLE_STOP_HOURS`, `UPLOAD_KEEP_DAYS`, `UPLOAD_MAX_MB` |
 | [The agents' programs and their folders](#the-agents-programs-and-their-folders) | `CLAUDE_BIN`, `CODEX_BIN`, `DISABLE_AUTOUPDATER`, `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_TMPDIR`, `CODEX_HOME`, `HYDOR_SHELL_TOOLS`, `HYDOR_JOBS_TAGGER` |
-| [Search by meaning and Hugging Face](#search-by-meaning-and-hugging-face) | `HYDOR_EMBED`, `HYDOR_EMBED_THREADS`, `HYDOR_EMBED_PYTHON`, `HYDOR_EMBED_MODEL_DIR`, `HF_ENDPOINT`, `HF_TOKEN` |
+| [Search by meaning and Hugging Face](#search-by-meaning-and-hugging-face) | `HYDOR_EMBED`, `HYDOR_EMBED_THREADS`, `HYDOR_EMBED_PYTHON`, `HYDOR_EMBED_MODEL_DIR`, `HYDOR_CROWL_DIR`, `HF_ENDPOINT`, `HF_TOKEN` |
 | [Word suggestions (the Grayling engine)](#word-suggestions-the-grayling-engine) | `HYDOR_SUGGEST`, `GRAYLING_*` |
 | [Pictures, video, updates, cloud and the command line](#pictures-video-updates-cloud-and-the-command-line) | `HYDOR_PICTURES_DEVICE`, `HYDOR_FFMPEG`, `HYDOR_FFPROBE`, `HYDOR_UPDATE_FEED`, `HYDOR_CLOUD_REPO`, `HYDOR_CLOUD_FAKE`, `HYDOR_URL`, `HYDOR_TOKEN`, `NO_COLOR`, `FORCE_COLOR` |
 
@@ -104,6 +104,7 @@ The agents' programs get the environment of your login shell: the app reads it o
 | `HYDOR_EMBED_THREADS` | half the CPU's cores, at most 4 | Threads memory's search by meaning uses (it runs on the CPU, through ONNX Runtime) |
 | `HYDOR_EMBED_PYTHON` | a private environment the app sets up | A Python with ONNX Runtime 1.23+, tokenizers and NumPy to run it with instead |
 | `HYDOR_EMBED_MODEL_DIR` | `~/.cache/hydor/mDenseOn-ONNX-<revision>` (`~/Library/Caches/hydor/…` on a Mac, `%LOCALAPPDATA%\hydor\cache\…` on Windows, the data folder in Docker) | Where its model's files are kept (`model_q8.onnx`, `tokenizer.json`, `tokenizer_config.json`, from algoprog/mDenseOn-ONNX on Hugging Face) |
+| `HYDOR_CROWL_DIR` | `~/Library/Application Support/Crowl` on a Mac, `%APPDATA%\Crowl` on Windows, `~/.config/Crowl` on Linux | Where the Crowl app keeps its folder: a file in it says how to reach it while it runs, and Hydor then searches with it (Settings → Memory → Search with Crowl). A copy of Hydor with a `DATA_DIR` of its own is an app of its own for Crowl. Point it at an empty folder to keep a test's copy away from Crowl |
 | `HF_ENDPOINT` | `https://huggingface.co` | A Hugging Face mirror to download that model from, and the models of word suggestions; also the Hub that Experiments' Hugging Face Jobs places use, unless a place gives its own address |
 | `HF_TOKEN` | unset | The token a Hugging Face Jobs place in Experiments uses when the vault has no key of that name for huggingface.co (the vault's key wins). Only a key of a Hugging Face name (`HF_…`, `HUGGING…`) is read from the environment, and never for a place with its own address |
 

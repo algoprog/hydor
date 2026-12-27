@@ -299,6 +299,7 @@ No hace falta saber dónde está una opción: escribe lo que buscas en el cuadro
 - [**Carpeta dentro de cada proyecto**](/settings?s=memory&find=Folder%20inside%20each%20project): Dónde dentro de su carpeta guarda cada proyecto su wiki.
 - [**Excluir de Git**](/settings?s=memory&find=Leave%20it%20out%20of%20Git): Agrega la carpeta wiki del proyecto a su .gitignore, solo en repositorios de Git.
 - [**Búsqueda por significado**](/settings?s=memory&find=Search%20by%20meaning): Encuentra notas, y cualquier cosa de esta búsqueda, por su significado.
+- [**Búsqueda con Crowl**](/settings?s=memory&find=Search%20with%20Crowl): Mientras la app Crowl está abierta en esta computadora, también busca para Hydor: opciones de configuración, páginas de ayuda, sesiones, notas y documentos.
 - [**Notas con las que empieza cada agente**](/settings?s=memory&find=Notes%20each%20agent%20starts%20with): Además de tu perfil: como máximo esta cantidad de notas que tienen que ver con lo que preguntas, y los títulos del resto.
 - [**Ordenar automáticamente**](/settings?s=memory&find=Tidy%20up%20automatically): Cerca de una vez al día, tras algo nuevo: une notas que dicen lo mismo, resume las relacionadas y les pone título.
 - [**Aprender de las conversaciones**](/settings?s=memory&find=Learn%20from%20conversations): Con la puesta en orden: corrige las notas que las conversaciones muestran erróneas, comprueba las no comprobadas y conserva unas pocas cosas nuevas.

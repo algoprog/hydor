@@ -16,6 +16,7 @@ import { cloud } from '../cloud/index.ts';
 import { commits } from '../commits/index.ts';
 import { computer } from '../computer/index.ts';
 import { confidential } from '../confidential/index.ts';
+import { crowl } from '../crowl/index.ts';
 import { browserHandoff } from '../browser/handoff.ts';
 import { connections } from '../connections/index.ts';
 import { mail } from '../mail/index.ts';
@@ -93,6 +94,7 @@ import { discord } from '../chatapps/discord.ts';
 import { slack } from '../chatapps/slack.ts';
 import { matrix } from '../chatapps/matrix.ts';
 
-// The user's guidelines lead what an agent is told, their profile right after them, then what a confidential session
-// may not do; how to format replies follows the pages it may show instead.
-export const FEATURES: Feature[] = [guidelines, profile, confidential, browserHandoff, pages, myThemesFeature, slidesShow, formatting, answers, shots, search, browser, study, computer, memory, findings, knowledge, wikiSettingsFeature, wikiSession, wiki, wikiBrowse, wikiDigest, spaces, sharing, projectTransfer, projectHub, itemsEndpoint, itemsHub, children, sessionDependencies, swarm, goals, plan, aware, research, lean, opinion, commits, worktreeSetupFeature, prWatch, budget, rules, cloud, agentChecks, documents, fileAsk, pdfNotes, images, plots, pictureTools, photos, write, media, mediaEdit, videoEdit, soundEdit, connections, mcpServersFeature, outbox, mail, signatures, automations, scheduleMove, experiments, jobs, voice, suggest, suggestions, assistants, apps, webapps, papers, plugins, skillpack, cleanup, shelltools, steps, custom, arena, language, guide, keep, find, releaseNotes, sidebar, sessionFoldersFeature, sessionBulkFeature, tips, telegram, discord, slack, matrix];
+// Crowl first: whose vectors are in use is known before anyone starts to search or to make some. The user's guidelines
+// lead what an agent is told, their profile right after them, then what a confidential session may not do; how to format
+// replies follows the pages it may show instead.
+export const FEATURES: Feature[] = [crowl, guidelines, profile, confidential, browserHandoff, pages, myThemesFeature, slidesShow, formatting, answers, shots, search, browser, study, computer, memory, findings, knowledge, wikiSettingsFeature, wikiSession, wiki, wikiBrowse, wikiDigest, spaces, sharing, projectTransfer, projectHub, itemsEndpoint, itemsHub, children, sessionDependencies, swarm, goals, plan, aware, research, lean, opinion, commits, worktreeSetupFeature, prWatch, budget, rules, cloud, agentChecks, documents, fileAsk, pdfNotes, images, plots, pictureTools, photos, write, media, mediaEdit, videoEdit, soundEdit, connections, mcpServersFeature, outbox, mail, signatures, automations, scheduleMove, experiments, jobs, voice, suggest, suggestions, assistants, apps, webapps, papers, plugins, skillpack, cleanup, shelltools, steps, custom, arena, language, guide, keep, find, releaseNotes, sidebar, sessionFoldersFeature, sessionBulkFeature, tips, telegram, discord, slack, matrix];

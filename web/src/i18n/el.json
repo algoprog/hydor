@@ -37551,5 +37551,14 @@
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "Το {0} δεν διατηρήθηκε όταν έκλεισε η σελίδα. Επικολλήστε το ξανά ή αφαιρέστε το από το μήνυμα.",
   "· watched": "· παρακολουθείται",
   "Alongside the setup": "Παράλληλα με την προετοιμασία",
-  "Its sessions are pinned, snoozed or archived.": "Οι συνεδρίες του είναι καρφιτσωμένες, σε αναβολή ή αρχειοθετημένες."
+  "Its sessions are pinned, snoozed or archived.": "Οι συνεδρίες του είναι καρφιτσωμένες, σε αναβολή ή αρχειοθετημένες.",
+  "Search with Crowl": "Αναζήτηση με το Crowl",
+  "While the Crowl app runs on this computer, it finds things for Hydor too": "Όσο η εφαρμογή Crowl εκτελείται σε αυτόν τον υπολογιστή, βρίσκει πράγματα και για το Hydor",
+  "Crowl is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowl is closed, Hydor searches by itself.": "Το Crowl είναι μια εφαρμογή που αναζητά σε όσα υπάρχουν σε αυτόν τον υπολογιστή. Όσο εκτελείται, βρίσκει τις σημειώσεις, τις συζητήσεις, τα έγγραφά σας και άλλα με βάση το νόημά τους, και βοηθά το πλαίσιο αναζήτησης και τους πράκτορες να βρίσκουν τη σωστή ρύθμιση και τη σωστή σελίδα βοήθειας. Το Hydor δεν χρειάζεται τότε δικό του μοντέλο για αυτό. Τίποτα δεν φεύγει από αυτόν τον υπολογιστή. Όταν το Crowl είναι κλειστό, το Hydor αναζητά μόνο του.",
+  "Crowl is learning what there is to find here. Until then Hydor searches by itself.": "Το Crowl μαθαίνει τι υπάρχει εδώ για να βρεθεί. Μέχρι τότε το Hydor αναζητά μόνο του.",
+  "Crowl is not running, so Hydor searches by itself": "Το Crowl δεν εκτελείται, οπότε το Hydor αναζητά μόνο του",
+  "Hydor is switched off in Crowl’s settings. Switch it on there, then turn this off and on again.": "Το Hydor είναι απενεργοποιημένο στις ρυθμίσεις του Crowl. Ενεργοποιήστε το εκεί και μετά απενεργοποιήστε και ενεργοποιήστε ξανά αυτή την επιλογή.",
+  "Crowl uses a model on a server. Nothing from here is sent there: Hydor searches by itself.": "Το Crowl χρησιμοποιεί μοντέλο σε διακομιστή. Τίποτα από εδώ δεν στέλνεται εκεί: το Hydor αναζητά μόνο του.",
+  "Search by meaning is off in Crowl, or uses a model Hydor cannot work with. Hydor searches by itself.": "Η αναζήτηση βάσει νοήματος είναι απενεργοποιημένη στο Crowl ή χρησιμοποιεί μοντέλο με το οποίο το Hydor δεν μπορεί να συνεργαστεί. Το Hydor αναζητά μόνο του.",
+  "While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents": "Όσο η εφαρμογή Crowl εκτελείται σε αυτόν τον υπολογιστή, βρίσκει πράγματα και για το Hydor: ρυθμίσεις, σελίδες βοήθειας, συνεδρίες, σημειώσεις και έγγραφα"
 }

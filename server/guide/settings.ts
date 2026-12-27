@@ -10,6 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import { DEVICE_VALUES, type DeviceReport } from '../../shared/device.ts';
 import { OPTIONS, SECTIONS } from '../../shared/find-catalog.ts';
 import type { Deps } from '../features/types.ts';
+import { foundElsewhere } from '../find/index.ts';
 import { internalHeaders } from '../internal.ts';
 import { UsageError } from '../tui/args.ts';
 import { choicesOf, findRow, findSection, jsonValue, numberWords, parseValue, readAll, ROWS, runAction, settingsAddress, setRow, type Ctl, type Row, type Value } from '../tui/settings-table.ts';
@@ -375,6 +376,15 @@ export function rowsFor(qy: ListQuery): Row[] {
     .map((x) => x.r);
 }
 
+/** The rows for some words as Crowl finds them, by meaning too, while it does the searching (server/crowl); null when it does not. */
+async function rowsFound(qy: ListQuery): Promise<Row[] | null> {
+  if (qy.id || !qy.q?.trim()) return null;
+  const ids = await foundElsewhere(qy.q, ['catalog'], { limit: 100 });
+  const pool = new Map(rowsFor({ section: qy.section }).map((r) => [`opt:${r.section}:${r.label}`, r]));
+  const rows = ids?.map((id) => pool.get(id)).filter((r) => !!r);
+  return rows?.length ? rows.slice(0, 10) : null;
+}
+
 /** What an option is searched by: its words, the catalog's other words and what it does, its section's name. */
 function textOf(r: Row): string {
   const o = OPTIONS.find(([s, l]) => s === r.section && l === r.label);
@@ -397,7 +407,7 @@ const sectionOf = (id: string) => {
  */
 export async function listSettings(deps: Pick<Deps, 'app' | 'devices'>, qy: ListQuery) {
   const ctl = inProcess(deps.app, 8_000);
-  const rows = rowsFor(qy);
+  const rows = (await rowsFound(qy)) ?? rowsFor(qy);
   const some = !!(qy.id || qy.q || qy.section);
   const reads = qy.values === '0' ? new Map<string, { value?: Value; error?: string }>() : await readAll(ctl, rows.filter((r) => !r.device));
   const dev = deviceFor(deps, qy.key);

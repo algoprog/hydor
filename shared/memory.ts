@@ -185,6 +185,19 @@ export interface MeaningState {
   total: number;
 }
 
+/** Crowl, another app on this computer that searches: while it runs, it finds things for this one too, and makes the vectors of search by meaning. */
+export interface CrowlState {
+  /** Turned on in Settings (it is, unless it was turned off there). */
+  on: boolean;
+  /**
+   * absent: Crowl was never on this computer (Settings does not show the switch); off: it, or search by meaning, is
+   * turned off; away: Crowl does not run now; getting-ready: it is learning what there is to find here; in-use; shut-out:
+   * this app is switched off in Crowl's settings; elsewhere: Crowl uses a model on a server, and nothing from here goes
+   * there; unfit: its search by meaning is off, or its model is one this app cannot work with.
+   */
+  status: 'absent' | 'off' | 'away' | 'getting-ready' | 'in-use' | 'shut-out' | 'elsewhere' | 'unfit';
+}
+
 /** Why search by meaning cannot make vectors now: it is setting itself up, its model is starting (downloading the first time), too little memory is free, or it stopped. */
 export interface MeaningHeld {
   why: 'setting-up' | 'starting' | 'memory' | 'failed';
@@ -237,6 +250,8 @@ export interface MemoryState {
   /** How many notes about the user and the project agents start with: those bearing most on the request, then the latest. */
   topK: number;
   meaning: MeaningState;
+  /** Search with Crowl, another app on this computer. */
+  crowl: CrowlState;
   /** The tidy-up runs by itself (about once a day, when there is something new), and how the latest went. */
   tidyOn: boolean;
   /** The tidy-up also reads the conversations since the last one: it corrects notes they show wrong, checks

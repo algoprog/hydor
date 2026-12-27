@@ -8,9 +8,10 @@ import path from 'node:path';
 import { TEXT_EXTS } from '../../shared/knowledge.ts';
 import type { DB } from '../db.ts';
 import { canRead, extractText } from '../documents/extract.ts';
-import { embed, meaningHeld, meaningOn } from '../memory/embed.ts';
+import { embed, meaningHeld, meaningOn, type Lender } from '../memory/embed.ts';
 import { keep, release, searchBudget, used, type Kept } from '../memory/ram.ts';
-import { BYTES, quantize, VECTOR_MODEL } from '../memory/vectors.ts';
+import { keepVector } from '../memory/two-sets.ts';
+import { BYTES, onVectorSet, quantize, VECTOR_MODEL } from '../memory/vectors.ts';
 import { htmlMarkdown } from '../web/fetch.ts';
 import { baseRow, baseRows, docsOf, dropDoc, knowledgeSchema, saveDoc, sourcesOf } from './store.ts';
 import { wikiActiveChecker, wikiSourceRoot } from '../wiki/knowledge/bindings.ts';
@@ -295,6 +296,34 @@ export function fillSoon(db: DB, ms = 3000) {
 /** The text a passage's vector is made from: where it is from, then the passage. */
 const vectorText = (r: { title: string; part: string | null; text: string }) => `${r.title}${r.part ? ` · ${r.part}` : ''}\n${r.text}`.slice(0, 2400);
 
+/**
+ * One batch of passages without a vector (`to`: one of the set another app makes, beside the one in use). How many got
+ * one; −1: the model could not answer now (or the database closed meanwhile).
+ */
+export async function fillPassages(db: DB, to?: Lender): Promise<number> {
+  knowledgeSchema(db);
+  const model = to?.set.name ?? VECTOR_MODEL;
+  const rows = db
+    .prepare(
+      `select c.id as id, c.part as part, c.text as text, d.title as title from kb_chunks c join kb_docs d on d.id = c.doc
+       left join kb_vectors v on v.chunk = c.id and ? in (v.model, v.other_model) where v.chunk is null limit 64`,
+    )
+    .all(model) as { id: number; part: string | null; text: string; title: string }[];
+  if (!rows.length) return 0;
+  // Starts the worker when memory allows; null when it cannot run now (tried again in a while).
+  const vecs = await embed(db, rows.map(vectorText), 'document', { wait: true, timeoutMs: 180_000, to });
+  // The database can close while the embedder is running.
+  if (!db.open || !vecs || vecs.length !== rows.length) return -1;
+  const aside = model !== VECTOR_MODEL;
+  // A passage whose document was read afresh or taken out meanwhile is not there any more.
+  const there = db.prepare('select 1 from kb_chunks where id = ? and text = ?');
+  const put = db.prepare(keepVector('kb_vectors', ['chunk'], [], aside));
+  let kept = 0;
+  db.transaction(() => rows.forEach((r, i) => there.get(r.id, r.text) && (put.run(r.id, model, Buffer.from(quantize(vecs[i], to?.set))), kept++)))();
+  if (!aside) dropVectorBlocks();
+  return kept || -1;
+}
+
 export async function fillVectors(db: DB): Promise<number> {
   // Scheduled work may outlive the database that requested it.
   if (!db.open || filling || !meaningOn(db)) return 0;
@@ -303,26 +332,15 @@ export async function fillVectors(db: DB): Promise<number> {
   let held = false;
   let told = Date.now();
   try {
-    knowledgeSchema(db);
-    const next = db.prepare(
-      `select c.id as id, c.part as part, c.text as text, d.title as title from kb_chunks c join kb_docs d on d.id = c.doc
-       left join kb_vectors v on v.chunk = c.id and v.model = ? where v.chunk is null limit 64`,
-    );
-    const put = db.prepare('insert or replace into kb_vectors (chunk, model, code) values (?, ?, ?)');
     for (;;) {
-      const rows = next.all(VECTOR_MODEL) as { id: number; part: string | null; text: string; title: string }[];
-      if (!rows.length) break;
-      // Starts the worker when memory allows; null when it cannot run now (tried again in a while).
-      const vecs = await embed(db, rows.map(vectorText), 'document', { wait: true, timeoutMs: 180_000 });
-      // The database can close while the embedder is running.
+      const n = await fillPassages(db);
       if (!db.open) return made;
-      if (!vecs || vecs.length !== rows.length) {
+      if (!n) break;
+      if (n < 0) {
         held = true;
         break;
       }
-      db.transaction(() => rows.forEach((r, i) => put.run(r.id, VECTOR_MODEL, Buffer.from(quantize(vecs[i])))))();
-      made += rows.length;
-      dropVectorBlocks();
+      made += n;
       // The pages hear how far it got every few seconds: a big base takes a while on a CPU.
       if (Date.now() - told > 3000) {
         told = Date.now();
@@ -363,6 +381,7 @@ export function dropVectorBlocks() {
   blocks.clear();
   counts = new WeakMap();
 }
+onVectorSet(dropVectorBlocks);
 
 const BASE_VECTORS = 'from kb_vectors v join kb_chunks c on c.id = v.chunk join kb_docs d on d.id = c.doc where d.base = ? and v.model = ?';
 

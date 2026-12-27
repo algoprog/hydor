@@ -11,8 +11,9 @@
 import crypto from 'node:crypto';
 import type { BookmarkNode } from '../../shared/browser.ts';
 import type { DB } from '../db.ts';
-import { embed, meaningOn, meaningReady, requestVector } from '../memory/embed.ts';
-import { BYTES, bulkStats, quantize, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStats } from '../memory/vectors.ts';
+import { embed, meaningOn, meaningReady, requestVector, type Lender } from '../memory/embed.ts';
+import { keepVector, roomForBoth } from '../memory/two-sets.ts';
+import { BYTES, bulkStats, onVectorSet, quantize, queryTable, scale, scoreAt, VECTOR_MODEL, type ScanStats } from '../memory/vectors.ts';
 import { chatChunkText, missingChatChunks } from './ai-sites/chunks.ts';
 import { missingPassages, passageEmbedText } from './reads/store.ts';
 import { readsOn } from './reads/switch.ts';
@@ -69,6 +70,7 @@ interface Coded {
 type Codes = Map<BrowsingKind, Map<string, Coded>>;
 const ready = new WeakSet<DB>();
 const caches = new WeakMap<DB, Codes>();
+onVectorSet((db) => caches.delete(db));
 
 /** Makes the table when it is not there yet (for the stores that look at their vectors before anything was embedded). */
 export const vectorTable = (db: DB) => table(db);
@@ -83,6 +85,7 @@ function table(db: DB) {
     code blob not null,
     primary key (kind, ref)
   )`);
+  roomForBoth(db, 'browser_vectors');
   ready.add(db);
 }
 
@@ -104,14 +107,15 @@ function codes(db: DB, kind: BrowsingKind): Map<string, Coded> {
   return m;
 }
 
-/** Vectors made: kept, and in memory. */
-function put(db: DB, rows: { kind: BrowsingKind; ref: string; hash: string; code: Uint8Array }[]) {
+/** Vectors made: kept, and in memory when they are of the set in use. */
+function put(db: DB, model: string, rows: { kind: BrowsingKind; ref: string; hash: string; code: Uint8Array }[]) {
   table(db);
-  const ins = db.prepare('insert or replace into browser_vectors (kind, ref, hash, model, code) values (?, ?, ?, ?, ?)');
+  const aside = model !== VECTOR_MODEL;
+  const ins = db.prepare(keepVector('browser_vectors', ['kind', 'ref'], ['hash'], aside));
   db.transaction(() => {
-    for (const r of rows) ins.run(r.kind, r.ref, r.hash, VECTOR_MODEL, Buffer.from(r.code));
+    for (const r of rows) ins.run(r.kind, r.ref, r.hash, model, Buffer.from(r.code));
   })();
-  for (const r of rows) codes(db, r.kind).set(r.ref, { code: r.code, hash: r.hash, k: scale(r.code, 0) });
+  if (!aside) for (const r of rows) codes(db, r.kind).set(r.ref, { code: r.code, hash: r.hash, k: scale(r.code, 0) });
 }
 
 /** Drops the vectors of these items (and the same from memory). */
@@ -187,36 +191,36 @@ function bookmarkItems(nodes: BookmarkNode[]): Map<string, Item> {
   return out;
 }
 
-/** Up to `limit` items without a vector: history newest first, then bookmarks, downloads and the AI chats' exchanges. */
-function missing(db: DB, limit: number): Item[] {
+/** Up to `limit` items without a vector of `model`: history newest first, then bookmarks, downloads and the AI chats' exchanges. */
+function missing(db: DB, limit: number, model = VECTOR_MODEL): Item[] {
   table(db);
   historyTable(db);
   downloadsTable(db);
   const out: Item[] = [];
   const hist = db
-    .prepare(`select h.id, h.url, h.title from browser_history h left join browser_vectors v on v.kind = 'history' and v.ref = cast(h.id as text) and v.model = ? where v.ref is null order by h.at desc, h.id desc limit ?`)
-    .all(VECTOR_MODEL, limit) as { id: number; url: string; title: string }[];
+    .prepare(`select h.id, h.url, h.title from browser_history h left join browser_vectors v on v.kind = 'history' and v.ref = cast(h.id as text) and ? in (v.model, v.other_model) where v.ref is null order by h.at desc, h.id desc limit ?`)
+    .all(model, limit) as { id: number; url: string; title: string }[];
   for (const r of hist) out.push({ kind: 'history', ref: String(r.id), text: historyText(r.title, r.url) });
   if (out.length < limit) {
-    const have = codes(db, 'bookmark');
+    const have = model === VECTOR_MODEL ? codes(db, 'bookmark') : new Set((db.prepare("select ref from browser_vectors where kind = 'bookmark' and ? in (model, other_model)").all(model) as { ref: string }[]).map((r) => r.ref));
     const mine = [...bookmarkItems(loadBookmarks(db)).values()].filter((it) => !have.has(it.ref));
     out.push(...mine.slice(0, limit - out.length));
   }
   if (out.length < limit) {
     const dl = db
-      .prepare(`select d.id, d.name, d.url from browser_downloads d left join browser_vectors v on v.kind = 'download' and v.ref = cast(d.id as text) and v.model = ? where v.ref is null order by d.at desc, d.id desc limit ?`)
-      .all(VECTOR_MODEL, limit - out.length) as { id: number; name: string; url: string }[];
+      .prepare(`select d.id, d.name, d.url from browser_downloads d left join browser_vectors v on v.kind = 'download' and v.ref = cast(d.id as text) and ? in (v.model, v.other_model) where v.ref is null order by d.at desc, d.id desc limit ?`)
+      .all(model, limit - out.length) as { id: number; name: string; url: string }[];
     for (const r of dl) out.push({ kind: 'download', ref: String(r.id), text: downloadText(r.name, r.url) });
   }
   if (out.length < limit) {
     highlightsTable(db);
     const hs = db
-      .prepare(`select h.id, h.title, h.text, h.note from browser_highlights h left join browser_vectors v on v.kind = 'highlight' and v.ref = h.id and v.model = ? where v.ref is null order by h.at desc limit ?`)
-      .all(VECTOR_MODEL, limit - out.length) as { id: string; title: string; text: string; note: string }[];
+      .prepare(`select h.id, h.title, h.text, h.note from browser_highlights h left join browser_vectors v on v.kind = 'highlight' and v.ref = h.id and ? in (v.model, v.other_model) where v.ref is null order by h.at desc limit ?`)
+      .all(model, limit - out.length) as { id: string; title: string; text: string; note: string }[];
     for (const r of hs) out.push({ kind: 'highlight', ref: r.id, text: highlightText(r) });
   }
-  if (out.length < limit) for (const c of missingChatChunks(db, VECTOR_MODEL, limit - out.length)) out.push({ kind: 'chat', ref: c.ref, text: c.text });
-  if (out.length < limit) for (const c of missingPassages(db, VECTOR_MODEL, limit - out.length)) out.push({ kind: 'passage', ref: c.ref, text: c.text });
+  if (out.length < limit) for (const c of missingChatChunks(db, model, limit - out.length)) out.push({ kind: 'chat', ref: c.ref, text: c.text });
+  if (out.length < limit) for (const c of missingPassages(db, model, limit - out.length)) out.push({ kind: 'passage', ref: c.ref, text: c.text });
   return out;
 }
 
@@ -256,22 +260,23 @@ export function browserVectorCounts(db: DB): Record<BrowsingKind, number> {
 
 /**
  * One batch: items without a vector, embedded as documents. Returns how many got one (0: none waits; -1: the model could
- * not answer now). `wait` starts the model when it is not running.
+ * not answer now). `wait` starts the model when it is not running; `to`: for the set another app makes, beside the one in use.
  */
-export async function fillBrowserVectors(db: DB, o: { limit?: number; wait?: boolean } = {}): Promise<number> {
-  const todo = missing(db, o.limit ?? BATCH);
+export async function fillBrowserVectors(db: DB, o: { limit?: number; wait?: boolean; to?: Lender } = {}): Promise<number> {
+  const model = o.to?.set.name ?? VECTOR_MODEL;
+  const todo = missing(db, o.limit ?? BATCH, model);
   if (!todo.length) return 0;
   const vecs = await embed(
     db,
     todo.map((t) => t.text),
     'document',
-    { wait: o.wait ?? true, timeoutMs: 120_000 },
+    { wait: o.wait ?? true, timeoutMs: 120_000, to: o.to },
   );
   if (!vecs || vecs.length !== todo.length) return -1;
   // What was removed or changed while the model worked gets no vector back.
   const there = stillThere(db, todo);
-  const rows = todo.flatMap((t, i) => (there(t) ? [{ kind: t.kind, ref: t.ref, hash: hashOf(t.text), code: quantize(vecs[i]) }] : []));
-  put(db, rows);
+  const rows = todo.flatMap((t, i) => (there(t) ? [{ kind: t.kind, ref: t.ref, hash: hashOf(t.text), code: quantize(vecs[i], o.to?.set) }] : []));
+  put(db, model, rows);
   return rows.length;
 }
 

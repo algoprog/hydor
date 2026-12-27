@@ -15,7 +15,7 @@ import { embed, queryVector, requestVector } from '../memory/embed.ts';
 import { userProfile } from '../memory/profile.ts';
 import { entries, repoRoot, words, type Place } from '../memory/store.ts';
 import { findNotes } from '../memory/search.ts';
-import { dot, type ScanStats } from '../memory/vectors.ts';
+import { dot, onVectorSet, type ScanStats } from '../memory/vectors.ts';
 import { allSpaces } from '../spaces/index.ts';
 import { alikeStats } from './meaning.ts';
 
@@ -80,6 +80,7 @@ export function noteProjects(db: DB): { key: string; name: string }[] {
 
 /** The vectors of lines of your profile, kept while the app runs. */
 const lineVectors = new Map<string, Float32Array>();
+onVectorSet(() => lineVectors.clear());
 function keepLines(lines: string[], vectors: Float32Array[]) {
   vectors.forEach((v, i) => lineVectors.set(lines[i], v));
   while (lineVectors.size > 2000) lineVectors.delete(lineVectors.keys().next().value!);

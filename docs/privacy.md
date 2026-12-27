@@ -31,6 +31,7 @@ is in their own terms.
 | Web searches and lookups your agents ask for | The search provider or public source involved: the search words, a DOI or the name of the thing, as the tables below list. |
 | Update checks, price and model lists, one-time downloads | GitHub, npm, PyPI, Hugging Face and the like. Most carry no words of yours. |
 | Search by meaning, word suggestions, speech recognition on this machine, the picture tools | Downloaded once. The models then run on your computer: what you write, say or make stays on it. |
+| The names and short descriptions of what the search box finds, while the Crowl app runs on the same computer | Crowl, on this computer, unless you turn Search with Crowl off. Texts to be found by meaning go through its model there, and it keeps none of them. |
 | A confidential session | Nowhere. |
 | Telemetry, analytics, crash reports | None exist. |
 
@@ -205,6 +206,7 @@ University of Massachusetts Amherst.
   - `HF_ENDPOINT` sends the model download to a mirror, and `HYDOR_EMBED_PYTHON` uses a Python you already prepared, which needs no Python packages from the internet.
   - While it is on, the titles and addresses (without query strings) of your own browser's history, bookmarks and downloads are also made into vectors on your computer, kept apart in the app's database; nothing of them is sent anywhere, and agents never see them.
   - So are the AI chats you keep, which agents reach only through `reading_search`.
+  - While the Crowl app runs on the same computer, its model makes these vectors instead. Hydor tells it that its texts must stay on this computer, and sends it none to learn while Crowl is set to use a model on a server. Turn off **Search with Crowl** in the same place to keep to Hydor's own.
 - **Word suggestions.** Turn off **Word suggestions** in Settings → Capabilities → Word suggestions before you first type, or start with `HYDOR_SUGGEST=off` to never set them up.
   - `HF_ENDPOINT` sends the models' download to a mirror.
   - `GRAYLING_MODEL_DIR`, `GRAYLING_GGUF`, `GRAYLING_LLAMA_SERVER` and `GRAYLING_BIN` (or the older `HYDOR_SUGGEST_MODEL_DIR`, `HYDOR_SUGGEST_GGUF` and `HYDOR_SUGGEST_LLAMA_SERVER`) use what you already have, so nothing is downloaded.

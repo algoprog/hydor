@@ -15,8 +15,9 @@ import type { DataCollection } from '../../shared/app-manifest.ts';
 import { asText, DATA_LIMITS, isEmpty, order, same } from '../../shared/app-manifest.ts';
 import { HttpError } from '../auth.ts';
 import type { DB } from '../db.ts';
-import { embed, queryVector } from '../memory/embed.ts';
+import { embed, queryVector, type Lender } from '../memory/embed.ts';
 import { anyWords } from '../memory/search.ts';
+import { keepVector, roomForBoth } from '../memory/two-sets.ts';
 import { BYTES, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from '../memory/vectors.ts';
 import { newId } from './store.ts';
 
@@ -57,6 +58,7 @@ export function ensureDataTables(db: DB) {
       primary key (app_id, collection, rid)
     );
   `);
+  roomForBoth(db, 'app_data_vec');
   // The records' words, for searching (the fts5 table cannot say "if not exists" of a virtual table's columns).
   if (!db.prepare("select 1 from sqlite_master where name = 'app_data_fts'").get()) db.exec("create virtual table app_data_fts using fts5(app_id unindexed, collection unindexed, rid unindexed, text, tokenize = 'unicode61 remove_diacritics 2')");
   made.add(db);
@@ -89,32 +91,44 @@ export function embedSoon(db: DB, ms = 1500) {
   embedTimer.unref?.();
 }
 
+/** One batch of records that lack a vector (`to`: one of the set another app makes, beside the one in use). How many got one; −1: search by meaning cannot answer. */
+export async function embedRecords(db: DB, to?: Lender): Promise<number> {
+  ensureDataTables(db);
+  const model = to?.set.name ?? VECTOR_MODEL;
+  const rows = db
+    .prepare(
+      `select d.app_id as app, d.collection as collection, d.id as id, d.data as data from app_data d
+       left join app_data_vec v on v.app_id = d.app_id and v.collection = d.collection and v.rid = d.id and ? in (v.model, v.other_model)
+       where v.rid is null limit 64`,
+    )
+    .all(model) as { app: string; collection: string; id: string; data: string }[];
+  if (!rows.length) return 0;
+  const vectors = await embed(
+    db,
+    rows.map((r) => recordText(JSON.parse(r.data))),
+    'document',
+    { to },
+  );
+  if (!vectors) return -1;
+  // A record changed or deleted while the model worked is not what this vector is of.
+  const now = db.prepare('select 1 from app_data where app_id = ? and collection = ? and id = ? and data = ?');
+  const put = db.prepare(keepVector('app_data_vec', ['app_id', 'collection', 'rid'], [], model !== VECTOR_MODEL));
+  let kept = 0;
+  db.transaction(() =>
+    rows.forEach((r, i) => {
+      if (now.get(r.app, r.collection, r.id, r.data)) put.run(r.app, r.collection, r.id, model, Buffer.from(quantize(vectors[i], to?.set))), kept++;
+    }),
+  )();
+  return kept || -1;
+}
+
 /** Makes vectors for records that lack one, 64 at a time, until none is left or search by meaning cannot answer. */
 export async function embedMissing(db: DB): Promise<number> {
   if (embedding) return 0;
   embedding = true;
   let made = 0;
   try {
-    ensureDataTables(db);
-    for (;;) {
-      const rows = db
-        .prepare(
-          `select d.app_id as app, d.collection as collection, d.id as id, d.data as data from app_data d
-           left join app_data_vec v on v.app_id = d.app_id and v.collection = d.collection and v.rid = d.id and v.model = ?
-           where v.rid is null limit 64`,
-        )
-        .all(VECTOR_MODEL) as { app: string; collection: string; id: string; data: string }[];
-      if (!rows.length) break;
-      const vectors = await embed(
-        db,
-        rows.map((r) => recordText(JSON.parse(r.data))),
-        'document',
-      );
-      if (!vectors) break;
-      const put = db.prepare('insert or replace into app_data_vec (app_id, collection, rid, model, code) values (?, ?, ?, ?, ?)');
-      db.transaction(() => rows.forEach((r, i) => put.run(r.app, r.collection, r.id, VECTOR_MODEL, Buffer.from(quantize(vectors[i])))))();
-      made += rows.length;
-    }
+    for (let n; (n = await embedRecords(db)) > 0; ) made += n;
   } finally {
     embedding = false;
   }

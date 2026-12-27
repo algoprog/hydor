@@ -7,6 +7,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import type { MemoryBasis, MemoryChange, MemoryEntry, MemoryKind, MemoryListEntry, MemoryNoteData, MemoryScope, MemoryState } from '../../shared/memory.ts';
 import { isSummary, isUserProfile, PROFILE_WORDS_MAX, PROFILE_WORDS_MIN, scopeName, TOP_K_MAX, wordCount } from '../../shared/memory.ts';
 import { HttpError } from '../auth.ts';
+import { crowlState, setCrowlOn } from '../crowl/state.ts';
 import type { Deps } from '../features/types.ts';
 import { getNote, updateNote } from '../notes.ts';
 import { getRequestUser } from '../users/request.ts';
@@ -142,6 +143,7 @@ export function memoryState(d: Pick<Deps, 'db' | 'sessions'>): MemoryState {
     profileFit: profileFit(),
     topK: topK(db),
     meaning: meaningState(db),
+    crowl: crowlState(db),
     tidyOn: tidyOn(db),
     learnOn: learnOn(db),
     tidy: lastTidy(db),
@@ -171,7 +173,7 @@ export function memoryRoutes(d: Deps) {
 
   app.get('/api/memory', async () => memoryState(d));
   app.put('/api/memory', async (req) => {
-    const b = (req.body ?? {}) as { enabled?: unknown; meaning?: unknown; retry?: unknown; tidy?: unknown; learn?: unknown; topK?: unknown; profileWords?: unknown };
+    const b = (req.body ?? {}) as { enabled?: unknown; meaning?: unknown; crowl?: unknown; retry?: unknown; tidy?: unknown; learn?: unknown; topK?: unknown; profileWords?: unknown };
     if (b.topK !== undefined) {
       const k = Number(b.topK);
       if (!Number.isInteger(k) || k < 1 || k > TOP_K_MAX) throw new HttpError(400, `The number of notes should be from 1 to ${TOP_K_MAX}`);
@@ -188,6 +190,7 @@ export function memoryRoutes(d: Deps) {
     if (typeof b.tidy === 'boolean') setTidyOn(db, b.tidy);
     if (typeof b.learn === 'boolean') setLearnOn(db, b.learn);
     if (typeof b.meaning === 'boolean' || b.retry === true) setMeaning(db, { on: typeof b.meaning === 'boolean' ? b.meaning : undefined, retry: b.retry === true });
+    if (typeof b.crowl === 'boolean') setCrowlOn(db, b.crowl);
     changed();
     return memoryState(d);
   });

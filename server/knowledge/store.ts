@@ -9,6 +9,8 @@ import type { KnowledgeBase, KnowledgeDoc, KnowledgeSource } from '../../shared/
 import { HttpError } from '../auth.ts';
 import { config } from '../config.ts';
 import type { DB } from '../db.ts';
+import { roomForBoth } from '../memory/two-sets.ts';
+import { VECTOR_MODEL } from '../memory/vectors.ts';
 import { isWikiBase } from '../wiki/knowledge/bindings.ts';
 
 export const KNOWLEDGE_DIR = () => path.join(config.dataDir, 'knowledge');
@@ -31,6 +33,7 @@ export function knowledgeSchema(db: DB) {
     create table if not exists kb_vectors (chunk integer primary key, model text not null, code blob not null);
     create table if not exists kb_doc_marks (base text not null, path text not null, pinned_at integer not null default 0, uses integer not null default 0, used_at integer, primary key (base, path)) without rowid;
   `);
+  roomForBoth(db, 'kb_vectors');
   // 0.7.0's bases were all shared: the space a base belongs to came after.
   if (!(db.prepare('pragma table_info(kb_bases)').all() as { name: string }[]).some((c) => c.name === 'space')) db.exec('alter table kb_bases add column space text');
   const has = db.prepare("select 1 from sqlite_master where name = 'kb_fts'").get();
@@ -84,7 +87,7 @@ export function sourcesOf(db: DB, base: string): KnowledgeSource[] {
 /** What the page shows of a base: its sources and counts, and what could not be read. */
 export function baseView(db: DB, r: BaseRow, indexing?: { done: number; total: number }): KnowledgeBase {
   const n = db.prepare("select count(*) as docs, coalesce(sum(passages), 0) as passages from kb_docs where base = ? and status = 'indexed'").get(r.id) as { docs: number; passages: number };
-  const embedded = (db.prepare('select count(*) as n from kb_vectors v join kb_chunks c on c.id = v.chunk join kb_docs d on d.id = c.doc where d.base = ?').get(r.id) as { n: number }).n;
+  const embedded = (db.prepare('select count(*) as n from kb_vectors v join kb_chunks c on c.id = v.chunk join kb_docs d on d.id = c.doc where d.base = ? and v.model = ?').get(r.id, VECTOR_MODEL) as { n: number }).n;
   const errors = db.prepare("select path, error from kb_docs where base = ? and status = 'error' order by path limit 20").all(r.id) as { path: string; error: string }[];
   return {
     id: r.id,

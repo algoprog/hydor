@@ -37548,5 +37548,14 @@
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "页面关闭时 {0} 没有保留下来。请重新粘贴，或将它从消息中删除。",
   "· watched": "· 关注中",
   "Alongside the setup": "与初始化同时进行",
-  "Its sessions are pinned, snoozed or archived.": "它的会话已置顶、已延后或已归档。"
+  "Its sessions are pinned, snoozed or archived.": "它的会话已置顶、已延后或已归档。",
+  "Search with Crowl": "用 Crowl 搜索",
+  "While the Crowl app runs on this computer, it finds things for Hydor too": "Crowl 应用在这台电脑上运行时，也会为 Hydor 查找内容",
+  "Crowl is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowl is closed, Hydor searches by itself.": "Crowl 是一款搜索这台电脑上内容的应用。运行时，它按含义查找你的备注、对话、文档等内容，并帮助搜索框和智能体找到合适的设置和帮助页面。这时 Hydor 不再需要自己的模型来做这件事。任何内容都不会离开这台电脑。Crowl 关闭时，Hydor 自行搜索。",
+  "Crowl is learning what there is to find here. Until then Hydor searches by itself.": "Crowl 正在学习这里有哪些内容可以查找。在此之前，Hydor 自行搜索。",
+  "Crowl is not running, so Hydor searches by itself": "Crowl 没有运行，因此 Hydor 自行搜索",
+  "Hydor is switched off in Crowl’s settings. Switch it on there, then turn this off and on again.": "Hydor 在 Crowl 的设置中已关闭。请在那里打开它，然后把此项关闭再打开。",
+  "Crowl uses a model on a server. Nothing from here is sent there: Hydor searches by itself.": "Crowl 使用服务器上的模型。这里的任何内容都不会发送到那里：Hydor 自行搜索。",
+  "Search by meaning is off in Crowl, or uses a model Hydor cannot work with. Hydor searches by itself.": "Crowl 中的按含义搜索已关闭，或者使用了 Hydor 无法配合的模型。Hydor 自行搜索。",
+  "While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents": "Crowl 应用在这台电脑上运行时，也会为 Hydor 查找内容：设置、帮助页面、会话、备注和文档"
 }

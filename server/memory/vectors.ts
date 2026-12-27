@@ -5,44 +5,81 @@
 // each note's bytes once and adds them up. The vectors live in the database; each place's are also kept in
 // memory while the budget all search indexes share allows (ram.ts: it follows the computer's memory and how
 // much is free now); a place that does not fit, or any while memory is short, is read from the database
-// each time it is scanned, so millions of notes never have to fit in memory.
+// each time it is scanned, so millions of notes never have to fit in memory. The vectors may also be those of Crowl,
+// an app that lends its model (server/crowl): a set of its own, with its own levels (two-sets.ts, useVectorSet).
 import type { DB } from '../db.ts';
 import { CODEBOOK } from './codebook.ts';
 import { keep, release, searchBudget, used, type Kept } from './ram.ts';
 import { memorySchema, onEntriesChanged, placeKey, placeSql, type Place } from './store.ts';
+import { keepVector, OWN_MODEL } from './two-sets.ts';
 
 export const MODEL = CODEBOOK.model;
 export const DIM = CODEBOOK.dim;
 const BITS = CODEBOOK.bits;
 const K = 1 << BITS;
-/** What each stored vector says it was made with: another model or codebook means making them again. */
-export const VECTOR_MODEL = `${MODEL}@${CODEBOOK.version}`;
 /** Bytes a note. */
 export const BYTES = (DIM * BITS) / 8;
 // The keys' scan reads rows eight bytes at a time.
 if (BYTES % 8 !== 0) throw new Error('memory codebook: a vector must be a whole number of eight bytes');
 
-const levels = new Float32Array(Uint8Array.from(Buffer.from(CODEBOOK.levels, 'base64')).buffer);
-if (levels.length !== DIM * K) throw new Error('memory codebook: wrong size');
-// The midpoints between neighbouring levels: a number's code is how many of its dimension's it is above.
-const cuts = new Float32Array(DIM * (K - 1));
-for (let d = 0; d < DIM; d++) for (let k = 0; k < K - 1; k++) cuts[d * (K - 1) + k] = (levels[d * K + k] + levels[d * K + k + 1]) / 2;
+/** Vectors that can be compared with each other: the name each of them says, and the levels its numbers are kept on (DIM x K, each dimension's rising). */
+export interface VectorSet {
+  name: string;
+  levels: Float32Array;
+  /** The midpoints between neighbouring levels: a number's code is how many of its dimension's it is above. */
+  cuts: Float32Array;
+  /**
+   * How much further what a query is about stands out from the rest than with the app's own model (1): the bulk's spread
+   * is widened by it (bulkStats), so that what stands out does so by the same measure with either.
+   */
+  spread: number;
+}
+
+export function vectorSet(name: string, levels: Float32Array, spread = 1): VectorSet {
+  if (levels.length !== DIM * K) throw new Error('memory codebook: wrong size');
+  const cuts = new Float32Array(DIM * (K - 1));
+  for (let d = 0; d < DIM; d++) for (let k = 0; k < K - 1; k++) cuts[d * (K - 1) + k] = (levels[d * K + k] + levels[d * K + k + 1]) / 2;
+  return { name, levels, cuts, spread };
+}
+
+/** The app's own model's vectors. */
+let own = vectorSet(OWN_MODEL, new Float32Array(Uint8Array.from(Buffer.from(CODEBOOK.levels, 'base64')).buffer));
+/** The set in use. */
+let set = own;
+/** What each stored vector in use says it was made with; it changes when another set comes into use, so it is read each time. */
+export let VECTOR_MODEL = set.name;
 // What each value of each byte adds to a stored vector's squared length, to divide scores by its length.
 const squares = queryTable(new Float32Array(DIM), true);
 
-/** For tests: the levels now, to put back after setting others. */
-export const codebookForTests = () => levels.slice();
-
-/** For tests: other levels (DIM x K, each dimension's rising), for made-up vectors unlike the model's. */
-export function setCodebookForTests(next: Float32Array) {
-  if (next.length !== levels.length) throw new Error('wrong size');
-  levels.set(next);
-  for (let d = 0; d < DIM; d++) for (let k = 0; k < K - 1; k++) cuts[d * (K - 1) + k] = (levels[d * K + k] + levels[d * K + k + 1]) / 2;
+function take(next: VectorSet) {
+  set = next;
+  VECTOR_MODEL = set.name;
   squares.set(queryTable(new Float32Array(DIM), true));
 }
 
-/** A unit vector in BITS bits a number. */
-export function quantize(v: ArrayLike<number>): Uint8Array {
+const setHeard = new Set<(db: DB) => void>();
+/** Hears that another set came into use: what was kept in memory of the one before must go. */
+export const onVectorSet = (fn: (db: DB) => void) => void setHeard.add(fn);
+
+/** Works with this set from now on (null: the app's own). Its stored vectors must be in their place (two-sets.ts, bringIn). */
+export function useVectorSet(db: DB, next: VectorSet | null) {
+  take(next ?? own);
+  forget(db);
+  for (const fn of setHeard) fn(db);
+}
+
+/** For tests: the levels of the app's own set now, to put back after setting others. */
+export const codebookForTests = () => own.levels.slice();
+
+/** For tests: other levels (DIM x K, each dimension's rising), for made-up vectors unlike the model's. */
+export function setCodebookForTests(next: Float32Array) {
+  own = vectorSet(OWN_MODEL, next.slice());
+  take(own);
+}
+
+/** A unit vector in BITS bits a number, on the levels of its set. */
+export function quantize(v: ArrayLike<number>, of: VectorSet = set): Uint8Array {
+  const { cuts } = of;
   const out = new Uint8Array(BYTES);
   for (let d = 0; d < DIM; d++) {
     const c = d * (K - 1);
@@ -61,6 +98,7 @@ export function quantize(v: ArrayLike<number>): Uint8Array {
 
 /** A stored vector back as numbers (each dimension's level, scaled to length 1 when the codebook says so). */
 export function dequantize(code: Uint8Array, off = 0): Float32Array {
+  const { levels } = set;
   const v = new Float32Array(DIM);
   for (let d = 0; d < DIM; d++) {
     const c = BITS === 8 ? code[off + d] : d & 1 ? code[off + (d >> 1)] >> 4 : code[off + (d >> 1)] & 15;
@@ -73,6 +111,7 @@ export function dequantize(code: Uint8Array, off = 0): Float32Array {
 
 /** For one query: what each value of each of a note's bytes adds to its score (`square`: to its squared length). */
 export function queryTable(q: ArrayLike<number>, square = false): Float32Array {
+  const { levels } = set;
   const t = new Float32Array(BYTES * 256);
   const f = (d: number, c: number) => (square ? levels[d * K + c] ** 2 : q[d] * levels[d * K + c]);
   if (BITS === 8) {
@@ -334,7 +373,7 @@ export interface ScanStats {
 /** The share of the best scores left out of the bulk: they are what may stand out, and would pull its mean and spread up. */
 export const TRIM = 0.05;
 
-/** The mean and standard deviation of all but the best TRIM of some scores. */
+/** The mean and standard deviation of all but the best TRIM of some scores of the set in use (the deviation widened by its `spread`). */
 export function bulkStats(scores: number[]): ScanStats {
   const n = scores.length;
   if (!n) return { n: 0, mean: 0, sd: 0 };
@@ -347,7 +386,7 @@ export function bulkStats(scores: number[]): ScanStats {
     squares += a[i] * a[i];
   }
   const mean = sum / keep;
-  return { n, mean, sd: Math.sqrt(Math.max(0, squares / keep - mean * mean)) };
+  return { n, mean, sd: Math.sqrt(Math.max(0, squares / keep - mean * mean)) * set.spread };
 }
 
 /**
@@ -448,33 +487,33 @@ export function nearest(db: DB, places: Place[] | 'all', q: ArrayLike<number>, o
 
 // ---- keeping them -------------------------------------------------------------------------------
 
-/** Saves notes' vectors (made from their text as it is now). */
-export function setVectors(db: DB, rows: { id: number; vector: ArrayLike<number> }[]) {
+/** Saves notes' vectors (made from their text as it is now), of the set in use or of the one made ready beside it. */
+export function setVectors(db: DB, rows: { id: number; vector: ArrayLike<number> }[], of: VectorSet = set) {
   if (!rows.length) return;
   memorySchema(db);
-  const put = db.prepare('insert into memory_vectors (entry, model, code) values (?, ?, ?) on conflict(entry) do update set model = excluded.model, code = excluded.code');
+  const put = db.prepare(keepVector('memory_vectors', ['entry'], [], of !== set));
   const places = new Map<string, Place>();
   const where = db.prepare('select scope, scope_key as scopeKey from memory_entries where id = ?');
   db.transaction(() => {
     for (const r of rows) {
       const p = where.get(r.id) as Place | undefined;
       if (!p) continue;
-      put.run(r.id, VECTOR_MODEL, Buffer.from(quantize(r.vector)));
+      put.run(r.id, of.name, Buffer.from(quantize(r.vector, of)));
       places.set(placeKey(p), p);
     }
   })();
-  for (const p of places.values()) forget(db, p);
+  if (of === set) for (const p of places.values()) forget(db, p);
 }
 
-/** Active notes without a vector of this model and codebook, the latest first. */
-export function missingVectors(db: DB, limit: number): { id: number; text: string }[] {
+/** Active notes without a vector of this set, the latest first. */
+export function missingVectors(db: DB, limit: number, model = VECTOR_MODEL): { id: number; text: string }[] {
   memorySchema(db);
   return db
     .prepare(
-      `select e.id, e.text from memory_entries e left join memory_vectors v on v.entry = e.id
-       where e.status = 'active' and (v.entry is null or v.model != ?) order by e.updated_at desc limit ?`,
+      `select e.id, e.text from memory_entries e left join memory_vectors v on v.entry = e.id and ? in (v.model, v.other_model)
+       where e.status = 'active' and v.entry is null order by e.updated_at desc limit ?`,
     )
-    .all(VECTOR_MODEL, limit) as { id: number; text: string }[];
+    .all(model, limit) as { id: number; text: string }[];
 }
 
 /** How many active notes have their vector. */
@@ -510,32 +549,32 @@ export const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => {
 // ---- vectors of the notes' keys (keys.ts) --------------------------------------------------------
 
 /** Saves keys' vectors (made from their text as it is now), and tells search the place's notes changed. */
-export function setKeyVectors(db: DB, rows: { key: number; vector: ArrayLike<number> }[]) {
+export function setKeyVectors(db: DB, rows: { key: number; vector: ArrayLike<number> }[], of: VectorSet = set) {
   if (!rows.length) return;
   memorySchema(db);
-  const put = db.prepare('insert into memory_key_vectors (key, model, code) values (?, ?, ?) on conflict(key) do update set model = excluded.model, code = excluded.code');
+  const put = db.prepare(keepVector('memory_key_vectors', ['key'], [], of !== set));
   const where = db.prepare('select e.scope as scope, e.scope_key as scopeKey from memory_keys k join memory_entries e on e.id = k.entry where k.id = ?');
   const places = new Map<string, Place>();
   db.transaction(() => {
     for (const r of rows) {
       const p = where.get(r.key) as Place | undefined;
       if (!p) continue;
-      put.run(r.key, VECTOR_MODEL, Buffer.from(quantize(r.vector)));
+      put.run(r.key, of.name, Buffer.from(quantize(r.vector, of)));
       places.set(placeKey(p), p);
     }
   })();
-  for (const p of places.values()) forget(db, p);
+  if (of === set) for (const p of places.values()) forget(db, p);
 }
 
-/** Keys of active notes without a vector of this model and codebook, the latest first. */
-export function missingKeyVectors(db: DB, limit: number): { key: number; text: string }[] {
+/** Keys of active notes without a vector of this set, the latest first. */
+export function missingKeyVectors(db: DB, limit: number, model = VECTOR_MODEL): { key: number; text: string }[] {
   if (!hasKeyTables(db)) return [];
   return db
     .prepare(
-      `select k.id as key, k.text as text from memory_keys k join memory_entries e on e.id = k.entry left join memory_key_vectors v on v.key = k.id
-       where e.status = 'active' and (v.key is null or v.model != ?) order by k.id desc limit ?`,
+      `select k.id as key, k.text as text from memory_keys k join memory_entries e on e.id = k.entry left join memory_key_vectors v on v.key = k.id and ? in (v.model, v.other_model)
+       where e.status = 'active' and v.key is null order by k.id desc limit ?`,
     )
-    .all(VECTOR_MODEL, limit) as { key: number; text: string }[];
+    .all(model, limit) as { key: number; text: string }[];
 }
 
 /** Search drops what it kept of a place (its notes' or keys' vectors changed). */

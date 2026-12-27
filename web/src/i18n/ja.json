@@ -35730,5 +35730,14 @@
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "ページを閉じたため、{0}は保持されませんでした。もう一度貼り付けるか、メッセージから取り除いてください。",
   "· watched": "· 監視中",
   "Alongside the setup": "セットアップと同時に",
-  "Its sessions are pinned, snoozed or archived.": "このプロジェクトのセッションは、ピン留め、スヌーズ中、またはアーカイブ済みです。"
+  "Its sessions are pinned, snoozed or archived.": "このプロジェクトのセッションは、ピン留め、スヌーズ中、またはアーカイブ済みです。",
+  "Search with Crowl": "Crowlで検索",
+  "While the Crowl app runs on this computer, it finds things for Hydor too": "Crowlアプリがこのコンピューターで動いている間は、Hydorの検索にも使われます",
+  "Crowl is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowl is closed, Hydor searches by itself.": "Crowlは、このコンピューターにあるものを検索するアプリです。動いている間は、メモ、会話、ドキュメントなどを意味で見つけ、検索ボックスとエージェントが適切な設定やヘルプページを見つけるのを助けます。そのためのモデルをHydorが自分で用意する必要はありません。このコンピューターから外に出るものはありません。Crowlが終了しているときは、Hydorが自分で検索します。",
+  "Crowl is learning what there is to find here. Until then Hydor searches by itself.": "Crowlがここにあるものを学習しています。終わるまではHydorが自分で検索します。",
+  "Crowl is not running, so Hydor searches by itself": "Crowlが動いていないため、Hydorが自分で検索します",
+  "Hydor is switched off in Crowl’s settings. Switch it on there, then turn this off and on again.": "Crowlの設定でHydorがオフになっています。そこでオンにしてから、この項目を一度オフにして、もう一度オンにしてください。",
+  "Crowl uses a model on a server. Nothing from here is sent there: Hydor searches by itself.": "Crowlはサーバー上のモデルを使っています。ここからは何も送られず、Hydorが自分で検索します。",
+  "Search by meaning is off in Crowl, or uses a model Hydor cannot work with. Hydor searches by itself.": "Crowlで意味による検索がオフになっているか、Hydorでは使えないモデルが使われています。Hydorが自分で検索します。",
+  "While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents": "Crowlアプリがこのコンピューターで動いている間は、Hydorの検索にも使われます：設定、ヘルプページ、セッション、メモ、ドキュメント"
 }

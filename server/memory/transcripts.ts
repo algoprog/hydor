@@ -6,9 +6,10 @@
 // message, keeps each session's best, and counts a session only when it stands out from the rest for that query.
 import crypto from 'node:crypto';
 import type { DB } from '../db.ts';
-import { embed, meaningOn, meaningReady } from './embed.ts';
+import { embed, meaningOn, meaningReady, type Lender } from './embed.ts';
 import { ownWords } from './learn.ts';
 import { memoryOn } from './store.ts';
+import { keepVector, roomForBoth } from './two-sets.ts';
 import { bulkStats, BYTES, quantize, queryTable, scale, scoreAt, VECTOR_MODEL } from './vectors.ts';
 
 /** Characters of a message that are embedded (the model reads 512 tokens), and the fewest words worth a vector. */
@@ -36,6 +37,7 @@ export function transcriptSchema(db: DB) {
     create table if not exists session_vectors (chunk integer primary key, key text not null, hash text not null, model text not null, code blob not null);
     create index if not exists session_vectors_hash on session_vectors(hash, model);
   `);
+  roomForBoth(db, 'session_vectors');
   ready.add(db);
 }
 
@@ -49,33 +51,38 @@ export function transcriptCounts(db: DB): { embedded: number; total: number } {
 
 /**
  * One batch: messages without a vector, the newest first; the same words as a message kept reuse its vector. Returns
- * how many got one (0: none waits; -1: the model could not answer now). `wait` starts the model when it is not running.
+ * how many got one (0: none waits; -1: the model could not answer now). `wait` starts the model when it is not running;
+ * `to`: for the set another app makes, beside the one in use.
  */
-export async function fillTranscripts(db: DB, o: { limit?: number; wait?: boolean } = {}): Promise<number> {
+export async function fillTranscripts(db: DB, o: { limit?: number; wait?: boolean; to?: Lender } = {}): Promise<number> {
   transcriptSchema(db);
+  const model = o.to?.set.name ?? VECTOR_MODEL;
   const rows = db
-    .prepare(`select c.id, c.key, c.text from chunk_text c left join session_vectors v on v.chunk = c.id and v.model = ? where c.kind = 'user' and v.chunk is null order by c.id desc limit ?`)
-    .all(VECTOR_MODEL, o.limit ?? BATCH) as { id: number; key: string; text: string }[];
+    .prepare(`select c.id, c.key, c.text from chunk_text c left join session_vectors v on v.chunk = c.id and ? in (v.model, v.other_model) where c.kind = 'user' and v.chunk is null order by c.id desc limit ?`)
+    .all(model, o.limit ?? BATCH) as { id: number; key: string; text: string }[];
   if (!rows.length) {
     // Nothing waits: the vectors of chunks that are gone can go too.
     db.prepare('delete from session_vectors where not exists (select 1 from chunk_text c where c.id = session_vectors.chunk)').run();
     return 0;
   }
-  const put = db.prepare('insert or replace into session_vectors (chunk, key, hash, model, code) values (?, ?, ?, ?, ?)');
-  const same = db.prepare('select code from session_vectors where hash = ? and model = ? limit 1');
+  const keep = () => db.prepare(keepVector('session_vectors', ['chunk'], ['key', 'hash'], model !== VECTOR_MODEL));
+  // The same words read afresh: the vectors of both sets go with them.
+  const same = db.prepare('select model, code, other_model as otherModel, other_code as otherCode from session_vectors where hash = ? and model = ? limit 1');
+  const copy = db.prepare('insert or replace into session_vectors (chunk, key, hash, model, code, other_model, other_code) values (?, ?, ?, ?, ?, ?, ?)');
   const todo: { id: number; key: string; text: string; hash: string }[] = [];
   let done = 0;
   db.transaction(() => {
+    const put = keep();
     for (const r of rows) {
       const text = textOf(r.text);
       const hash = hashOf(text);
       if (text.split(' ').length < MIN_WORDS) {
-        put.run(r.id, r.key, hash, VECTOR_MODEL, NONE);
+        put.run(r.id, r.key, hash, model, NONE);
         continue;
       }
-      const kept = same.get(hash, VECTOR_MODEL) as { code: Buffer } | undefined;
+      const kept = o.to ? undefined : (same.get(hash, model) as { model: string; code: Buffer; otherModel: string | null; otherCode: Buffer | null } | undefined);
       if (kept) {
-        put.run(r.id, r.key, hash, VECTOR_MODEL, kept.code);
+        copy.run(r.id, r.key, hash, kept.model, kept.code, kept.otherModel, kept.otherCode);
         done++;
       } else todo.push({ id: r.id, key: r.key, text, hash });
     }
@@ -85,10 +92,11 @@ export async function fillTranscripts(db: DB, o: { limit?: number; wait?: boolea
     db,
     todo.map((t) => t.text),
     'document',
-    { wait: o.wait ?? true, timeoutMs: 180_000 },
+    { wait: o.wait ?? true, timeoutMs: 180_000, to: o.to },
   );
   if (!vecs || vecs.length !== todo.length) return done || -1;
-  db.transaction(() => todo.forEach((t, i) => put.run(t.id, t.key, t.hash, VECTOR_MODEL, Buffer.from(quantize(vecs[i])))))();
+  const put = keep();
+  db.transaction(() => todo.forEach((t, i) => put.run(t.id, t.key, t.hash, model, Buffer.from(quantize(vecs[i], o.to?.set)))))();
   return done + todo.length;
 }
 
@@ -97,7 +105,7 @@ function waiting(db: DB, max: number): number {
   transcriptSchema(db);
   return (
     db
-      .prepare(`select count(*) as n from (select 1 from chunk_text c left join session_vectors v on v.chunk = c.id and v.model = ? where c.kind = 'user' and v.chunk is null limit ?)`)
+      .prepare(`select count(*) as n from (select 1 from chunk_text c left join session_vectors v on v.chunk = c.id and ? in (v.model, v.other_model) where c.kind = 'user' and v.chunk is null limit ?)`)
       .get(VECTOR_MODEL, max) as { n: number }
   ).n;
 }

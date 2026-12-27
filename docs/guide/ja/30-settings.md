@@ -299,6 +299,7 @@
 - [**各プロジェクト内のフォルダ**](/settings?s=memory&find=Folder%20inside%20each%20project)：各プロジェクトのフォルダ内で、Wikiを保存する場所。
 - [**Gitの対象から外す**](/settings?s=memory&find=Leave%20it%20out%20of%20Git)：プロジェクトのwikiフォルダを.gitignoreに追加します（Gitリポジトリのみ）。
 - [**意味で検索**](/settings?s=memory&find=Search%20by%20meaning)：メモやこの検索内のあらゆるものを、意味で検索します。
+- [**Crowlで検索**](/settings?s=memory&find=Search%20with%20Crowl)：Crowlアプリがこのコンピューターで動いている間は、Hydorの検索にも使われます：設定、ヘルプページ、セッション、メモ、ドキュメント。
 - [**各エージェントが最初に受け取るメモ**](/settings?s=memory&find=Notes%20each%20agent%20starts%20with)：プロフィールに加えて、質問に関係するメモを最大この件数と、残りのメモのタイトルを渡します。
 - [**自動で整理**](/settings?s=memory&find=Tidy%20up%20automatically)：新しい内容が増えたあと、1日に1回ほど、同じ内容のメモを統合し、関連するメモをまとめてタイトルを付けます。
 - [**会話から学習**](/settings?s=memory&find=Learn%20from%20conversations)：整理と同時に、会話から誤りと分かったメモを訂正し、未確認のものを確認し、新しい内容を少し保存します。

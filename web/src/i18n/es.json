@@ -35729,5 +35729,14 @@
   "{0} was not kept when the page closed. Paste it again, or take it out of the message.": "{0} no se conservó al cerrar la página. Pégala de nuevo o quítala del mensaje.",
   "· watched": "· en seguimiento",
   "Alongside the setup": "A la vez que la preparación",
-  "Its sessions are pinned, snoozed or archived.": "Sus sesiones están fijadas, pospuestas o archivadas."
+  "Its sessions are pinned, snoozed or archived.": "Sus sesiones están fijadas, pospuestas o archivadas.",
+  "Search with Crowl": "Búsqueda con Crowl",
+  "While the Crowl app runs on this computer, it finds things for Hydor too": "Mientras la app Crowl está abierta en esta computadora, también busca para Hydor",
+  "Crowl is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowl is closed, Hydor searches by itself.": "Crowl es una app que busca en lo que hay en esta computadora. Mientras está abierta, encuentra tus notas, conversaciones, documentos y más por lo que significan, y ayuda al cuadro de búsqueda y a los agentes a encontrar la opción y la página de ayuda correctas. Así Hydor no necesita un modelo propio para eso. Nada sale de esta computadora. Cuando Crowl está cerrada, Hydor busca por su cuenta.",
+  "Crowl is learning what there is to find here. Until then Hydor searches by itself.": "Crowl está aprendiendo qué hay para encontrar aquí. Hasta entonces, Hydor busca por su cuenta.",
+  "Crowl is not running, so Hydor searches by itself": "Crowl no está abierta, así que Hydor busca por su cuenta",
+  "Hydor is switched off in Crowl’s settings. Switch it on there, then turn this off and on again.": "Hydor está desactivado en la configuración de Crowl. Actívalo allí y luego desactiva y vuelve a activar esta opción.",
+  "Crowl uses a model on a server. Nothing from here is sent there: Hydor searches by itself.": "Crowl usa un modelo en un servidor. Nada de aquí se envía allí: Hydor busca por su cuenta.",
+  "Search by meaning is off in Crowl, or uses a model Hydor cannot work with. Hydor searches by itself.": "La búsqueda por significado está desactivada en Crowl, o usa un modelo con el que Hydor no puede trabajar. Hydor busca por su cuenta.",
+  "While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents": "Mientras la app Crowl está abierta en esta computadora, también busca para Hydor: opciones de configuración, páginas de ayuda, sesiones, notas y documentos"
 }

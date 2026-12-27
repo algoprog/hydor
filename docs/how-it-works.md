@@ -151,6 +151,14 @@ flowchart TD
 - Your own tabs connect directly, as in any browser. An agent's tab in your browser, from **Do** in Ask, is still checked
   page by page.
 
+### Search with another app's model
+
+[Crowl](https://github.com/algoprog/crowl), a search app on the same computer, lends its model and its search to other apps, and Hydor takes both while it runs (`server/crowl/`; Settings → Memory → Search with Crowl).
+
+- **The way in** (`link.ts`). A file in Crowl's folder, which only the person's account can read, says at which port of this computer it listens, with a word that proves the asker could read it. Hydor asks once for a key of its own and says that its texts must stay on this computer.
+- **Whose vectors** (`index.ts`). Every 15 seconds Hydor looks whether Crowl is there. Its vectors are made beside those in use, put on the scale of Hydor's own (`space.ts`), and the two sets change places once all have one. When Crowl has been away for a minute, or for a few seconds while somebody searches, they change back.
+- **What fits best** (`things.ts`). The lists of the search box, with the short texts it goes by, and the API's part of the guide are handed to Crowl, only what changed. It gives back their order for a query. Notes, messages and documents are not handed over: Hydor searches those itself, with vectors of Crowl's.
+
 ### Your own browsing's history, suggestions and ad blocker
 
 **History and suggestions.** The server records the page each of your own tabs ends up on (web pages and files, with
