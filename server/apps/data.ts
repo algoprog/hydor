@@ -87,7 +87,7 @@ let embedding = false;
 /** Soon: vectors for the records without one (nothing when search by meaning is off). */
 export function embedSoon(db: DB, ms = 1500) {
   clearTimeout(embedTimer);
-  embedTimer = setTimeout(() => void embedMissing(db), ms);
+  embedTimer = setTimeout(() => void embedMissing(db).catch((e) => console.warn(`[apps] vectors of records: ${(e as Error).message}`)), ms);
   embedTimer.unref?.();
 }
 

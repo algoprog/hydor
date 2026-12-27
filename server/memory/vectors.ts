@@ -11,7 +11,7 @@ import type { DB } from '../db.ts';
 import { CODEBOOK } from './codebook.ts';
 import { keep, release, searchBudget, used, type Kept } from './ram.ts';
 import { memorySchema, onEntriesChanged, placeKey, placeSql, type Place } from './store.ts';
-import { keepVector, OWN_MODEL } from './two-sets.ts';
+import { keepVector, OWN_MODEL, roomForBoth } from './two-sets.ts';
 
 export const MODEL = CODEBOOK.model;
 export const DIM = CODEBOOK.dim;
@@ -264,6 +264,8 @@ export function hasKeyTables(db: DB): boolean {
   if (at === Infinity) return true;
   if (at && Date.now() - at < 30_000) return false;
   const yes = !!db.prepare("select 1 from sqlite_master where type = 'table' and name = 'memory_key_vectors'").get();
+  // A version before may have made them: keys.ts, which gives them what is new, may not have run since the start.
+  if (yes) roomForBoth(db, 'memory_key_vectors');
   keyTable.set(db, yes ? Infinity : Date.now());
   return yes;
 }

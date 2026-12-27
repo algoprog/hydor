@@ -571,7 +571,7 @@ let retryTimer: NodeJS.Timeout | undefined;
 export function scheduleBackfill(db: DB, ms = 2000) {
   if (!meaningOn(db) && !stub) return;
   clearTimeout(fillTimer);
-  fillTimer = setTimeout(() => void backfill(db), ms);
+  fillTimer = setTimeout(() => void backfill(db).catch((e) => console.warn(`[memory] vectors: ${(e as Error).message}`)), ms);
   fillTimer.unref?.();
 }
 

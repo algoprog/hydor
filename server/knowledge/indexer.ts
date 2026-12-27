@@ -289,7 +289,7 @@ const RETRY_MS = 2 * 60_000;
 /** Soon: vectors for the passages without one, while search by meaning is on. */
 export function fillSoon(db: DB, ms = 3000) {
   clearTimeout(fillTimer);
-  fillTimer = setTimeout(() => void fillVectors(db), ms);
+  fillTimer = setTimeout(() => void fillVectors(db).catch((e) => console.warn(`[knowledge] vectors: ${(e as Error).message}`)), ms);
   fillTimer.unref?.();
 }
 

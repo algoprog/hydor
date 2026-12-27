@@ -24,9 +24,11 @@ import { listSettings } from '../guide/settings.ts';
 import { fillVectors } from '../knowledge/indexer.ts';
 import { knowledgeSchema } from '../knowledge/store.ts';
 import { backfill, borrow, embed, lent, meaningReady, meaningState, queryVector, setEmbedderForTests, type Kind } from '../memory/embed.ts';
+import { keysSchema } from '../memory/keys.ts';
 import * as store from '../memory/store.ts';
 import { fillTranscripts } from '../memory/transcripts.ts';
 import { bringIn, keepVector, OWN_MODEL, roomForBoth } from '../memory/two-sets.ts';
+import { findNotes } from '../memory/search.ts';
 import * as vec from '../memory/vectors.ts';
 import { initPages } from '../pages/store.ts';
 import { setSessionExtra } from '../sessionExtra.ts';
@@ -712,6 +714,40 @@ test('records still without a vector when the database closes, before their turn
   assert.equal(asked, 1);
   assert.equal(await embedMissing(late), 0);
   assert.equal(asked, 1);
+  setEmbedderForTests(null);
+});
+
+test('a database of the version before: whatever touches its vectors first after the start finds room for both sets', async () => {
+  const file = path.join(tmp, 'before.db');
+  let was = openDb(file);
+  tables(was);
+  keysSchema(was);
+  kvSet(was, 'memory.meaning', '1');
+  const noted = store.addEntry(was, { ...G, text: 'The user prefers window seats on trains.' }, { source: 'user' });
+  was.prepare("insert into memory_keys (entry, text, created_at) values (?, 'book a train to the coast', 1)").run((noted as { id: number }).id);
+  setEmbedderForTests(own);
+  await backfill(was);
+  const all = ['memory_vectors', 'memory_key_vectors', 'session_vectors', 'browser_vectors', 'kb_vectors', 'app_data_vec'];
+  const room = (table: string) => (was.prepare(`pragma table_info(${table})`).all() as { name: string }[]).filter((c) => c.name.startsWith('other_')).length === 2;
+  // Each in its turn is the first in a start of the app; the notes have their vectors, so their keys come at once.
+  const first: [string, string, () => unknown][] = [
+    ['the notes’ background work', 'memory_key_vectors', () => backfill(was)],
+    ['a search of the notes', 'memory_key_vectors', () => findNotes(was, { places: 'all', query: 'a train to the coast', wait: true })],
+    ['the conversations', 'session_vectors', () => fillTranscripts(was)],
+    ['the browsing', 'browser_vectors', () => fillBrowserVectors(was)],
+    ['the documents', 'kb_vectors', () => fillVectors(was)],
+    ['the apps’ records', 'app_data_vec', () => embedMissing(was)],
+  ];
+  for (const [what, table, fn] of first) {
+    for (const t of all) if (room(t)) for (const c of ['other_model', 'other_code']) was.exec(`alter table ${t} drop column ${c}`);
+    was.close();
+    was = openDb(file);
+    assert.equal(room(table), false, what);
+    await fn();
+    assert.equal(room(table), true, what);
+  }
+  assert.equal((was.prepare('select count(*) as n from memory_key_vectors where model = ?').get(OWN_MODEL) as { n: number }).n, 1);
+  was.close();
   setEmbedderForTests(null);
 });
 
