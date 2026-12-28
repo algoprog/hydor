@@ -5,7 +5,7 @@
 // with the app has them in shipped-vectors.json, made ahead of time (npm run find:vectors), so no one computes
 // them. What people make gets its vector the moment it is made or changed, as the pages are told (event, below),
 // and keeps it in find_vectors by the hash of its text, 4 bits a number like memory's notes (when another app lends its
-// model, server/crowl, those of what ships are made and kept there too: they cannot come with the app). Memory holds only
+// model, server/crowler, those of what ships are made and kept there too: they cannot come with the app). Memory holds only
 // the vectors of what exists now (what the lists below hold); the table keeps the rest, on disk. A search can look in
 // some places only (the box's Search in, kept here for every device: scope). What you pick from the box and the
 // places you visit are kept too (usage.ts), and lift what matches.
@@ -42,7 +42,7 @@ export const hashOf = (text: string) => crypto.createHash('sha1').update(text).d
 
 export type D = Pick<Deps, 'db' | 'sessions' | 'scheduler'>;
 
-// ---- another search that helps (server/crowl) ---------------------------------------------------------------------
+// ---- another search that helps (server/crowler) ---------------------------------------------------------------------
 
 /** The guide's part for agents, the API, beside the lists of the search box: only found through such a search. */
 export const API_LIST = 'api';

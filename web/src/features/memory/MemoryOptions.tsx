@@ -1,8 +1,8 @@
-// Settings → Memory → What agents get (search by meaning, search with Crowl, how many notes each agent starts with, how
+// Settings → Memory → What agents get (search by meaning, search with Crowler, how many notes each agent starts with, how
 // long the profile may be) and Your data (bring in, export, clear).
 import { useEffect, useState } from 'react';
 import { Check, RotateCw, TriangleAlert } from 'lucide-react';
-import type { CrowlState, MemoryState } from '@shared/memory';
+import type { CrowlerState, MemoryState } from '@shared/memory';
 import { PROFILE_WORDS_CHOICES, TOP_K_CHOICES } from '@shared/memory';
 import { Button, cx, Segmented, Switch, Throbber, useConfirm } from '../../components/ui';
 import { del, put } from '../../lib/api';
@@ -54,22 +54,22 @@ function MeaningStatus({ m }: { m: MemoryState['meaning'] }) {
   );
 }
 
-/** How it goes with Crowl, the search app on this computer; its row shows once it was here. */
-const CROWL_NOW: Record<Exclude<CrowlState['status'], 'absent' | 'off'>, string> = {
+/** How it goes with Crowler, the search app on this computer; its row shows once it was here. */
+const CROWLER_NOW: Record<Exclude<CrowlerState['status'], 'absent' | 'off'>, string> = {
   'in-use': 'In use',
-  'getting-ready': 'Crowl is learning what there is to find here. Until then Hydor searches by itself.',
-  away: 'Crowl is not running, so Hydor searches by itself',
-  'shut-out': 'Hydor is switched off in Crowl’s settings. Switch it on there, then turn this off and on again.',
-  elsewhere: 'Crowl uses a model on a server. Nothing from here is sent there: Hydor searches by itself.',
-  unfit: 'Search by meaning is off in Crowl, or uses a model Hydor cannot work with. Hydor searches by itself.',
+  'getting-ready': 'Crowler is learning what there is to find here. Until then Hydor searches by itself.',
+  away: 'Crowler is not running, so Hydor searches by itself',
+  'shut-out': 'Hydor is switched off in Crowler’s settings. Switch it on there, then turn this off and on again.',
+  elsewhere: 'Crowler uses a model on a server. Nothing from here is sent there: Hydor searches by itself.',
+  unfit: 'Search by meaning is off in Crowler, or uses a model Hydor cannot work with. Hydor searches by itself.',
 };
 
-function CrowlStatus({ status }: { status: keyof typeof CROWL_NOW }) {
+function CrowlerStatus({ status }: { status: keyof typeof CROWLER_NOW }) {
   const icon = status === 'getting-ready' ? <Throbber className="mt-0.5 shrink-0" /> : status === 'in-use' ? <Check size={14} className="mt-0.5 shrink-0 text-ok" /> : null;
   return (
     <div className="flex items-start gap-2 text-[12.5px] leading-snug text-fg-2">
       {icon}
-      <span className="min-w-0">{CROWL_NOW[status]}</span>
+      <span className="min-w-0">{CROWLER_NOW[status]}</span>
     </div>
   );
 }
@@ -93,15 +93,15 @@ export function AgentsGetGroup() {
           >
             {st.enabled && st.meaning.on && <MeaningStatus m={st.meaning} />}
           </Row>
-          {st.crowl.status !== 'absent' && (
+          {st.crowler.status !== 'absent' && (
             <Row
-              label="Search with Crowl"
-              hint="While the Crowl app runs on this computer, it finds things for Hydor too"
-              info="Crowl is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowl is closed, Hydor searches by itself."
+              label="Search with Crowler"
+              hint="While the Crowler app runs on this computer, it finds things for Hydor too"
+              info="Crowler is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowler is closed, Hydor searches by itself."
               disabled={!st.enabled || !st.meaning.on}
-              control={<Switch on={st.enabled && st.meaning.on && st.crowl.on} disabled={!st.enabled || !st.meaning.on} label="Search with Crowl" onChange={(on) => void set({ crowl: on })} />}
+              control={<Switch on={st.enabled && st.meaning.on && st.crowler.on} disabled={!st.enabled || !st.meaning.on} label="Search with Crowler" onChange={(on) => void set({ crowler: on })} />}
             >
-              {st.enabled && st.meaning.on && st.crowl.status !== 'off' && <CrowlStatus status={st.crowl.status} />}
+              {st.enabled && st.meaning.on && st.crowler.status !== 'off' && <CrowlerStatus status={st.crowler.status} />}
             </Row>
           )}
           <Row

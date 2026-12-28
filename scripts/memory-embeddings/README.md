@@ -105,7 +105,7 @@ So words weigh a tenth of meaning when both are there; without meaning, words ar
 
 ## Another app's model on the same scale
 
-While the Crowl app runs, its model may make the vectors (`server/crowl/`): today
+While the Crowler app runs, its model may make the vectors (`server/crowler/`): today
 [jina-embeddings-v5.1-omni-nano](https://huggingface.co/jinaai/jina-embeddings-v5.1-omni-nano) in 4 bits, 768 numbers.
 Its scores lie elsewhere: two unrelated texts are about 0.1 alike and a question and its answer 0.6, where Hydor's own
 model says 0.43 and 0.5. Every threshold in the app was set on Hydor's scale, so the vectors are moved onto it, not the
@@ -119,8 +119,8 @@ this; a small set, so differences of a few hundredths mean little):
 | Search box, by meaning | First | In the first three | In the first ten | Mean reciprocal rank |
 |---|---|---|---|---|
 | Hydor's own vectors | 0.686 | 0.822 | 0.864 | 0.762 |
-| Crowl's vectors, moved | 0.712 | 0.839 | 0.924 | 0.787 |
-| **Crowl's own order, then the rest by those vectors** | **0.737** | **0.847** | **0.924** | **0.805** |
+| Crowler's vectors, moved | 0.712 | 0.839 | 0.924 | 0.787 |
+| **Crowler's own order, then the rest by those vectors** | **0.737** | **0.847** | **0.924** | **0.805** |
 
 (The last against the first: +0.042, 95% −0.011 to +0.097.) At the box's threshold of 0.35, 95% of the right answers are
 kept (own model 92%), and 25% of questions about nothing in the app still find something (own model 42%).
@@ -130,13 +130,13 @@ Where agents ask, the difference is larger, since Hydor finds settings and the A
 | | First | In the first three | Mean reciprocal rank |
 |---|---|---|---|
 | Settings (48 questions), by words | 0.333 | 0.542 | 0.450 |
-| **Settings, by Crowl** | **0.812** | **0.938** | **0.872** |
+| **Settings, by Crowler** | **0.812** | **0.938** | **0.872** |
 | API sections (28 questions), as the guide's search ranks them | | | 0.270 |
-| **API sections, by Crowl** | | | **0.932** |
+| **API sections, by Crowler** | | | **0.932** |
 
-- **Short texts.** Crowl finds settings, help pages and the like better by the short texts the box goes by (0.812 without
+- **Short texts.** Crowler finds settings, help pages and the like better by the short texts the box goes by (0.812 without
   the threshold) than by title and whole text (0.756); the API's sections go whole.
-- **What stands out.** A right answer stands out from the rest by 7.2 of their standard deviations with Crowl's model and
+- **What stands out.** A right answer stands out from the rest by 7.2 of their standard deviations with Crowler's model and
   by 5.7 with Hydor's. The spread `bulkStats` finds is widened by that ratio (1.27): from 3.0 on, 0.93 of the right answers
   then pass with 6.3 wrong ones each, against 0.94 with 8.3 for Hydor's own.
 

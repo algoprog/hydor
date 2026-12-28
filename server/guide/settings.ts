@@ -376,7 +376,7 @@ export function rowsFor(qy: ListQuery): Row[] {
     .map((x) => x.r);
 }
 
-/** The rows for some words as Crowl finds them, by meaning too, while it does the searching (server/crowl); null when it does not. */
+/** The rows for some words as Crowler finds them, by meaning too, while it does the searching (server/crowler); null when it does not. */
 async function rowsFound(qy: ListQuery): Promise<Row[] | null> {
   if (qy.id || !qy.q?.trim()) return null;
   const ids = await foundElsewhere(qy.q, ['catalog'], { limit: 100 });

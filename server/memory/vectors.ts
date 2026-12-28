@@ -5,8 +5,8 @@
 // each note's bytes once and adds them up. The vectors live in the database; each place's are also kept in
 // memory while the budget all search indexes share allows (ram.ts: it follows the computer's memory and how
 // much is free now); a place that does not fit, or any while memory is short, is read from the database
-// each time it is scanned, so millions of notes never have to fit in memory. The vectors may also be those of Crowl,
-// an app that lends its model (server/crowl): a set of its own, with its own levels (two-sets.ts, useVectorSet).
+// each time it is scanned, so millions of notes never have to fit in memory. The vectors may also be those of Crowler,
+// an app that lends its model (server/crowler): a set of its own, with its own levels (two-sets.ts, useVectorSet).
 import type { DB } from '../db.ts';
 import { CODEBOOK } from './codebook.ts';
 import { keep, release, searchBudget, used, type Kept } from './ram.ts';
