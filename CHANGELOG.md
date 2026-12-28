@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.167.2 · 28 December 2026
+
+Messages you queued no longer stay behind, paused, when Hydor restarts or updates while the agent works.
+
+- Every restart or update of Hydor paused the message queue of each session. The agent finished its turn, and what you had queued waited under **Paused** until you noticed. Now the next message goes out when the turn ends, as it would have without the restart, or a few seconds after Hydor is back if the turn ended meanwhile.
+- A queue you paused yourself by stopping the agent stays paused, also after a restart. So does one held by a spending cap.
+- **Resume queue** now also works when the agent no longer runs, for example after the computer restarted: it starts the agent with the next message. Before, the queue stopped saying **Paused** but nothing was sent.
+- Messages that were already paused before this update stay paused, so nothing old goes out by itself. Press **Resume queue** to send them, or remove them from the queue.
+
 ## 0.167.1 · 27 December 2026
 
 While the Crowl app runs on your computer, Hydor searches with it, and you and your agents find the right setting, page or session more often.
