@@ -1,15 +1,15 @@
-// Search with Crowl. Crowl is an app that searches what is on this computer, with a model of its own, and any app here may
-// use it. While it runs, Hydor lets it do two things (unless Settings → Memory → Search with Crowl is off):
+// Search with Crowler. Crowler is an app that searches what is on this computer, with a model of its own, and any app here may
+// use it. While it runs, Hydor lets it do two things (unless Settings → Memory → Search with Crowler is off):
 // - its model makes the vectors of search by meaning, everywhere in Hydor: Hydor's own is then not started, nor
 //   downloaded. They are a set of their own (memory/two-sets.ts) on the scale of Hydor's (space.ts). First every text gets
 //   one beside those in use, and then the sets change places; on a computer where Hydor's own model was never set up,
-//   Crowl's is in use at once.
+//   Crowler's is in use at once.
 // - it says in which order settings, the guide, sessions, apps, pages and the rest of the search box's lists fit what
 //   someone types (things.ts), and what of the guide and the settings answers an agent's question.
 // It is looked for every few seconds, so all follows when it is started, closed, or has another model. Closed, Hydor
-// searches by itself again, as it does on a computer without Crowl. No text leaves this computer: Hydor asks Crowl for
-// that when it connects (link.ts), and has nothing of it while the person has Crowl use a model on a server.
-import type { CrowlState } from '../../shared/memory.ts';
+// searches by itself again, as it does on a computer without Crowler. No text leaves this computer: Hydor asks Crowler for
+// that when it connects (link.ts), and has nothing of it while the person has Crowler use a model on a server.
+import type { CrowlerState } from '../../shared/memory.ts';
 import { embedRecords, embedSoon } from '../apps/data.ts';
 import { fillBrowserVectors } from '../browser/meaning.ts';
 import { kvGet, kvSet, type DB } from '../db.ts';
@@ -23,10 +23,10 @@ import { DIM } from '../memory/vectors.ts';
 import { Link } from './link.ts';
 import { SAMPLES } from './samples.ts';
 import { fit, setOf, turned, WAY, type Fit } from './space.ts';
-import { crowlOn, goes, whenTurned } from './state.ts';
+import { crowlerOn, fromCrowl, goes, whenTurned } from './state.ts';
 import { Things } from './things.ts';
 
-/** What Crowl says of itself, and of what it has of Hydor's. */
+/** What Crowler says of itself, and of what it has of Hydor's. */
 interface Status {
   meaning: 'ready' | 'soon' | 'off';
   /** Passages whose meaning is still to be learned. */
@@ -38,21 +38,21 @@ interface Status {
 /** How often it is looked for, and while something is under way. */
 const LOOK_MS = 15_000;
 const SOON_MS = 3000;
-/** Looks in vain until Hydor searches by itself again: about a minute, as Crowl may only be starting anew… */
+/** Looks in vain until Hydor searches by itself again: about a minute, as Crowler may only be starting anew… */
 const AWAY = 4;
 /** …a few seconds, once somebody searches… */
 const AWAY_ASKED = 2;
 /** …or a quarter of an hour, where that means setting up the model here first (500 MB). */
 const AWAY_SETUP = 60;
-/** So many looks Hydor waits for the model Crowl is fetching, before it sets up its own. */
+/** So many looks Hydor waits for the model Crowler is fetching, before it sets up its own. */
 const COMING = 80;
 /** What could not be done is tried again after this long. */
 const REST_MS = 60_000;
 
-/** In the database: the set in use when it is Crowl's, whether it is still being brought in, and how that model's vectors are turned. */
-const SET = 'crowl.set';
-const MOVING = 'crowl.moving';
-const FIT = 'crowl.fit';
+/** In the database: the set in use when it is Crowler's, whether it is still being brought in, and how that model's vectors are turned. */
+const SET = 'crowler.set';
+const MOVING = 'crowler.moving';
+const FIT = 'crowler.fit';
 
 function keptFit(db: DB, name: string): Fit | null {
   try {
@@ -67,7 +67,7 @@ export class Guest {
   private link: Link;
   private things: Things;
   private lender: Lender | null = null;
-  /** Crowl answers, and its model can be asked. */
+  /** Crowler answers, and its model can be asked. */
   private here = false;
   private missed = 0;
   /** Somebody searched since it went away. */
@@ -93,7 +93,8 @@ export class Guest {
 
   start() {
     const { db } = this.d;
-    // As it was when the app ended: Crowl's vectors are the ones in place, and are of use once it answers.
+    fromCrowl(db);
+    // As it was when the app ended: Crowler's vectors are the ones in place, and are of use once it answers.
     const name = kvGet(db, SET);
     const f = name ? keptFit(db, name) : null;
     if (name && f) borrow(db, (this.lender = this.lend(name, f)));
@@ -140,7 +141,7 @@ export class Guest {
     try {
       next = await this.look();
     } catch (e) {
-      if (this.d.db.open) console.warn(`[crowl] ${(e as Error).message}`);
+      if (this.d.db.open) console.warn(`[crowler] ${(e as Error).message}`);
     }
     this.looking = false;
     this.soon(this.again ? 0 : next);
@@ -153,7 +154,7 @@ export class Guest {
       this.unfinished = false;
       await this.use(this.lender);
     }
-    if (!crowlOn(db) || !meaningOn(db)) {
+    if (!crowlerOn(db) || !meaningOn(db)) {
       this.letGo();
       await this.ownAgain();
       await this.link.leave();
@@ -197,7 +198,7 @@ export class Guest {
   }
 
   /** Keeps how it goes for Settings, and tells the pages when that is new. */
-  private say(status: CrowlState['status']) {
+  private say(status: CrowlerState['status']) {
     if (goes(status)) this.d.broadcast({ t: 'feature', id: 'memory', data: { changed: true } });
     return LOOK_MS;
   }
@@ -228,14 +229,14 @@ export class Guest {
     return lender;
   }
 
-  /** Somebody searches, and Crowl is away: the model here should not keep them waiting for long. */
+  /** Somebody searches, and Crowler is away: the model here should not keep them waiting for long. */
   private search() {
     if (this.here || !ownModelHere()) return;
     this.asked = true;
     this.soon(SOON_MS);
   }
 
-  /** Crowl's model as a lender; null when it cannot be asked now, or is one Hydor cannot work with (`unfit`). */
+  /** Crowler's model as a lender; null when it cannot be asked now, or is one Hydor cannot work with (`unfit`). */
   private async lenderOf(model: string): Promise<Lender | null> {
     const { db } = this.d;
     const name = `${model}/${WAY}`;
@@ -313,7 +314,7 @@ export class Guest {
     this.filling = to;
     void this.fillAll(to)
       .catch((e) => {
-        if (this.d.db.open) console.warn(`[crowl] vectors: ${(e as Error).message}`);
+        if (this.d.db.open) console.warn(`[crowler] vectors: ${(e as Error).message}`);
         return false;
       })
       .then((all) => {
@@ -338,8 +339,8 @@ export class Guest {
 
 let guest: Guest | null = null;
 
-export const crowl: Feature = {
-  id: 'crowl',
+export const crowler: Feature = {
+  id: 'crowler',
   event(e) {
     // Search by meaning may have been turned on or off.
     if (e.t === 'feature' && e.id === 'memory') guest?.soon(300);

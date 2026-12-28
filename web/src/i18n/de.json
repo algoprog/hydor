@@ -36345,13 +36345,13 @@
   "· watched": "· beobachtet",
   "Alongside the setup": "Parallel zur Einrichtung",
   "Its sessions are pinned, snoozed or archived.": "Seine Sitzungen sind angepinnt, zurückgestellt oder archiviert.",
-  "Search with Crowl": "Suche mit Crowl",
-  "While the Crowl app runs on this computer, it finds things for Hydor too": "Solange die App Crowl auf diesem Computer läuft, sucht sie auch für Hydor",
-  "Crowl is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowl is closed, Hydor searches by itself.": "Crowl ist eine App, die durchsucht, was auf diesem Computer ist. Solange sie läuft, findet sie deine Notizen, Unterhaltungen, Dokumente und mehr nach ihrer Bedeutung und hilft dem Suchfeld und den Agenten, die richtige Einstellung und Hilfeseite zu finden. Hydor braucht dafür dann kein eigenes Modell. Nichts verlässt diesen Computer. Ist Crowl geschlossen, sucht Hydor selbst.",
-  "Crowl is learning what there is to find here. Until then Hydor searches by itself.": "Crowl lernt gerade, was es hier zu finden gibt. Bis dahin sucht Hydor selbst.",
-  "Crowl is not running, so Hydor searches by itself": "Crowl läuft nicht, daher sucht Hydor selbst",
-  "Hydor is switched off in Crowl’s settings. Switch it on there, then turn this off and on again.": "Hydor ist in den Einstellungen von Crowl ausgeschaltet. Schalte es dort ein und diese Option dann einmal aus und wieder ein.",
-  "Crowl uses a model on a server. Nothing from here is sent there: Hydor searches by itself.": "Crowl verwendet ein Modell auf einem Server. Von hier wird nichts dorthin gesendet: Hydor sucht selbst.",
-  "Search by meaning is off in Crowl, or uses a model Hydor cannot work with. Hydor searches by itself.": "Die Bedeutungssuche ist in Crowl ausgeschaltet oder verwendet ein Modell, mit dem Hydor nicht arbeiten kann. Hydor sucht selbst.",
-  "While the Crowl app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents": "Solange die App Crowl auf diesem Computer läuft, sucht sie auch für Hydor: Einstellungen, Hilfeseiten, Sitzungen, Notizen und Dokumente"
+  "Search with Crowler": "Suche mit Crowler",
+  "While the Crowler app runs on this computer, it finds things for Hydor too": "Solange die App Crowler auf diesem Computer läuft, sucht sie auch für Hydor",
+  "Crowler is an app that searches what is on this computer. While it runs, it finds your notes, conversations, documents and more by what they mean, and helps the search box and agents find the right setting and help page. Hydor then needs no model of its own for that. Nothing leaves this computer. When Crowler is closed, Hydor searches by itself.": "Crowler ist eine App, die durchsucht, was auf diesem Computer ist. Solange sie läuft, findet sie deine Notizen, Unterhaltungen, Dokumente und mehr nach ihrer Bedeutung und hilft dem Suchfeld und den Agenten, die richtige Einstellung und Hilfeseite zu finden. Hydor braucht dafür dann kein eigenes Modell. Nichts verlässt diesen Computer. Ist Crowler geschlossen, sucht Hydor selbst.",
+  "Crowler is learning what there is to find here. Until then Hydor searches by itself.": "Crowler lernt gerade, was es hier zu finden gibt. Bis dahin sucht Hydor selbst.",
+  "Crowler is not running, so Hydor searches by itself": "Crowler läuft nicht, daher sucht Hydor selbst",
+  "Hydor is switched off in Crowler’s settings. Switch it on there, then turn this off and on again.": "Hydor ist in den Einstellungen von Crowler ausgeschaltet. Schalte es dort ein und diese Option dann einmal aus und wieder ein.",
+  "Crowler uses a model on a server. Nothing from here is sent there: Hydor searches by itself.": "Crowler verwendet ein Modell auf einem Server. Von hier wird nichts dorthin gesendet: Hydor sucht selbst.",
+  "Search by meaning is off in Crowler, or uses a model Hydor cannot work with. Hydor searches by itself.": "Die Bedeutungssuche ist in Crowler ausgeschaltet oder verwendet ein Modell, mit dem Hydor nicht arbeiten kann. Hydor sucht selbst.",
+  "While the Crowler app runs on this computer, it finds things for Hydor too: settings, help pages, sessions, notes and documents": "Solange die App Crowler auf diesem Computer läuft, sucht sie auch für Hydor: Einstellungen, Hilfeseiten, Sitzungen, Notizen und Dokumente"
 }

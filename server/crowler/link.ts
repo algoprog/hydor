@@ -1,7 +1,7 @@
-// The way to Crowl, another app: a search over what is on this computer, whose model for search by meaning any app here
+// The way to Crowler, another app: a search over what is on this computer, whose model for search by meaning any app here
 // may use (its guide for app makers, docs/apps.md). While it runs, a file in its folder says at which port; with the word
 // in it an app asks once for a key of its own, and every other request carries that key. An app sees only what it handed
-// in itself. The person sees each app in Crowl's settings and can shut it out there.
+// in itself. The person sees each app in Crowler's settings and can shut it out there.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,19 +22,19 @@ interface Answer {
   body: unknown;
 }
 
-/** Crowl's folder on this system (HYDOR_CROWL_DIR: another, for tests and trials). */
-export function crowlDir(): string {
+/** Crowler's folder on this system (HYDOR_CROWLER_DIR: another, for tests and trials). */
+export function crowlerDir(): string {
   const home = os.homedir();
-  if (process.env.HYDOR_CROWL_DIR) return process.env.HYDOR_CROWL_DIR;
-  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'Crowl');
-  if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Crowl');
-  return path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'Crowl');
+  if (process.env.HYDOR_CROWLER_DIR) return process.env.HYDOR_CROWLER_DIR;
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'Crowler');
+  if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Crowler');
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'Crowler');
 }
 
 /** Where it listens now; null when it does not run (a file left by one that went off without warning counts for nothing). */
 function door(): Door | null {
   try {
-    const file = path.join(crowlDir(), 'connect.json');
+    const file = path.join(crowlerDir(), 'connect.json');
     const st = fs.statSync(file);
     // Written by someone else, or open to others: not a file to trust with what is searched here.
     if (process.getuid && (st.uid !== process.getuid() || st.mode & 0o022)) return null;
@@ -48,7 +48,7 @@ function door(): Door | null {
 }
 
 /**
- * Hydor's name there, and that no text of it may leave this computer: should the person have Crowl use a model on a
+ * Hydor's name there, and that no text of it may leave this computer: should the person have Crowler use a model on a
  * server, it gives Hydor's to none. A copy with a data folder of its own (DATA_DIR) is an app of its own: under one name
  * they would throw out each other's things.
  */
@@ -57,30 +57,30 @@ export function ourName(): { id: string; name: string; local: true } {
   return { id: `hydor-${crypto.createHash('sha256').update(path.resolve(config.dataDir)).digest('hex').slice(0, 8)}`, name: `Hydor (${path.basename(config.dataDir)})`.slice(0, 60), local: true };
 }
 
-const KEY = 'crowl.key';
+const KEY = 'crowler.key';
 
 export class Link {
   private connecting: Promise<boolean> | null = null;
-  /** The person shut Hydor out in Crowl's settings: it is not asked again before the next start, or until they turn it on here. */
+  /** The person shut Hydor out in Crowler's settings: it is not asked again before the next start, or until they turn it on here. */
   out = false;
 
-  /** `anew`: Crowl knows Hydor for the first time, or lost what it had: everything is handed in again. */
+  /** `anew`: Crowler knows Hydor for the first time, or lost what it had: everything is handed in again. */
   constructor(
     private db: DB,
     private anew: () => void,
   ) {}
 
-  /** What Crowl answers; null when it is not here, does not let Hydor in, or cannot do it now. */
+  /** What Crowler answers; null when it is not here, does not let Hydor in, or cannot do it now. */
   async ask<T>(method: 'GET' | 'POST', to: string, body?: unknown, timeoutMs = 5000): Promise<T | null> {
     const r = await this.answer(method, to, body, timeoutMs);
     return r?.ok ? (r.body as T) : null;
   }
 
-  /** The same with its status, for who must tell what Crowl cannot take (400) from what it cannot do now; null when it does not answer. */
+  /** The same with its status, for who must tell what Crowler cannot take (400) from what it cannot do now; null when it does not answer. */
   async answer(method: 'GET' | 'POST', to: string, body?: unknown, timeoutMs = 5000): Promise<Answer | null> {
     if (this.out) return null;
     const until = Date.now() + timeoutMs;
-    // A second try: Crowl does not know the key any more, or started again just now (at another port).
+    // A second try: Crowler does not know the key any more, or started again just now (at another port).
     for (let again = 0; again < 2 && Date.now() < until; again++) {
       if (!kvGet(this.db, KEY) && !(await this.connect())) return null;
       const at = door();
@@ -121,12 +121,12 @@ export class Link {
     }
   }
 
-  /** Leaves: Crowl forgets Hydor and all it handed in. */
+  /** Leaves: Crowler forgets Hydor and all it handed in. */
   async leave() {
     if (!kvGet(this.db, KEY)) return;
     const at = door();
     const gone = at && (await this.send(at, 'DELETE', `/v1/apps/${ourName().id}`, kvGet(this.db, KEY)!, undefined, 5000));
-    // Not reached: Crowl forgets an app that does not come any more by itself.
+    // Not reached: Crowler forgets an app that does not come any more by itself.
     if (gone) kvSet(this.db, KEY, '');
   }
 }

@@ -1,4 +1,4 @@
-// The scale of Hydor's own model, as server/crowl/space.ts holds it (OWN): how alike it finds the samples (server/crowl/
+// The scale of Hydor's own model, as server/crowler/space.ts holds it (OWN): how alike it finds the samples (server/crowler/
 // samples.ts). Run it when that model, its codebook or the samples change, and put what it prints into OWN; with other
 // samples WAY goes up by one too. It takes some seconds on the CPU, with the Python find:vectors uses (scripts/find-vectors.ts):
 //   OUTDIR=dist/dev node scripts/build-server.mjs scripts/memory-embeddings/own-scale.ts
@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SAMPLES } from '../../server/crowl/samples.ts';
-import { measure, OWN } from '../../server/crowl/space.ts';
+import { SAMPLES } from '../../server/crowler/samples.ts';
+import { measure, OWN } from '../../server/crowler/space.ts';
 import { kvSet, openDb } from '../../server/db.ts';
 import { embed, kick, meaningState, stopMeaning, type Kind } from '../../server/memory/embed.ts';
 import { OWN_MODEL } from '../../server/memory/two-sets.ts';

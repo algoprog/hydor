@@ -1,9 +1,9 @@
-// Checks for search with Crowl: the way in (link.ts), its vectors on Hydor's scale (space.ts), the two sets of vectors in
-// the database (memory/two-sets.ts), and the whole of it (index.ts) against a stand-in: a server that answers as Crowl's
+// Checks for search with Crowler: the way in (link.ts), its vectors on Hydor's scale (space.ts), the two sets of vectors in
+// the database (memory/two-sets.ts), and the whole of it (index.ts) against a stand-in: a server that answers as Crowler's
 // guide for app makers says, with a made-up model. Borrowed, handed over to, closed, opened again, with another model,
 // with one on a server, turned off. Build and run:
-//   OUTDIR=dist/dev node scripts/build-server.mjs server/crowl/crowl-test.ts
-//   DATA_DIR=/tmp/hydor-test-crowl node dist/dev/crowl-test.js
+//   OUTDIR=dist/dev node scripts/build-server.mjs server/crowler/crowler-test.ts
+//   DATA_DIR=/tmp/hydor-test-crowler node dist/dev/crowler-test.js
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -33,18 +33,18 @@ import * as vec from '../memory/vectors.ts';
 import { initPages } from '../pages/store.ts';
 import { setSessionExtra } from '../sessionExtra.ts';
 import { Guest } from './index.ts';
-import { crowlDir, Link, ourName } from './link.ts';
+import { crowlerDir, Link, ourName } from './link.ts';
 import { SAMPLES } from './samples.ts';
 import { fit, measure, OWN, setOf, turned, WAY } from './space.ts';
-import { crowlState, setCrowlOn } from './state.ts';
+import { crowlerOn, crowlerState, fromCrowl, setCrowlerOn } from './state.ts';
 
 if (!process.env.DATA_DIR?.startsWith('/tmp/')) {
   console.error('Run with DATA_DIR=/tmp/… so nothing touches real data.');
   process.exit(2);
 }
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-crowl-test-'));
-process.env.HYDOR_CROWL_DIR = path.join(tmp, 'Crowl');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydor-crowler-test-'));
+process.env.HYDOR_CROWLER_DIR = path.join(tmp, 'Crowler');
 // No model of its own to be found or set up here, whatever this computer has.
 process.env.HYDOR_EMBED_PYTHON = path.join(tmp, 'no-python');
 
@@ -115,12 +115,12 @@ const own = async (texts: string[], kind: Kind) => {
   return texts.map(ours);
 };
 
-// ---- a stand-in for Crowl --------------------------------------------------------------------------------------------
+// ---- a stand-in for Crowler --------------------------------------------------------------------------------------------
 
 type Item = { id: string; title?: string; text?: string; kind?: string; version?: string };
 
 class StandIn {
-  model = 'crowl-one';
+  model = 'crowler-one';
   make = madeUp('one', 0.3);
   meaning: 'ready' | 'soon' | 'off' = 'ready';
   local = true;
@@ -232,69 +232,96 @@ class StandIn {
   }
 }
 
-const crowl = new StandIn(process.env.HYDOR_CROWL_DIR);
+const crowler = new StandIn(process.env.HYDOR_CROWLER_DIR);
 
 // ---- the way in ------------------------------------------------------------------------------------------------------
 
-test('the way in: nothing without Crowl; a key asked for once and kept; lost, asked for again; shut out, left alone', async () => {
+test('the way in: nothing without Crowler; a key asked for once and kept; lost, asked for again; shut out, left alone', async () => {
   const db = openDb(path.join(tmp, 'link.db'));
   let anew = 0;
   const link = new Link(db, () => anew++);
-  assert.equal(crowlDir(), process.env.HYDOR_CROWL_DIR);
-  assert.equal(crowlState(db).status, 'absent', 'no folder of Crowl’s: it was never here');
+  assert.equal(crowlerDir(), process.env.HYDOR_CROWLER_DIR);
+  assert.equal(crowlerState(db).status, 'absent', 'no folder of Crowler’s: it was never here');
   assert.equal(await link.ask('GET', '/v1/status'), null);
-  await crowl.open();
+  await crowler.open();
   // Asked for by two at once: one key.
   const two = await Promise.all([link.ask<{ meaning: string }>('GET', '/v1/status'), link.ask<{ meaning: string }>('GET', '/v1/status')]);
   assert.deepEqual(two.map((s) => s?.meaning), ['ready', 'ready']);
-  assert.equal(crowl.count('POST /v1/apps/connect'), 1);
+  assert.equal(crowler.count('POST /v1/apps/connect'), 1);
   assert.equal(anew, 1, 'everything is to be handed in');
-  assert.deepEqual(crowl.log[0].body, { ...ourName(), local: true }, 'and its texts stay on this computer');
+  assert.deepEqual(crowler.log[0].body, { ...ourName(), local: true }, 'and its texts stay on this computer');
   assert.match(ourName().id, /^hydor-[0-9a-f]{8}$/, 'a copy with a data folder of its own is an app of its own');
-  // Crowl does not know the key any more.
-  crowl.apps.clear();
+  // Crowler does not know the key any more.
+  crowler.apps.clear();
   assert.ok(await link.ask('GET', '/v1/status'), 'answered with a new key');
   assert.equal(anew, 2);
   // What it cannot take is told apart from what it cannot do now.
   assert.equal((await link.answer('POST', '/v1/ingest/x', { items: [{ id: '1' }], done: 'part' }))?.status, 400);
   // Started again: another port, and the key is still good.
-  await crowl.close();
+  await crowler.close();
   assert.equal(await link.answer('GET', '/v1/status'), null);
-  await crowl.open();
+  await crowler.open();
   assert.ok(await link.ask('GET', '/v1/status'));
   assert.equal(anew, 2, 'what was handed in is still there');
-  // Shut out in Crowl's settings: not asked again.
-  crowl.apps.clear();
-  crowl.shut = true;
+  // Shut out in Crowler's settings: not asked again.
+  crowler.apps.clear();
+  crowler.shut = true;
   assert.equal(await link.ask('GET', '/v1/status'), null);
   assert.equal(link.out, true);
-  const n = crowl.log.length;
+  const n = crowler.log.length;
   assert.equal(await link.ask('GET', '/v1/status'), null);
-  assert.equal(crowl.log.length, n);
-  crowl.shut = false;
-  await crowl.close();
+  assert.equal(crowler.log.length, n);
+  crowler.shut = false;
+  await crowler.close();
 });
 
 test('the way in: a file others could have written, or one left by a program that is gone, counts for nothing', async () => {
   const db = openDb(path.join(tmp, 'door.db'));
   const link = new Link(db, () => {});
-  await crowl.open();
-  const file = path.join(process.env.HYDOR_CROWL_DIR!, 'connect.json');
+  await crowler.open();
+  const file = path.join(process.env.HYDOR_CROWLER_DIR!, 'connect.json');
   const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-  crowl.sign({ ...d, pid: 2 ** 30 });
+  crowler.sign({ ...d, pid: 2 ** 30 });
   assert.equal(await link.ask('GET', '/v1/status'), null, 'no such program');
-  crowl.sign({ ...d, port: 0 });
+  crowler.sign({ ...d, port: 0 });
   assert.equal(await link.ask('GET', '/v1/status'), null, 'no port');
   if (process.platform !== 'win32') {
-    crowl.sign(d, 0o666);
+    crowler.sign(d, 0o666);
     assert.equal(await link.ask('GET', '/v1/status'), null, 'open to everyone');
   }
-  crowl.sign(d);
+  crowler.sign(d);
   assert.ok(await link.ask('GET', '/v1/status'));
   await link.leave();
-  assert.equal(crowl.apps.size, 0, 'left: Crowl forgets it');
-  assert.equal(kvGet(db, 'crowl.key'), '');
-  await crowl.close();
+  assert.equal(crowler.apps.size, 0, 'left: Crowler forgets it');
+  assert.equal(kvGet(db, 'crowler.key'), '');
+  await crowler.close();
+});
+
+test('the way in: Crowler’s folder on this system, and no other', async () => {
+  const was = { ...process.env };
+  const home = path.join(tmp, 'home');
+  const settings = process.platform === 'darwin' ? path.join(home, 'Library', 'Application Support') : path.join(home, 'settings');
+  delete process.env.HYDOR_CROWLER_DIR;
+  Object.assign(process.env, { HOME: home, USERPROFILE: home, APPDATA: settings, XDG_CONFIG_HOME: settings });
+  const [before, now] = ['Crowl', 'Crowler'].map((name) => new StandIn(path.join(settings, name)));
+  try {
+    const db = openDb(path.join(tmp, 'folder.db'));
+    const link = new Link(db, () => {});
+    assert.equal(crowlerDir(), path.join(settings, 'Crowler'));
+    // One from before it was called Crowler is not looked for.
+    await before.open();
+    assert.equal(crowlerState(db).status, 'absent');
+    assert.equal(await link.ask('GET', '/v1/status'), null);
+    await now.open();
+    assert.notEqual(crowlerState(db).status, 'absent');
+    assert.ok(await link.ask('GET', '/v1/status'));
+    assert.equal(before.log.length, 0);
+  } finally {
+    for (const k of ['HOME', 'USERPROFILE', 'APPDATA', 'XDG_CONFIG_HOME', 'HYDOR_CROWLER_DIR'])
+      if (was[k] === undefined) delete process.env[k];
+      else process.env[k] = was[k];
+    for (const s of [before, now]) await s.close();
+  }
 });
 
 // ---- its vectors on Hydor's scale ------------------------------------------------------------------------------------
@@ -369,7 +396,7 @@ test('two sets: one is made beside the other, they change places and back, and w
   put(true, '1', 'h3', OWN_MODEL, '02');
   await bringIn(db, OWN_MODEL);
   assert.deepEqual(rows(), [`1 h3 ${OWN_MODEL} 02 c/1 0E`, '2 h2 c/1 0B']);
-  // Another model of Crowl's: beside its own only the newest is kept.
+  // Another model of Crowler's: beside its own only the newest is kept.
   put(true, '1', 'h3', 'd/1', '0F');
   assert.equal(rows()[0], `1 h3 ${OWN_MODEL} 02 d/1 0F`);
   await bringIn(db, 'd/1');
@@ -401,9 +428,9 @@ const said = (key: string, text: string) => db.prepare("insert into chunk_text (
 let guest: Guest;
 /** Looks at once, and again, until it goes like this (for a good while: the computer may be busy). */
 async function until(what: string | (() => boolean), ms = 90_000) {
-  const there = () => (typeof what === 'string' ? crowlState(db).status === what : what());
+  const there = () => (typeof what === 'string' ? crowlerState(db).status === what : what());
   for (const end = Date.now() + ms; !there(); ) {
-    if (Date.now() > end) assert.fail(`never ${typeof what === 'string' ? what : 'so'}: ${crowlState(db).status}`);
+    if (Date.now() > end) assert.fail(`never ${typeof what === 'string' ? what : 'so'}: ${crowlerState(db).status}`);
     guest.soon(0);
     await sleep(5);
   }
@@ -413,7 +440,7 @@ const have = (table: string, model: string, beside?: string) =>
   (db.prepare(`select count(*) as n from ${table} where model = ?${beside ? ' and other_model = ?' : ''}`).get(...[model, beside].filter((x) => x !== undefined)) as { n: number }).n;
 const TABLES: Record<string, number> = { memory_vectors: 2, session_vectors: 2, browser_vectors: 2, kb_vectors: 1, app_data_vec: 1 };
 
-test('without Crowl: search by meaning with the model here', async () => {
+test('without Crowler: search by meaning with the model here', async () => {
   kvSet(db, 'memory.meaning', '1');
   setEmbedderForTests(own);
   vec.setCodebookForTests(new Float32Array(vec.DIM * 16).map((_, i) => -0.12 + ((i % 16) * 0.24) / 15));
@@ -446,23 +473,23 @@ test('without Crowl: search by meaning with the model here', async () => {
   assert.equal(await foundElsewhere('anything', ['catalog']), null);
 });
 
-test('Crowl starts: its vectors are made beside those in use, what there is to find is handed over, and then it does the searching', async () => {
-  await crowl.open();
-  crowl.learning = 5;
+test('Crowler starts: its vectors are made beside those in use, what there is to find is handed over, and then it does the searching', async () => {
+  await crowler.open();
+  crowler.learning = 5;
   await until('getting-ready');
   assert.equal(meaningReady(), true, 'Hydor goes on searching meanwhile');
   await until(() => lent() !== null);
-  assert.equal(crowlState(db).status, 'getting-ready', 'its vectors are in use, but it still learns what was handed over');
+  assert.equal(crowlerState(db).status, 'getting-ready', 'its vectors are in use, but it still learns what was handed over');
   assert.equal(await foundElsewhere('anything', ['catalog']), null, 'so it is not asked yet');
-  crowl.learning = 0;
+  crowler.learning = 0;
   await until('in-use');
   assert.ok(told.some((e) => (e as { id?: string }).id === 'memory'), 'the pages hear of it');
-  const name = `crowl-one/${WAY}`;
+  const name = `crowler-one/${WAY}`;
   assert.equal(vec.VECTOR_MODEL, name);
   for (const [table, n] of Object.entries(TABLES)) assert.equal(have(table, name, OWN_MODEL), n, `${table}: all have one, and keep the other`);
   assert.ok(have('find_vectors', name) >= shippedItems(db).length, 'what ships has its vectors made here');
-  assert.equal(crowl.asked.query, SAMPLES.length, 'the samples, once');
-  const app = crowl.app;
+  assert.equal(crowler.asked.query, SAMPLES.length, 'the samples, once');
+  const app = crowler.app;
   assert.deepEqual([...app.has.keys()].sort(), [...KINDS, API_LIST].sort());
   assert.deepEqual([...app.has.get('sessions')!.keys()], ['s:claude:lisbon'], 'nothing of a confidential session');
   assert.ok(app.has.get('api')!.size > 20 && app.has.get('guide')!.size > 100);
@@ -470,13 +497,13 @@ test('Crowl starts: its vectors are made beside those in use, what there is to f
 
 test('in use: the search box, agents’ questions about the app and its settings, notes and messages', async () => {
   // The stand-in makes over a thousand vectors at its first search: too slow for the search box where the computer is busy.
-  crowl.warm();
+  crowler.warm();
   const before = { ...asked };
-  crowl.log.length = 0;
+  crowler.log.length = 0;
   const r = await findAll(d, 'keep the computer from dozing');
   assert.equal(r.meaning, true);
   assert.deepEqual(r.alike.slice(0, 2).map((a) => a.id).sort(), ['guide:app#keep-the-computer-awake', 'opt:general:Keep the computer awake']);
-  const searches = crowl.log.filter((l) => l.at === 'POST /v1/search');
+  const searches = crowler.log.filter((l) => l.at === 'POST /v1/search');
   assert.deepEqual(searches.map((s) => [s.body.typing, s.body.as_is, s.body.filter.sources.includes('sessions')]).sort(), [[true, true, false], [true, true, true]].sort());
   assert.equal((await findAll(d, 'holiday in Lisbon')).sessions[0]?.key, 'claude:lisbon');
   // Its order leads, whatever the vectors here say.
@@ -495,7 +522,7 @@ test('in use: the search box, agents’ questions about the app and its settings
   assert.ok(found.flatMap((s) => s.options).length <= 10);
   const none = (await listSettings({ app: null as never }, { q: 'computer dozing overnight', section: 'memory', values: '0' })).sections as { id: string }[];
   assert.ok(none.every((s) => s.id === 'memory'), 'only of the section asked for');
-  // Vectors come from Crowl, on Hydor's scale.
+  // Vectors come from Crowler, on Hydor's scale.
   const v = (await queryVector(db, 'something nobody wrote about', { wait: true }))!;
   assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-5);
   assert.deepEqual(asked, before, 'the model here is not asked');
@@ -503,22 +530,22 @@ test('in use: the search box, agents’ questions about the app and its settings
 });
 
 test('in use: what is new is handed over and gets its vector; what is gone goes', async () => {
-  crowl.log.length = 0;
+  crowler.log.length = 0;
   const s = session('porto', 'Repair of the garden gate');
   onEvent({ t: 'sessions', upsert: [s] }, d);
-  await until(() => crowl.app.has.get('sessions')!.has('s:claude:porto'));
-  const taken = crowl.log.filter((l) => l.at === 'POST /v1/ingest/sessions');
+  await until(() => crowler.app.has.get('sessions')!.has('s:claude:porto'));
+  const taken = crowler.log.filter((l) => l.at === 'POST /v1/ingest/sessions');
   assert.deepEqual(taken.map((t) => [t.body.items?.length, t.body.done]), [[1, 'part']], 'only what changed');
   // The same again: nothing is sent.
   onEvent({ t: 'sessions', upsert: [s] }, d);
   await sleep(30);
   guest.soon(0);
   await sleep(30);
-  assert.equal(crowl.count('POST /v1/ingest/sessions'), 1);
+  assert.equal(crowler.count('POST /v1/ingest/sessions'), 1);
   summaries.delete(s.key);
   onEvent({ t: 'sessions', upsert: [], remove: [s.key] }, d);
-  await until(() => !crowl.app.has.get('sessions')!.has('s:claude:porto'));
-  assert.deepEqual([...crowl.app.has.get('sessions')!.keys()], ['s:claude:lisbon']);
+  await until(() => !crowler.app.has.get('sessions')!.has('s:claude:porto'));
+  assert.deepEqual([...crowler.app.has.get('sessions')!.keys()], ['s:claude:lisbon']);
 });
 
 test('a text its model cannot read gets a vector that is like nothing, and the others theirs', async () => {
@@ -526,10 +553,10 @@ test('a text its model cannot read gets a vector that is like nothing, and the o
   assert.ok(Math.hypot(...a) > 0.99 && Math.hypot(...c) > 0.99);
   assert.ok(alike(a, b) < alike(a, c), 'no words of its own');
   assert.ok(await embed(db, ['an unreadable one'], 'document', { wait: true }), 'alone too');
-  crowl.paused = true;
+  crowler.paused = true;
   assert.equal(await embed(db, ['The first text'], 'document', { wait: true }), null, 'paused: not now');
   assert.ok(await queryVector(db, 'a question', { wait: false }), 'but questions are answered');
-  crowl.paused = false;
+  crowler.paused = false;
 });
 
 /** How often Hydor looks in vain until it searches by itself. */
@@ -541,12 +568,12 @@ async function looks(): Promise<number> {
   return Infinity;
 }
 
-test('Crowl is closed: after a little Hydor searches by itself, with the vectors it had; opened again, nothing is made anew', async () => {
-  const name = `crowl-one/${WAY}`;
-  await crowl.close();
+test('Crowler is closed: after a little Hydor searches by itself, with the vectors it had; opened again, nothing is made anew', async () => {
+  const name = `crowler-one/${WAY}`;
+  await crowler.close();
   const before = { ...asked };
   assert.equal(await looks(), 4, 'it may only be starting anew');
-  assert.equal(crowlState(db).status, 'away');
+  assert.equal(crowlerState(db).status, 'away');
   assert.equal(vec.VECTOR_MODEL, OWN_MODEL);
   assert.equal(await foundElsewhere('anything', ['catalog']), null);
   for (const [table, n] of Object.entries(TABLES)) assert.equal(have(table, OWN_MODEL, name), n, table);
@@ -554,128 +581,159 @@ test('Crowl is closed: after a little Hydor searches by itself, with the vectors
   await backfill(db);
   assert.equal((await findAll(d, 'holiday in Lisbon')).sessions[0]?.key, 'claude:lisbon');
   await makeWaiting(db);
-  // (The other text: a session that came and went while Crowl's vectors were in use.)
+  // (The other text: a session that came and went while Crowler's vectors were in use.)
   assert.ok(asked.document - before.document <= 2, `${asked.document - before.document} texts`);
-  const theirs = { ...crowl.asked };
-  await crowl.open();
+  const theirs = { ...crowler.asked };
+  await crowler.open();
   await until('in-use');
   assert.equal(vec.VECTOR_MODEL, name);
-  assert.equal(crowl.asked.document - theirs.document, 1, 'the new note');
-  assert.equal(crowl.asked.query, theirs.query, 'how its vectors are turned is known');
+  assert.equal(crowler.asked.document - theirs.document, 1, 'the new note');
+  assert.equal(crowler.asked.query, theirs.query, 'how its vectors are turned is known');
   assert.equal(have('memory_vectors', name), 3);
 });
 
-test('Crowl is closed while somebody searches: the model here is back sooner; and at once when Crowl says no', async () => {
+test('Crowler is closed while somebody searches: the model here is back sooner; and at once when Crowler says no', async () => {
   // A question put to it, or one while it is known to be away.
   for (const o of [{ wait: true }, { wait: false }]) {
-    await crowl.close();
+    await crowler.close();
     assert.ok(lent());
     if (!o.wait) await guest.look();
     assert.equal(await queryVector(db, `the ferry on Sundays, ${o.wait}`, o), null);
     assert.equal(await looks(), o.wait ? 2 : 1);
     assert.ok(await queryVector(db, 'the ferry on Mondays', { wait: false }), 'its own model answers');
-    await crowl.open();
+    await crowler.open();
     await until('in-use');
   }
-  crowl.meaning = 'off';
+  crowler.meaning = 'off';
   assert.equal(await looks(), 1);
-  crowl.meaning = 'ready';
+  crowler.meaning = 'ready';
   await until('in-use');
 });
 
-test('another model in Crowl: its own set, made while Hydor’s own does the searching', async () => {
-  crowl.model = 'crowl-two';
-  crowl.make = madeUp('two', 0.2);
-  const name = `crowl-two/${WAY}`;
+test('another model in Crowler: its own set, made while Hydor’s own does the searching', async () => {
+  crowler.model = 'crowler-two';
+  crowler.make = madeUp('two', 0.2);
+  const name = `crowler-two/${WAY}`;
   assert.equal(await embed(db, ['The first text'], 'document', { wait: true }), null, 'vectors of two models are never mixed');
   await until(() => lent()?.set.name === name);
   await until('in-use');
   for (const [table, n] of Object.entries(TABLES)) assert.equal(have(table, name), table === 'memory_vectors' ? 3 : n, table);
-  assert.equal((db.prepare("select count(*) as n from memory_vectors where other_model like 'crowl-one%'").get() as { n: number }).n, 0);
-  crowl.warm();
+  assert.equal((db.prepare("select count(*) as n from memory_vectors where other_model like 'crowler-one%'").get() as { n: number }).n, 0);
+  crowler.warm();
   assert.equal((await findAll(d, 'holiday in Lisbon')).sessions[0]?.key, 'claude:lisbon');
 });
 
 test('a model that tells nothing apart, one on a server, one that is still coming', async () => {
   // On a server: no text of Hydor's goes there, so it searches by itself.
-  crowl.local = false;
+  crowler.local = false;
   await until('elsewhere');
   await until(() => lent() === null);
-  crowl.local = true;
+  crowler.local = true;
   await until('in-use');
   // Useless ones are left alone.
-  crowl.model = 'crowl-blind';
-  const make = crowl.make;
-  crowl.make = (t) => direction(`blind ${t}`, 768);
+  crowler.model = 'crowler-blind';
+  const make = crowler.make;
+  crowler.make = (t) => direction(`blind ${t}`, 768);
   await until('unfit');
   assert.equal(lent(), null);
-  const n = crowl.asked.query;
+  const n = crowler.asked.query;
   guest.soon(0);
   await sleep(30);
-  assert.equal(crowl.asked.query, n, 'the samples are not put to it again');
-  crowl.model = 'crowl-two';
-  crowl.make = make;
+  assert.equal(crowler.asked.query, n, 'the samples are not put to it again');
+  crowler.model = 'crowler-two';
+  crowler.make = make;
   await until('in-use');
-  crowl.meaning = 'soon';
+  crowler.meaning = 'soon';
   await until('getting-ready');
-  crowl.meaning = 'ready';
+  crowler.meaning = 'ready';
   await until('in-use');
 });
 
 test('the app ended while the sets changed places: finished at the next start', async () => {
-  const name = `crowl-two/${WAY}`;
+  const name = `crowler-two/${WAY}`;
   guest.stop();
   // As if it had been ended half-way through going back to its own.
-  kvSet(db, 'crowl.set', '');
-  kvSet(db, 'crowl.moving', '1');
+  kvSet(db, 'crowler.set', '');
+  kvSet(db, 'crowler.moving', '1');
   db.prepare('update memory_vectors set model = other_model, code = other_code, other_model = model, other_code = code where entry = 1 and other_model is not null').run();
   borrow(db, null);
-  await crowl.close();
+  await crowler.close();
   guest = new Guest(d);
   guest.start();
   await until('away');
-  assert.equal(kvGet(db, 'crowl.moving'), '');
+  assert.equal(kvGet(db, 'crowler.moving'), '');
   assert.equal(vec.VECTOR_MODEL, OWN_MODEL);
   assert.equal(have('memory_vectors', OWN_MODEL, name) + have('memory_vectors', name), 3);
-  await crowl.open();
+  await crowler.open();
   await until('in-use');
-  // Started again with Crowl's in use: they are from the first moment.
+  // Started again with Crowler's in use: they are from the first moment.
   guest.stop();
   borrow(db, null);
   guest = new Guest(d);
   guest.start();
   assert.equal(vec.VECTOR_MODEL, name);
-  const n = crowl.asked.document;
+  const n = crowler.asked.document;
   await until('in-use');
-  assert.equal(crowl.asked.document, n, 'and nothing is made anew');
-  assert.equal(crowl.count('POST /v1/ingest/catalog') > 0, true);
+  assert.equal(crowler.asked.document, n, 'and nothing is made anew');
+  assert.equal(crowler.count('POST /v1/ingest/catalog') > 0, true);
 });
 
-test('turned off: Crowl forgets Hydor; on again, it starts anew', async () => {
-  setCrowlOn(db, false);
-  await until(() => lent() === null && crowl.apps.size === 0);
-  assert.deepEqual(crowlState(db), { on: false, status: 'off' });
+test('what was kept while the app was called Crowl moves over: the vectors in place, the key, and that it is off', async () => {
+  const kept = () => (db.prepare("select k from kv where k like 'crowl%' order by k").all() as { k: string }[]).map((r) => r.k);
+  guest.stop();
+  borrow(db, null);
+  const names = kept();
+  const [made, keys] = [crowler.asked.document, crowler.count('POST /v1/apps/connect')];
+  // As the version before left it: Crowl's names, also for its model, whose vectors are the same ones.
+  db.prepare("update kv set k = 'crowl' || substr(k, 8), v = replace(v, 'crowler-', 'crowl-') where k like 'crowler.%'").run();
+  const both = (db.prepare("select name from sqlite_master where type = 'table' and sql like '%other_model%' order by name").all() as { name: string }[]).map((t) => t.name);
+  assert.deepEqual(both, ['app_data_vec', 'browser_vectors', 'find_vectors', 'kb_vectors', 'memory_vectors', 'session_vectors']);
+  for (const table of both) db.exec(`update ${table} set model = replace(model, 'crowler-', 'crowl-'), other_model = replace(other_model, 'crowler-', 'crowl-')`);
+  assert.equal(have('memory_vectors', `crowl-two/${WAY}`), 3);
+  guest = new Guest(d);
+  guest.start();
+  assert.equal(vec.VECTOR_MODEL, `crowler-two/${WAY}`);
+  assert.deepEqual(kept(), names);
+  for (const table of both) assert.equal((db.prepare(`select count(*) as n from ${table} where model like 'crowl-%' or other_model like 'crowl-%'`).get() as { n: number }).n, 0, table);
+  assert.equal(have('memory_vectors', `crowler-two/${WAY}`), 3);
+  await until('in-use');
+  assert.equal(crowler.asked.document, made, 'nothing is made anew');
+  assert.equal(crowler.count('POST /v1/apps/connect'), keys, 'and no other key is asked for');
+  const other = openDb(path.join(tmp, 'named.db'));
+  kvSet(other, 'crowl.on', '0');
+  fromCrowl(other);
+  assert.equal(crowlerOn(other), false);
+  kvSet(other, 'crowl.on', '1');
+  fromCrowl(other);
+  assert.equal(crowlerOn(other), false, 'what stands under the new name is newer');
+  assert.equal(kvGet(other, 'crowl.on'), undefined);
+});
+
+test('turned off: Crowler forgets Hydor; on again, it starts anew', async () => {
+  setCrowlerOn(db, false);
+  await until(() => lent() === null && crowler.apps.size === 0);
+  assert.deepEqual(crowlerState(db), { on: false, status: 'off' });
   assert.equal(await foundElsewhere('anything', ['catalog']), null);
-  const n = crowl.log.length;
+  const n = crowler.log.length;
   guest.soon(0);
   await sleep(30);
-  assert.equal(crowl.log.length, n, 'and is left alone');
-  crowl.shut = true;
-  setCrowlOn(db, true);
+  assert.equal(crowler.log.length, n, 'and is left alone');
+  crowler.shut = true;
+  setCrowlerOn(db, true);
   await until('shut-out');
-  crowl.shut = false;
+  crowler.shut = false;
   // Let in again by the person: turned off and on here, Hydor asks once more.
-  setCrowlOn(db, false);
-  setCrowlOn(db, true);
+  setCrowlerOn(db, false);
+  setCrowlerOn(db, true);
   await until('in-use');
-  // Search by meaning off: nothing of it is wanted from Crowl either.
+  // Search by meaning off: nothing of it is wanted from Crowler either.
   kvSet(db, 'memory.meaning', '0');
-  await until(() => crowl.apps.size === 0 && lent() === null);
+  await until(() => crowler.apps.size === 0 && lent() === null);
   kvSet(db, 'memory.meaning', '1');
   await until('in-use');
 });
 
-test('no model here: Crowl’s is in use at once, and none is set up while it comes', async () => {
+test('no model here: Crowler’s is in use at once, and none is set up while it comes', async () => {
   guest.stop();
   borrow(db, null);
   setEmbedderForTests(null);
@@ -684,16 +742,16 @@ test('no model here: Crowl’s is in use at once, and none is set up while it co
   tables(d2.db);
   kvSet(d2.db, 'memory.meaning', '1');
   store.addEntry(d2.db, { ...G, text: 'The ferry does not run on Sundays.' }, { source: 'user' });
-  await crowl.close();
-  crowl.meaning = 'soon';
-  await crowl.open();
+  await crowler.close();
+  crowler.meaning = 'soon';
+  await crowler.open();
   const g = new Guest(d2);
   assert.ok((await g.look()) > 0);
   assert.equal(lent(), null);
-  crowl.meaning = 'ready';
-  crowl.learning = 1;
+  crowler.meaning = 'ready';
+  crowler.learning = 1;
   await g.look();
-  assert.equal(vec.VECTOR_MODEL, `crowl-two/${WAY}`, 'though not everything has a vector yet');
+  assert.equal(vec.VECTOR_MODEL, `crowler-two/${WAY}`, 'though not everything has a vector yet');
   assert.equal(meaningState(d2.db).status, 'ready');
   for (let i = 0; i < 400 && meaningState(d2.db).embedded < 1; i++) await sleep(20);
   g.stop();
@@ -764,7 +822,7 @@ for (const [name, fn] of tests) {
   }
 }
 guest!?.stop();
-await crowl.close().catch(() => {});
+await crowler.close().catch(() => {});
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${passed}/${tests.length} passed`);
 process.exit(process.exitCode ?? 0);

@@ -1,7 +1,7 @@
-// Two sets of vectors. Search by meaning works with one model's vectors at a time: the app's own, or those of Crowl,
-// another app on this computer that lends its model (server/crowl). The two cannot be compared with each other, so
+// Two sets of vectors. Search by meaning works with one model's vectors at a time: the app's own, or those of Crowler,
+// another app on this computer that lends its model (server/crowler). The two cannot be compared with each other, so
 // every stored vector says whose it is (`model`), and its row keeps the other set's beside it (`other_model`,
-// `other_code`). One set can so be made ready while the other is in use, and when Crowl is closed and opened again
+// `other_code`). One set can so be made ready while the other is in use, and when Crowler is closed and opened again
 // nothing is made anew. The tables only gain the two columns: the version of the app before this reads them as ever.
 import type { DB } from '../db.ts';
 import { CODEBOOK } from './codebook.ts';
@@ -34,10 +34,18 @@ export function keepVector(table: string, keys: string[], more: string[] = [], a
     const beside = (col: string) => `other_${col} = case when model = excluded.model then other_${col} else excluded.${col} end`;
     return `${start}code = case when model = excluded.model then excluded.code else code end, ${beside('model')}, ${beside('code')}${more.includes('hash') ? ' where hash = excluded.hash' : ''}`;
   }
-  // Of an older model of Crowl's nothing is kept: beside stays the app's own.
+  // Of an older model of Crowler's nothing is kept: beside stays the app's own.
   const beside = (col: string) =>
     `other_${col} = case ${more.includes('hash') ? 'when hash <> excluded.hash then null ' : ''}when model <> excluded.model and '${OWN_MODEL}' in (model, excluded.model) then ${col} else other_${col} end`;
   return `${start}${beside('model')}, ${beside('code')}, ${[...more, 'model', 'code'].map((c) => `${c} = excluded.${c}`).join(', ')}`;
+}
+
+/** What made vectors has another name, and is the same: sets whose name begins with `from` begin with `to` now, and the vectors stay. */
+export function renameSets(db: DB, from: string, to: string) {
+  for (const table of TABLES) {
+    const have = columns(db, table);
+    for (const c of ['model', 'other_model']) if (have.has(c)) db.prepare(`update ${table} set ${c} = ? || substr(${c}, ?) where substr(${c}, 1, ?) = ?`).run(to, from.length + 1, from.length, from);
+  }
 }
 
 /**

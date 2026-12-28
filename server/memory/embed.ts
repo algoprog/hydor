@@ -7,7 +7,7 @@
 // on its own a minute after the app first starts, at once when someone turns it on. The worker starts when needed, only
 // when enough memory is free, and quits after a few idle minutes, so a computer with 8 GB is never short. Until it
 // answers, memory is searched by words alone, and notes get their vectors in the background once it does.
-// When Crowl, another app, runs on this computer and lends its model (server/crowl), that makes the vectors instead,
+// When Crowler, another app, runs on this computer and lends its model (server/crowler), that makes the vectors instead,
 // a set of its own (two-sets.ts), and the model here is neither set up nor started.
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -422,7 +422,7 @@ export async function embedForApp(db: DB, texts: string[], kind: Kind, o: { sign
     if (!worker?.ready) {
       if (!envReady() && lender) {
         const vectors = await fromLender(lender, texts, kind, 20_000);
-        return vectors ? { ok: true, vectors, model: lender.set.name } : { ok: false, why: 'starting', detail: 'Crowl cannot make vectors now.' };
+        return vectors ? { ok: true, vectors, model: lender.set.name } : { ok: false, why: 'starting', detail: 'Crowler cannot make vectors now.' };
       }
       if (!envReady()) return { ok: false, why: 'not-set-up', detail: 'Search by meaning is not set up in this Hydor (its model is not here).' };
       if (status === 'failed') return { ok: false, why: 'failed', detail: detail ?? 'The model stopped.' };
@@ -847,7 +847,7 @@ export const meaningStarting = (db: DB) => meaningOn(db) && !stub && !lender && 
 export function meaningState(db: DB): MeaningState {
   if (!counted || Date.now() - counted.at > 5000) counted = { at: Date.now(), v: vectorCounts(db) };
   const on = meaningOn(db);
-  if (on && lender) return { on, ...(lender.ready() ? { status: 'ready' } : { status: 'starting', detail: 'Waiting for Crowl' }), model: MODEL, ...counted.v };
+  if (on && lender) return { on, ...(lender.ready() ? { status: 'ready' } : { status: 'starting', detail: 'Waiting for Crowler' }), model: MODEL, ...counted.v };
   const s: MeaningState['status'] = !on ? 'off' : status === 'off' ? (envReady() ? 'ready' : 'setting-up') : status;
   let d = detail;
   if (on && s === 'ready' && !d) d = worker?.ready ? 'Loaded' : 'Starts when needed, and stops after a few idle minutes';

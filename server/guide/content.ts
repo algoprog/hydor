@@ -162,12 +162,12 @@ function sectionOf(id: string): Omit<Hit, 'score'> | null {
 }
 
 /**
- * The sections that answer a question: by words and by meaning, the two lists merged by rank; or as Crowl finds them,
- * while it does the searching (server/crowl), the API's too, which have no vectors here.
+ * The sections that answer a question: by words and by meaning, the two lists merged by rank; or as Crowler finds them,
+ * while it does the searching (server/crowler), the API's too, which have no vectors here.
  */
 export async function findSections(db: DB, query: string, limit = 5): Promise<Hit[]> {
-  const crowls = (await foundElsewhere(query, ['guide', API_LIST], { limit: limit * 2 }))?.map(sectionOf).filter((h) => !!h);
-  if (crowls?.length) return crowls.slice(0, limit).map((h, i) => ({ ...h, score: 1 / (1 + i) }));
+  const byCrowler = (await foundElsewhere(query, ['guide', API_LIST], { limit: limit * 2 }))?.map(sectionOf).filter((h) => !!h);
+  if (byCrowler?.length) return byCrowler.slice(0, limit).map((h, i) => ({ ...h, score: 1 / (1 + i) }));
   const lists = [findByWords(query, 12), await findByMeaning(db, query, 12)];
   const merged = new Map<string, Hit>();
   for (const list of lists)

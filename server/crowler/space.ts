@@ -1,10 +1,10 @@
-// Crowl's vectors as Hydor works with them. Every model has a scale of its own: with Hydor's, two texts that have nothing
-// to do with each other score about 0.43 and a question and its answer about 0.5; with Crowl's it is 0.1 and 0.6. All that
+// Crowler's vectors as Hydor works with them. Every model has a scale of its own: with Hydor's, two texts that have nothing
+// to do with each other score about 0.43 and a question and its answer about 0.5; with Crowler's it is 0.1 and 0.6. All that
 // Hydor decides by such numbers (which notes say the same, what is about a question at all) was set on the scale of its
-// own model, so Crowl's vectors are put on that scale. Two extra numbers do it, the same in every vector of a kind: a text
+// own model, so Crowler's vectors are put on that scale. Two extra numbers do it, the same in every vector of a kind: a text
 // becomes [y·v, c, 0] and a question [x·v, d, rest], both still of length one. A score of the two is then x·y·(v·v) + c·d,
-// and of two texts y²·(v·v) + c²: the order of what is found stays as Crowl's model has it, only the numbers move.
-// How far, forty-eight questions and their answers tell (samples.ts), embedded once for each model Crowl comes with.
+// and of two texts y²·(v·v) + c²: the order of what is found stays as Crowler's model has it, only the numbers move.
+// How far, forty-eight questions and their answers tell (samples.ts), embedded once for each model Crowler comes with.
 // They also tell how much further a right answer stands out from the others than with Hydor's model (vectors.ts, spread).
 import { DIM, vectorSet, type VectorSet } from '../memory/vectors.ts';
 

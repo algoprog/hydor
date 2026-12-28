@@ -1,8 +1,8 @@
-// What there is to find in Hydor, handed to Crowl, which says in which order it fits what someone types (index.ts). Each
-// list of the search box (find/sources.ts) is a collection of its own there, with the short texts the box goes by: Crowl
+// What there is to find in Hydor, handed to Crowler, which says in which order it fits what someone types (index.ts). Each
+// list of the search box (find/sources.ts) is a collection of its own there, with the short texts the box goes by: Crowler
 // finds the right thing best by those too (against titles and whole texts apart, measured: scripts/memory-embeddings). The
 // guide's part for agents, the API, is one more, each section whole. Only what changed is handed over. Notes, messages and
-// documents are not: Hydor searches those itself, with vectors of Crowl's; nor is what a confidential session is called.
+// documents are not: Hydor searches those itself, with vectors of Crowler's; nor is what a confidential session is called.
 import { AGENT_TOPICS, plainText } from '../../shared/guide.ts';
 import { confidentialKey } from '../confidential/index.ts';
 import { API_LIST, hashOf, listNow, type D } from '../find/index.ts';
@@ -10,7 +10,7 @@ import { KINDS, type Kind } from '../find/sources.ts';
 import { guideTopics } from '../guide/content.ts';
 import type { Link } from './link.ts';
 
-/** An item as Crowl takes it: its version is the hash of what is searched. */
+/** An item as Crowler takes it: its version is the hash of what is searched. */
 interface Thing {
   id: string;
   title?: string;
@@ -25,11 +25,11 @@ const LISTS = [...KINDS, API_LIST];
 const AT_ONCE = 300;
 
 export class Things {
-  /** What Crowl has of each list: every id with its version. A list that is not here was not compared since the start. */
+  /** What Crowler has of each list: every id with its version. A list that is not here was not compared since the start. */
   private there = new Map<string, Map<string, string>>();
   private stale = new Set(LISTS);
   private times = 0;
-  /** Crowl knows by meaning what was handed over: it can be asked. */
+  /** Crowler knows by meaning what was handed over: it can be asked. */
   learned = false;
 
   constructor(
@@ -37,7 +37,7 @@ export class Things {
     private link: Link,
   ) {}
 
-  /** Crowl has nothing of Hydor's (any more). */
+  /** Crowler has nothing of Hydor's (any more). */
   lost() {
     this.times++;
     this.there.clear();
@@ -50,7 +50,7 @@ export class Things {
     this.stale.add(list);
   }
 
-  /** Hands over what is new and takes back what is gone; false when Crowl did not take it all: it is tried again. */
+  /** Hands over what is new and takes back what is gone; false when Crowler did not take it all: it is tried again. */
   async handOver(): Promise<boolean> {
     for (const list of [...this.stale]) {
       this.stale.delete(list);
@@ -96,7 +96,7 @@ export class Things {
       .map((it): Thing => ({ id: it.id, text: it.text, ...(list === 'guide' ? { kind: 'document' } : {}), version: it.hash }));
   }
 
-  /** The ids of what fits, best first; null when Crowl cannot say now. */
+  /** The ids of what fits, best first; null when Crowler cannot say now. */
   find = async (query: string, lists: string[], o: { limit?: number; typing?: boolean } = {}): Promise<string[] | null> => {
     if (!this.learned || lists.some((l) => !this.there.has(l))) return null;
     const ask = { text: query, as_is: true, typing: !!o.typing, limit: o.limit ?? 40, filter: { sources: lists } };
