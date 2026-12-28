@@ -485,6 +485,8 @@ const isNews = (m: Queued) => isChildNews(m.text) && !m.images.length && !m.file
 /** How long a session's replies wait before they are handed over again: refused (a spending cap reached), or not taken just now. */
 const JOIN_REFUSED_MS = 60_000;
 const JOIN_AGAIN_MS = 3_000;
+/** How long after a restart of the app a queue goes on whose session's turn ended while it was away: once the app is up. */
+const RESTART_QUEUE_MS = 3_000;
 
 /** What models take as pictures, by a file's extension. */
 const PICTURES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
@@ -796,11 +798,11 @@ export class SessionManager extends EventEmitter {
       this.attach({ key: k, agent: meta.agent, cwd: meta.cwd, adapter, runner, account: opts.account || undefined, apiCredit: !!opts.apiCredit || undefined, ...(acpAgent ? { acpAgent } : {}) });
       if (adapter instanceof AcpLive) adapter.restored();
       console.log(`[restore] reattached ${k} (${adapter.state.status})`);
-      // Still at work: what agents queued for it goes out when its turn ends, as it would have without the restart.
       if (isRunningStatus(adapter.state.status)) this.keepQueueGoing(k);
     }
     this.sweepMcpRunFiles();
     await this.resumeGates();
+    this.queuesAfterRestart();
   }
 
   // ---- listing ---------------------------------------------------------------
@@ -4894,6 +4896,7 @@ export class SessionManager extends EventEmitter {
       this.held.delete(key);
       this.db.prepare('update queued set key = ? where key = ?').run(next, key);
       this.queues.set(next, [...(this.queues.get(next) ?? []), ...queued]);
+      this.setHeld(next, this.held.has(next));
       this.queueSummary(next);
     }
     // The old one, empty, is put away: its agent, its card, its worktree, its place in the list.
@@ -4953,8 +4956,8 @@ export class SessionManager extends EventEmitter {
           return [];
         }
       });
-      // What was sent while it waited was queued (held after a restart): it goes out after this message's turn.
-      if (!this.userStopped.has(key)) this.held.delete(key);
+      // What was sent while it waited was queued: it goes out after this message's turn.
+      if (!this.userStopped.has(key)) this.setHeld(key, false);
       // Its agent may be gone before it ever got a message (the process died, or the server restarted and could not
       // reattach it): started again as it was (same agent, folder, model, mode, account and settings, from its row), with
       // the first message as its request so it gets the notes that fit it. Claude Code and Custom start afresh when there
@@ -5019,9 +5022,19 @@ export class SessionManager extends EventEmitter {
   // ---- queued messages --------------------------------------------------------------
 
   private queues = new Map<string, Queued[]>();
-  /** Queues that wait for Resume: you stopped the agent, or the server restarted. */
+  /** Queues that wait for Resume: you stopped the agent, a spending cap was reached, or a message could not be sent. */
   private held = new Set<string>();
+  /** Queues left by a version that did not keep whether they were on hold (before 0.167.2): held, but for what keepQueueGoing lets go. */
+  private heldUnknown?: Set<string>;
   private queuesLoaded = false;
+
+  /** Puts a queue on hold or lets it go on, in its messages' rows too: after a restart of the app it is as it was. */
+  private setHeld(key: string, held: boolean) {
+    if (held) this.held.add(key);
+    else this.held.delete(key);
+    this.heldUnknown?.delete(key);
+    this.db.prepare('update queued set held = ? where key = ?').run(held ? 1 : 0, key);
+  }
 
   private loadQueues() {
     if (this.queuesLoaded) return;
@@ -5030,11 +5043,36 @@ export class SessionManager extends EventEmitter {
     // nothing sent it (on 23 December 2026 three waited for hours, and Send now said they had gone out).
     this.db.prepare(`update queued set key = (select p.session_key from session_agent_parts p where p.key = queued.key)
       where key in (select key from session_agent_parts where key <> session_key)`).run();
-    for (const r of this.db.prepare('select id, key, text, images, files, created_at, joins from queued order by coalesce(pos, created_at), created_at').all() as { id: string; key: string; text: string; images: string | null; files: string | null; created_at: number; joins: string | null }[]) {
+    const unknown = (this.heldUnknown ??= new Set());
+    for (const r of this.db.prepare('select id, key, text, images, files, created_at, joins, held from queued order by coalesce(pos, created_at), created_at').all() as { id: string; key: string; text: string; images: string | null; files: string | null; created_at: number; joins: string | null; held: number | null }[]) {
       const q = this.queues.get(r.key) ?? [];
       q.push({ id: r.id, text: r.text, images: JSON.parse(r.images ?? '[]'), files: JSON.parse(r.files ?? '[]'), at: r.created_at, joins: joinsOf(r.joins) });
       this.queues.set(r.key, q);
-      this.held.add(r.key); // nothing goes out by itself after a restart
+      if (r.held !== 0) this.held.add(r.key);
+      if (r.held === null) unknown.add(r.key);
+    }
+  }
+
+  /**
+   * After a restart of the app each queue goes on as it would have without it, so that nothing waits for a Resume nobody
+   * knows to press (until 0.167.2 every deploy paused what a person had queued for a session at work, which then finished
+   * and left it there). One on hold stays on hold. Of a session still at work the next message goes when the turn ends, of
+   * one that waits for its plan's limit once it has gone on, and of one whose turn ended while the app was away in a
+   * moment, when the app is up. One whose agent no longer runs (the computer restarted) waits for the person: its
+   * last turn was cut short, and nothing starts an agent by itself then.
+   */
+  private queuesAfterRestart() {
+    this.loadQueues();
+    for (const key of [...this.queues.keys()]) {
+      if (this.held.has(key)) {
+        // From a version that kept no word of it: from now on it is on hold, as any other.
+        if (this.heldUnknown?.has(key)) this.setHeld(key, true);
+        continue;
+      }
+      const a = this.lives.get(key)?.adapter;
+      if (isRunningStatus(a?.state.status) || this.delivering(key) || this.gates.has(key) || this.resumeLookup?.(key) !== undefined) continue;
+      if (a?.state.status === 'idle' && !a.limitStopped && !a.signedOut) setTimeout(() => this.dispatchQueued(key), RESTART_QUEUE_MS).unref?.();
+      else this.holdQueue(key);
     }
   }
 
@@ -5094,7 +5132,7 @@ export class SessionManager extends EventEmitter {
     const m = { id: crypto.randomUUID(), text, images: saved, files: this.saveFiles(files), at: Date.now() };
     this.db.prepare('insert into queued (id, key, text, images, files, created_at) values (?, ?, ?, ?, ?, ?)').run(m.id, key, m.text, JSON.stringify(m.images), JSON.stringify(m.files), m.at);
     this.queues.set(key, [...(this.queues.get(key) ?? []), m]);
-    if (hold) this.held.add(key);
+    this.setHeld(key, hold || this.held.has(key));
     this.queueSummary(key);
     const st = this.lives.get(key)?.adapter.state.status;
     if (st === 'idle' && !this.held.has(key)) this.dispatchQueued(key);
@@ -5188,16 +5226,25 @@ export class SessionManager extends EventEmitter {
     });
   }
 
-  private dispatchQueued(key: string) {
+  /**
+   * Sends what goes out next to a session's agent that is free. `start` (Resume): also to one whose last turn failed, and
+   * to one that no longer runs, which starts with it (deliver); nothing else starts an agent for its queue.
+   */
+  private dispatchQueued(key: string, start = false) {
     if (this.agentSwitches?.has(key)) return;
     const waitingLimit = !!this.switching?.has(key) || !!this.limitHits?.has(key) || this.resumeLookup?.(key) !== undefined;
-    if (this.held.has(key) || this.gates.has(key) || waitingLimit || this.lives.get(key)?.adapter.state.status !== 'idle') return;
+    const free = () => {
+      const st = this.lives.get(key)?.adapter.state.status;
+      return st === 'idle' || (start && (st === undefined || st === 'error') && !this.delivering(key));
+    };
+    if (this.held.has(key) || this.gates.has(key) || waitingLimit || !free()) return;
     // What was handed over for the turn that just ended and was not taken in begins the agent's next one: nothing goes beside it.
     if (this.lives.get(key)?.adapter.joining?.size) return this.afterJoins(key);
     // A capability may refuse it (a spending cap reached): the queue then waits for you.
     beforeSend(key).then(
       () => {
-        if (this.agentSwitches?.has(key)) return;
+        // Resume pressed twice: one message starts the agent, the next goes when its turn ends.
+        if (this.agentSwitches?.has(key) || (start && !free())) return;
         const next = this.takeNext(key);
         if (!next) return;
         this.deliver(key, next.length === 1 ? next[0] : { ...next[0], text: next.map((m) => m.text).join('\n\n') }).catch((e) => {
@@ -5232,6 +5279,7 @@ export class SessionManager extends EventEmitter {
     q.splice(Math.max(0, pos), 0, ...ms);
     this.queues.set(key, q);
     for (const m of ms) this.db.prepare('insert into queued (id, key, text, images, files, created_at) values (?, ?, ?, ?, ?, ?)').run(m.id, key, m.text, JSON.stringify(m.images), JSON.stringify(m.files), m.at);
+    this.setHeld(key, this.held.has(key));
     this.reorderQueued(key, q.map((m) => m.id));
   }
 
@@ -5418,28 +5466,30 @@ export class SessionManager extends EventEmitter {
 
   private holdQueue(key: string) {
     if (this.queues.get(key)?.length) {
-      this.held.add(key);
+      this.setHeld(key, true);
       this.queueSummary(key);
     }
   }
 
-  resumeQueue(key: string) {
-    this.held.delete(key);
+  /** Lets a queue on hold go on. `start` (the person asked for it): an agent that no longer runs starts with its next message. */
+  resumeQueue(key: string, start = false) {
+    this.loadQueues();
+    this.setHeld(key, false);
     this.queueSummary(key);
-    this.dispatchQueued(key);
+    this.dispatchQueued(key, start);
     void this.joinNews(key);
   }
 
   /**
-   * After a restart every queue waits for Resume (loadQueues), except that of a session still at work which holds only
-   * what agents sent each other (a lead's messages, its Hydor subagents' reports): that goes out when the turn ends, as it
-   * would have without the restart (queueGoesOn says why).
+   * The queue of a session still at work after a restart, left by a version that did not keep whether it was on hold
+   * (heldUnknown): one with only what agents sent each other goes on (queueGoesOn says why), any other waits for Resume.
    */
   private keepQueueGoing(key: string) {
     this.loadQueues();
-    const q = this.queues.get(key);
-    const queue = (q ?? []).map((m) => ({ text: m.text, at: m.at, attachments: m.images.length + m.files.length }));
-    if (queueGoesOn(queue, sessionExtra(this.db, key)) && this.held.delete(key)) {
+    if (!this.heldUnknown?.has(key)) return;
+    const queue = (this.queues.get(key) ?? []).map((m) => ({ text: m.text, at: m.at, attachments: m.images.length + m.files.length }));
+    if (queueGoesOn(queue, sessionExtra(this.db, key))) {
+      this.setHeld(key, false);
       this.queueSummary(key);
       void this.joinNews(key);
     }

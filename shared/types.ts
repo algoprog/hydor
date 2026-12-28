@@ -553,7 +553,7 @@ export interface SessionSummary {
   endedAt?: number;
   /** A message is on its way to the agent, possibly already off the queue but still starting the next turn. */
   delivering?: boolean;
-  /** Messages waiting for the running turn to end; `queueHeld` after you stopped the agent (or a restart). */
+  /** Messages waiting for the running turn to end; `queueHeld` while they wait for Resume (you stopped the agent, a cap was reached, one could not be sent). */
   queue?: QueuedMessage[];
   queueHeld?: boolean;
   /** Messages the person set to send later (Send later in the message box), soonest first. */

@@ -782,8 +782,8 @@ A message from another session shows its sender and a preview. Select the previe
 - A Hydor subagent's reply does not wait for the turn to end when the agent can take it in as it works ([How replies come back](/guide/research#how-replies-come-back)).
   - It shows with "goes in at the next step" until the agent has it, and **Remove** takes it back (Codex does not give it back).
   - Replies that do wait for the end of the turn go out together, in one message.
-- When you stop the agent or the app restarts, the heading shows **Paused**. Choose **Resume queue** to send the messages in order as the agent becomes available.
-  - Messages that agents send each other (a session's messages to its Hydor subagents, and their replies) don't pause for a restart: if the agent they wait for is still at work, a reply goes into its turn and the others go out when the turn ends.
+- When you stop the agent, the heading shows **Paused**. Choose **Resume queue** to send the messages in order as the agent becomes available. If the agent no longer runs, this starts it.
+  - Restarting or updating the app doesn’t pause the queue: the next message goes out when the turn ends, or in a few seconds if it ended meanwhile. The queue only waits, paused, if the agent was ended too, for example because the computer restarted.
   - A spending cap that is reached holds the queue too; raising the cap lets it go on.
 
 ## Send later and repeat

@@ -648,16 +648,197 @@ test('after a restart: a reply its run took in leaves the queue, one it still ho
   // It is then taken in as it happens.
   agent.take(b);
   assert.deepEqual(((second.m.queues.get(key) ?? []) as { text: string }[]).map((x) => x.text), [news('C')]);
-  // Nothing goes out by itself after a restart: neither handed over nor sent.
-  assert.equal(second.m.held.has(key), true);
+  // The queue was not on hold before the restart, so it is not after it: the third goes into the turn as it would have.
+  assert.equal(second.m.held.has(key), false);
   agent.emit('change');
-  await turnEnds(second);
-  assert.deepEqual(agent.handed, []);
-  assert.deepEqual(agent.sent, []);
-  // Let go, it goes.
-  second.m.resumeQueue(key);
   await settle();
-  assert.deepEqual(agent.sent, [news('C')]);
+  assert.deepEqual(agent.handed.map((x) => x[1]), [news('C')]);
+});
+
+// Until 0.167.2 every restart of the app (each update) put on hold what a person had queued: the session finished its turn
+// and its messages stayed, paused, for hours. Now a queue is after a restart as it was before it.
+
+const heldRows = (key: string) => (db.prepare('select held from queued where key = ? order by coalesce(pos, created_at), created_at').all(key) as { held: number | null }[]).map((r) => r.held);
+/** The app starts again beside the session's agent, which is `status` by then (undefined: it no longer runs). */
+async function restarted(key: string, status: string | undefined, o: { agent?: Partial<Agent>; resumeAt?: number } = {}) {
+  const agent = Object.assign(new Agent(), o.agent);
+  agent.can = false;
+  if (status) agent.state = { ...agent.state, status: status as any };
+  const h = manager({ fresh: true, agent, key });
+  if (o.resumeAt) h.m.resumeLookup = () => o.resumeAt;
+  if (status) h.attach();
+  const timers = globalThis.setTimeout;
+  // The app's own wait until it is up (RESTART_QUEUE_MS) is cut short here.
+  globalThis.setTimeout = ((fn: () => void, ms?: number, ...a: unknown[]) => timers(fn, ms === 3000 ? 10 : ms, ...(a as []))) as typeof setTimeout;
+  try {
+    if (status && status !== 'idle') h.m.keepQueueGoing(key);
+    h.m.queuesAfterRestart();
+  } finally {
+    globalThis.setTimeout = timers;
+  }
+  await settle();
+  return h;
+}
+
+test('after a restart in the middle of a turn, what a person queued goes out when the turn ends, one message a turn', async () => {
+  const first = manager();
+  first.attach();
+  first.m.enqueue(first.key, 'Also fix the README');
+  first.m.enqueue(first.key, 'Then push', [png]);
+  assert.deepEqual(heldRows(first.key), [0, 0]);
+  const h = await restarted(first.key, 'working');
+  assert.equal(h.m.queueOf(h.key).queueHeld, undefined, 'not paused');
+  assert.deepEqual(h.adapter.sent, [], 'the turn still runs');
+  await turnEnds(h);
+  assert.deepEqual(h.adapter.sent, ['Also fix the README']);
+  await turnEnds(h);
+  assert.equal(h.adapter.sent.length, 2);
+  assert.deepEqual(rows(h.key), []);
+});
+
+test('a turn that ended while the app was away: its queue goes on once the app is up', async () => {
+  const first = manager();
+  first.attach();
+  first.m.enqueue(first.key, 'Also fix the README');
+  first.m.enqueue(first.key, 'Then push');
+  const h = await restarted(first.key, 'idle');
+  assert.deepEqual(h.adapter.sent, ['Also fix the README'], 'one, whose turn runs now');
+  assert.deepEqual(rows(h.key).map((x) => x.text), ['Then push']);
+  await turnEnds(h);
+  assert.deepEqual(h.adapter.sent, ['Also fix the README', 'Then push']);
+});
+
+test('a queue the person’s stop put on hold is still on hold after a restart, at work or not, until they resume it', async () => {
+  for (const status of ['working', 'idle']) {
+    const first = manager();
+    first.attach();
+    first.m.enqueue(first.key, 'Also fix the README');
+    first.m.holdQueue(first.key);
+    first.m.enqueue(first.key, news('A'));
+    assert.deepEqual(heldRows(first.key), [1, 1], 'what comes after the stop waits too');
+    const h = await restarted(first.key, status);
+    if (status === 'working') await turnEnds(h);
+    assert.equal(h.m.queueOf(h.key).queueHeld, true, status);
+    assert.deepEqual(h.adapter.sent, [], status);
+    h.m.resumeQueue(h.key);
+    await settle();
+    assert.deepEqual(h.adapter.sent, ['Also fix the README'], status);
+    assert.deepEqual(heldRows(h.key), [0], 'and another restart leaves it going');
+  }
+});
+
+test('a queue is still on hold after a restart where a message could not be sent, or was sent now from one on hold and failed', async () => {
+  const h = manager();
+  h.attach();
+  h.adapter.can = false;
+  h.m.enqueue(h.key, 'Also fix the README');
+  h.m.enqueue(h.key, 'Then push');
+  h.adapter.failSend = new Error('The agent went away');
+  await turnEnds(h);
+  assert.deepEqual(heldRows(h.key), [1, 1]);
+  await assert.rejects(h.m.sendQueuedNow(h.key, queue(h)[1].id));
+  assert.deepEqual(heldRows(h.key), [1, 1]);
+  assert.equal((await restarted(h.key, 'idle')).m.held.has(h.key), true);
+});
+
+test('after a restart, a queue behind a usage limit waits for the session to go on, not for Resume; with no resume coming, or signed out, it waits for the person', async () => {
+  const queued = () => {
+    const h = manager();
+    h.attach();
+    h.m.enqueue(h.key, 'Also fix the README');
+    return h.key;
+  };
+  const waits = await restarted(queued(), 'idle', { agent: { limitStopped: true } as any, resumeAt: Date.now() + 3600_000 });
+  assert.equal(waits.m.held.has(waits.key), false);
+  assert.deepEqual(waits.adapter.sent, [], 'nothing goes to the used-up account');
+  // The scheduler continues it at the reset; its turn's end sends the queue.
+  waits.m.resumeLookup = () => undefined;
+  waits.adapter.now('working');
+  await turnEnds(waits);
+  assert.deepEqual(waits.adapter.sent, ['Also fix the README']);
+  for (const agent of [{ limitStopped: true }, { signedOut: true }]) {
+    const h = await restarted(queued(), 'idle', { agent: agent as any });
+    assert.equal(h.m.held.has(h.key), true);
+    assert.deepEqual(h.adapter.sent, []);
+  }
+});
+
+test('after a restart with its agent gone, the queue waits for the person, and Resume starts the agent with the next message, once', async () => {
+  const first = manager();
+  first.attach();
+  first.m.enqueue(first.key, 'Also fix the README');
+  first.m.enqueue(first.key, 'Then push');
+  const h = await restarted(first.key, undefined);
+  assert.equal(h.m.queueOf(h.key).queueHeld, true);
+  assert.deepEqual(heldRows(h.key), [1, 1]);
+  let starts = 0;
+  h.m.start = async () => {
+    starts++;
+    await sleep(30);
+    h.adapter.state = { ...h.adapter.state, status: 'idle' };
+    h.attach();
+  };
+  // The app's own release (the goal loop) starts nothing.
+  h.m.resumeQueue(h.key);
+  await settle();
+  assert.equal(starts, 0);
+  h.m.holdQueue(h.key);
+  h.m.resumeQueue(h.key, true);
+  h.m.resumeQueue(h.key, true);
+  await sleep(80);
+  assert.equal(starts, 1);
+  assert.deepEqual(h.adapter.sent, ['Also fix the README'], 'the second waits for its turn to end');
+  await turnEnds(h);
+  assert.deepEqual(h.adapter.sent, ['Also fix the README', 'Then push']);
+  assert.equal(starts, 1);
+});
+
+test('Resume with an agent that cannot start puts the message back, on hold, and says so', async () => {
+  const h = manager();
+  h.m.enqueue(h.key, 'Also fix the README', [], [], true);
+  h.m.start = async () => {
+    throw new Error('No such folder');
+  };
+  h.m.resumeQueue(h.key, true);
+  await settle();
+  assert.deepEqual(rows(h.key).map((x) => x.text), ['Also fix the README']);
+  assert.equal(h.m.held.has(h.key), true);
+  assert.match(toasts(h)[0].text, /not sent: No such folder/);
+});
+
+test('Resume sends to a session whose last turn failed; the end of a turn that failed does not', async () => {
+  const h = manager();
+  h.attach();
+  h.adapter.can = false;
+  h.m.enqueue(h.key, 'Also fix the README');
+  h.adapter.now('error' as any);
+  await sleep(350);
+  assert.deepEqual(h.adapter.sent, []);
+  h.m.resumeQueue(h.key, true);
+  await settle();
+  assert.deepEqual(h.adapter.sent, ['Also fix the README']);
+});
+
+test('messages of a version that kept no word of the hold: what agents sent each other goes on in a session at work, all else waits for Resume, and from then on it is kept', async () => {
+  const add = db.prepare('insert into queued (id, key, text, images, files, created_at) values (?, ?, ?, ?, ?, ?)');
+  const old = (...texts: string[]) => {
+    const key = `claude:${crypto.randomUUID()}`;
+    texts.forEach((t, i) => add.run(crypto.randomUUID(), key, t, '[]', '[]', i + 1));
+    return key;
+  };
+  const agents = await restarted(old(news('A')), 'working');
+  assert.equal(agents.m.held.has(agents.key), false);
+  assert.deepEqual(heldRows(agents.key), [0]);
+  const person = await restarted(old('Also fix the README'), 'working');
+  assert.equal(person.m.held.has(person.key), true);
+  assert.deepEqual(heldRows(person.key), [1]);
+  // Weeks old, of a session that finished: they do not all go out at the update.
+  for (const status of ['idle', undefined]) {
+    const h = await restarted(old(news('A')), status);
+    assert.equal(h.m.held.has(h.key), true);
+    assert.deepEqual(heldRows(h.key), [1]);
+    assert.deepEqual(h.adapter.sent, []);
+  }
 });
 
 test('after a restart: one its run was handed and knows nothing of is neither gone nor joining; it goes as it would', async () => {

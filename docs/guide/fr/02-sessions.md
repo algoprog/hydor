@@ -782,8 +782,8 @@ Pour chaque message provenant d’une autre session, vous voyez le nom de l’ex
 - La réponse d’un sous-agent Hydor n’attend pas la fin du tour lorsque l’agent peut la prendre en compte pendant qu’il travaille ([Comment les réponses reviennent](/guide/research#how-replies-come-back)).
   - Elle s’affiche avec « part à la prochaine étape » tant que l’agent ne l’a pas reçue, et **Retirer** la reprend (Codex ne la rend pas).
   - Les réponses qui attendent la fin du tour partent ensemble, dans un seul message.
-- Si vous arrêtez l’agent ou si l’app redémarre, l’en-tête affiche **En pause**. Choisissez **Reprendre la file** pour que les messages partent dans l’ordre à mesure que l’agent se libère.
-  - Les messages que les agents s’envoient entre eux (les messages d’une session à ses sous-agents Hydor, et leurs réponses) ne se mettent pas en pause lors d’un redémarrage : si l’agent qu’ils attendent est encore au travail, une réponse entre dans son tour et les autres partent à la fin du tour.
+- Si vous arrêtez l’agent, l’en-tête affiche **En pause**. Choisissez **Reprendre la file** pour que les messages partent dans l’ordre à mesure que l’agent se libère. Si l’agent ne tourne plus, cela le démarre.
+  - Redémarrer ou mettre à jour l’app ne met pas la file en pause : le message suivant part à la fin du tour, ou au bout de quelques secondes si le tour s’est terminé entre-temps. La file n’attend, en pause, que si l’agent a été fermé lui aussi, par exemple parce que l’ordinateur a redémarré.
   - Un plafond de dépenses atteint retient aussi la file d’attente ; relever le plafond lui permet de continuer.
 
 ## Envoyer plus tard et répéter

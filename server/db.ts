@@ -230,6 +230,12 @@ export function openDb(file = paths.db, o: { cacheMb?: number } = {}): DB {
       db.exec('alter table queued add column joins text');
     } catch {}
   }
+  // Whether its queue is on hold (1) or goes on by itself (0), for after a restart of the app; null: queued by a version before 0.167.2, which kept no word of it.
+  if (!(db.prepare('pragma table_info(queued)').all() as { name: string }[]).some((c) => c.name === 'held')) {
+    try {
+      db.exec('alter table queued add column held integer');
+    } catch {}
+  }
   for (const [col, type] of [
     ['handoff_from', 'text'],
     ['handoff_to', 'text'],

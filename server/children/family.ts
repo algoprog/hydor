@@ -166,10 +166,10 @@ export function holdsNewsFor(db: DB, lead: string, since: number): boolean {
 }
 
 /**
- * Whether the queue of a session still at work when the app restarted goes out when its turn ends, as it would have
- * without the restart, instead of waiting for Resume like every other queue then: only when it holds nothing but what
- * agents sent each other or the app's goal loop sent (server/goals: its round, its question; no attachments) and no
- * Stop all came after any of it was queued. Nobody watches those queues to press Resume: on 2026-11-21 a restart held a
+ * Whether the queue of a session still at work when the app restarted goes out when its turn ends, where a version before
+ * 0.167.2 left it without saying whether it was on hold (later ones keep it: SessionManager.setHeld): only when it holds
+ * nothing but what agents sent each other or the app's goal loop sent (server/goals: its round, its question; no
+ * attachments) and no Stop all came after any of it was queued. Nobody watches those queues to press Resume: on 2026-11-21 a restart held a
  * lead's next request to its subagent, which finished its turn, and the two sat idle, each waiting for the other; a
  * goal's next round, held so, would leave the goal at work for ever with nothing at work on it.
  */

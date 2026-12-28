@@ -1037,7 +1037,7 @@ app.post('/api/sessions/:key/queue', async (req) => {
   return { ok: true };
 });
 app.post('/api/sessions/:key/queue/resume', async (req) => {
-  sessions.resumeQueue(K(req));
+  sessions.resumeQueue(K(req), true);
   return { ok: true };
 });
 app.post('/api/sessions/:key/queue/:id/send', async (req) => {

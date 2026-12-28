@@ -782,8 +782,8 @@ Bei einer Nachricht aus einer anderen Sitzung siehst du den Absender und eine Vo
 - Die Antwort eines Hydor-Subagenten wartet nicht auf das Ende des Durchlaufs, wenn der Agent sie während der Arbeit aufnehmen kann ([So kommen Antworten zurück](/guide/research#how-replies-come-back)).
   - Sie erscheint mit „goes in at the next step“, bis der Agent sie hat, und mit **Entfernen** holst du sie zurück (Codex gibt sie nicht zurück).
   - Antworten, die auf das Ende des Durchlaufs warten, gehen gemeinsam in einer Nachricht hinaus.
-- Wenn du den Agenten stoppst oder die App neu startet, steht in der Kopfzeile **Pausiert**. Mit **Warteschlange fortsetzen** werden die Nachrichten der Reihe nach gesendet, sobald der Agent wieder frei ist.
-  - Nachrichten, die Agenten einander senden (die Nachrichten einer Sitzung an ihre Hydor-Subagenten und deren Antworten), pausieren bei einem Neustart nicht: Arbeitet der Agent, auf den sie warten, noch, geht eine Antwort in seinen Durchlauf, und die anderen gehen hinaus, wenn der Durchlauf endet.
+- Wenn du den Agenten stoppst, steht in der Kopfzeile **Pausiert**. Mit **Warteschlange fortsetzen** werden die Nachrichten der Reihe nach gesendet, sobald der Agent wieder frei ist. Läuft der Agent nicht mehr, wird er damit gestartet.
+  - Ein Neustart oder ein Update der App pausiert die Warteschlange nicht: Die nächste Nachricht geht hinaus, wenn der Durchlauf endet, oder nach ein paar Sekunden, falls er inzwischen geendet hat. Nur wenn auch der Agent beendet wurde, zum Beispiel weil der Computer neu gestartet ist, wartet die Warteschlange pausiert.
   - Auch ein erreichtes **Ausgabenlimit** hält die Warteschlange an; wenn du das Limit erhöhst, geht es weiter.
 
 ## Später senden und wiederholen

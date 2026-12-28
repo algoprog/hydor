@@ -207,7 +207,7 @@ function cardFor(d: Deps, holder: string, o: { spent: number; cap?: number; labe
 async function carryOn(d: Deps, keys: string[]) {
   for (const k of keys) {
     try {
-      if (d.sessions.summary(k)?.queueHeld) d.sessions.resumeQueue(k);
+      if (d.sessions.summary(k)?.queueHeld) d.sessions.resumeQueue(k, true);
       else await d.sessions.send(k, CARRY_ON);
     } catch (e) {
       d.broadcast({ t: 'toast', level: 'error', text: `Could not carry on · ${titleOf(d, k)}: ${(e as Error).message}` });

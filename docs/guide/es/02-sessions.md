@@ -782,8 +782,8 @@ Cuando llega un mensaje de otra sesión, ves quién lo envió y una vista previa
 - La respuesta de un subagente de Hydor no espera a que termine el turno cuando el agente puede incorporarla mientras trabaja ([Cómo vuelven las respuestas](/guide/research#how-replies-come-back)).
   - Aparece con “entra en el siguiente paso” hasta que el agente la tiene, y **Quitar** la recupera (Codex no la devuelve).
   - Las respuestas que sí esperan al final del turno salen juntas, en un solo mensaje.
-- Si detienes al agente o la app se reinicia, el encabezado indica **En pausa**. Elige **Reanudar cola** para que los mensajes se envíen en orden a medida que el agente quede libre.
-  - Los mensajes que se envían los agentes entre sí (los mensajes de una sesión a sus subagentes de Hydor y las respuestas de estos) no se pausan con un reinicio: si el agente que esperan sigue trabajando, una respuesta entra en su turno y los demás salen cuando termina el turno.
+- Si detienes al agente, el encabezado indica **En pausa**. Elige **Reanudar cola** para que los mensajes se envíen en orden a medida que el agente quede libre. Si el agente ya no está en marcha, esto lo inicia.
+  - Reiniciar o actualizar la app no pausa la cola: el siguiente mensaje sale cuando termina el turno, o a los pocos segundos si terminó mientras tanto. La cola solo espera, en pausa, si también se cerró el agente, por ejemplo porque se reinició el ordenador.
   - Un límite de gasto alcanzado también retiene la cola; al subir el límite, continúa.
 
 ## Enviar más tarde y repetir

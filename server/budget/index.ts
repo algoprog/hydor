@@ -187,7 +187,7 @@ export const budget: Feature = {
       const state = stateOf(d, key);
       tell(d, state);
       // The queue was most likely held by the cap: it goes on now.
-      if (was?.key === key && !capReached(d.db, key) && d.sessions.summary(key)?.queueHeld) d.sessions.resumeQueue(key);
+      if (was?.key === key && !capReached(d.db, key) && d.sessions.summary(key)?.queueHeld) d.sessions.resumeQueue(key, true);
       return state;
     });
   },

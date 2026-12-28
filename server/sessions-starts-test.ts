@@ -173,7 +173,7 @@ test('a conversation that switched agents starts once, whichever of its keys ask
   const discover = Runner.discover;
   Runner.discover = () => [own, second];
   try {
-    await proto.restore.call({ ...m, attach: (l: any) => attached.push(`${l.key} ${l.runner.meta.runId}`), transcriptFor: () => null, keepQueueGoing() {}, sweepMcpRunFiles() {}, resumeGates: async () => {} });
+    await proto.restore.call({ ...m, attach: (l: any) => attached.push(`${l.key} ${l.runner.meta.runId}`), transcriptFor: () => null, keepQueueGoing() {}, sweepMcpRunFiles() {}, resumeGates: async () => {}, queuesAfterRestart() {} });
   } finally {
     Runner.discover = discover;
     db.close();
