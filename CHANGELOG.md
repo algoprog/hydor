@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.167.3 · 28 December 2026
+
+Hydor searches with Crowler, the app that was called Crowl until now.
+
+- **Search with Crowler.** From its version 0.4.0, Crowl is called [Crowler](https://github.com/algoprog/crowler). Hydor 0.167.2 found it only on a computer that had Crowl before. Now Hydor finds it on every computer, and **Settings → Memory → Search with Crowler**, the guide and the search box use the new name.
+- What you had stays. If you had turned it off, it is still off. What was already prepared for search by meaning is kept, so nothing has to be made again.
+- If you still have Crowl, Hydor searches by itself until you install Crowler, which takes over everything Crowl kept.
+- If a script of yours uses `/api/memory`, the field `crowl` is now `crowler`.
+
 ## 0.167.2 · 28 December 2026
 
 Messages you queued no longer stay behind, paused, when Hydor restarts or updates while the agent works.
