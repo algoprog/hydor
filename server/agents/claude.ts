@@ -384,7 +384,10 @@ export class ClaudeLive extends LiveAdapter {
   private raw = new Map<string, Json>();
   /** The session's folder, where the rules read its steps' paths from. */
   private cwd: string;
+  protected override readonly writesInOrder = true;
   private msgId: string | null = null;
+  /** The message `msgId` is still being written: one that begins, or a new prompt, while it is means it was cut off. */
+  private writing = false;
   private genStart = 0;
   private genOut = 0;
   private blocks = new Map<number, string>();
@@ -453,12 +456,18 @@ export class ClaudeLive extends LiveAdapter {
   }
 
   private onLine(line: string, replay: boolean) {
-    // Partial-message deltas only matter live.
-    if (replay && line.startsWith('{"type":"stream_event"')) return;
+    // Partial-message deltas only matter live. But for whose they are: a message under way as the app restarts goes on
+    // after it, and the transcript has its next parts under its id.
+    const past = replay && line.startsWith('{"type":"stream_event"');
+    if (past && !line.slice(0, 300).includes('"type":"message_start"')) return;
     let m: Json;
     try {
       m = JSON.parse(line);
     } catch {
+      return;
+    }
+    if (past) {
+      if (!m.parent_tool_use_id) this.msgId = m.event?.message?.id ?? null;
       return;
     }
     // An answer to the app's own request (a usage read, a rename) is not the agent at work. The app reads each account's
@@ -493,6 +502,8 @@ export class ClaudeLive extends LiveAdapter {
         }
         if (!replay) this.callFrom(m);
         if (!m.parent_tool_use_id) {
+          // Asked for again without streaming: it comes whole, under an id of its own.
+          if (m.message?.id && m.message.id !== this.msgId && m.message.model !== '<synthetic>') this.dropCut();
           if (claudeSubscriptionRefused(m)) {
             const content = m.message?.content;
             const message = Array.isArray(content) ? content.find((block) => block.type === 'text')?.text : undefined;
@@ -736,10 +747,23 @@ export class ClaudeLive extends LiveAdapter {
 
   // ---- streaming overlay -------------------------------------------------
 
+  /**
+   * What a message that was cut off had written leaves the conversation: Claude Code asks for it again under a new id
+   * (the connection broke), or the turn was stopped and another begins. The transcript has what it kept of it.
+   */
+  private dropCut() {
+    if (!this.writing) return;
+    this.writing = false;
+    for (const id of this.blocks.values()) this.overlayItems.delete(id);
+    this.blocks.clear();
+  }
+
   private onStream(ev: Json) {
     switch (ev.type) {
       case 'message_start':
+        this.dropCut();
         this.msgId = ev.message?.id ?? null;
+        this.writing = true;
         this.blocks.clear();
         this.overlayItems.delete('retry');
         this.genStart = Date.now();
@@ -754,6 +778,7 @@ export class ClaudeLive extends LiveAdapter {
         break;
       }
       case 'message_stop':
+        this.writing = false;
         this.finishReply();
         break;
       case 'content_block_start': {
@@ -761,6 +786,8 @@ export class ClaudeLive extends LiveAdapter {
         const idx = Number(ev.index);
         const ts = Date.now();
         if (b.type === 'text' || b.type === 'thinking') {
+          // Without its message's id nothing in the transcript would ever match it: it shows once it is there.
+          if (!this.msgId) break;
           const id = `${this.msgId}:${idx}`;
           this.blocks.set(idx, id);
           const item: TimelineItem =
@@ -1063,6 +1090,7 @@ export class ClaudeLive extends LiveAdapter {
 
   async sendMessage(text: string, images: ImageInput[]): Promise<void> {
     const uuid = crypto.randomUUID();
+    if (this.state.status === 'idle' || this.state.status === 'error') this.dropCut();
     const content: Json[] = images.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } }));
     if (text) content.push({ type: 'text', text });
     this.writeMessage(uuid, content);

@@ -163,12 +163,22 @@ export abstract class LiveAdapter extends EventEmitter {
     };
   }
 
-  /** Drops overlay entries the transcript now has. */
+  /** The program writes each entry to its transcript in the order it streams them (Claude Code does). */
+  protected readonly writesInOrder: boolean = false;
+
+  /**
+   * Drops overlay entries the transcript now has, and, where it is written in order, the agent's own ones it has passed
+   * over: it holds something written after them, so they will not come (a message taken back), and would stay as the last.
+   */
   prune(has: (id: string) => boolean, userTexts: (sinceTs: number) => string[]) {
     let changed = false;
-    for (const [id, item] of this.overlayItems) {
+    let passed = false;
+    for (const [id, item] of [...this.overlayItems].reverse()) {
       let gone = has(id);
-      if (!gone && item.kind === 'user') {
+      if (item.kind === 'assistant' || item.kind === 'thinking' || item.kind === 'tool') {
+        if (gone) passed = true;
+        else gone = passed && this.writesInOrder;
+      } else if (!gone && item.kind === 'user') {
         // The CLI may store the prompt under its own id; match on the text instead.
         gone = userTexts((item.ts ?? 0) - 5000).some((t) => t.trim() === item.text.trim());
       }

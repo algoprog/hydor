@@ -338,5 +338,53 @@ tl2.dispose();
   }
 }
 
+// Claude Code takes back a message it had written: the transcript gets shorter and is read again from its start. A long
+// one takes a while: whoever opens the session meanwhile waits for all of it, and is not given it up to an earlier turn.
+{
+  const file = path.join(tmp, 'long.jsonl');
+  const turn = (n: number) =>
+    [
+      { type: 'user', uuid: `p${n}`, timestamp: new Date(1.79e12 + n * 1000).toISOString(), message: { role: 'user', content: `Turn ${n}` } },
+      { type: 'assistant', uuid: `r${n}`, apiBlockIndex: 0, timestamp: new Date(1.79e12 + n * 1000 + 500).toISOString(), message: { id: `msg_${n}`, role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: `Reply ${n} ${'x'.repeat(60_000)}` }] } },
+    ]
+      .map((m) => JSON.stringify(m) + '\n')
+      .join('');
+  const turns = 300; // 18 MB: several reads of 4 MB
+  fs.writeFileSync(file, Array.from({ length: turns }, (_, n) => turn(n)).join(''));
+  const kept = fs.statSync(file).size;
+  fs.appendFileSync(file, turn(turns));
+  const long = new Timeline('claude:long', 'claude', file);
+  try {
+    await long.load(true);
+    long.unfollow();
+    assert.equal(long.has(`msg_${turns}:0`), true);
+    const later: boolean[] = [];
+    long.on('items', (_items: unknown, initial: boolean) => later.push(!initial));
+    const opened = new Promise<number>((resolve) => {
+      long.once('reset', () => {
+        // As the session manager does for a page that opens the session (sessions.ts, timeline).
+        setImmediate(async () => {
+          assert.equal(long.loaded, false, 'not whole while it is read again');
+          await long.readMore();
+          resolve(long.total);
+        });
+      });
+    });
+    fs.truncateSync(file, kept);
+    await long.readMore();
+    const total = long.total;
+    assert.equal(await opened, total, 'all of it, up to the last turn');
+    assert.equal(long.has(`msg_${turns}:0`), false, 'without what was taken back');
+    assert.equal(long.has(`msg_${turns - 1}:0`), true);
+    assert.equal(long.loaded, true);
+    assert.deepEqual(later, [false], 'its history is not told again as news');
+    fs.appendFileSync(file, turn(turns + 1));
+    await long.readMore();
+    assert.deepEqual(later, [false, true], 'what is written after it is');
+  } finally {
+    long.dispose();
+  }
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('timeline-test: all passed');

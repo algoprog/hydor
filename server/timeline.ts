@@ -68,7 +68,9 @@ export class Timeline extends EventEmitter {
   private disposed = false;
   /** When a missing transcript was last looked for elsewhere. */
   private lookedAt = 0;
+  /** Everything written so far was read: not while the transcript is read for the first time, nor again from its start. */
   loaded = false;
+  private rereading = false;
   lastUsed = Date.now();
   subscribers = 0;
 
@@ -204,6 +206,8 @@ export class Timeline extends EventEmitter {
       } while (this.again);
     })().finally(() => {
       this.reading = null;
+      if (this.rereading) this.loaded = true;
+      this.rereading = false;
     });
     return this.reading;
   }
@@ -225,7 +229,12 @@ export class Timeline extends EventEmitter {
     }
     if (follow) this.tryWatch();
     if (st.size < this.offset) {
-      // Rewritten (e.g. deleted and recreated): start over.
+      // Rewritten (e.g. deleted and recreated, or a message taken back off its end): start over. Whoever asks for it
+      // meanwhile waits for the whole of it, or they would get it up to some earlier turn as if it ended there.
+      if (this.loaded) {
+        this.loaded = false;
+        this.rereading = true;
+      }
       this.offset = 0;
       this.splitter = new LineSplitter();
       this.parser = this.newParser();
