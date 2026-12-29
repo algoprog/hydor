@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.167.4 · 29 December 2026
+
+While Claude Code works, the last message you see is the one it is really on, not one from earlier.
+
+- When Hydor restarted or updated while Claude Code was writing, what it wrote next could stay at the end of the conversation until the turn was over, sometimes for hours, below newer steps that were already done. Now each message stays in its place, and the end shows the step under way.
+- The same goes for a message Claude Code started and took back, for example when the connection broke and it asked again: the first try leaves the conversation when the second begins.
+- If you stop Claude Code in the middle of a sentence and send something new, the half-written sentence no longer shows under your new message.
+- Opening a long session just as Claude Code takes a message back no longer shows the conversation as if it ended at an old turn.
+
 ## 0.167.3 · 28 December 2026
 
 Hydor searches with Crowler, the app that was called Crowl until now.
