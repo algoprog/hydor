@@ -3,6 +3,15 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.169.0 · 30 December 2026
+
+Comments you give to AI are worked on without stopping to ask you, and their sessions stay out of the sidebar.
+
+- **Full access by default.** A session started to resolve comments now works with full access, so it does not wait for your OK on each change. To be asked first, turn off **Full access** in the menu where you pick the agent and model. The switch counts for every place you resolve comments, on every device.
+- **Out of the sidebar.** These sessions no longer fill the sidebar or the start page's recent sessions. The search box (Ctrl+K) finds them, and a notice still tells you when one has finished or needs you. Pin one or move it to a folder to have it in the sidebar. Sessions started for comments before this version stay where they are.
+- **The General agent does it**, also when you picked another agent last on the start page.
+- Comments sent into a conversation of yours use that conversation's own agent and access, as before.
+
 ## 0.168.1 · 30 December 2026
 
 Resolve with AI is there for the comments of a LaTeX file wherever you open it.
