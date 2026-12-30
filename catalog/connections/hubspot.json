@@ -13,7 +13,30 @@
   },
   "auth": {
     "type": "oauth",
-    "help": "HubSpot does not let apps register by themselves: make an MCP auth app in your HubSpot developer settings, give it this page’s callback address, and enter its client ID and secret here."
+    "issuer": "https://mcp.hubspot.com",
+    "loopback": "localhost",
+    "setup": {
+      "why": "HubSpot lets an assistant in only through an app you make in your account, once.",
+      "steps": [
+        {
+          "do": "Make the app in HubSpot",
+          "text": "Open **Development**, then **MCP Auth Apps** (some accounts call it **MCP Connectors**), and press **Create**. Name it Hydor and give it this redirect URL.",
+          "open": {
+            "label": "Open HubSpot",
+            "url": "https://app.hubspot.com"
+          },
+          "copy": "callback"
+        },
+        {
+          "do": "Copy its Client ID and secret",
+          "text": "Both are on the app’s page.",
+          "ask": [
+            "clientId",
+            "clientSecret"
+          ]
+        }
+      ]
+    }
   },
   "keywords": [
     "crm",
@@ -24,6 +47,7 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
-  }
+    "date": "2026-12-30"
+  },
+  "docs": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/integrate-with-the-remote-hubspot-mcp-server"
 }

@@ -7,14 +7,42 @@
   "icon": "asana",
   "color": "#F06A6A",
   "homepage": "https://asana.com",
-  "docs": "https://developers.asana.com/docs/using-asanas-mcp-server",
+  "docs": "https://developers.asana.com/docs/integrating-with-asanas-mcp-server",
   "server": {
     "transport": "http",
     "url": "https://mcp.asana.com/v2/mcp"
   },
   "auth": {
     "type": "oauth",
-    "help": "Asana signs in through an app you make in its developer console: give it this page’s callback address as a redirect URL, then enter its client ID and secret here."
+    "scopes": [],
+    "issuer": "https://app.asana.com",
+    "loopback": "localhost",
+    "setup": {
+      "why": "Asana lets an assistant in only through an app you make in its developer console, once.",
+      "steps": [
+        {
+          "do": "Make the app in Asana",
+          "text": "Press **Create new app**, choose **MCP app**, name it Hydor and press **Create app**.",
+          "open": {
+            "label": "Open Asana",
+            "url": "https://app.asana.com/0/my-apps"
+          }
+        },
+        {
+          "do": "Let it come back to Hydor",
+          "text": "In **OAuth**, add this redirect URL. In **Manage distribution**, choose your workspace and press **Save changes**.",
+          "copy": "callback"
+        },
+        {
+          "do": "Copy its Client ID and secret",
+          "text": "Both are on the app’s page.",
+          "ask": [
+            "clientId",
+            "clientSecret"
+          ]
+        }
+      ]
+    }
   },
   "keywords": [
     "tasks",
@@ -24,6 +52,6 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
+    "date": "2026-12-30"
   }
 }

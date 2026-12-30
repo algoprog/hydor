@@ -7,13 +7,41 @@
   "icon": "box",
   "color": "#0061D5",
   "homepage": "https://www.box.com",
+  "docs": "https://developer.box.com/guides/box-mcp/setup",
   "server": {
     "transport": "http",
     "url": "https://mcp.box.com"
   },
   "auth": {
     "type": "oauth",
-    "help": "Box does not let apps register by themselves: make an app in the Box developer console with this page’s callback address as its redirect URI, and enter its client ID and secret here."
+    "issuer": "https://api.box.com",
+    "loopback": "localhost",
+    "setup": {
+      "why": "Box lets an assistant in only after an admin of your Box account turns it on, once.",
+      "steps": [
+        {
+          "do": "Turn on the Box MCP server",
+          "text": "In the Admin Console open **Integrations**, find **Box MCP server** and press **Configure**. Under **Additional Configuration** press **Add Integration Credentials**, name it Hydor and press **Save**.",
+          "open": {
+            "label": "Open Box",
+            "url": "https://app.box.com/master"
+          }
+        },
+        {
+          "do": "Let it come back to Hydor",
+          "text": "Enter this as the **Redirect URI**, and choose what agents may do.",
+          "copy": "callback"
+        },
+        {
+          "do": "Copy the Client ID and secret",
+          "text": "Box shows both beside the credentials you made.",
+          "ask": [
+            "clientId",
+            "clientSecret"
+          ]
+        }
+      ]
+    }
   },
   "keywords": [
     "files",
@@ -23,6 +51,7 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
-  }
+    "date": "2026-12-30"
+  },
+  "notes": "Only an admin of the Box account can do this. If that is not you, ask them for the Client ID and secret."
 }

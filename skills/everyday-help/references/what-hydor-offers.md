@@ -72,11 +72,13 @@ conversation that went well: the session's menu (⋯) → **More** → **Save as
 
 ## Their accounts: Connected apps [connections]
 
-Apps → Connected apps (`/apps/connected`), with a **Marketplace** of services: mail and calendars
+Apps → Connected apps (`/apps/connected`), beside the apps that do a job: mail and calendars
 (Gmail, Google Calendar), notes and tasks (Notion, Todoist), files (Google Drive, Dropbox), everyday
-services (Strava, AllTrails, Kiwi.com, trivago) and many more. The person connects an account
-themselves, by signing in in the browser or by giving a key, which goes into the vault: agents never
-see it. `list_connections` shows what is connected.
+services (Strava, AllTrails, Kiwi.com, trivago) and many more. The search box on the Apps page finds
+both kinds. Each service has a page of its own with the steps to connect it, such as
+`/apps/connected/slack`: link to it. The person connects an account themselves, by signing in in the
+browser or by giving a key, which goes into the vault: agents never see it. `list_connections` shows
+what is connected.
 
 ## Keeping things together, and how agents behave [spaces, guidelines, assistants, memory]
 

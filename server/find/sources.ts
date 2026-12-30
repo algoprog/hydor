@@ -1,8 +1,8 @@
 // What the server finds by meaning, each as an id the search box knows ("app:<id>", "s:<session key>") and a
-// short text: what ships with the app (the catalog of shared/find-catalog.ts, app templates, built-in assistants
-// and skills), whose vectors are made ahead of time (npm run find:vectors), and what people make (sessions,
-// spaces, apps, scheduled tasks, assistants, learned skills, kept pages, images and videos, connected
-// apps), whose vectors are made the moment they are made or changed (index.ts). The guide's sections ship too.
+// short text: what ships with the app (the catalog of shared/find-catalog.ts, app templates, the services there are
+// to connect, built-in assistants and skills), whose vectors are made ahead of time (npm run find:vectors), and what
+// people make (sessions, spaces, apps, scheduled tasks, assistants, learned skills, kept pages, images and videos),
+// whose vectors are made the moment they are made or changed (index.ts). The guide's sections ship too.
 import { ANSWER_UIS, type AnswerUiSpec } from '../../shared/answer-ui/index.ts';
 import type { FindPlace } from '../../shared/find.ts';
 import { catalogItems, catalogText } from '../../shared/find-catalog.ts';
@@ -15,7 +15,9 @@ import { appDesign } from '../../shared/app-design.ts';
 import { TEMPLATES } from '../apps/templates.ts';
 import { BUILTINS } from '../assistants/builtins.ts';
 import { allAssistants } from '../assistants/store.ts';
-import { connections, connectionView } from '../connections/apps.ts';
+import type { CatalogApp } from '../../shared/connections.ts';
+import { connections } from '../connections/apps.ts';
+import { catalog as services } from '../connections/catalog.ts';
 import type { DB } from '../db.ts';
 import type { Deps } from '../features/types.ts';
 import { guideItems } from '../guide/content.ts';
@@ -79,6 +81,8 @@ const catalog = (): Item[] => catalogItems().map((it) => ({ id: it.id, text: cat
 /** An app's text for its vector: the search box finds apps by it, and agents' find_apps (apps/search.ts) by the same vector. */
 export const appItemText = (name: string, own: boolean, description?: string, id?: string) => text(name, own ? 'An app' : 'A ready-made app', !own && id ? appDesign(id)?.summary : undefined, description);
 const templates = (): Item[] => TEMPLATES.map((t) => ({ id: `app:tpl:${t.id}`, text: appItemText(t.name, false, t.description, t.id) }));
+/** A service, connected or not: the same words either way, so its vector ships with the app. */
+const service = (a: Pick<CatalogApp, 'id' | 'name' | 'description'>): Item => ({ id: `conn:${a.id}`, text: text(a.name, 'A service to connect', a.description) });
 const assistant = (a: { id: string; name: string; description?: string }): Item => ({ id: `asst:${a.id}`, text: text(a.name, 'An assistant', a.description) });
 /** A skill as the search box finds it (and agents' skill suggestions, skillpack/match.ts, by its vector). */
 export const skillItemText = (name: string, description?: string) => text(name.replace(/-/g, ' '), 'A skill', description);
@@ -110,8 +114,12 @@ export function itemsOf(kind: Kind, d: Pick<Deps, 'db' | 'sessions' | 'scheduler
     case 'pages':
       // Kept things: pages of every kind, and the images, videos and sounds, with their descriptions.
       return [...listPages(db).map((p) => ({ id: `page:${p.id}`, text: pageItemText(p) })), ...listMedia(db).map((m) => ({ id: `media:${m.id}`, text: mediaItemText(m) }))];
-    case 'connections':
-      return connections(db).map((c) => ({ id: `conn:${c.id}`, text: text(connectionView(db, c).name, 'A connected account', c.entry.name, c.entry.description) }));
+    case 'connections': {
+      // Those of the catalog, and an account whose service is no longer in it.
+      const known = services();
+      const ids = new Set(known.map((a) => a.id));
+      return [...known, ...connections(db).filter((c) => !ids.has(c.id)).map((c) => c.entry)].map(service);
+    }
   }
 }
 
@@ -124,5 +132,5 @@ const answerUis = (): Item[] => ANSWER_UIS.map((s) => ({ id: `ui:${s.id}`, text:
 
 /** What ships with the app: its vectors are made ahead of time and kept in the repository. */
 export function shippedItems(db: DB): Item[] {
-  return [...catalog(), ...guideItems(), ...templates(), ...BUILTINS.map(assistant), ...libraryView(db).filter((s) => s.source === 'bundled').map(skill), ...answerUis()];
+  return [...catalog(), ...guideItems(), ...templates(), ...services().map(service), ...BUILTINS.map(assistant), ...libraryView(db).filter((s) => s.source === 'bundled').map(skill), ...answerUis()];
 }

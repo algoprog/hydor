@@ -793,8 +793,8 @@ function steps(uses: Use[], found: string[], browsers: boolean, defaultable = fa
       id: 'apps',
       target: 'nav-apps',
       sidebar: true,
-      title: 'Apps for the jobs you repeat',
-      body: 'Use an app for a task you repeat, or ask an agent to build one for you.',
+      title: 'Apps and the services you use',
+      body: 'Run an app for a job you repeat, or connect a service you use, such as Gmail or Slack, for agents to work with.',
       Extra: () => <TryThese tasks={APP_TASKS} />,
     },
     {

@@ -1,7 +1,7 @@
 // The keys an app needs (an API key, a token), where it asks for them: on its form before a run, on the card that
 // installs it, and on its card in a session when an agent runs it. A key the vault has shows as saved (its masked
 // end), with Change; a missing one gets a field, hidden as it is typed, with where to get one. Values go to the vault
-// (Apps → Connected apps → Keys), never into the app or its file; agents use them by name and never see them.
+// (Apps → Keys), never into the app or its file; agents use them by name and never see them.
 import { useState } from 'react';
 import { ExternalLink, KeyRound, LockKeyhole, TriangleAlert } from 'lucide-react';
 import type { AppSecretState } from '@shared/app-secrets';

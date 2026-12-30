@@ -4,14 +4,14 @@ Connect the services you use (your email, Notion, GitHub, Stripe, a folder on th
 
 Keep API keys and sign-ins in an encrypted vault that agents use without ever seeing them, add tool servers to Claude Code and Codex, and plugins to Claude Code. Use this when you want agents to act in your own accounts, call a service with your key, or have tools they don't come with.
 
-![Apps → Connected apps: the services you connected, the marketplace and your keys](images/connections.webp)
+![Apps → Connected apps: your accounts, each with how it is doing, and the services to connect, by topic](images/connections.webp)
 
 ## What connections, keys and tools are
 
 Agents can do more when you give them tools. There are three places to do that:
 
-- **Connected apps** ([Apps → Connected apps](/apps/connected)): services from a marketplace, connected once for every agent: Claude Code, Codex, Custom and the agents that speak ACP, and the apps they run. Each connected account gives the agents its tools.
-- **The vault** (the **Keys** tab of the same page): API keys, tokens and the passwords of sign-ins.
+- **Connected apps** ([Apps → Connected apps](/apps/connected)): services from a catalog, connected once for every agent: Claude Code, Codex, Custom and the agents that speak ACP, and the apps they run. Each connected account gives the agents its tools.
+- **The vault** ([Apps → Keys](/apps/connected?tab=keys)): API keys, tokens and the passwords of sign-ins.
   - An API key is a password a service gives you so that programs can use your account.
   - Agents use these to call a service, sign in to a site or run a program, but never see them.
 - **MCP servers and plugins** ([Settings → MCP servers](/settings?s=mcp) and [Settings → Plugins](/settings?s=plugins)): tool servers you set up yourself, for Claude Code, Codex or Custom, and plugins that bring skills and tools to every agent (see [Plugins](/guide/plugins)).
@@ -22,39 +22,18 @@ Connected accounts and MCP servers can also be kept the same on another machine,
 
 ## Open Connected apps
 
-Open **Apps** from the rail and pick **Connected apps** in its column (on a phone, its **Connected apps** tab), or go to [Apps → Connected apps](/apps/connected). (They were in Settings before, as Connections: an old link to them comes here.) Under a line on what they are for, with **Connect a service**, it has three tabs:
+Open **Apps** from the rail and pick **Connected apps** in its column (on a phone, in the row of buttons under the search box), or go to [Apps → Connected apps](/apps/connected). (They were in Settings before, as Connections: an old link to them comes here.) The page has two parts:
 
-- **Connected**: the accounts you connected, and how each one is doing. The number on the tab counts them; **Connected apps** in the column (or its tab on a phone) counts them too.
-- **Marketplace**: every service you can connect.
-- **Keys**: the vault. The number on the tab counts your keys.
+- **Your accounts**: the accounts you connected, each with how it is doing and its **Every session** switch. Those that need you come first, with **Sign in again**.
+- **Connect a service**: every service there is to connect, by topic.
 
-The page opens on **Connected** when you have connected something, and on **Marketplace** when you haven't. Each tab has an address of its own (`/apps/connected?tab=market`, `?tab=keys`). On a phone the tabs scroll sideways, and dialogs rise from the bottom of the screen.
+Click an account or a service for its own page. Each has an address, such as `/apps/connected/slack`. Your keys are the next place in the column: [Apps → Keys](/apps/connected?tab=keys).
 
-## Find a service in the marketplace
+## Find a service
 
-Open [the Marketplace tab](/apps/connected?tab=market).
+Type in the search box at the top of the Apps page: a name ("slack") or what you want to do ("invoices", "read my mail"). It looks through every service and every agent app at once, and a typo is fine ([more on the search](/guide/apps#search-all-of-it)). Hydor's own search box (Ctrl+K, ⌘K on a Mac) finds services too.
 
-- The search box ("Search … services: mail, Notion, invoices…") looks in names, descriptions, keywords and categories. Every word you type has to match.
-- The categories show one at a time, each with how many services it has: **All services** (**All** as a chip) and the kinds below. On a computer they are a list beside the services; on a narrower screen, chips under the search box that scroll sideways.
-  - **Notes & docs**, **Tasks & projects**, **Mail, chat & meetings**, **Calendar & scheduling**, **Files & storage**, **Design & media**.
-  - **Developer tools**, **Cloud & hosting**, **Databases & data**, **Analytics & monitoring**, **Sales, marketing & support**.
-  - **Payments & finance**, **Websites & shops**, **Search & the web**, **AI & automation**, **Travel & everyday** and **On this computer**.
-- **Featured**: a row of larger cards for well-known services (Notion, Linear, GitHub, Figma, Stripe, Zapier…).
-  - It shows while you haven't searched or picked a category; on a computer its arrows scroll it.
-  - The services follow under **All services** (or the category picked, or **Found** when you search), with how many there are. On a phone they are the rows of one list.
-
-Each card shows the service's name, what an agent can do with it, and how it connects:
-
-| The card says | What it means |
-| --- | --- |
-| **Browser sign-in** | You sign in to your account in the browser. |
-| **API key** | You paste a key the service gives you. |
-| **No sign-in** | There is nothing to enter. |
-| **Runs on this computer** | A program Hydor starts here when an agent needs it. |
-| **Runs here, with a key** | The same, with a key you give it. |
-| **Address and app password** | Your email address and a password made for mail programs (Email). |
-
-A check mark beside the name means someone checked that the service's server answers as its entry says. **not checked** means nobody has yet. Services you connected show **Connected** (or **Sign in again**) where the others show **Connect**.
+To look around instead, pick a topic in the column, such as **Mail, chat & calendar**: it has the services and the agent apps for it. A service's card says what an agent can do with it, and has **Connect**, **Connected** or **Sign in again**. Click the card for the service's page.
 
 Some of what is there:
 
@@ -70,22 +49,24 @@ Some of what is there:
 
 For game development, connect each editor through its own bridge. Use Godot to inspect scene nodes, Unity to read the console, Unreal Engine to list actors in a level, or Blender to inspect a model. Meshy can generate 3D models and PixelLab can generate pixel art and animations. Enable the generation tools you need. Generating assets can spend credits.
 
-When no service matches, the page says **No service matches**. You can add the service yourself: see [Add a service to the marketplace](/guide/connections#add-a-service-to-the-marketplace). New services arrive with the app's updates.
+When nothing matches, the page offers three ways on: **Have an agent make it** (a small app for the job), **Reach it through Zapier** (one service that works with thousands of others) and **Add a tool server** (for a service that has its own MCP server). You can also add the service yourself: see [Add a service to the catalog](/guide/connections#add-a-service-to-the-catalog). New services arrive with the app's updates.
 
 ## Connect a service
 
-Every service connects from its card in the marketplace, in one dialog. What the dialog asks depends on the service.
+Click **Connect** on the service's card, or open its page: the steps are on the screen. What they are depends on the service:
 
-![The dialog of a service that takes a key, Firecrawl: what it does, how it connects, where it runs, the Key field and Connect](images/connections-connect.webp)
+| Service | What you do |
+| --- | --- |
+| Most of them, such as Notion, Linear, Figma or Stripe | Sign in to your account and allow Hydor. |
+| Those that take a key, such as GitHub, Firecrawl or Perplexity | Open the page that makes the key, copy it and paste it in Hydor. |
+| Slack, Gmail, Google Calendar, Google Drive, Asana, HubSpot and Box | Make a small app there once, then sign in. |
+| Those without an account, such as Context7 or Kiwi.com | Press **Connect**. |
 
-1. Click the service's card. The dialog shows:
-   - what it does, its category, how it connects, and **Checked** with a date (or **Address not checked yet**);
-   - **Website** and **Docs**, which link to the service;
-   - a box with where it runs: the server's address, or the command it runs here. It also says that every agent gets the service's tools under its short name (Notion's under "notion"), and that you can turn it off per session.
-2. Read the note in the yellow box, if there is one. It says what to know first, like "Needs uv (uvx) on this computer." or that a service needs your own sign-in client.
-3. Fill in what the dialog asks, then click **Connect**, or **Sign in to** and the service's name.
+![Connecting Slack in numbered steps: make the app in Slack, copy its Client ID, sign in](images/connections-connect.webp)
 
-After it connects, the service moves to the **Connected** tab and is tested in the background.
+Once it is connected, the service's page opens and its tools are tested in the background. Every agent gets them under the service's short name (Notion's under "notion"), and you can turn them off per session.
+
+**Details**, under the steps, has the rest: the server's address or the command that runs here, the name agents use, when it was last checked, and links to its website and documentation.
 
 ### Services with nothing to enter
 
@@ -99,25 +80,36 @@ Fields marked **optional** can stay empty. **Get one** next to a field links to 
 
 ### Services that take a key
 
-A service on the internet has a **Key** field, with **Get a key** linking to the page where it makes one. One that runs here asks for its key in one or more fields of its own (a token, a connection string). Paste the key and click **Connect**.
+1. Press the button in the first step: it opens the page where the service makes keys.
+2. Make the key there and copy it.
+3. Paste it in Hydor and click **Connect**.
 
-The key goes into the vault, encrypted. From then on you only see its last characters. GitHub, for example, takes a fine-grained personal access token: a key you can limit to the repositories and permissions you want agents to have.
+The key goes into the vault, encrypted. From then on you only see its last characters. GitHub, for example, takes a fine-grained personal access token: its page opens with the name and the permissions filled in, and you choose the repositories agents may use.
 
 ### Services you sign in to in the browser
 
-1. Click **Sign in to** and the service's name.
-2. On a computer, a small window opens. On a phone, the service's sign-in page opens in the same tab instead.
-3. Sign in and allow access. While you do, the dialog says "Waiting for you to finish signing in…".
-4. When you are done, a notice says the account is connected. On a phone you come back to Apps → Connected apps.
+1. Click **Continue to** and the service's name. It opens in a small window on a computer, in your own browser from the desktop app, and in the same tab on a phone.
+2. Sign in there and allow Hydor.
+3. You come back to the service's page, and a notice says the account is connected.
+
+Until then it says "Waiting for you to finish signing in…". Closed the window by mistake? **Open it again** brings it back.
 
 The tokens stay encrypted on this computer and renew by themselves; agents never see them. A sign-in has to be finished within 15 minutes; after that, start again. If you refuse access, you're told "You did not allow access".
 
-Some services only let you sign in through a sign-in client (an OAuth app) of your own: Asana, Box, HubSpot, Slack and Google's apps, for example. Their dialog opens **Your own client ID (this service needs one)**, with what to do. Other browser sign-ins offer the same as **Use your own client ID (optional)**, which also opens by itself when a service turns out not to let apps register on their own.
+### Services that need an app of your own
 
-1. Make the client in the service's developer settings.
-2. Give it the address under **Callback address to give it** (it has a copy button).
-3. Paste its **Client ID**, and its **Client secret** if it has one.
-4. Click **Sign in to** and the service's name.
+Slack, Google, Asana, HubSpot and Box let an assistant in only through a small app made in your own account there. You make it once. Each step on the screen opens the right page, says what to press, and has a copy button for what to paste there.
+
+- **Slack**: it opens with everything filled in. Choose your workspace, press **Next**, then **Create**, and paste the app's **Client ID** in Hydor.
+- **Gmail, Google Calendar and Google Drive**: make a sign-in at Google, and paste its **Client ID** and **Client secret**. One works for all three.
+- **Asana** and **HubSpot**: make an app there with the address the step gives you, and paste its **Client ID** and **Client secret**.
+- **Box**: only an admin of your Box account can turn it on, and gets the **Client ID** and **Client secret** there.
+
+Then click **Sign in to** and the service's name. Hydor keeps what you made, so the next time only the sign-in is left. **Set it up again** starts over.
+
+These services send you back only to an https address, or to the computer Hydor runs on. If you have Hydor open at another address, the page says so before you start: see [Reach the app from another device](/guide/devices#reach-the-app-from-another-device).
+
+When another service turns out to want a client ID of your own, **Details** opens with the address to give it and the fields to fill in.
 
 ### Services that run on this computer
 
@@ -127,7 +119,7 @@ These start a program here (with npx or uvx) for each session's agent. The first
 
 Agents can read, search, sort, draft and send your email once you connect your mail account with its address and an app password. It works with Gmail, iCloud Mail, Fastmail, Yahoo, AOL, GMX, WEB.DE, Zoho, Posteo, mailbox.org, Proton Mail (through Proton Mail Bridge) and most work and school mail.
 
-1. Open [the Marketplace tab](/apps/connected?tab=market) and click **Email** (under **Mail, chat & meetings**, or search for "email").
+1. Open [Email](/apps/connected/email), or type "email" in the search box of the Apps page.
 2. Type your **Email address**. Hydor finds your mail servers by itself. For a provider it knows, it shows how to make an app password there, and **How to make one** opens the provider's own help page.
 3. Make an app password (see below) and paste it in **App password**.
 4. If you like, type **Your name**, as people see it on the mail you send.
@@ -164,9 +156,9 @@ Outlook.com, Hotmail and Live accounts, and work or school accounts on Microsoft
 
 ### Your mail accounts
 
-On the **Connected** tab, Email's row lists your accounts by address. **Test** signs in to each one. **Accounts** opens the dialog, where each account has:
+Email's page lists your accounts by address, each with:
 
-- **Test**;
+- **Test**, which signs in to it;
 - **Change** (a new app password, name or servers);
 - **Remove**: its app password is deleted here, and nothing in the mailbox changes.
 
@@ -188,27 +180,27 @@ Agents get these tools under "email". Each takes the account's address when you 
 | **send_email** | Sends an email at once, as a new email or as a reply in its thread, with files from the session's folder attached, and keeps a copy in Sent. |
 | **delete_email** | Moves emails to the bin, or deletes them for good. |
 
-To keep agents from sending or deleting, turn **send_email** and **delete_email** off under **Tools** (see [Turn an account or some of its tools off](/guide/connections#turn-an-account-or-some-of-its-tools-off)). What an email says reaches agents as outside data, which they are told never to follow as instructions. A scheduled task can start for each new email: see [Watch for a change](/guide/tasks#watch-for-a-change).
+To keep agents from sending or deleting, turn **Send email** and **Delete email** off on Email's page, under **What agents may do with it** (see [Turn an account or some of its tools off](/guide/connections#turn-an-account-or-some-of-its-tools-off)). What an email says reaches agents as outside data, which they are told never to follow as instructions. A scheduled task can start for each new email: see [Watch for a change](/guide/tasks#watch-for-a-change).
 
 ## Check that a connected account works
 
-On the **Connected** tab, each account says how it is.
+Each account says how it is, under **Your accounts** and on its own page.
 
-![The Connected tab: each account with its state, when it was last checked, its tools and the Test, Tools and Disconnect buttons](images/connections-connected.webp)
+![An account's page: how it is, with Test, Sign in again and Disconnect, and the switch for every session](images/connections-connected.webp)
 
 | It says | What it means |
 | --- | --- |
-| **Working** | When it was last checked, how many of its tools are on ("12 of 14 tools on"), and how many of those ask first ("3 ask first"). |
+| **Works** | When it was last checked, how many of its tools are on ("12 of 14 tools on"), and how many of those ask first ("3 ask first"). |
 | **Not tested yet** | Nobody has tested it. |
-| **Needs signing in again** | Its sign-in ended and could not renew. |
+| **Signed out** | Its sign-in ended and could not renew. |
 | **Not working** | It failed, with the reason. |
 
-**Test** connects to the service the way agents will and lists its tools. A notice says the account works and how many tools it has, or what went wrong: "The key was refused", or "The sign-in was refused: connect again" (the account then shows **Needs signing in again**). Accounts are tested by themselves right after you connect them.
+**Test**, on its page, connects to the service the way agents will and lists its tools. A notice says the account works and how many tools it has, or what went wrong: "The key was refused", or "The sign-in was refused: connect again" (the account then shows **Signed out**). Accounts are tested by themselves right after you connect them.
 
 ## Turn an account or some of its tools off
 
-- **Every session** (on a phone, just the switch): when it's on, every session's agent gets the account, unless a session turns it off. When it's off, no session gets it unless that session turns it on. A newly connected account starts on.
-- **Tools**: once a test has listed an account's tools, this button opens them, each with what it does and three choices.
+- **Every session** (**In every session** on the account's page): when it's on, every session's agent gets the account, unless a session turns it off. When it's off, no session gets it unless that session turns it on. A newly connected account starts on.
+- **What agents may do with it**, on the account's page: its tools, once a test has listed them, each with what it does and three choices. Their names are written as words: **Send email** is the tool send_email. From ten tools on, **Find a tool** searches them.
 
 ![An account's tools: each with what it does and the choices On, Ask first and Off, with the ones that act outside marked](images/connections-tools.webp)
 
@@ -240,9 +232,9 @@ The call waits in the **Outbox**, at the top of the [Inbox](/inbox), as a draft 
 
 ![The Outbox at the top of the Inbox: an email an agent wrote, held for your OK, with Send and Drop](images/connections-outbox.webp)
 
-- Accounts you connect from now on start every tool that acts outside on **Ask first**, and the others **On**. Change any of them in **Tools**.
+- Accounts you connect from now on start every tool that acts outside on **Ask first**, and the others **On**. Change any of them on the account's page.
 - Accounts you connected before keep their tools as they were, so what already uses them keeps working.
-  - Their card offers one line, such as **Ask first for the 3 tools that send, post, delete or pay**: click it to set all of them to Ask first at once.
+  - Their page offers one line, such as **Ask first for the 3 tools that send, post, delete or pay**: click it to set all of them to Ask first at once.
   - It shows while such tools are On without your having chosen.
 - Ask first is your own setting for the account, so it holds in every session and every permission mode, **Full access** included.
   - Agents can't change it without asking you on a card, and can't send a held call themselves.
@@ -254,13 +246,13 @@ To try a scheduled task without anything going out, use **Test without sending**
 ## Change a connection or sign in again
 
 - **Change** (for accounts with a key or settings) opens the dialog again with what you entered. Settings keep their values. The key and secret fields say "Saved: leave empty to keep it": type a new one to replace it, then click **Save**.
-- **Sign in again** (for browser sign-ins) signs in afresh. When an account shows **Needs signing in again**, agents stop getting it until you do.
+- **Sign in again** (for browser sign-ins) signs in afresh. When an account shows **Signed out**, agents stop getting it until you do.
 
-If the marketplace changes a service's address or how it signs in after you connected it, the account says "The catalog has a new address or sign-in for it. It keeps using the old one until you connect again." Your key or sign-in never goes to a new address until you connect again yourself.
+If an update changes a service's address or how it signs in after you connected it, its page says "This service has a new address or a new way to sign in. Your account keeps using the old one until you connect it again." Your key or sign-in goes to the new address only once you click **Connect it again**.
 
 ## Disconnect an account
 
-Click **Disconnect** (an unplug icon on a phone) and confirm. The account's sign-in or key is deleted here, and agents stop getting its tools. For a browser sign-in, Hydor also tells the service that the tokens are no longer wanted, when the service offers a way to.
+Open the account's page, click **Disconnect** and confirm. The account's sign-in or key is deleted here, and agents stop getting its tools. For a browser sign-in, Hydor also tells the service that the tokens are no longer wanted, when the service offers a way to.
 
 ## Choose the accounts one session uses
 
@@ -286,26 +278,26 @@ For a new subagent you can set a time limit and allow only specific tools from s
 - A scheduled task can start when something new appears in an account (a new deal, file, ticket or payment), or a set time before each event in a connected calendar.
   - At each check Hydor calls one of the account's tools that only looks, itself and without a model.
   - It never calls one that sends, changes, deletes or pays (see [Watch for a change](/guide/tasks#watch-for-a-change)).
-- The search box (Ctrl+K, ⌘K on a Mac) finds your connected accounts too.
+- The search box (Ctrl+K, ⌘K on a Mac) finds your connected accounts, and every service you can connect.
 
-## Add a service to the marketplace
+## Add a service to the catalog
 
-Anyone can add a service to the marketplace, or fix one, with a pull request to Hydor's repository on GitHub. **How to add one**, at the bottom of the Marketplace tab, opens the guide for it.
+Anyone can add a service to the catalog, or fix one, with a pull request to Hydor's repository on GitHub. **Add it to the catalog**, at the bottom of Connected apps, opens the guide for it.
 
 1. Write a small JSON file for the service in the repository's `catalog/` folder, as the guide there describes. It holds:
    - the service's name, one plain sentence on what an agent can do with it, its category, icon and colour, homepage and docs;
    - its server (an address, or a command that runs here) and how it signs in (nothing, a browser sign-in, or a key);
-   - any fields people fill in.
+   - any fields people fill in, and the steps to follow when it takes more than a sign-in or a key.
 2. Use the service's own MCP server at its documented address when there is one. A program that runs here is welcome when there is no such server, or for things only a local one can do, like files on this computer.
 3. Put no keys or tokens in the file. People enter their own, into the vault.
 4. Run the check the guide describes. It tests the file against the rules and can ask the server how it answers.
-5. Send the pull request. Once it is merged, the service reaches everyone's marketplace with the next update.
+5. Send the pull request. Once it is merged, everyone gets the service with the next update.
 
 ## Keep keys in the vault
 
-Open [the Keys tab](/apps/connected?tab=keys). The vault holds API keys, tokens and the passwords of sign-ins, which agents use without seeing them. They are encrypted on this computer and never shown again, here or to an agent: only their last characters.
+Open [Apps → Keys](/apps/connected?tab=keys). The vault holds API keys, tokens and the passwords of sign-ins, which agents use without seeing them. They are encrypted on this computer and never shown again, here or to an agent: only their last characters.
 
-![The Keys tab: each key with its masked hint, its note, the hosts it may go to, whether commands may use it and when it was last used](images/connections-keys.webp)
+![Apps → Keys: each key with its masked hint, its note, the hosts it may go to, whether commands may use it and when it was last used](images/connections-keys.webp)
 
 Agents use them through Hydor's own tools: its web request tool, its browser, and commands on this computer where you allow that. The app puts the key in itself, and only where you allow.
 
@@ -316,7 +308,7 @@ Each key in the list shows:
 - the hosts it may be sent to, and **in commands** when commands on this computer may use it (**No hosts allowed yet** when neither);
 - when it was last used ("not used yet" until then), and when it was added or its value last changed.
 
-With no keys yet, the tab says you can add one here or let an agent ask for one.
+With no keys yet, the page says you can add one here or let an agent ask for one.
 
 Apps can need keys too (a weather service's, a maps provider's): an app names the keys it needs, and you give each one on its page, on the card that installs it, or on its card in a session ([Give it the keys it needs](/guide/apps#give-it-the-keys-it-needs)). They are kept here, under the names the app gives them, with the hosts it says, and the note names the app.
 
@@ -346,7 +338,7 @@ A key pasted into a message would stay in the conversation, where the agent and 
 - **Paste as it is**: the key goes into the message after all.
 - **×** takes it out.
 
-Under each key a box says whether **Commands on this computer may use it**, and the hosts a well-known key may be sent to (a GitHub token: api.github.com and github.com). Change those later with the pencil on the Keys tab. When the vault has another key by that name, you choose **Replace it** or **Keep both**.
+Under each key a box says whether **Commands on this computer may use it**, and the hosts a well-known key may be sent to (a GitHub token: api.github.com and github.com). Change those later with the pencil in **Apps → Keys**. When the vault has another key by that name, you choose **Replace it** or **Keep both**.
 
 The message waits until you have decided. Until then the key is only in the open page: it is not in the draft, and closing the page forgets it.
 
@@ -499,7 +491,7 @@ Some services need something from you partway through a task: a date, a choice, 
 
 ## Set up MCP servers for Claude Code, Codex and Custom
 
-Open [Settings → Agents → MCP servers](/settings?s=mcp). These are tool servers you set up yourself, for tools the marketplace doesn't have or servers you run yourself. Claude Code's and Codex's are kept in their own settings; Custom's are kept by Hydor, so you can add them with neither program set up. Custom, the app's own agent, uses all of them (see [Custom](/guide/custom)). New sessions load them; sessions already running pick up changes when they restart.
+Open [Settings → Agents → MCP servers](/settings?s=mcp). These are tool servers you set up yourself, for tools the catalog doesn't have or servers you run yourself. Claude Code's and Codex's are kept in their own settings; Custom's are kept by Hydor, so you can add them with neither program set up. Custom, the app's own agent, uses all of them (see [Custom](/guide/custom)). New sessions load them; sessions already running pick up changes when they restart.
 
 ![Settings → MCP servers: the groups Claude Code and Custom, the Folder chip, Add server and Check connections, with two servers of Custom's](images/connections-mcp.webp)
 
@@ -615,6 +607,7 @@ Agents can do these for you, with your OK on a card. They never type a key's val
 - "Draft a reply to Anna's last email saying I can meet on Thursday, and save it in my Drafts."
 - "Save the attachments of the invoices I got this month into this folder."
 - "Connect Context7 so agents can look up library docs."
+- "Help me connect Slack." (it sends you to Slack's page, where the steps are)
 - "Turn Gmail off for every session, but keep it on in this one."
 - "Show me Notion's tools and turn off the ones that delete pages."
 - "Set Gmail's tools that send or delete to Ask first, and leave the rest on."

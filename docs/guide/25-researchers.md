@@ -2,7 +2,7 @@
 
 Hydor helps with the work around research: keeping up with your field, reading and organising papers, checking a paper before it goes out, answering reviews and presenting your work, and your lab's experiments and reports.
 
-Most of it comes as ready-made apps under **Research**, **Writing**, **Lab** and **Work** on the [Apps](/apps) page, which agents also run for you when you ask. The checks for a paper are in the [LaTeX editor](/guide/library), and your training runs in [Experiments](/guide/experiments). Reviewing someone else's submission? Use a [confidential session](/guide/sessions#keep-a-session-confidential).
+Most of it comes as ready-made apps on the [Apps](/apps) page, nearly all under **Research & the web**, which agents also run for you when you ask. The checks for a paper are in the [LaTeX editor](/guide/library), and your training runs in [Experiments](/guide/experiments). Reviewing someone else's submission? Use a [confidential session](/guide/sessions#keep-a-session-confidential).
 
 ![The apps for research on the Apps page](images/researchers.webp)
 
@@ -18,7 +18,7 @@ Most of it comes as ready-made apps under **Research**, **Writing**, **Lab** and
 
 ## Keep up with your field
 
-Six ready-made apps keep you up with your field: they are on the Apps page under **Research** (open [Apps](/apps) and pick the **Research** chip).
+Six ready-made apps keep you up with your field: they are on the Apps page under **Research & the web** (open [Apps](/apps) and pick it under **Topics**).
 
 | App | What it brings you | How it runs |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ Where a model stands is one of **new**, **evaluating**, **evaluated**, **beats**
 
 ## Read and organise papers
 
-Three ready-made apps, under **Research** on [the Apps page](/apps), help with the papers you read:
+Three ready-made apps, under **Research & the web** on [the Apps page](/apps), help with the papers you read:
 
 - The **Reading list** keeps them.
 - The **Literature matrix** compares several in a spreadsheet.
@@ -545,7 +545,7 @@ It then proves them starting with those that rest on no other, or, when you want
 
 ## Review, answer and present your paper
 
-Four ready-made apps, under **Writing** on [the Apps page](/apps), help with your own paper:
+Four ready-made apps on [the Apps page](/apps) help with your own paper:
 
 - The **Reviewer simulator** reviews your draft as a venue's reviewers would.
 - The **Rebuttal workbench** drafts your answer to the reviews you got.
@@ -658,7 +658,7 @@ Agents in your sessions know these crafts too, from skills that come with Hydor 
 
 ## Run your lab's work
 
-Three ready-made apps, under **Lab** on the [Apps](/apps) page, help with a lab's daily work:
+Three ready-made apps, under **Research & the web** on the [Apps](/apps) page, help with a lab's daily work:
 
 - **Annotation workbench**: labelling data and checking a model against your labels.
 - **Research sprint**: testing an idea on your own code, from hypotheses to a report.
@@ -690,7 +690,7 @@ It reads the texts (a dataset through Hugging Face's datasets server, a few page
   - κ is the agreement beyond what chance alone would give: 1 is perfect, 0 no better than chance, above 0.6 substantial.
 - **Export**: **CSV** or **JSON lines** downloads the texts you labelled, each with your label, the model's and its reason, and your notes. **Remove its texts** deletes a set's texts and labels.
   - **Publish on Hugging Face** makes a dataset of its own there (private unless you choose **Everyone**), with the data and a card that says how it was labelled, with your guidelines and how well you and the model agreed.
-  - It needs a Hugging Face token that can write: the app does without it otherwise, so the first time you publish it says so. Add it under the app's form (**Hugging Face token**, marked optional) or in **Apps → Connected apps → Keys** as HF_TOKEN.
+  - It needs a Hugging Face token that can write: the app does without it otherwise, so the first time you publish it says so. Add it under the app's form (**Hugging Face token**, marked optional) or in **Apps → Keys** as HF_TOKEN.
 
 Each set is a run of its own, and keeps its texts and your labels as the app's records: the app's page lists your sets among its latest runs, and each opens where you left off.
 
@@ -752,7 +752,7 @@ Its view has three pages:
 
 ## Reports: your week and your lab notebook
 
-Two ready-made apps, under **Work** on the [Apps](/apps) page, write up what you did from what Hydor knows of your work:
+Two ready-made apps on the [Apps](/apps) page write up what you did from what Hydor knows of your work:
 
 - Your sessions: those here, and the Claude Code and Codex sessions in VS Code or a terminal that Hydor reads.
 - Your commits in the Git repositories they worked in, and your Experiments runs.

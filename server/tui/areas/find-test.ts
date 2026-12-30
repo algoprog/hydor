@@ -31,7 +31,7 @@ const found = {
     'asst:coder',
     'skill:research',
     'page:p1',
-    'conn:c1',
+    'conn:notion',
     'space:sp1',
     'guide:projects#what-a-project-is',
     'guide:projects',
@@ -47,7 +47,7 @@ const lists = {
   '/api/assistants': { assistants: [{ id: 'coder', name: 'Coder' }] },
   '/api/skillpack': { skills: [{ name: 'research' }] },
   '/api/pages': { pages: [{ id: 'p1', title: 'Tracker' }] },
-  '/api/connections': { connections: [{ id: 'c1', name: 'Notion' }] },
+  '/api/connections/catalog': { apps: [{ id: 'notion', name: 'Notion' }] },
   '/api/projects': { spaces: [{ id: 'sp1', name: 'Thesis' }] },
   '/api/guide': { topics: [{ id: 'projects', title: 'Projects and knowledge', sections: [{ id: 'what-a-project-is', title: 'What a project is' }] }] },
 };
@@ -68,7 +68,7 @@ test('find: groups, one line a result (number, title, where), no addresses', asy
     'Scheduled tasks',
     'Skills',
     'Pages',
-    'Connections',
+    'Connected apps',
     'Guide',
     'Actions',
     'Themes',
@@ -108,7 +108,7 @@ test('find --urls: each address on a dim line of its own under its result', asyn
   assert.equal(addr(/ Coder$/), 'http://fake/agents/coder');
   assert.equal(addr(/ Daily brief$/), 'http://fake/settings?s=tasks&find=Daily%20brief');
   assert.equal(addr(/ Tracker$/), 'http://fake/pages/p1');
-  assert.equal(addr(/ Notion$/), 'http://fake/apps/connected?tab=connected');
+  assert.equal(addr(/ Notion$/), 'http://fake/apps/connected/notion');
   assert.equal(addr(/What a project is +Help/), 'http://fake/guide/projects#what-a-project-is');
   assert.equal(addr(/^ {2}\d+ +Projects and knowledge$/), 'http://fake/guide/projects');
   // A result with no page of its own has no address line.

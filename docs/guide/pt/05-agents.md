@@ -195,7 +195,7 @@ Para uma pergunta grande que precisa de muitas buscas, veja a pesquisa aprofunda
 - Quando você mesmo altera o app, ele constrói em cima da sua mudança.
 - Ele usa a habilidade app-builder.
 
-A página Apps começa as sessões para você: **Criar** em **Descreva um app e um agente o cria**, **Descreva para um agente** quando nenhum app faz o que você procurou, e **Peça a um agente para projetá-lo** ou **Pedir a um agente para corrigir** em **Editar** de um app começam cada um uma sessão na hora, com as suas palavras (veja [Crie o seu próprio app](/guide/apps#make-your-own-app)).
+A página Apps começa as sessões para você: o que você escreve em **O que você quer criar?**, **Pedir a um agente para criar** quando nenhum app faz o que você procurou, e **Peça a um agente para projetá-lo** ou **Pedir a um agente para corrigir** em **Editar** de um app começam cada um uma sessão na hora, com as suas palavras (veja [Crie o seu próprio app](/guide/apps#make-your-own-app)).
 
 ## Criar um agente
 

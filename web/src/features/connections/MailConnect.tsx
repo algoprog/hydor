@@ -3,15 +3,16 @@
 // providers, else what the provider publishes), with fields to type them by hand as a last resort; the provider's
 // hint says how to make an app password there. Signing in is checked before anything is saved.
 import { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, ChevronDown, CircleAlert, CircleCheck, ExternalLink, Info, LockKeyhole, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { CONNECTION_CATEGORIES, type CatalogApp, type ConnectionView } from '@shared/connections';
+import { ChevronDown, CircleAlert, CircleCheck, ExternalLink, Info, LockKeyhole, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import type { CatalogApp, ConnectionView } from '@shared/connections';
 import { MAIL_ADDRESS, MAIL_PORTS, MAIL_SECURITY_TEXT, type MailAccountView, type MailLookup, type MailSecurity, type MailServer } from '@shared/mail';
 import { api, del, enc, patch, post } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { toast, toastError } from '../../lib/store';
-import { Badge, Button, cx, Dialog, inputCls, Throbber, useConfirm } from '../../components/ui';
+import { Button, cx, Dialog, inputCls, Throbber, useConfirm } from '../../components/ui';
+import { tr, trWith } from '../../i18n/runtime';
 import { SecretInput } from './ConnectDialog';
-import { AppIcon, useConn } from './store';
+import { AppIcon, serviceName, useConn } from './store';
 
 const blankServer = (kind: 'imap' | 'smtp'): MailServer => ({ host: '', port: MAIL_PORTS[kind].tls, security: 'tls' });
 
@@ -241,7 +242,7 @@ function AccountRow({ a, onChanged }: { a: MailAccountView; onChanged: () => voi
           <div className={cx('mt-0.5 flex items-start gap-1.5 text-[12px] leading-snug', ok ? 'text-fg-3' : a.status === 'error' ? 'text-err' : 'text-fg-3')}>
             {ok ? <CircleCheck size={13} className="mt-px shrink-0 text-ok" /> : a.status === 'error' ? <CircleAlert size={13} className="mt-px shrink-0" /> : null}
             <span className="min-w-0 break-words">
-              {ok ? `Working${a.testedAt ? `, checked ${ago(a.testedAt)}` : ''}` : a.status === 'error' ? `Not working: ${a.error ?? ''}` : 'Not tested yet'}
+              {ok ? (a.testedAt ? `Works, checked ${ago(a.testedAt)}` : 'Works') : a.status === 'error' ? `Not working: ${tr(a.error ?? '')}` : 'Not tested yet'}
               <span className="text-fg-3" translate="no">
                 {' · '}
                 {a.imap.host}
@@ -276,25 +277,19 @@ function AccountRow({ a, onChanged }: { a: MailAccountView; onChanged: () => voi
   );
 }
 
-/** The Email connection's dialog: its accounts, and the form to add one. */
-export function MailConnectDialog({ app, open, onClose, onConnected }: { app: CatalogApp; open: boolean; onClose: () => void; onConnected?: (c: ConnectionView) => void }) {
+/** The mail accounts: each to test, change or remove, and the form to add one. In the dialog, and on Email's own page. */
+export function MailAccounts({ onAdded, onCancel }: { onAdded?: (c: ConnectionView) => void; onCancel?: () => void }) {
   const [accounts, setAccounts] = useState<MailAccountView[] | null>(null);
   const [adding, setAdding] = useState(false);
   const load = async () => {
     try {
       const r = await api<{ accounts: MailAccountView[] }>('/api/mail/accounts');
       setAccounts(r.accounts);
-      return r.accounts;
     } catch (e) {
       toastError(e);
-      return [];
     }
   };
-  useEffect(() => {
-    if (!open) return;
-    setAdding(false);
-    void load();
-  }, [open]);
+  useEffect(() => void load(), []);
   const changed = async () => {
     await load();
     await useConn.getState().load();
@@ -302,70 +297,54 @@ export function MailConnectDialog({ app, open, onClose, onConnected }: { app: Ca
   const added = async () => {
     setAdding(false);
     await changed();
-    const c = useConn.getState().connections?.find((x) => x.id === app.id);
-    if (c) onConnected?.(c);
+    const c = useConn.getState().connections?.find((x) => x.app.server.transport === 'builtin');
+    if (c) onAdded?.(c);
   };
-  const showForm = adding || (accounts !== null && !accounts.length);
+  if (accounts === null) return <Throbber className="text-fg-3" />;
+  return (
+    <div className="space-y-4 text-[13.5px]">
+      {accounts.length > 0 && (
+        <div className="divide-y divide-line">
+          {accounts.map((a) => (
+            <AccountRow key={a.id} a={a} onChanged={changed} />
+          ))}
+        </div>
+      )}
+      {adding || !accounts.length ? (
+        <div className={cx(accounts.length > 0 && 'rounded-xl border border-line p-3')}>
+          {accounts.length > 0 && <div className="mb-2 text-[12.5px] font-medium text-fg-2">Another account</div>}
+          <AccountForm onDone={added} onCancel={accounts.length ? () => setAdding(false) : onCancel} />
+        </div>
+      ) : (
+        <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => setAdding(true)}>
+          Add another account
+        </Button>
+      )}
+      <p className="flex gap-2 text-[12.5px] leading-snug text-fg-3">
+        <LockKeyhole size={14} className="mt-0.5 shrink-0" />
+        <span>The app password stays encrypted on this computer, and agents never see it.</span>
+      </p>
+    </div>
+  );
+}
+
+/** The same in a dialog, for a place that offers to connect Email. */
+export function MailConnectDialog({ app, onClose, onConnected }: { app: CatalogApp; onClose: () => void; onConnected?: (c: ConnectionView) => void }) {
   return (
     <Dialog
-      open={open}
+      open
       onClose={onClose}
       width={600}
       title={
         <span className="flex items-center gap-3">
-          <AppIcon app={app} size={30} />
-          <span className="truncate">{app.name}</span>
+          <AppIcon app={app} size={34} />
+          <span translate="no" className="truncate">{trWith('Connect {0}', serviceName(app))}</span>
         </span>
       }
     >
       <div className="space-y-4 text-[13.5px]">
         <p className="leading-relaxed text-fg-2">{app.description}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge>{CONNECTION_CATEGORIES[app.category]}</Badge>
-          <Badge tone="info">Address and app password</Badge>
-          <span className="inline-flex items-center gap-1 text-[11.5px] text-fg-3">
-            <BadgeCheck size={13} className="text-ok" /> Built into Hydor
-          </span>
-        </div>
-        <div className="rounded-xl border border-line bg-bg-1 px-3 py-2 text-[12.5px] leading-relaxed text-fg-3">
-          <div className="flex gap-2">
-            <span className="w-14 shrink-0">Agents</span>
-            <span className="text-fg-2">
-              Every agent gets its tools as the MCP server “{app.id}”: search, read, sort, draft and send. Scheduled tasks can watch for new email.
-            </span>
-          </div>
-        </div>
-        {app.notes && <p className="rounded-xl border border-warn/30 bg-warn/8 px-3 py-2 text-[12.5px] leading-relaxed text-fg-2">{app.notes}</p>}
-        {accounts === null ? (
-          <Throbber className="text-fg-3" />
-        ) : (
-          <>
-            {accounts.length > 0 && (
-              <div>
-                <div className="mb-1 text-[12.5px] font-medium text-fg-2">Your mail accounts</div>
-                <div className="divide-y divide-line">
-                  {accounts.map((a) => (
-                    <AccountRow key={a.id} a={a} onChanged={changed} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {showForm ? (
-              <div className={cx(accounts.length > 0 && 'rounded-xl border border-line p-3')}>
-                {accounts.length > 0 && <div className="mb-2 text-[12.5px] font-medium text-fg-2">Another account</div>}
-                <AccountForm onDone={added} onCancel={accounts.length ? () => setAdding(false) : onClose} />
-              </div>
-            ) : (
-              <Button variant="secondary" size="sm" icon={<Plus size={14} />} onClick={() => setAdding(true)}>
-                Add another account
-              </Button>
-            )}
-          </>
-        )}
-        <p className="flex gap-2 text-[12.5px] leading-snug text-fg-3">
-          <LockKeyhole size={14} className="mt-0.5 shrink-0" />
-          The app password stays encrypted on this computer; agents never see it. Hydor signs in to read and to send before it saves anything.
-        </p>
+        <MailAccounts onAdded={onConnected} onCancel={onClose} />
       </div>
     </Dialog>
   );

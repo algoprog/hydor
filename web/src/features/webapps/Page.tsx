@@ -11,6 +11,7 @@ import { toast, toastError, useUI } from '../../lib/store';
 import { Button, Dialog, Empty, IconButton, inputCls, MenuItem, MenuSep, Popover, Tabs, Throbber, useConfirm } from '../../components/ui';
 import { PageHeader } from '../layout/PageHeader';
 import { AppIcon } from '../apps/AppIcon';
+import { backToApps } from '../apps/back';
 import { busy, openWebApp, webAppPath, type WebTab } from './api';
 import { Checks, useChecks } from './Checks';
 import { Data } from './Data';
@@ -27,8 +28,8 @@ import { SimpleSub } from './simple/Sub';
 import { Online } from './simple/Online';
 import { keyTitle } from './simple/plain';
 
-/** Where the list of web apps is on the Apps page. */
-export const WEB_APPS_PLACE = '/apps?place=web';
+/** Where the person's web apps are on the Apps page. */
+const WEB_APPS_PLACE = '/apps?place=yours';
 
 function RenameDialog({ app, open, onClose, onDone }: { app: WebAppDetail; open: boolean; onClose: () => void; onDone: () => void }) {
   const [name, setName] = useState(app.name);
@@ -174,7 +175,7 @@ export function WebAppPage({ id, tab }: { id: string; tab: WebTab }) {
   if (err)
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <PageHeader title="Web app" back={{ label: 'Web apps', onClick: () => go(WEB_APPS_PLACE) }} />
+        <PageHeader title="Web app" back={{ label: 'Back to Apps', onClick: backToApps }} />
         <Empty title={err.missing ? 'This web app is not here' : 'This web app could not be opened'}>
           <span translate="no" className="block">{err.message}</span>
         </Empty>
@@ -184,7 +185,7 @@ export function WebAppPage({ id, tab }: { id: string; tab: WebTab }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
-        back={{ label: 'Web apps', onClick: () => go(WEB_APPS_PLACE) }}
+        back={{ label: 'Back to Apps', onClick: backToApps }}
         title={
           app ? (
             <span className="flex min-w-0 items-center gap-2.5">

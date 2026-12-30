@@ -2,7 +2,7 @@
 
 O Hydor ajuda com o trabalho ao redor da pesquisa: acompanhar a sua área, ler e organizar artigos, verificar um artigo antes de enviá-lo, responder a revisões e apresentar o seu trabalho, além dos experimentos e relatórios do seu laboratório.
 
-A maior parte vem como apps prontos em **Pesquisa**, **Escrita**, **Laboratório** e **Trabalho** na página [Apps](/apps), que os agentes também executam para você quando você pede. As verificações de um artigo ficam no [editor LaTeX](/guide/library), e as suas execuções de treinamento ficam em [Experimentos](/guide/experiments). Vai revisar a submissão de outra pessoa? Use uma [sessão confidencial](/guide/sessions#keep-a-session-confidential).
+A maior parte vem como apps prontos na página [Apps](/apps), quase todos em **Pesquisa e web**, que os agentes também executam para você quando você pede. As verificações de um artigo ficam no [editor LaTeX](/guide/library), e as suas execuções de treinamento ficam em [Experimentos](/guide/experiments). Vai revisar a submissão de outra pessoa? Use uma [sessão confidencial](/guide/sessions#keep-a-session-confidential).
 
 ![Os apps para pesquisa na página Apps](images/researchers.webp)
 
@@ -18,7 +18,7 @@ A maior parte vem como apps prontos em **Pesquisa**, **Escrita**, **Laboratório
 
 ## Acompanhe a sua área
 
-Seis apps prontos mantêm você em dia com a sua área: eles ficam na página Apps, em **Pesquisa** (abra [Apps](/apps) e escolha o filtro **Pesquisa**).
+Seis apps prontos mantêm você em dia com a sua área: eles ficam na página Apps, em **Pesquisa e web** (abra [Apps](/apps) e escolha esse item em **Assuntos**).
 
 | App | O que ele traz | Como funciona |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ O [Buscador de lacunas](/apps/t/gap-finder) cruza os seus artigos com os deste m
 
 ## Ler e organizar artigos
 
-Três apps prontos, em **Pesquisa**, na [página de Apps](/apps), ajudam com os artigos que você lê:
+Três apps prontos, em **Pesquisa e web**, na [página de Apps](/apps), ajudam com os artigos que você lê:
 
 - A **Lista de leitura** guarda os artigos.
 - A **Matriz de literatura** compara vários em uma planilha.
@@ -545,7 +545,7 @@ Depois ele os demonstra começando por aqueles que não se apoiam em nenhum outr
 
 ## Revisar, responder e apresentar seu artigo
 
-Quatro apps prontos, em **Escrita** na [página Apps](/apps), ajudam com o seu próprio artigo:
+Quatro apps prontos da [página Apps](/apps) ajudam com o seu próprio artigo:
 
 - O **Simulador de revisores** avalia seu rascunho como os revisores de um evento fariam.
 - A **Bancada de respostas aos revisores** redige sua resposta às avaliações que você recebeu.
@@ -658,7 +658,7 @@ Os agentes das suas sessões também conhecem esses ofícios, por habilidades qu
 
 ## Executar o trabalho do seu laboratório
 
-Três apps prontos, em **Laboratório** na página de [Apps](/apps), ajudam no trabalho diário de um laboratório:
+Três apps prontos, em **Pesquisa e web** na página de [Apps](/apps), ajudam no trabalho diário de um laboratório:
 
 - **Bancada de anotação**: classificar dados e conferir um modelo com base nos seus rótulos.
 - **Sprint de pesquisa**: testar uma ideia no seu próprio código, das hipóteses até um relatório.
@@ -690,7 +690,7 @@ Ele lê os textos (um dataset pelo servidor de datasets do Hugging Face, algumas
   - O κ é a concordância além do que o acaso sozinho daria: 1 é perfeita, 0 não é melhor que o acaso, acima de 0,6 é substancial.
 - **Exportar**: **CSV** ou **Linhas JSON** baixa os textos que você rotulou, cada um com seu rótulo, o do modelo e o motivo dele, e suas notas. **Remover seus textos** exclui os textos e os rótulos de um conjunto.
   - **Publicar no Hugging Face** cria lá um dataset próprio (privado, a menos que você escolha **Todos**), com os dados e um cartão que diz como foi feita a rotulagem, com suas diretrizes e o quanto você e o modelo concordaram.
-  - Ele precisa de um token do Hugging Face com permissão de escrita: o app funciona sem ele nos demais casos, então na primeira vez que você publicar ele avisa. Adicione-o abaixo do formulário do app (**Token do Hugging Face**, marcado como opcional) ou em **Apps → Apps conectados → Chaves** como HF_TOKEN.
+  - Ele precisa de um token do Hugging Face com permissão de escrita: o app funciona sem ele nos demais casos, então na primeira vez que você publicar ele avisa. Adicione-o abaixo do formulário do app (**Token do Hugging Face**, marcado como opcional) ou em **Apps → Chaves** como HF_TOKEN.
 
 Cada conjunto é uma execução própria e guarda seus textos e seus rótulos como os registros do app: a página do app lista seus conjuntos entre as últimas execuções, e cada um abre de onde você parou.
 
@@ -752,7 +752,7 @@ A visualização dele tem três páginas:
 
 ## Relatórios: sua semana e seu caderno de laboratório
 
-Dois apps prontos, em **Trabalho** na página de [Apps](/apps), escrevem o que você fez a partir do que o Hydor sabe do seu trabalho:
+Dois apps prontos da página de [Apps](/apps) escrevem o que você fez a partir do que o Hydor sabe do seu trabalho:
 
 - Suas sessões: as daqui, e as sessões do Claude Code e do Codex no VS Code ou em um terminal que o Hydor lê.
 - Seus commits nos repositórios Git em que elas trabalharam, e suas execuções de Experimentos.

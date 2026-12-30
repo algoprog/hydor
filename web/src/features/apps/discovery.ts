@@ -4,6 +4,7 @@ import { appDesign } from '@shared/app-design';
 import type { AppRecipe } from '@shared/apps';
 import type { ReadyApp } from './api';
 import type { Findable } from './find';
+import { APP_WORDS } from './words';
 
 const TASKS = [
   { label: 'Plan a trip or a day out', ids: ['trip-planner', 'weather-outlook', 'place-explorer', 'whats-on', 'best-time-to-visit'] },
@@ -51,6 +52,7 @@ export function searchText(a: AppRecipe & { id: string }, tr: (s: string) => str
     about: texts(
       a.description,
       builtIn ? appDesign(a.id)?.summary ?? '' : '',
+      builtIn ? APP_WORDS[a.id] ?? '' : '',
       ...outputPages(a),
       ...a.fields.map((f) => f.label),
       ...a.answer.map((f) => f.label),

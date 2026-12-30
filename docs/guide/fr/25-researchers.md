@@ -2,7 +2,7 @@
 
 Hydor vous aide dans le travail qui entoure la recherche : suivre l’actualité de votre domaine, lire et organiser des articles, vérifier un article avant sa soumission, répondre aux relectures et présenter vos travaux, ainsi que gérer les expériences et les rapports de votre labo.
 
-L’essentiel se présente sous forme d’apps prêtes à l’emploi dans **Recherche**, **Écriture**, **Labo** et **Travail**, sur la page [Apps](/apps) ; les agents peuvent aussi les exécuter pour vous quand vous le demandez. Les vérifications d’un article se trouvent dans l’[éditeur LaTeX](/guide/library), et vos entraînements s’exécutent dans [Expériences](/guide/experiments). Vous relisez la soumission de quelqu’un d’autre ? Utilisez une [session confidentielle](/guide/sessions#keep-a-session-confidential).
+L’essentiel se présente sous forme d’apps prêtes à l’emploi sur la page [Apps](/apps), presque toutes sous **Recherche et web** ; les agents peuvent aussi les exécuter pour vous quand vous le demandez. Les vérifications d’un article se trouvent dans l’[éditeur LaTeX](/guide/library), et vos entraînements s’exécutent dans [Expériences](/guide/experiments). Vous relisez la soumission de quelqu’un d’autre ? Utilisez une [session confidentielle](/guide/sessions#keep-a-session-confidential).
 
 ![Les apps pour la recherche sur la page Apps](images/researchers.webp)
 
@@ -18,7 +18,7 @@ L’essentiel se présente sous forme d’apps prêtes à l’emploi dans **Rech
 
 ## Suivre l’actualité de votre domaine
 
-Six apps prêtes à l’emploi vous tiennent au courant de votre domaine. Elles se trouvent dans la page Apps, sous **Recherche** (ouvrez [Apps](/apps) et choisissez la pastille **Recherche**).
+Six apps prêtes à l’emploi vous tiennent au courant de votre domaine. Elles se trouvent dans la page Apps, sous **Recherche et web** (ouvrez [Apps](/apps) et choisissez-le sous **Sujets**).
 
 | App | Ce qu’elle vous apporte | Fonctionnement |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ L’état d’un modèle est l’un de **nouveau**, **en cours d’évaluation**
 
 ## Lire et organiser des articles
 
-Trois apps prêtes à l’emploi, sous **Recherche** sur [la page Apps](/apps), vous aident avec les articles que vous lisez :
+Trois apps prêtes à l’emploi, sous **Recherche et web** sur [la page Apps](/apps), vous aident avec les articles que vous lisez :
 
 - La **Liste de lecture** les conserve.
 - La **Matrice de littérature** en compare plusieurs dans une feuille de calcul.
@@ -545,7 +545,7 @@ Il les démontre ensuite en commençant par ceux qui ne reposent sur aucun autre
 
 ## Relire, répondre et présenter votre article
 
-Quatre apps prêtes à l’emploi, sous **Écriture** sur [la page Apps](/apps), vous aident pour votre propre article :
+Quatre apps prêtes à l’emploi de [la page Apps](/apps) vous aident pour votre propre article :
 
 - Le **Simulateur de relecteurs** relit votre brouillon comme le feraient les relecteurs d’un lieu de publication.
 - L’**Atelier de réponse aux relecteurs** rédige votre réponse aux avis que vous avez reçus.
@@ -658,7 +658,7 @@ Les agents de vos sessions connaissent aussi ces savoir-faire, grâce aux compé
 
 ## Gérer le travail de votre laboratoire
 
-Trois apps prêtes à l’emploi, sous **Labo** dans la page [Apps](/apps), vous aident dans le travail quotidien d’un laboratoire :
+Trois apps prêtes à l’emploi, sous **Recherche et web** dans la page [Apps](/apps), vous aident dans le travail quotidien d’un laboratoire :
 
 - **Atelier d’annotation** : étiqueter des données et vérifier un modèle par rapport à vos étiquettes.
 - **Sprint de recherche** : tester une idée sur votre propre code, des hypothèses jusqu’au rapport.
@@ -690,7 +690,7 @@ L’app lit les textes (pour un jeu de données, via le serveur de datasets de H
   - Le κ est l’accord au-delà de ce que donnerait le hasard seul : 1 est parfait, 0 n’est pas meilleur que le hasard, au-dessus de 0,6 est substantiel.
 - **Exporter** : **CSV** ou **Lignes JSON** télécharge les textes que vous avez étiquetés, chacun avec votre étiquette, celle du modèle et sa justification, ainsi que vos notes. **Retirer ses textes** supprime les textes et les étiquettes d’un ensemble.
   - **Publier sur Hugging Face** y crée un jeu de données à part entière (privé, sauf si vous choisissez **Tout le monde**), avec les données et une fiche qui explique comment l’étiquetage a été fait, avec vos consignes et le degré d’accord entre vous et le modèle.
-  - Il faut un jeton Hugging Face autorisé à écrire : l’app s’en passe sinon, donc la première fois que vous publiez, elle vous le dit. Ajoutez-le sous le formulaire de l’app (**Jeton Hugging Face**, indiqué comme facultatif) ou dans **Apps → Apps connectées → Clés** sous le nom HF_TOKEN.
+  - Il faut un jeton Hugging Face autorisé à écrire : l’app s’en passe sinon, donc la première fois que vous publiez, elle vous le dit. Ajoutez-le sous le formulaire de l’app (**Jeton Hugging Face**, indiqué comme facultatif) ou dans **Apps → Clés** sous le nom HF_TOKEN.
 
 Chaque ensemble est une exécution à part entière et conserve ses textes et vos étiquettes comme enregistrements de l’app : la page de l’app liste vos ensembles parmi ses dernières exécutions, et chacun s’ouvre là où vous vous étiez arrêté.
 
@@ -752,7 +752,7 @@ Sa vue comporte trois pages :
 
 ## Rapports : votre semaine et votre cahier de laboratoire
 
-Deux apps prêtes à l’emploi, sous **Travail** dans la page [Apps](/apps), rédigent ce que vous avez fait à partir de ce que Hydor sait de votre travail :
+Deux apps prêtes à l’emploi de la page [Apps](/apps) rédigent ce que vous avez fait à partir de ce que Hydor sait de votre travail :
 
 - Vos sessions : celles d’ici, et les sessions Claude Code et Codex dans VS Code ou un terminal que Hydor lit.
 - Vos commits dans les dépôts Git où elles ont travaillé, et vos exécutions d’Expériences.

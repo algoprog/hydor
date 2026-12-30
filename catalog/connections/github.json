@@ -15,7 +15,33 @@
   "auth": {
     "type": "api_key",
     "url": "https://github.com/settings/personal-access-tokens/new",
-    "help": "A fine-grained personal access token, limited to the repositories and permissions you want agents to have."
+    "setup": {
+      "steps": [
+        {
+          "do": "Make a token at GitHub",
+          "text": "GitHub opens with the name and the permissions filled in. Choose which repositories agents may use, then press **Generate token**.",
+          "open": {
+            "label": "Open GitHub",
+            "url": "https://github.com/settings/personal-access-tokens/new",
+            "params": {
+              "name": "Hydor",
+              "description": "Lets my Hydor agents work in my repositories",
+              "contents": "write",
+              "issues": "write",
+              "pull_requests": "write",
+              "actions": "read"
+            }
+          }
+        },
+        {
+          "do": "Paste the token",
+          "text": "GitHub shows it once. It starts with github_pat_.",
+          "ask": [
+            "key"
+          ]
+        }
+      ]
+    }
   },
   "keywords": [
     "git",
@@ -28,7 +54,6 @@
   "featured": true,
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
-  },
-  "notes": "GitHub’s sign-in server does not let apps register by themselves, so this uses a personal access token."
+    "date": "2026-12-30"
+  }
 }

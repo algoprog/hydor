@@ -232,7 +232,7 @@ export function AccountWatchForm({ w, set, cwd, minutes }: { w: AccountWatch; se
     return (
       <p className="text-[12.5px] leading-relaxed text-fg-2">
         Connect an app first, such as a CRM, a cloud drive, a helpdesk or a calendar:{' '}
-        <button type="button" onClick={() => go('/apps/connected?tab=market')} className="text-accent hover:underline">
+        <button type="button" onClick={() => go('/apps/connected')} className="text-accent hover:underline">
           Apps → Connected apps
         </button>
         .

@@ -428,6 +428,10 @@ test('places: each address as the search box lists it', () => {
   assert.equal(placeOf('/apps/t/invoice', '', pages), 'app:tpl:invoice');
   assert.equal(placeOf('/apps/ab12', '', pages), 'app:ab12');
   assert.equal(placeOf('/apps/new', '', pages), 'go:new-app');
+  assert.equal(placeOf('/apps/connected', '', pages), 'go:connected');
+  assert.equal(placeOf('/apps/connected', '?tab=keys', pages), 'go:keys');
+  assert.equal(placeOf('/apps/connected/slack', '', pages), 'conn:slack', 'a service’s own page');
+  assert.equal(placeOf('/apps', '?place=yours', pages), 'go:apps-yours');
   assert.equal(placeOf('/published', '', pages), 'go:published');
   assert.equal(placeOf('/browser', '?panel=later', pages), 'go:browser-later', 'a panel of the Browser');
   assert.equal(placeOf('/library', '?tab=published', pages), null, 'the Library’s old address is no place of its own');

@@ -1,20 +1,24 @@
-import { Briefcase, Bus, CloudSun, FlaskConical, GraduationCap, Hammer, HeartPulse, House, Landmark, PartyPopper, PenLine, Receipt, Shapes, ShoppingBag, Telescope, Trophy, Utensils, Map as MapIcon, type LucideIcon } from 'lucide-react';
+import { Bot, Briefcase, ChartColumn, Clapperboard, Code, CreditCard, HeartPulse, House, Landmark, Mail, Palette, Plane, Receipt, Shapes, ShoppingCart, Telescope, type LucideIcon } from 'lucide-react';
 
-/** The icon each kind of app has in the Apps page's column; a kind an app of yours made up gets the general one. */
+const TOPIC_ICONS: Record<string, LucideIcon> = {
+  work: Briefcase,
+  mail: Mail,
+  travel: Plane,
+  home: ShoppingCart,
+  fun: Clapperboard,
+  research: Telescope,
+  data: ChartColumn,
+  design: Palette,
+  business: CreditCard,
+  code: Code,
+  ai: Bot,
+};
+
+/** The icon a topic of the Apps page has (topics.ts). */
+export const topicIcon = (id: string): LucideIcon => TOPIC_ICONS[id] ?? Shapes;
+
+/** The icon of a category a person gave an app of theirs, where it is no topic; one they made up gets the general one. */
 const ICONS: Record<string, LucideIcon> = {
-  Research: Telescope,
-  Planning: MapIcon,
-  Shopping: ShoppingBag,
-  Work: Briefcase,
-  Writing: PenLine,
-  Learning: GraduationCap,
-  Build: Hammer,
-  Weather: CloudSun,
-  Sports: Trophy,
-  Food: Utensils,
-  Fun: PartyPopper,
-  Lab: FlaskConical,
-  Transport: Bus,
   Housing: House,
   Health: HeartPulse,
   Debt: Landmark,

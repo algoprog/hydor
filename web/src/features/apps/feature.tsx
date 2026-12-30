@@ -1,8 +1,9 @@
 // Apps: reusable tasks with a form, a gallery, and public pages; beside them, the services agents connect to.
 //
-//   /apps                 Agent apps: your apps, the latest runs, the ready-made ones; on a computer the Apps page's column has its places:
-//                         ?place=pinned|recent|own, ?kind=<a kind of app> (the whole gallery, or one part of it)
-//   /apps/connected       Connected apps: services every agent can use, their marketplace, the keys (?tab=market|keys)
+//   /apps                 all of them, agent apps and services by topic, and one search over everything; its places:
+//                         ?place=yours|agent, ?topic=<id>, ?q=<words> (places.ts has them all, the old ones too)
+//   /apps/connected       Connected apps: the accounts connected and every service there is to connect; the keys (?tab=keys)
+//   /apps/connected/<id>  a service: Connect, or its account and its tools
 //   /apps/web/<id>        a web app: its page and its tabs (?tab=preview|checks|keys|launch|run…)
 //   /apps/<id>            an app: its form and Run, runs, rows of a CSV, API and sharing
 //   /apps/t/<template>    a template, run as it is (also /apps/tpl:<template>)
@@ -35,6 +36,7 @@ import { RunPage } from './RunPage';
 import { AppSessionPane, runOfSession } from './SessionPane';
 import { AppRunNote, USE_APP_VIEW } from './InSession';
 import { AppSide, BUILDER_VIEWS, closeAppSide, useAppSide, useAppSideOpen } from './Beside';
+import { ServicePage } from '../connections/ServicePage';
 import { WEB_TABS, type WebTab } from '../webapps/api';
 import { WebAppPage } from '../webapps/Page';
 import { WebDock } from '../webapps/simple/Dock';
@@ -53,7 +55,8 @@ function AppsRoutes() {
   let m: RegExpExecArray | null;
   if (loc === '/apps/new') return <BuilderPage key={search} template={q.get('template') ?? undefined} from={q.get('from') ?? undefined} turn={q.get('turn') ?? undefined} />;
   if (loc === '/apps/make') return <MakePage />;
-  if (loc === '/apps/connected') return <GalleryPage tab="connected" />;
+  if ((m = /^\/apps\/connected\/([^/]+)$/.exec(loc))) return <ServicePage key={m[1]} id={decodeURIComponent(m[1])} />;
+  if (loc === '/apps/connected') return <GalleryPage />;
   if ((m = /^\/apps\/runs\/([^/]+)$/.exec(loc))) return <RunPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if ((m = /^\/apps\/t\/([^/]+)$/.exec(loc))) return <AppPage key={m[1]} id={`tpl:${decodeURIComponent(m[1])}`} tab="run" again={q.get('again')} prefill={search} />;
   if ((m = /^\/apps\/web\/([^/]+)$/.exec(loc))) return <WebAppPage key={m[1]} id={decodeURIComponent(m[1])} tab={WEB_TABS.includes(tab as WebTab) ? (tab as WebTab) : 'overview'} />;

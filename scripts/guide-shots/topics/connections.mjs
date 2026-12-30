@@ -1,48 +1,14 @@
-// The Connected apps, keys and tools topic's pictures (docs/guide/14-connections.md): a service's dialog in the marketplace, the
-// Connected tab, an account's tools with Ask first, a held call in the Inbox's Outbox, the vault's Keys tab, the Add a key dialog,
-// the card an agent shows to ask for a key, and Settings → MCP servers. The demo has no connected account, no key and no held call:
-// they are made here once for both themes, all with made-up names and values (no real key or secret is ever in a picture).
+// The Connected apps, keys and tools topic's pictures (docs/guide/14-connections.md): connecting a service step by step, an
+// account's page, its tools with Ask first, a held call in the Inbox's Outbox, the vault's keys, the Add a key dialog, the card an
+// agent shows to ask for a key, and Settings → MCP servers. The demo has no connected account, no key and no held call: they are
+// made once for both themes (accounts.mjs, and the calls here), all with made-up names and values.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { connectAccounts } from '../accounts.mjs';
 import { own, Transcript } from '../demo.mjs';
 
 const MIN = 60_000;
-const HOUR = 3_600_000;
-
-/** The tools each connected account lists after its test (as MCP servers describe them). */
-const TOOLS = {
-  notion: [
-    ['notion-search', 'Search pages, databases and people in the workspace.', { readOnlyHint: true }],
-    ['notion-fetch', 'Read a page or a database with its content.', { readOnlyHint: true }],
-    ['notion-create-pages', 'Create one or more pages, with their content.'],
-    ['notion-update-page', 'Change a page’s properties or content.'],
-    ['notion-create-comment', 'Add a comment to a page for others to see.'],
-    ['notion-move-pages', 'Move pages to another parent.'],
-  ],
-  gmail: [
-    ['search_threads', 'Find conversations by sender, subject, words or date.', { readOnlyHint: true }],
-    ['get_thread', 'Read a conversation with its messages.', { readOnlyHint: true }],
-    ['list_labels', 'List your labels.', { readOnlyHint: true }],
-    ['create_draft', 'Save an email as a draft, to send yourself.'],
-    ['send_email', 'Send an email now, as a new message or a reply.'],
-    ['delete_thread', 'Move a whole conversation to the bin.', { destructiveHint: true }],
-  ],
-  github: [
-    ['search_repositories', 'Find repositories.', { readOnlyHint: true }],
-    ['get_file_contents', 'Read a file or a folder of a repository.', { readOnlyHint: true }],
-    ['list_pull_requests', 'List a repository’s pull requests.', { readOnlyHint: true }],
-    ['create_issue', 'Open an issue in a repository.'],
-    ['create_pull_request', 'Open a pull request.'],
-    ['merge_pull_request', 'Merge a pull request.'],
-  ],
-  filesystem: [
-    ['read_text_file', 'Read a file inside the folders you chose.', { readOnlyHint: true }],
-    ['list_directory', 'List a folder.', { readOnlyHint: true }],
-    ['write_file', 'Write a file inside the folders you chose.'],
-    ['move_file', 'Move or rename a file.'],
-  ],
-};
 
 export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWith, withDb }) => {
   const dialog = last('[role="dialog"]');
@@ -52,37 +18,7 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
   const world = async (ctx) => {
     if (made) return made;
     const now = Date.now();
-    const catalog = (await ctx.api('GET', '/api/connections/catalog')).apps;
-    // The keys of the vault: made-up values, so only their last characters show.
-    const keys = [
-      { name: 'GITHUB_TOKEN', value: 'github_pat_11EXAMPLE0000000000000000_demo0f3a9', domains: ['api.github.com'], commands: true, note: 'Pushes the shop’s branches' },
-      { name: 'MAPS_API_KEY', value: 'maps_live_0000000000000000000000demo41c7', domains: ['maps.example'], note: 'Map tiles for the store locator', query: 'api_key' },
-      { name: 'VOLTARO_PASSWORD', value: 'demo-password-not-real-2b9e', domains: ['app.voltaro.example'], note: 'The Voltaro sign-in, for the monthly bills' },
-      { name: 'SHOP_DB_PASSWORD', value: 'demo-database-password-8d12', domains: [], commands: true, note: 'Reads the shop’s test database' },
-    ];
-    for (const k of keys) await ctx.api('POST', '/api/connections/secrets', k);
-    const accounts = [
-      { id: 'notion', status: 'ok', prefs: { 'notion-create-pages': true }, ago: 9 * 24 * HOUR, tested: 2 * HOUR, askDefault: 1 },
-      { id: 'gmail', status: 'ok', prefs: { send_email: 'ask', delete_thread: 'ask', create_draft: true }, ago: 6 * 24 * HOUR, tested: 3 * HOUR, askDefault: 1 },
-      { id: 'github', status: 'ok', prefs: {}, ago: 14 * 24 * HOUR, tested: 5 * HOUR, hint: '…0f3a9', askDefault: 0 },
-      { id: 'filesystem', status: 'ok', prefs: {}, ago: 20 * 24 * HOUR, tested: 26 * HOUR, askDefault: 1, fields: { ALLOWED_DIRECTORIES: '/home/alex/code/shop-api' } },
-      { id: 'linear', status: 'signin', prefs: {}, ago: 30 * 24 * HOUR, askDefault: 1 },
-    ];
-    await withDb(ctx, ({ db }) => {
-      const put = db.prepare(
-        `insert or replace into conn_apps (id, app, enabled, status, error, fields, cred, hint, tools, tool_prefs, tested_at, created_at, updated_at, ask_default) values (?, ?, ?, ?, ?, ?, null, ?, ?, ?, ?, ?, ?, ?)`,
-      );
-      for (const a of accounts) {
-        const entry = catalog.find((c) => c.id === a.id);
-        const tools = TOOLS[a.id]?.map(([name, description, annotations]) => ({ name, description, ...(annotations ? { annotations } : {}) }));
-        put.run(a.id, JSON.stringify(entry), 1, a.status, null, JSON.stringify(a.fields ?? {}), a.hint ?? null, tools ? JSON.stringify(tools) : null, JSON.stringify(a.prefs), a.tested ? now - a.tested : null, now - a.ago, now - a.ago, a.askDefault);
-      }
-      const used = db.prepare('update conn_secrets set used_at = ?, created_at = ?, updated_at = ? where name = ?');
-      used.run(now - 3 * HOUR, now - 40 * 24 * HOUR, now - 40 * 24 * HOUR, 'GITHUB_TOKEN');
-      used.run(now - 26 * HOUR, now - 12 * 24 * HOUR, now - 12 * 24 * HOUR, 'MAPS_API_KEY');
-      used.run(now - 9 * 24 * HOUR, now - 21 * 24 * HOUR, now - 21 * 24 * HOUR, 'VOLTARO_PASSWORD');
-      used.run(null, now - 2 * 24 * HOUR, now - 2 * 24 * HOUR, 'SHOP_DB_PASSWORD');
-    });
+    await connectAccounts(ctx);
     // Two sessions: one whose agent wants to send an email (held in the Outbox) and one that asks for a key.
     const projects = path.join(ctx.home, '.claude/projects');
     const out = {};
@@ -132,50 +68,46 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
     return out;
   };
 
-  const rowButton = (account, label) => `js:(() => { let r = [...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === ${JSON.stringify(account)}); while (r && ![...r.querySelectorAll('button')].some((b) => b.textContent.trim() === ${JSON.stringify(label)})) r = r.parentElement; return r && [...r.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(label)}); })()`;
   const section = (title) => `js:[...document.querySelectorAll('main section')].find((s) => s.textContent.trim().startsWith(${JSON.stringify(title)}))`;
-  const tab = (name) => `/apps/connected?tab=${name}`;
+  // The top of a service's page: its logo, name and what it does (the page's own title is the first heading).
+  const title = `js:[...document.querySelectorAll('main h1')].pop()?.parentElement?.parentElement`;
+  const service = (id) => `/apps/connected/${id}`;
+  const KEYS = '/apps/connected?tab=keys';
   return [
     {
-      // The Marketplace: a service's dialog, here one that takes a key.
+      // A service's page before it is connected: Slack, with its numbered steps.
       id: 'connections-connect',
-      height: 900,
+      height: 1000,
       async take(p, ctx) {
         await world(ctx);
-        await ctx.go(tab('market'), { settle: 1800 });
-        await p.click('main input[type="search"], main input[placeholder^="Search"]');
-        await p.type('firecrawl');
-        await sleep(800);
-        await p.click(`js:[...document.querySelectorAll('main button, main [role="button"]')].filter((b) => b.textContent.includes('Firecrawl')).sort((a, b) => a.textContent.length - b.textContent.length)[0]`, { wait: 1200 });
+        await ctx.go(service('slack'), { settle: 1800 });
         await p.park();
         await sleep(400);
-        return p.shot(ctx.file, { clip: await around(p, [dialog], 0) });
+        return p.shot(ctx.file, { clip: await around(p, [title, section('Slack lets')], 24) });
       },
     },
     {
-      // The Connected tab: each account and how it is doing.
+      // An account's page: how it is, and what can be done with it.
       id: 'connections-connected',
-      height: 1100,
+      height: 1000,
       async take(p, ctx) {
         await world(ctx);
-        await ctx.go(tab('connected'), { settle: 2000 });
+        await ctx.go(service('notion'), { settle: 1800 });
         await p.park();
         await sleep(400);
-        return p.shot(ctx.file, { clip: await around(p, [section('Connected accounts')], 12) });
+        return p.shot(ctx.file, { clip: await around(p, [title, section('Account'), section('In every session')], 16) });
       },
     },
     {
       // Gmail's tools, each On, Ask first or Off.
       id: 'connections-tools',
-      height: 1700,
+      height: 1300,
       async take(p, ctx) {
         await world(ctx);
-        await ctx.go(tab('connected'), { settle: 2000 });
-        await p.click(rowButton('Gmail', 'Tools'), { wait: 800 });
+        await ctx.go(service('gmail'), { settle: 1800 });
         await p.park();
         await sleep(400);
-        const row = `js:(() => { let r = [...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Gmail'); while (r && !r.textContent.includes('agents use it freely')) r = r.parentElement; return r; })()`;
-        return p.shot(ctx.file, { clip: await around(p, [row], 12) });
+        return p.shot(ctx.file, { clip: await around(p, [section('What agents may do with it')], 12) });
       },
     },
     {
@@ -195,15 +127,15 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
       },
     },
     {
-      // The vault's Keys tab: names, masked hints, hosts and when each was last used.
+      // The vault's keys: names, masked hints, hosts and when each was last used.
       id: 'connections-keys',
       height: 1000,
       async take(p, ctx) {
         await world(ctx);
-        await ctx.go(tab('keys'), { settle: 2000 });
+        await ctx.go(KEYS, { settle: 2000 });
         await p.park();
         await sleep(400);
-        return p.shot(ctx.file, { clip: await around(p, [section('Keys')], 12) });
+        return p.shot(ctx.file, { clip: await around(p, [button('Add a key'), `js:[...document.querySelectorAll('main section, main .rounded-2xl')].find((s) => s.textContent.trim().startsWith('GITHUB_TOKEN'))`], 12) });
       },
     },
     {
@@ -212,7 +144,7 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
       height: 1000,
       async take(p, ctx) {
         await world(ctx);
-        await ctx.go(tab('keys'), { settle: 2000 });
+        await ctx.go(KEYS, { settle: 2000 });
         await p.click(anyButton('Add a key'), { wait: 900 });
         const field = (placeholder) => `js:document.querySelector('[role="dialog"] [placeholder^="${placeholder}"]')`;
         await p.click(field('WEATHER') ?? 'input');

@@ -3,19 +3,19 @@ import { useEffect, type ReactNode } from 'react';
 import { closestCenter, DndContext, MouseSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowLeft, ArrowRight, Pin, PinOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Star, StarOff } from 'lucide-react';
 import { AreaTouchSensor, MOUSE_DRAG, TOUCH_DRAG, touchDragArea } from '../../lib/dragTouch';
 import { cx, MenuItem } from '../../components/ui';
 import { loadPins, movePin, savePins, togglePin, usePins } from './pins';
 
-/** Pin to the top, or Unpin: in an app's card menu and its own page's menu. */
+/** Among the favorites or not: in an app's card menu and its own page's menu. */
 export function PinMenuItem({ id, onDone }: { id: string; onDone: () => void }) {
   const ids = usePins((s) => s.ids);
   useEffect(loadPins, []);
   const pinned = !!ids?.includes(id);
   return (
-    <MenuItem icon={pinned ? <PinOff size={15} /> : <Pin size={15} />} onClick={() => (onDone(), togglePin(id))}>
-      {pinned ? 'Unpin' : 'Pin to the top'}
+    <MenuItem icon={pinned ? <StarOff size={15} /> : <Star size={15} />} onClick={() => (onDone(), togglePin(id))}>
+      {pinned ? 'Remove from favorites' : 'Add to favorites'}
     </MenuItem>
   );
 }
@@ -25,14 +25,14 @@ export function PinButton({ id, nameId }: { id: string; nameId: string }) {
   return (
     <button
       type="button"
-      aria-label="Pin"
+      aria-label="Favorite"
       aria-describedby={nameId}
       aria-pressed={pinned}
-      title={pinned ? 'Unpin' : 'Pin to the top'}
+      title={pinned ? 'Remove from favorites' : 'Add to favorites'}
       onClick={() => togglePin(id)}
-      className={cx('grid size-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-bg-2 focus-visible:outline-2 focus-visible:outline-accent sm:size-8', pinned ? 'bg-accent/15 text-accent' : 'text-fg-3 hover:text-fg')}
+      className={cx('grid size-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-bg-2 focus-visible:outline-2 focus-visible:outline-accent sm:size-8', pinned ? 'text-accent' : 'text-fg-3 hover:text-fg')}
     >
-      <Pin size={16} aria-hidden className={pinned ? 'fill-accent/30' : undefined} />
+      <Star size={16} aria-hidden className={pinned ? 'fill-current' : undefined} />
     </button>
   );
 }

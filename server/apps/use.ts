@@ -6,9 +6,9 @@
 // answer). Its card in the conversation (an "app-run" note, AppRunNote in the pages) follows the run and shows
 // its answer as the app shows it. The call waits for the answer; a longer run carries on, and its answer comes to
 // the session as a message when it ends. Which apps: those installed whose page lets agents use them, made for it.
-// There may be very many: agents are told of the few the user pinned to the top of the Apps page or runs most, and
+// There may be very many: agents are told of the few the user keeps as favorites on the Apps page or runs most, and
 // find the others with find_apps (search.ts: the best twenty for a few words on what the user wants, by words and by
-// meaning; pins.ts: the pinned ones first, then those used lately). A change the user then asks of what an app gave
+// meaning; pins.ts: the favorites first, then those used lately). A change the user then asks of what an app gave
 // (another order, shorter, one thing for another) goes to that run (use_app with run and change), whose card updates.
 import { appIssues } from '../../shared/app-preflight.ts';
 import crypto from 'node:crypto';
@@ -68,7 +68,7 @@ function findApp(list: Usable[], want: string): Usable | null {
 const typeWord = (f: AppField) => (f.type === 'choice' ? (f.options ?? []).join(' | ') : f.type === 'yesno' ? 'yes/no' : f.type === 'long' ? 'long text' : f.type === 'file' ? 'a file’s path' : f.type === 'project' ? 'a project’s name' : f.type);
 const clipLine = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
 
-/** One app, for the tools and the notes: how to name it, what it does, and what its form asks; `marks`: what else to say of it (pinned, used lately). */
+/** One app, for the tools and the notes: how to name it, what it does, and what its form asks; `marks`: what else to say of it (a favorite, used lately). */
 function appText(u: Usable, asks: boolean, marks: string[] = []): string {
   const tags = [...(u.own ? [] : ['ready-made']), ...marks];
   const head = `"${u.ref}": ${u.recipe.name}${tags.length ? ` (${tags.join(', ')})` : ''}${u.recipe.description ? ` — ${clipLine(u.recipe.description, 150)}` : ''}`;
@@ -84,7 +84,7 @@ const NAMED = 10;
 /** Up to this many, the others are named too (by name alone); past it, find_apps finds them. */
 const LISTED = 40;
 
-/** The apps by when they last ran (the user's own first among those never run), those pinned to the top of the Apps page before all, as they are pinned. */
+/** The apps by when they last ran (the user's own first among those never run), the favorites of the Apps page before all, in their order. */
 function byUse(db: DB, list: Usable[]): Usable[] {
   let last = new Map<string, number>();
   try {
@@ -103,10 +103,10 @@ export function useNote(db: DB): string | null {
     "The user's apps (the Apps page) do jobs for them: small tools that look things up, work them out and show the answer in a view of their own (a forecast, a trip plan, a comparison, a quiz…). When the user asks for something an app does, run it with use_app instead of doing that work yourself: the app's own card asks them first (unless they chose to always run it) and for missing answers or corrections, then shows its answer in the conversation as the app shows it. Prefer their own apps to the ready-made ones that do the same. When they then ask to change what an app gave (another order, shorter, one thing for another, a column more), ask the app for it with use_app's run and change, so its card updates, rather than answering beside it; a new question (another place, other dates) is a new run.";
   if (list.length <= NAMED) return [head, ...list.map((u) => appLine(u, false))].join('\n');
   const used = byUse(db, list);
-  // Those they pinned to the top of their Apps page come first, and say so.
+  // Their favorites on the Apps page come first, and say so.
   const pins = pinsOf(db);
-  const top = used.slice(0, 6).map((u) => appLine(u, false, pins.includes(u.app) ? ['pinned'] : []));
-  const most = used.slice(0, 6).some((u) => pins.includes(u.app)) ? 'Those they pinned, then those they run most:' : 'Those they run most:';
+  const top = used.slice(0, 6).map((u) => appLine(u, false, pins.includes(u.app) ? ['a favorite'] : []));
+  const most = used.slice(0, 6).some((u) => pins.includes(u.app)) ? 'Their favorites, then those they run most:' : 'Those they run most:';
   // Not too many: the others by name too, so a request one of them does is not missed for want of a search.
   if (list.length <= LISTED)
     return [
@@ -540,7 +540,7 @@ async function changeRun(c: RunCtx, r: RunRecord, text: string, ms: number): Pro
 
 /**
  * find_apps: the apps most likely to do what the user asks, with their forms, for use_app: the best fits, those the user
- * pinned to the top of their Apps page first, then those they used lately, then the others, best first.
+ * keeps as favorites on the Apps page first, then those they used lately, then the others, best first.
  */
 export function findAppsTool(ctx: RunCtx): RunTool | null {
   const { db } = ctx.deps;
@@ -551,7 +551,7 @@ export function findAppsTool(ctx: RunCtx): RunTool | null {
     description: [
       "Finds the user's apps that may do what they ask (a weather outlook, a recipe from what is in the fridge, a trip plan, a comparison, a quiz…), each with what its form asks, so you can run the best fit with use_app.",
       `Give query: what the user wants, in a few words with a synonym or two, in English (the ready-made apps' language) and in the user's own words too if they wrote in another language ("weather forecast rain this weekend Lisbon"). It searches by words and, when search by meaning is on, by meaning; you get the best ${FIND_K} (k for more or fewer). If none fits, do the work yourself.`,
-      'Of those, the ones the user pinned to the top of their Apps page come first (as they pinned them), then the ones they used lately (newest first), each marked so, then the others, best first: when a pinned or recent one does the job as well, run that one.',
+      'Of those, the user\'s favorites on the Apps page come first (in their order), then the ones they used lately (newest first), each marked so, then the others, best first: when a favorite or a recent one does the job as well, run that one.',
     ].join(' '),
     inputSchema: {
       type: 'object',
@@ -568,13 +568,13 @@ export function findAppsTool(ctx: RunCtx): RunTool | null {
       const want = Math.max(1, Math.min(FIND_MAX, Math.round(Number(args.k)) || FIND_K));
       const { found, matched } = await findApps(db, list, query, want);
       if (!found.length) return 'The user has no apps agents can run.';
-      // The best fits, those the user pinned first, then those they used lately; nothing matched: all of theirs so.
+      // The best fits, the user's favorites first, then those they used lately; nothing matched: all of theirs so.
       const theirs = theirsFirst(db, matched ? found.map((f) => f.u) : byUse(db, list), (u) => u.app);
       const shown = theirs.list.slice(0, want);
-      const lines = shown.map((u) => appLine(u, true, theirs.pinned.has(u.app) ? ['pinned'] : theirs.used.has(u.app) ? ['used lately'] : []));
+      const lines = shown.map((u) => appLine(u, true, theirs.pinned.has(u.app) ? ['a favorite'] : theirs.used.has(u.app) ? ['used lately'] : []));
       const head = matched
-        ? `The apps that may do it (${shown.length} of ${list.length}; ? marks a question an app can do without): those the user pinned first, then those they used lately, then the others, best first. Run the one that fits with use_app; if none does, do the work yourself.`
-        : `No app's words or meaning matched “${query}”. The user's apps, those they pinned first, then the ones run lately (${shown.length} of ${list.length}): run one with use_app only if it does what they asked; otherwise do the work yourself.`;
+        ? `The apps that may do it (${shown.length} of ${list.length}; ? marks a question an app can do without): the user's favorites first, then those they used lately, then the others, best first. Run the one that fits with use_app; if none does, do the work yourself.`
+        : `No app's words or meaning matched “${query}”. The user's apps, their favorites first, then the ones run lately (${shown.length} of ${list.length}): run one with use_app only if it does what they asked; otherwise do the work yourself.`;
       return [head, ...lines].join('\n');
     },
   };

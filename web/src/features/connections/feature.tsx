@@ -1,6 +1,6 @@
-// Connections: services signed in once for every agent, their marketplace, and the vault for keys. They are the
-// Connected apps part of the Apps page (/apps/connected, ConnectedApps.tsx); a session's menu turns them on or off
-// for it, and an agent asking for a key shows its card in the conversation.
+// Connections: services signed in once for every agent, and the vault for keys. The Apps page has them beside the agent
+// apps (/apps/connected, ConnectedApps.tsx), each service with a page of its own (/apps/connected/<id>, ServicePage.tsx);
+// a session's menu turns them on or off for it, and an agent asking for a key shows its card in the conversation.
 import { keysCardOf } from '@shared/keys';
 import type { ToolInfo } from '@shared/types';
 import { StepRow } from '../automations/StepRow';

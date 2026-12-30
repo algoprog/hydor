@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Box, FilePlus2, Gamepad2, Image, Layers, Plug, RefreshCw, Sparkles, TestTube2 } from 'lucide-react';
+import { servicePath } from '../apps/places';
 import { ConnectDialog } from '../connections/ConnectDialog';
 import { useConn } from '../connections/store';
 import type { CatalogApp } from '@shared/connections';
@@ -467,7 +468,7 @@ export default function GameTab({ s }: { s: Space }) {
                 {isAdminNow() &&
                   app &&
                   (account ? (
-                    <Button size="sm" onClick={() => go('/apps/connected')}>
+                    <Button size="sm" onClick={() => go(servicePath(account.id))}>
                       {!account.enabled ? 'Off' : account.status === 'ok' ? 'Connected' : account.status === 'error' ? 'Connection failed' : 'Check connection'}
                     </Button>
                   ) : (

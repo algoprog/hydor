@@ -10,9 +10,9 @@ Este tema cubre:
 - cómo compartir una (una clave de API, otros agentes, una página pública, filas de un CSV) y cómo pasarla como archivo;
 - las apps web, que tienen sus propias páginas.
 
-Los servicios a los que se conectan los agentes están junto a las apps: consulta [Apps conectadas, claves y herramientas](/guide/connections).
+Los servicios con los que trabajan los agentes, como Slack y Gmail, están en la misma página: consulta [Apps conectadas, claves y herramientas](/guide/connections).
 
-![Apps: las tuyas y las listas para usar, que vienen instaladas](images/apps.webp)
+![La página Apps: primero tus apps y tus cuentas conectadas, después cada tema con sus apps de agentes y sus servicios](images/apps.webp)
 
 ## Qué es una app
 
@@ -36,76 +36,75 @@ Abre la página Apps desde el icono **Apps** de la barra de iconos, o ve a [/app
 
 ## Cómo orientarte en la página Apps
 
-En la computadora, la columna **Biblioteca** junto a la barra de iconos muestra la sección actual y el número de apps. Arriba, **Nueva app** abre el menú de creación. Usa **Ocultar barra lateral** o **Mostrar barra lateral** (Ctrl+B) para ocultar o recuperar la columna.
+La página Apps reúne en un solo lugar todo lo que los agentes pueden hacer por ti y con lo que pueden trabajar:
 
-![La página Apps: la columna de lugares a la izquierda, el cuadro de búsqueda y tus propias apps a la derecha](images/apps-places.webp)
+- Las **Apps de agentes** hacen una tarea: respondes unas pocas preguntas y un agente hace el resto. Algunas vienen con Hydor, otras las creas tú.
+- Las **Apps conectadas** son servicios que ya usas, como Slack, Gmail o Notion. Conecta uno una sola vez y todos los agentes podrán trabajar con él ([Conectar un servicio](/guide/connections#connect-a-service)).
 
-**Nueva app** tiene un menú:
+![La página Apps: sus lugares y temas a la izquierda, el cuadro de búsqueda arriba, tus apps y cuentas debajo](images/apps-places.webp)
+
+### Buscar en todo
+
+El cuadro de arriba busca a la vez en las apps de agentes, los servicios, tus apps web y los nombres de tus claves.
+
+- Escribe un nombre («slack») o lo que quieres hacer («planificar un viaje», «facturas»). Pulsa **/**, o simplemente empieza a escribir, para ir al cuadro.
+- Una errata no importa: la página dice entonces **Parecido a lo que escribiste**.
+- Los botones sobre los resultados muestran un solo tipo: **Apps de agentes**, **Apps conectadas** o **Claves**.
+- Intro abre el primer resultado; Esc vacía el cuadro. Al volver de una app, tus resultados siguen ahí.
+- Cuando nada encaja, la página ofrece tres caminos: **Pedir a un agente que la cree** (inicia el Creador de apps con tus palabras), **Accede a él a través de Zapier** y **Agregar un servidor de herramientas**.
+
+### Los lugares de la columna
+
+- **Todas las apps**: primero lo tuyo, después cada tema con sus apps de agentes y sus servicios.
+- **Tus apps**: tus favoritas, lo que usaste hace poco, lo que creaste y lo que conectaste ([ver más abajo](#your-apps-and-favorites)).
+- **Apps de agentes**: las tuyas y después las listas para usar, según lo que quieres hacer. Al final están las **Apps desinstaladas** y los **Bloques de construcción**: pequeñas apps hechas para ser pasos de las tuyas (resumir una página, traducir, responder desde la web, clasificar por tipos, extraer los datos), que **Añadir un paso** ofrece en los pasos de cada app.
+- **Apps conectadas**: tus cuentas y todos los servicios que se pueden conectar ([Abrir Apps conectadas](/guide/connections#open-connected-apps)).
+- **Claves**: las claves que los agentes usan sin verlas ([Guardar claves en la bóveda](/guide/connections#keep-keys-in-the-vault)).
+- **Temas**, como **Trabajo y documentos** o **Viajes y salidas**: las apps de agentes y los servicios para una misma cosa. Las categorías que inventaste tú van después.
+
+En un teléfono o en una ventana estrecha, los lugares son una fila de botones bajo el cuadro de búsqueda, con **Temas** como menú. **Ocultar barra lateral** y **Mostrar barra lateral** (Ctrl+B) quitan la columna y la devuelven.
+
+Un lugar está en la dirección, y una búsqueda también, así que un enlace lo abre: `/apps?place=yours`, `/apps?place=agent`, `/apps?topic=travel`, `/apps/connected`, `/apps/connected?tab=keys`, `/apps?q=slack`.
+
+**Nueva app**, arriba, abre un menú:
 
 - **Elegir qué crear**
 - **Descríbela a un agente**
 - **Empezar desde cero**
 - **Instalar desde un archivo**
+- **Conectar un servicio**
 
-Los lugares de la columna:
+### Qué muestra una tarjeta
 
-- **Todas las apps**: la página entera, como se describe más abajo.
-- **Favoritas** muestra las apps fijadas, **Recientes** las que ejecutaste hace poco y **Tus propias apps** las que creaste o añadiste. Las tres secciones se ven incluso vacías.
-- En **Categorías** ves cuántas apps hay en cada categoría. Elige **Investigación**, **Compras** u otra categoría para ver juntas tus apps y las que vienen listas para usar.
-- **Apps web**: las apps web que creaste o añadiste ([Una app web en palabras sencillas](#a-web-app-in-plain-words)).
-- **Apps conectadas**, tras una línea: los servicios que puede usar cualquier agente, conectados una sola vez, con las claves que usan ([Abrir Apps conectadas](/guide/connections#open-connected-apps)). Su fila las cuenta.
+Cada tarjeta tiene un nombre, para qué sirve y un botón para lo que viene después:
 
-El lugar está en la dirección, así que un enlace lo abre:
+- **Una app de agentes**: **Usar** abre su formulario o su página. Bajo el nombre dice cuándo se ejecutó por última vez, o qué le falta (**Necesita una clave**). Su **Más** (⋯) muestra qué pide y qué obtienes, con **Abrir**, **Añadir a favoritos** y **Descargar como archivo**.
+- **Un servicio**: **Conectar**, **Conectada** o **Iniciar sesión de nuevo**. Un clic en la tarjeta abre su página.
+- **Una app web**: **Abrir**, o **Detalles** mientras no está lista para abrirse.
 
-- `/apps`, `/apps?place=pinned`, `/apps?place=recent`, `/apps?place=own`
-- `/apps?kind=Research`
-- `/apps?place=web`
-- `/apps/connected`
+### Tus apps y tus favoritas
 
-En el teléfono o en una ventana estrecha, usa el menú debajo de **Apps** para cambiar entre las mismas secciones, incluidas **Apps web** y **Apps conectadas**. **Nueva app** sigue arriba.
+**Tus apps** tiene cuatro partes, y cada una aparece en cuanto hay algo en ella:
 
-**Todas las apps**, de arriba abajo (los demás lugares muestran solo su parte, bajo la misma fila):
+- **Favoritas**: hasta 12 apps, las mismas en todos tus dispositivos.
+  - Añade una con **Añadir a favoritos**, en su **Más** (⋯) o en el menú **Más** de su propia página, o con la estrella que tiene al lado en **Recientes**. **Quitar de favoritos** la saca.
+  - Arrastra una tarjeta para moverla (en un teléfono, mantenla pulsada primero), o usa **Mover a la izquierda** y **Mover a la derecha** en su **Más**.
+- **Recientes**: las apps que ejecutaste hace poco, cada una una sola vez, la más reciente primero (hasta 8), con lo que pediste y cómo fue.
+  - Cuenta las ejecuciones desde el formulario de una app, desde su propia página o pantalla, y las que un agente hizo por ti en un chat.
+  - Un clic abre la ejecución (**Abrir el resultado**, **Responder**, **Seguirla** o **Abrir la ejecución**), y **Ejecutar de nuevo** abre su formulario con las mismas respuestas.
+  - **Últimas ejecuciones** despliega tus seis últimas ejecuciones como una lista. Las ejecuciones desde filas de un CSV y desde páginas públicas se quedan bajo su propia app.
+- **Creadas por ti**: las apps que creaste o instalaste desde un archivo, y tus [apps web](#a-web-app-in-plain-words). A partir de cuatro apps puedes ordenarlas por **Más usadas**, **De la A a la Z** o **Más reciente**; este dispositivo recuerda tu elección.
+- **Apps conectadas**: las cuentas que conectaste.
 
-- Busca en la sección actual por tarea, nombre, categoría, pregunta, campo del resultado o título de página. Al cambiar de sección se borra la búsqueda. En **Todas las apps**, la búsqueda abarca toda la biblioteca.
-  - Cada palabra que escribas debe encajar en algún sitio, y un plural encuentra su singular: “recetas” encuentra una app de recetas.
-  - Busca entre las tuyas, las listas para usar, las que desinstalaste y los bloques de construcción, con la mejor coincidencia primero.
-  - Enter abre la primera; Esc vacía el cuadro.
-- **Favoritas** aparece primero. Pulsa **Usar** para abrir el formulario o la página de una app. La chincheta de la esquina superior derecha de la tarjeta te permite añadirla a tus favoritas o quitarla.
-  - **Fijar arriba**, en el menú **Más** (⋯) de la tarjeta de una app o en el menú **Más** de su propia página, la pone aquí, y **Dejar de fijar** ahí mismo la quita.
-  - Arrastra un mosaico para moverlo (en un teléfono, mantenlo pulsado primero), o usa el **Más** (⋯) del mosaico: **Dejar de fijar**, **Mover a la izquierda** y **Mover a la derecha**.
-  - Hasta 12 apps; la app las conserva, así que todos los dispositivos muestran las mismas.
-- **Recientes**: las apps que ejecutaste hace poco, cada una una sola vez, la más reciente primero (hasta 8).
-  - Cuenta las ejecuciones desde su formulario, desde su propia página o pantalla, o ejecutadas por ti por un agente en un chat.
-  - Cada tarjeta dice qué se le pidió por última vez, cómo va esa ejecución y cuándo.
-  - Sus botones: **Abrir el resultado** (una app con vista propia se abre en su página), **Responder** mientras espera por ti, **Seguirla** mientras trabaja, o **Abrir la ejecución** cuando falló o se detuvo; y **Ejecutar de nuevo**, que abre su formulario rellenado con las mismas respuestas.
-  - **Últimas ejecuciones**, junto al título, despliega tus últimas ejecuciones (hasta seis) como una lista. Antes de que uses una app, son la parte, con ese nombre.
-  - Las ejecuciones desde filas de un CSV y desde páginas públicas no aparecen en esa lista, sino bajo su propia app. Tampoco las de una app que se abre en su propia página (Explore), que muestra allí las últimas.
-- **Empezar con** ofrece hasta cuatro apps instaladas antes de la primera ejecución, como **Perspectiva del clima** y **Planificador de viajes**. Las apps fijadas se quedan en **Favoritas**. **Más información** abre [Qué es una app](#what-an-app-is).
-- En **Tus propias apps** aparecen las apps que creaste o instalaste desde un archivo. También puedes [elegir qué crear](#choose-what-to-make). Si tienes cuatro apps propias o más, usa el botón junto al título para ordenarlas por **Más usadas**, **De la A a la Z** o **Más reciente**. Este dispositivo recuerda tu elección.
-- Las apps listas para usar se agrupan según lo que quieras hacer, por ejemplo, **Planificar un viaje o una excursión**. Usa las categorías de la biblioteca para filtrar la lista. Cada tarjeta muestra una vista previa de las páginas que puedes abrir en el resultado.
-
-Todas las tarjetas, también las tuyas, tienen el mismo tamaño. Muestra:
-
-- su icono, su nombre y lo que hace;
-- pequeñas marcas (apunta a una para ver sus palabras): su respuesta se abre en una vista propia, con mapas, gráficos y tablas; funciona en chats, así que puedes pedir lo que hace en cualquier sesión y el agente la ejecuta ahí; necesita una clave que la app aún no tiene; **Pública** cuando su página pública está abierta;
-- **No instalada** o **Bloque de construcción** cuando corresponda, y cuándo se ejecutó por última vez.
-
-En **Más** (⋯), abajo a la derecha, tienes las preguntas del formulario y las opciones **Abrir**, **Fijar arriba** o **Dejar de fijar** y **Descargar como archivo**. Si no encuentras nada en **Todas las apps**, **Descríbela a un agente** inicia el Creador de apps con tus palabras.
-
-Debajo de ellas:
-
-- **Apps listas para instalar**: aparece cuando desinstalas una app lista para usar. Cada tarjeta muestra su tipo, lo que hace y lo que obtienes de ella (las páginas de su vista, como las del Planificador de viajes: **Tu viaje**, **Día por día**, **Reservar con antelación** y **Presupuesto**), e **Instalar** (consulta [Instalar o desinstalar una app lista para usar](#install-or-uninstall-a-ready-made-app)).
-- **Bloques de construcción** (plegados, con cuántos hay): pequeñas apps hechas para ser pasos de las tuyas (resumir una página, traducir, responder desde la web, clasificar por tipos, extraer los datos), con los bloques que hiciste tú; **Añadir un paso** los ofrece en los pasos de cada app.
+En **Todas las apps**, lo que te espera (una app con una pregunta, una cuenta en la que iniciar sesión de nuevo) va primero. Antes de tu primera ejecución, **Empieza con una app de agente** ofrece algunas para empezar, y **Conecta lo que usas** muestra servicios conocidos hasta que hayas conectado uno.
 
 El estado de una ejecución se muestra como una insignia: **Esperando** (en cola), **Iniciando**, **Funcionando**, **Te necesita** (espera una aprobación o una respuesta), **Hecho**, **Fallido** o **Detenidas**.
 
 Suelta el archivo de una app (`.hydor-app` o `.json`) en cualquier parte de la página para instalarla: primero se abre la tarjeta que dice de qué se trata (consulta [Compartir una app como archivo](#share-an-app-as-a-file)).
 
-En un teléfono la página es una sola columna, sin los lugares (sus dos pestañas y las fichas de tipos los sustituyen). Las apps fijadas y las usadas recientemente son filas que se desplazan hacia los lados, igual que las fichas de tipos, y las tarjetas se limitan a su nombre y a lo que hacen.
-
 ## Usar una app ya hecha
 
-Estas apps vienen con Hydor, ya instaladas: están entre **Tus apps** desde el principio, y los agentes pueden ejecutarlas por ti en tus sesiones (consulta [Pedir a un agente que ejecute una app por ti](#have-an-agent-run-an-app-for-you)).
+Estas apps vienen con Hydor, ya instaladas: están en **Apps de agentes** desde el principio, y los agentes pueden ejecutarlas por ti en tus sesiones (consulta [Pedir a un agente que ejecute una app por ti](#have-an-agent-run-an-app-for-you)).
 
 - Cada una funciona por pasos: su página muestra **Cómo funciona**, y **Como grafo** (o **Hacerla mía**) las abre en el creador.
 - Cada una entrega su respuesta en una vista propia, con páginas para sus partes y botones que hacen cosas (consulta [Su vista](#its-view)).
@@ -354,7 +353,7 @@ Cada edición hace al modelo auxiliar unas veinte preguntas rápidas y busca en 
 
 Una app lista para usar que no uses se puede quitar: ábrela y elige **Más** (⋯) → **Desinstalar**, y confirma.
 
-- Sale de **Tus apps**, los agentes dejan de ejecutarla en tus sesiones y queda esperando en **Apps listas para instalar** de la página de Apps.
+- Sale de los temas de la página Apps, los agentes dejan de ejecutarla en tus sesiones y queda esperando en **Apps de agentes → Apps desinstaladas**.
 - Sus ejecuciones se quedan, y también lo que guardó (por ejemplo, los artículos de la Lista de lectura): su página muestra **Aún guardado** con cuántos registros hay, su lista y **Descargar CSV**.
 
 Para recuperarla, haz clic en su tarjeta ahí. Una tarjeta muestra lo que es antes de cambiar nada:
@@ -470,7 +469,7 @@ Algunas apps trabajan con un servicio que pide una clave: una clave de API o un 
 - Cuando un agente la ejecuta por ti en una sesión, su tarjeta ahí pide una clave que le falta; la clave va directa a la bóveda, nunca a la conversación.
 - Una clave que solo necesita una parte de una app (la clave de Zotero de la Lista de lectura, para **Sincronizar con Zotero**) no se pide en su formulario: su página la pide la primera vez que usas esa parte.
 
-Una ejecución sin una clave que necesita no empieza. En su formulario se te pide ("Necesaria para ejecutarla"). Desde la API, una programación o filas de un CSV, la ejecución se rechaza y dice qué clave agregar (en su página, o en **Apps → Apps conectadas → Claves** con ese nombre). Cuando una clave que guardaste todavía no puede ir a un sitio al que la app la envía, su fila lo indica, con **Permitirla**.
+Una ejecución sin una clave que necesita no empieza. En su formulario se te pide ("Necesaria para ejecutarla"). Desde la API, una programación o filas de un CSV, la ejecución se rechaza y dice qué clave agregar (en su página, o en **Apps → Claves** con ese nombre). Cuando una clave que guardaste todavía no puede ir a un sitio al que la app la envía, su fila lo indica, con **Permitirla**.
 
 Algunas apps usan un modelo a través de OpenRouter (uno que dibuja imágenes, por ejemplo). Esas piden tu **Clave de API de OpenRouter** del mismo modo, con **Obtener una**.
 
@@ -731,7 +730,7 @@ Hay cuatro formas de empezar:
 - Para empezar **con una descripción**, elige **Descríbelo** en la página Nueva app. Indica qué le darás a la app y qué quieres recibir, o edita un ejemplo. Pulsa **Empezar una sesión**.
   - Pulsa Enter para empezar la sesión y Shift+Enter para empezar una línea nueva. Al cambiar a **Crear a mano**, la descripción y el borrador manual se conservan por separado.
   - Se empieza una sesión de inmediato con el **Creador de apps** ([Agentes](/guide/agents)) y se abre, con tus palabras como primer mensaje, con el programa y los permisos que elegiste la última vez. El Creador de apps piensa con **Mejor** (consulta [Niveles](/settings?s=models&find=Tiers)).
-  - **Ninguna app hace eso todavía**, cuando una búsqueda en la página de Apps no encuentra nada, empieza una sesión del mismo modo con lo que buscaste.
+  - **Pedir a un agente que la cree**, cuando una búsqueda en la página de Apps no encuentra nada que encaje, empieza una sesión del mismo modo con lo que buscaste.
   - **Nueva app** → **Descríbela a un agente** abre directamente **Descríbelo**.
   - Antes de crear nada, el Creador de apps lee las apps ya hechas más parecidas a la tuya y muestra un boceto de la app (consulta [El boceto](#the-sketch)). Cuando le dices que la cree, hace la app, la prueba y te la entrega.
 - **Desde una app ya hecha**: ábrela y pulsa **Hacerla mía** (en un teléfono, **Editar**).
@@ -918,7 +917,7 @@ En la página de tu app:
 - **Más** (⋯) → **Duplicar** crea una copia con " copia" al final del nombre, en una dirección propia. Su pantalla se incluye como una página independiente; su página pública empieza cerrada, y sus claves y los registros que guarda no se copian.
 - **Más** (⋯) → **Eliminar** pregunta «¿Eliminar …?»: sus ejecuciones, claves y página pública se van con ella, y las ejecuciones que siguen en marcha se detienen. Las sesiones que inició se conservan. Una app que instalaste desde un archivo dice **Desinstalar** en su lugar: se elimina por completo, de la misma manera, y para tenerla de nuevo debes instalar su archivo otra vez.
 
-Una app lista para instalar tiene en **Más** (⋯) la opción **Desinstalar**, que la mantiene en **Apps listas para instalar** (consulta [Instalar o desinstalar una app lista para instalar](#install-or-uninstall-a-ready-made-app)).
+Una app lista para instalar tiene en **Más** (⋯) la opción **Desinstalar**, que la mantiene en **Apps de agentes → Apps desinstaladas** (consulta [Instalar o desinstalar una app lista para instalar](#install-or-uninstall-a-ready-made-app)).
 
 ### Versiones
 
@@ -1398,7 +1397,7 @@ Una app web enlazada a una app de agentes tiene una pestaña **Flujos**:
 
 **Correo desde una app web.** Dentro de Hydor la única persona que ha iniciado sesión en una app eres tú, así que el correo ahí es para lo que una app envía además de las cuentas: el aviso de un formulario para ti y su respuesta a quien lo envió, una bienvenida o un recordatorio a una persona de la que la app tiene la dirección, un boletín.
 
-- Una app web cuyo hydor.json lista `mail` no lleva ninguna cuenta de correo: se la pide a Hydor, que envía desde una cuenta de correo que conectaste en [Apps → Apps conectadas → Email](/apps/connected?tab=market). El correo sale en tu nombre, a quien diga la app, así que **no se envía nada hasta que lo permitas**.
+- Una app web cuyo hydor.json lista `mail` no lleva ninguna cuenta de correo: se la pide a Hydor, que envía desde una cuenta de correo que conectaste en [Apps → Apps conectadas → Email](/apps/connected/email). El correo sale en tu nombre, a quien diga la app, así que **no se envía nada hasta que lo permitas**.
 - El **Resumen** de la app tiene una tarjeta, **Correo que puede enviar**: dice lo que pasaría («Enviaría correo desde you@example.com, hasta 100 al día»), te deja elegir la cuenta (**Enviar desde**) y **Máximo de correos al día** (100 para empezar), y tiene **Permitirla**.
 - Una vez permitida, la tarjeta muestra el recuento de hoy frente a ese número, cuántos se enviaron, cuántos están en espera o no salieron, y las últimas solicitudes; puedes cambiar la cuenta o el número, o **Desactivarlo**, lo que también descarta lo que aún esté en espera.
 - Los **enlaces de ese correo** solo se abren para quien haya abierto la app desde Hydor: nadie de fuera puede, así que no cuentes con que un destinatario siga uno. A menos que `APPS_DOMAIN` dé a las apps una dirección propia, los enlaces apuntan a `<name>.localhost` y solo se abren en esta computadora. La tarjeta lo dice, antes de que lo permitas y después.
@@ -1626,7 +1625,7 @@ Los agentes de Hydor pueden crear y ejecutar apps por ti mediante su API, con tu
 - "Deja que el asistente de mi app de atención al cliente use mis modelos, hasta dos dólares al día." (la tarjeta de su página te lo pregunta primero)
 - "Deja que mi app del taller de bicicletas envíe su correo desde mi cuenta, hasta 50 al día." (te lo pregunta antes en una tarjeta)
 - "Muestra la respuesta de mi app Comparador de precios como una tarjeta de comparación en lugar de una tabla."
-- "Fija el Planificador de viajes y mi Informe semanal en la parte superior de la página Apps, con el informe primero."
+- "Pon el Planificador de viajes y mi Informe semanal en favoritos, con el informe primero."
 - "¿Qué apps usé últimamente y cómo salieron sus últimas ejecuciones?"
 - "Ejecuta de nuevo mi Comparador de precios con las mismas respuestas de la última vez."
 - "Planifica un viaje de 4 días a Lisboa en mayo para los dos." (el Planificador de viajes se ejecuta aquí y pide lo que necesita)

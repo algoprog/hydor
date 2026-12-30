@@ -2,7 +2,7 @@
 
 Hydor te ayuda con el trabajo que rodea a la investigación: mantenerte al día en tu campo, leer y organizar artículos, revisar un artículo antes de enviarlo, responder a las revisiones y presentar tu trabajo, además de los experimentos y los informes de tu laboratorio.
 
-La mayor parte viene en forma de apps listas para usar en **Investigación**, **Escritura**, **Laboratorio** y **Trabajo**, en la página de [Apps](/apps), y los agentes también las ejecutan por ti cuando se lo pides. Las comprobaciones de un artículo están en el [editor de LaTeX](/guide/library), y tus ejecuciones de entrenamiento están en [Experimentos](/guide/experiments). ¿Vas a revisar el envío de otra persona? Usa una [sesión confidencial](/guide/sessions#keep-a-session-confidential).
+La mayor parte viene en forma de apps listas para usar en la página de [Apps](/apps), casi todas en **Investigación y la web**, y los agentes también las ejecutan por ti cuando se lo pides. Las comprobaciones de un artículo están en el [editor de LaTeX](/guide/library), y tus ejecuciones de entrenamiento están en [Experimentos](/guide/experiments). ¿Vas a revisar el envío de otra persona? Usa una [sesión confidencial](/guide/sessions#keep-a-session-confidential).
 
 ![Las apps para investigación en la página de Apps](images/researchers.webp)
 
@@ -18,7 +18,7 @@ La mayor parte viene en forma de apps listas para usar en **Investigación**, **
 
 ## Mantente al día en tu campo
 
-Seis apps listas para usar te mantienen al día en tu campo: están en la página de Apps, en **Investigación** (abre [Apps](/apps) y elige el filtro **Investigación**).
+Seis apps listas para usar te mantienen al día en tu campo: están en la página de Apps, en **Investigación y la web** (abre [Apps](/apps) y elígelo en **Temas**).
 
 | App | Qué te trae | Cómo se ejecuta |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ La situación de un modelo es una de estas: **nueva**, **evaluating**, **evaluat
 
 ## Leer y organizar artículos
 
-Tres apps ya preparadas, en **Investigación** en [la página de Apps](/apps), te ayudan con los artículos que lees:
+Tres apps ya preparadas, en **Investigación y la web** en [la página de Apps](/apps), te ayudan con los artículos que lees:
 
 - La **Lista de lectura** los guarda.
 - La **Matriz de literatura** compara varios en una hoja de cálculo.
@@ -545,7 +545,7 @@ Después los demuestra empezando por los que no se apoyan en ningún otro o, cua
 
 ## Revisar, responder y presentar tu artículo
 
-Cuatro apps listas para usar, en **Escritura** en [la página de Apps](/apps), te ayudan con tu propio artículo:
+Cuatro apps listas para usar de [la página de Apps](/apps) te ayudan con tu propio artículo:
 
 - El **Simulador de revisores** revisa tu borrador como lo harían los revisores de una sede.
 - La **Mesa de trabajo de la respuesta a revisores** redacta tu respuesta a las reseñas que recibiste.
@@ -658,7 +658,7 @@ Los agentes de tus sesiones también conocen estos oficios, gracias a las habili
 
 ## Gestiona el trabajo de tu laboratorio
 
-Tres apps listas para usar, en **Laboratorio** dentro de la página [Apps](/apps), ayudan con el trabajo diario de un laboratorio:
+Tres apps listas para usar, en **Investigación y la web** dentro de la página [Apps](/apps), ayudan con el trabajo diario de un laboratorio:
 
 - **Banco de anotación**: etiquetar datos y comprobar un modelo con tus etiquetas.
 - **Sprint de investigación**: probar una idea en tu propio código, desde las hipótesis hasta un informe.
@@ -690,7 +690,7 @@ Lee los textos (un conjunto de datos, a través del servidor de datasets de Hugg
   - κ es el acuerdo más allá de lo que daría el azar por sí solo: 1 es perfecto, 0 no mejor que el azar, por encima de 0,6 sustancial.
 - **Exportar**: **CSV** o **Líneas JSON** descarga los textos que etiquetaste, cada uno con tu etiqueta, la del modelo y su razón, y tus notas. **Quitar sus textos** elimina los textos y las etiquetas de un conjunto.
   - **Publicar en Hugging Face** crea allí un conjunto de datos propio (privado, a menos que elijas **Todos**), con los datos y una ficha que explica cómo se etiquetó, con tus pautas y qué tan bien coincidieron tú y el modelo.
-  - Necesita un token de Hugging Face con permiso de escritura: la app funciona sin él en el resto de los casos, así que la primera vez que publicas te lo avisa. Añádelo debajo del formulario de la app (**Token de Hugging Face**, marcado como opcional) o en **Apps → Apps conectadas → Claves** como HF_TOKEN.
+  - Necesita un token de Hugging Face con permiso de escritura: la app funciona sin él en el resto de los casos, así que la primera vez que publicas te lo avisa. Añádelo debajo del formulario de la app (**Token de Hugging Face**, marcado como opcional) o en **Apps → Claves** como HF_TOKEN.
 
 Cada conjunto es una ejecución propia, y conserva sus textos y tus etiquetas como los registros de la app: la página de la app lista tus conjuntos entre sus últimas ejecuciones, y cada uno se abre donde lo dejaste.
 
@@ -752,7 +752,7 @@ Su vista tiene tres páginas:
 
 ## Informes: tu semana y tu cuaderno de laboratorio
 
-Dos apps listas para usar, en **Trabajo** dentro de la página [Apps](/apps), redactan lo que hiciste a partir de lo que Hydor sabe de tu trabajo:
+Dos apps listas para usar de la página [Apps](/apps) redactan lo que hiciste a partir de lo que Hydor sabe de tu trabajo:
 
 - Tus sesiones: las de aquí, y las sesiones de Claude Code y Codex en VS Code o en una terminal que Hydor lee.
 - Tus commits en los repositorios de Git en los que trabajaron, y tus ejecuciones de Experimentos.

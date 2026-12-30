@@ -12,6 +12,7 @@ import { go } from '../../lib/nav';
 import { FolderChip } from '../../components/FolderPicker';
 import { Button, cx, inputCls, Segmented } from '../../components/ui';
 import { boxCls, Field } from './parts';
+import { servicePath } from '../apps/places';
 import { AccountWatchForm } from './AccountWatch';
 
 type Watch = Extract<TaskSchedule, { kind: 'watch' }>;
@@ -56,7 +57,7 @@ function MailWatch({ w, set }: { w: Extract<WatchSpec, { kind: 'mail' }>; set: (
     return (
       <p className="text-[12.5px] leading-relaxed text-fg-2">
         Connect a mail account first, with its address and an app password:{' '}
-        <button type="button" onClick={() => go('/apps/connected?tab=market')} className="text-accent hover:underline">
+        <button type="button" onClick={() => go(servicePath('email'))} className="text-accent hover:underline">
           Apps → Connected apps → Email
         </button>
         .

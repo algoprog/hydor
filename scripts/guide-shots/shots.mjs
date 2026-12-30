@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { connectAccounts } from './accounts.mjs';
 import { sleep } from './cdp.mjs';
 import { guideSubagents, projectsWork } from './demo.mjs';
 
@@ -59,6 +60,18 @@ async function projectsExtras(ctx) {
     for (const id of shares) await ctx.api('DELETE', `/api/projects/${thesis}/shares/${id}`).catch(() => {});
   };
 }
+
+/** A page of Apps with the made-up accounts and keys, which leave the demo again after the picture. */
+const withAccounts = (url) => async (p, ctx) => {
+  const undo = await connectAccounts(ctx);
+  try {
+    await ctx.go(url, { settle: 1800 });
+    await p.park();
+    return await p.shot(ctx.file, { clip: await main(p) });
+  } finally {
+    undo();
+  }
+};
 
 /** The last element matching a selector, as a js: target. */
 const last = (sel) => `js:[...document.querySelectorAll(${JSON.stringify(sel)})].pop()`;
@@ -445,14 +458,10 @@ export const SHOTS = [
     },
   },
   {
-    // The Apps page: what apps are, finding one, your own apps, and the first kind of ready-made ones.
+    // The Apps page: the search box, your apps and accounts, and the first topics with their agent apps and services.
     id: 'apps',
     height: 1240,
-    async take(p, ctx) {
-      await ctx.go('/apps', { settle: 1500 });
-      await p.park();
-      return p.shot(ctx.file, { clip: await main(p) });
-    },
+    take: withAccounts('/apps'),
   },
   {
     // A project's Files: the Thesis project's page on Files, its folders, what was kept in it and its folder's files
@@ -572,12 +581,11 @@ export const SHOTS = [
     },
   },
   {
-    // The Apps page with only the apps for research: Paper radar and the others.
+    // The Apps page on its research topic: Paper radar and the others.
     id: 'researchers',
     height: 1000,
     async take(p, ctx) {
-      // A kind is a place in the Apps page's column (and in its address) on a computer.
-      await ctx.go('/apps?kind=Research', { settle: 1500 });
+      await ctx.go('/apps?topic=research', { settle: 1500 });
       await p.park();
       return p.shot(ctx.file, { clip: await main(p) });
     },
@@ -603,13 +611,10 @@ export const SHOTS = [
     },
   },
   {
-    // Apps → Connected apps (the last place in the Apps page's column): the services connected for every agent, the marketplace and the keys.
+    // Apps → Connected apps: the accounts, and the services to connect by topic.
     id: 'connections',
-    async take(p, ctx) {
-      await ctx.go('/apps/connected?tab=market', { settle: 1800 });
-      await p.park();
-      return p.shot(ctx.file, { clip: await main(p) });
-    },
+    height: 1000,
+    take: withAccounts('/apps/connected'),
   },
   {
     // Jobs: search, filters and active jobs grouped by status. The demo runs nothing, so the page is answered with made-up jobs

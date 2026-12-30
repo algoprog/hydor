@@ -23,7 +23,7 @@ export function SecretsEditor({ recipe, onChange }: { recipe: AppRecipe; onChang
   const add = () => onChange({ secrets: [...list, { name: '', label: '', domains: [] }] });
   return (
     <div className="space-y-2">
-      <p className="text-[12.5px] leading-snug text-fg-3">Each by its name in your vault (Apps → Connected apps → Keys). Whoever installs the app gives them on its install card, or before its first run.</p>
+      <p className="text-[12.5px] leading-snug text-fg-3">Each by its name in your vault (Apps → Keys). Whoever installs the app gives them on its install card, or before its first run.</p>
       {list.map((s, i) => (
         <div key={i} className="space-y-2 rounded-xl border border-line p-3">
           <div className="flex flex-wrap items-center gap-2">

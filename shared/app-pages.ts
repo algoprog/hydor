@@ -16,6 +16,8 @@ const PAGES: RegExp[] = [
   /^\/(?:projects|spaces)\/[a-z0-9]+(?:\/(?:library|files|memory|knowledge|wiki|skills|agents|settings))?$/,
   /^\/apps\/(?:(?:runs|t)\/)?[^/.]+$/,
   /^\/apps\/[^/.]+\/edit$/,
+  // A service's page: its id in the catalog (catalog/connections/<id>.json).
+  /^\/apps\/connected\/[a-z0-9-]+$/,
   /^\/agents\/[^/.]+$/,
   /^\/pages\/[a-f0-9]{10}(?:\/show)?$/,
   /^\/media\/[a-f0-9]{10}$/,

@@ -291,10 +291,14 @@ export class SseLink {
   }
 }
 
+/** What a service that answers 400 to a mistyped key says of it (GitHub: "Authorization header is badly formatted"). */
+const BAD_KEY = /authori[sz]ation|api[ _-]?key|access token|bearer/i;
+
 /** Initializes, then lists every tool (all pages), over Streamable HTTP. */
 export async function httpTools(url: string, headers: Record<string, string>, timeoutMs = 30_000): Promise<{ tools: ToolInfo[]; server?: string }> {
   const init = await postHttp(url, { jsonrpc: '2.0', id: 1, method: 'initialize', params: INIT_PARAMS }, headers, { timeoutMs });
   const r0 = init.replies[0];
+  if (!r0 && init.status === 400 && BAD_KEY.test(init.text ?? '')) throw new Unauthorized(`${new URL(url).host} refused the sign-in`);
   if (!r0) throw new Error(init.text ? `${new URL(url).host} did not answer as an MCP server (${init.status})` : `${new URL(url).host} answered ${init.status}`);
   if (r0.error) throw new Error(r0.error.message);
   const o = { sessionId: init.sessionId, protocol: String(r0.result?.protocolVersion ?? PROTOCOL), timeoutMs };

@@ -1,7 +1,8 @@
 // `hydor connections`: Apps → Connected apps. The services agents can use (Notion, GitHub, Linear, Gmail…) connected once.
-// List what is connected, show one, services (the marketplace), connect (nothing to enter, a key and a few fields typed
+// List what is connected, show one, services (what there is to connect), connect (nothing to enter, a key and a few fields typed
 // hidden, or a sign-in in your browser whose address is printed and followed here) and disconnect. Keys go to the vault and are
 // never printed back; `hydor keys` lists the vault.
+import { connectSteps, hasSetup } from '../../../shared/connect-steps.ts';
 import type { CatalogApp, CatalogField, ConnectionView } from '../../../shared/connections.ts';
 import { enc } from '../client.ts';
 import { timeAgo } from '../term.ts';
@@ -62,6 +63,20 @@ async function collectFields(ctx: Ctx, app: CatalogApp, given: Record<string, st
     out[f.name] = v;
   }
   return out;
+}
+
+/** What to do at the service first (make an app or a key there), as the page's Connect dialog numbers it. */
+function printSteps(ctx: Ctx, app: CatalogApp, callback: string) {
+  const { p } = ctx.look;
+  const words = (t: string) => t.replace(/\*\*(.+?)\*\*/g, (_m, w: string) => p.bold(w));
+  const lines: string[] = [];
+  if (app.auth.type !== 'none' && app.auth.setup?.why) lines.push(words(app.auth.setup.why));
+  connectSteps(app, callback).forEach((s, i) => {
+    lines.push(`${i + 1}. ${s.do}${s.text ? `: ${words(s.text)}` : ''}`);
+    if (s.open) lines.push(`   ${s.open.url}`);
+    if (s.copy) lines.push(`   ${s.copy}`);
+  });
+  if (lines.length) ctx.out(lines);
 }
 
 export const connections: Area = {
@@ -146,7 +161,7 @@ export const connections: Area = {
       aliases: ['catalog', 'available'],
       args: [{ name: 'words', kind: 'text', optional: true, rest: true }],
       summary: 'What can be connected',
-      help: 'The marketplace, with a mark on what is connected. Words narrow it by name, description and category.',
+      help: 'Every service there is to connect, with a mark on those connected. Words narrow it by name, description and category.',
       examples: ['hydor connections services', 'hydor connections services calendar'],
       async run(ctx, words) {
         const [apps, have] = await Promise.all([catalog(ctx), listConnections(ctx)]);
@@ -174,7 +189,7 @@ export const connections: Area = {
         wait: { type: 'string', value: '<seconds>', desc: 'A sign-in: stop waiting after this long (default 300)' },
       },
       summary: 'Connect a service',
-      help: 'What it takes depends on the service. Nothing: it connects. A key: typed hidden, or from stdin with --file -. A few details: --field NAME=value, or asked on a terminal. A sign-in in your browser: its address is printed (--browser opens it) and the command waits until you have signed in. Connecting one that is connected already changes it.',
+      help: 'What it takes depends on the service. Nothing: it connects. A key: typed hidden, or from stdin with --file -. A few details: --field NAME=value, or asked on a terminal. A sign-in in your browser: its address is printed (--browser opens it) and the command waits until you have signed in. A few services (Slack, Gmail) want an app of yours made there first: the steps are printed, numbered, with the links. Connecting one that is connected already changes it.',
       examples: ['hydor connections connect notion --browser', 'hydor connections connect exa --file - < key.txt', 'hydor connections connect filesystem --field ROOT=~/docs'],
       async run(ctx, [given], v) {
         const apps = await catalog(ctx);
@@ -187,15 +202,25 @@ export const connections: Area = {
           detail: (a) => authWord(a),
         });
         const have = (await listConnections(ctx)).find((c) => c.id === app.id);
+        let own = str(v, 'client-id');
+        // A service that wants an app or a key made there first: the steps, unless that app is kept from before.
+        const first = hasSetup(app) ? await ctx.conn.api<{ callback: string; own: boolean }>('GET', `/api/connections/${enc(app.id)}/client`) : null;
+        const steps = !!first && !first.own && !own && !have?.hint;
+        if (steps && !ctx.o.json) printSteps(ctx, app, first.callback);
         const fieldValues = await collectFields(ctx, app, givenFields(strs(v, 'field')), have);
         if (app.auth.type === 'oauth') {
-          const own = str(v, 'client-id');
-          const body: Record<string, unknown> = { fields: fieldValues };
+          const body: Record<string, unknown> = { fields: fieldValues, outside: true };
+          if (steps) {
+            if (!ctx.interactive) throw new UsageError(`${app.name} needs an app you make there first: do the steps, then add --client-id <id>, or run it at a prompt`);
+            own = ((await ctx.ask('Client ID: ')) ?? '').trim();
+            if (!own) throw new Cancelled();
+          }
           if (own) {
-            const secret = await ctx.ask(`Client secret for ${own} (typed hidden): `, { hidden: true });
-            if (!secret) throw new Cancelled();
+            // Some have none (Slack, from this computer): Enter leaves it out.
+            const secret = await ctx.ask(`Client secret for ${own} (typed hidden, Enter if it has none): `, { hidden: true });
+            if (secret === null) throw new Cancelled();
             body.clientId = own;
-            body.clientSecret = secret;
+            if (secret.trim()) body.clientSecret = secret.trim();
           }
           const r = await ctx.conn.api<{ url?: string; flow?: string; connection?: ConnectionView }>('POST', `/api/connections/${enc(app.id)}/oauth`, body);
           if (r.connection) return done(ctx, r.connection);

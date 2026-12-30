@@ -51,11 +51,11 @@ export function setPins(db: DB, raw: unknown): string[] {
     const id = appIdOf(db, ref);
     if (!id) {
       const t = templateById(ref.trim().replace(/^tpl:/, ''));
-      throw new HttpError(400, t ? `${t.name} is not installed: install it again on the Apps page to pin it` : `There is no app “${ref}” here`);
+      throw new HttpError(400, t ? `${t.name} is not installed: install it again on the Apps page to make it a favorite` : `There is no app “${ref}” here`);
     }
     if (!ids.includes(id)) ids.push(id);
   }
-  if (ids.length > MAX_PINS) throw new HttpError(400, `At most ${MAX_PINS} apps can be pinned: unpin one first`);
+  if (ids.length > MAX_PINS) throw new HttpError(400, `At most ${MAX_PINS} apps can be favorites: remove one first`);
   kvSet(db, KEY, JSON.stringify(ids));
   return ids;
 }

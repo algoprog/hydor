@@ -94,7 +94,7 @@ const RULES: Rule[] = [
   // A web app's own mail goes through this route with its key: an agent never sends with it.
   ['*', /^\/api\/apps\/[^/]+\/mail$/, 'refuse', 'That route is for a web app’s own server, with its key. To send mail for the user, use your email tools (send_email, of the Email connection), which ask them as their settings say.'],
   ['POST|PATCH', /^\/api\/connections\/secrets/, 'refuse', 'A key’s value never passes through an agent: ask for it with request_secret, and the user enters it in a card.'],
-  ['POST|PATCH', /^\/api\/mail\/accounts(\/[^/]+)?$/, 'refuse', 'A mail account’s app password never passes through an agent: the user connects their mail in Apps → Connected apps → Email (/apps/connected?tab=market).'],
+  ['POST|PATCH', /^\/api\/mail\/accounts(\/[^/]+)?$/, 'refuse', 'A mail account’s app password never passes through an agent: the user connects their mail in Apps → Connected apps → Email (/apps/connected/email).'],
   // A signature is the user's own: agents list them by name, and place one with place_signature, which the user allows on a card.
   ['*', /^\/api\/signatures\/./, 'refuse', 'A signature is the user’s own: you never see its picture, and only the user changes or deletes one (Settings → App → Signatures). Ask them to draw one with ask_signature, and place one by name with place_signature (they allow each placement on a card).'],
   ['W', /^\/api\/signatures$/, 'refuse', 'Only the user draws their signature: ask for one with ask_signature, which shows them a card to draw it on.'],

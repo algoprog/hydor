@@ -538,7 +538,7 @@ Das Suchfeld findet beim Tippen alles in der App, ähnlich wie Spotlight auf dem
 - **In Nachrichten**: Nachrichten, die die eingegebenen Worte enthalten. Wenn du eine öffnest, öffnet sich ihre Sitzung an diesen Worten, mit bereitstehender Suchleiste.
 - **Memory**: deine Memory-Notizen. Wenn du eine öffnest, öffnet sich Einstellungen → Memory an dieser Notiz.
 - **Projekte**: deine Projekte, nach Name und Beschreibung. Wenn du eines öffnest, öffnen sich die Details des Projekts: im Bereich **Projekte** seine eigene Seite, anderswo ein Fenster über der aktuellen Seite.
-- **Apps**, **Geplante Aufgaben**, **Agenten**, **Skills**, **Seiten**, **Bilder, Videos und Audio** und **Verbindungen**: deine eigenen und die vorgefertigten. Jedes öffnet sich dort, wo es liegt.
+- **Apps**, **Geplante Aufgaben**, **Agenten**, **Skills**, **Seiten**, **Bilder, Videos und Audio** und **Verbundene Apps**: deine eigenen, die vorgefertigten und jeder Dienst, den du verbinden kannst. Jedes öffnet sich dort, wo es liegt.
 - **Dateien**: bis zu fünf Dateien mit passendem Namen, in dem Ordner, den die Seite Dateien zeigt (oder im Standardordner der App).
 - **Verlauf**, **Lesezeichen**, **Downloads** und **KI-Unterhaltungen**: in der Desktop-App die Seiten, die du in deinem eigenen [Browser](/guide/web#your-own-browser) besucht hast, deine Lesezeichen, die Dateien, die er heruntergeladen hat, und die Unterhaltungen, die er von [KI-Chat-Seiten](/guide/web#ai-chat-sites) aufbewahrt.
   - Sie werden nach ihren Worten gefunden und, wenn die [Bedeutungssuche](/settings?s=memory&find=Search%20by%20meaning) aktiv ist, nach ihrem Inhalt, auch wenn die Worte abweichen.
@@ -547,7 +547,7 @@ Das Suchfeld findet beim Tippen alles in der App, ähnlich wie Spotlight auf dem
 
 ### Wähle, wo gesucht wird
 
-**Suchen in** am Ende des Felds legt fest, wo das Feld sucht: **Überall**, bis du Orte auswählst. Klicke darauf für die Liste: **Sitzungen**, **Nachrichten** (die in Sitzungen gesagten Worte), **Projekte**, **Behaltene Dateien** (die Seiten, Bilder, Videos und Töne, die Agenten erstellt haben und die du behalten hast), **Apps**, **Dateien**, **Memory**, **Geplante Aufgaben**, **Agenten**, **Skills**, **Verbindungen**, **Einstellungen** (mit den Designs), **Navigation und Aktionen** (die eigenen Seiten und Aktionen der App), **Anleitung** und, nur in der Desktop-App, **Browser** (dein Verlauf, deine Lesezeichen, Downloads und KI-Unterhaltungen).
+**Suchen in** am Ende des Felds legt fest, wo das Feld sucht: **Überall**, bis du Orte auswählst. Klicke darauf für die Liste: **Sitzungen**, **Nachrichten** (die in Sitzungen gesagten Worte), **Projekte**, **Behaltene Dateien** (die Seiten, Bilder, Videos und Töne, die Agenten erstellt haben und die du behalten hast), **Apps**, **Dateien**, **Memory**, **Geplante Aufgaben**, **Agenten**, **Skills**, **Verbundene Apps**, **Einstellungen** (mit den Designs), **Navigation und Aktionen** (die eigenen Seiten und Aktionen der App), **Anleitung** und, nur in der Desktop-App, **Browser** (dein Verlauf, deine Lesezeichen, Downloads und KI-Unterhaltungen).
 
 ![Die Liste Suchen in: Überall, dann jeder Ort, in dem das Feld suchen kann, mit den Orten zum Anhaken](images/start-search-in.webp)
 

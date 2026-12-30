@@ -1,7 +1,7 @@
 {
   "$schema": "../schema.json",
   "id": "slack-bot",
-  "name": "Slack (bot token)",
+  "name": "Slack bot",
   "description": "Read channels and threads, and post messages and reactions in Slack as a bot you add.",
   "category": "communication",
   "icon": "slack-bot",
@@ -22,7 +22,63 @@
   },
   "auth": {
     "type": "api_key",
-    "url": "https://api.slack.com/apps"
+    "url": "https://api.slack.com/apps",
+    "setup": {
+      "steps": [
+        {
+          "do": "Make the bot in Slack",
+          "text": "Slack opens with everything filled in. Choose your workspace, press **Next**, then **Create**.",
+          "open": {
+            "label": "Open Slack",
+            "url": "https://api.slack.com/apps?new_app=1",
+            "params": {
+              "manifest_json": {
+                "display_information": {
+                  "name": "Hydor",
+                  "description": "A bot my Hydor agents read and post with"
+                },
+                "features": {
+                  "bot_user": {
+                    "display_name": "Hydor",
+                    "always_online": false
+                  }
+                },
+                "oauth_config": {
+                  "scopes": {
+                    "bot": [
+                      "channels:history",
+                      "channels:read",
+                      "chat:write",
+                      "reactions:write",
+                      "users:read",
+                      "users.profile:read"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "do": "Install it and copy its token",
+          "text": "Open **OAuth & Permissions**, press **Install** and allow it, then copy the **Bot User OAuth Token**.",
+          "ask": [
+            "SLACK_BOT_TOKEN"
+          ]
+        },
+        {
+          "do": "Copy your workspace’s ID",
+          "text": "Open your workspace in the browser: the ID is the part of the address that starts with T.",
+          "open": {
+            "label": "Open your workspace",
+            "url": "https://app.slack.com/client"
+          },
+          "ask": [
+            "SLACK_TEAM_ID"
+          ]
+        }
+      ]
+    }
   },
   "fields": [
     {
@@ -46,6 +102,7 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
-  }
+    "date": "2026-12-30"
+  },
+  "notes": "The bot reads only the channels it is in: type /invite @Hydor in each one."
 }

@@ -16,12 +16,13 @@ import { go } from '../../lib/nav';
 import { toastError } from '../../lib/store';
 import { RefreshIcon } from '../../components/RefreshIcon';
 import { Badge, Button, cx, Dialog, inputCls, Switch, Throbber } from '../../components/ui';
+import { servicePath } from '../apps/places';
 import { EmptyRow, Group, Notice, Row } from '../settings/kit';
 
 const GROUPS: Record<ItemKind, { title: string; icon: React.ReactNode }> = {
   skill: { title: 'Skills', icon: <Sparkles size={15} /> },
   plugin: { title: 'Plugins', icon: <Puzzle size={15} /> },
-  connection: { title: 'Connections', icon: <Plug size={15} /> },
+  connection: { title: 'Connected apps', icon: <Plug size={15} /> },
   mcp: { title: 'MCP servers', icon: <Server size={15} /> },
 };
 
@@ -32,7 +33,7 @@ const keyOf = (p: Pick<ItemPair, 'kind' | 'id'>) => `${p.kind}\0${p.id}`;
 
 /** Where to go to do what a waiting item asks for: the page for its kind, on the machine the words speak of. */
 function placeFor(p: ItemPair): string {
-  if (p.kind === 'connection') return '/apps/connected';
+  if (p.kind === 'connection') return servicePath(p.id);
   if (p.kind === 'mcp') return '/settings?s=mcp';
   if (p.kind === 'plugin') return `/settings?s=plugins&plugin=${enc(p.id)}`;
   return '/settings?s=skills';

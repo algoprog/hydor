@@ -538,7 +538,7 @@ La zone de recherche trouve tout ce qui se trouve dans l’app pendant que vous 
 - **Dans les messages** : les messages qui contiennent les mots saisis. En ouvrir un ouvre sa session à ces mots, avec la barre de recherche prête.
 - **Mémoire** : vos notes de mémoire. En ouvrir une ouvre Paramètres → Mémoire à cette note.
 - **Projets** : vos projets, par nom et description. En ouvrir un ouvre les détails du projet : dans la section **Projets**, sa propre page ; partout ailleurs, une fenêtre par-dessus la page où vous êtes.
-- **Apps**, **Tâches planifiées**, **Agents**, **Compétences**, **Pages**, **Images, vidéos et audio** et **Connexions** : les vôtres, et les éléments prêts à l’emploi. Chacun s’ouvre là où il se trouve.
+- **Apps**, **Tâches planifiées**, **Agents**, **Compétences**, **Pages**, **Images, vidéos et audio** et **Apps connectées** : les vôtres, les éléments prêts à l’emploi et tous les services que vous pouvez connecter. Chacun s’ouvre là où il se trouve.
 - **Fichiers** : jusqu’à cinq fichiers dont le nom correspond, dans le dossier affiché par la page Fichiers (ou le dossier par défaut de l’app).
 - **Historique**, **Favoris**, **Téléchargements** et **Conversations IA** : dans l’app de bureau, les pages visitées dans votre propre [navigateur](/guide/web#your-own-browser), vos favoris, les fichiers qu’il a téléchargés et les conversations qu’il conserve depuis les [sites de chat IA](/guide/web#ai-chat-sites).
   - Ils correspondent par leurs mots et, avec [Recherche par le sens](/settings?s=memory&find=Search%20by%20meaning) activée, par leur sujet, même quand les mots diffèrent.
@@ -547,7 +547,7 @@ La zone de recherche trouve tout ce qui se trouve dans l’app pendant que vous 
 
 ### Choisir où chercher
 
-**Rechercher dans**, à la fin du champ, indique où la zone cherche : **Partout** tant que vous ne choisissez pas de lieux. Cliquez dessus pour voir la liste : **Sessions**, **Messages** (les mots échangés dans les sessions), **Projets**, **Fichiers conservés** (les pages, images, vidéos et sons que les agents ont créés et que vous avez conservés), **Apps**, **Fichiers**, **Mémoire**, **Tâches planifiées**, **Agents**, **Compétences**, **Connexions**, **Paramètres** (avec les thèmes), **Aller à et actions** (les pages et actions de l’app elle-même), **Guide** et, dans l’app de bureau uniquement, **Navigateur** (votre historique, vos favoris, vos téléchargements et vos conversations IA).
+**Rechercher dans**, à la fin du champ, indique où la zone cherche : **Partout** tant que vous ne choisissez pas de lieux. Cliquez dessus pour voir la liste : **Sessions**, **Messages** (les mots échangés dans les sessions), **Projets**, **Fichiers conservés** (les pages, images, vidéos et sons que les agents ont créés et que vous avez conservés), **Apps**, **Fichiers**, **Mémoire**, **Tâches planifiées**, **Agents**, **Compétences**, **Apps connectées**, **Paramètres** (avec les thèmes), **Aller à et actions** (les pages et actions de l’app elle-même), **Guide** et, dans l’app de bureau uniquement, **Navigateur** (votre historique, vos favoris, vos téléchargements et vos conversations IA).
 
 ![La liste Rechercher dans : Partout, puis chaque lieu où la zone peut chercher, avec les cases à cocher](images/start-search-in.webp)
 

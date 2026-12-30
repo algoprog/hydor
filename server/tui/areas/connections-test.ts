@@ -1,4 +1,4 @@
-// Checks for `hydor connections` against a fake connection (test-kit.ts): list and show, services (the marketplace), connect for
+// Checks for `hydor connections` against a fake connection (test-kit.ts): list and show, services (what there is to connect), connect for
 // each way a service connects (nothing, a key typed hidden or from stdin, details, a sign-in in the browser whose flow is followed),
 // keys never printed back, and disconnect asking first. Build and run:
 //   OUTDIR=dist/dev node scripts/build-server.mjs server/tui/areas/connections-test.ts && DATA_DIR=/tmp/hydor-test-connections node dist/dev/connections-test.js
@@ -86,7 +86,7 @@ test('show prints the state, details, keys set (never their values) and tools', 
   await assert.rejects(run(c, ['connections', 'show', 'zzz']), (e) => e instanceof UsageError && /No connection “zzz”/.test((e as Error).message));
 });
 
-test('services lists the marketplace, with a mark on what is connected, and words narrow it', async () => {
+test('services lists what there is to connect, with a mark on what is connected, and words narrow it', async () => {
   const { conn: c } = fakeConn(routes);
   const t = await run(c, ['connections', 'services']);
   assert.match(t.out, /●\s+Notion\s+notion\s+a sign-in in your browser/);
@@ -140,15 +140,52 @@ test('connect with a sign-in prints the address, follows the flow, and says when
   assert.match(t.out, /Sign in to Notion in your browser:\nhttps:\/\/notion\.example\/auth\?x=1\n/);
   assert.match(t.out, /Notion is connected\./);
   assert.ok(looks >= 3);
-  assert.deepEqual(calls.find((x) => x.method === 'POST')!.body, { fields: {} });
+  assert.deepEqual(calls.find((x) => x.method === 'POST')!.body, { fields: {}, outside: true });
   const bad = fakeConn({ ...routes, 'POST /api/connections/notion/oauth': { url: 'https://x', flow: 'fl2' }, 'GET /api/connections/flows/fl2': { result: { ok: false, error: 'Access denied' } } });
   await assert.rejects(run(bad.conn, ['connections', 'connect', 'notion']), (e) => e instanceof UsageError && /Signing in did not finish: Access denied/.test((e as Error).message));
   const own = fakeConn({ ...routes, 'POST /api/connections/notion/oauth': (b: any) => ({ connection: conn(notion), got: b }) });
   const o = await run(own.conn, ['connections', 'connect', 'notion', '--client-id', 'cid'], { interactive: true, typed: ['csecret'] });
-  assert.deepEqual(own.calls.find((x) => x.method === 'POST')!.body, { fields: {}, clientId: 'cid', clientSecret: 'csecret' });
+  assert.deepEqual(own.calls.find((x) => x.method === 'POST')!.body, { fields: {}, outside: true, clientId: 'cid', clientSecret: 'csecret' });
   assert.ok(!o.out.includes('csecret'));
+  const none = fakeConn({ ...routes, 'POST /api/connections/notion/oauth': { connection: conn(notion) } });
+  await run(none.conn, ['connections', 'connect', 'notion', '--client-id', 'cid'], { interactive: true, typed: [''] });
+  assert.deepEqual(none.calls.find((x) => x.method === 'POST')!.body, { fields: {}, outside: true, clientId: 'cid' }, 'an app with no secret signs in with its ID alone');
   const slow = fakeConn({ ...routes, 'POST /api/connections/notion/oauth': { url: 'https://x', flow: 'fl3' }, 'GET /api/connections/flows/fl3': { result: null } });
   await assert.rejects(run(slow.conn, ['connections', 'connect', 'notion', '--wait', '0.01']), (e) => e instanceof UsageError && /Still waiting/.test((e as Error).message));
+});
+
+test('a service that wants an app made there first: its steps are printed, and only the first time', async () => {
+  const chat = app('chat', 'Chat', {
+    type: 'oauth',
+    scopes: ['read', 'write'],
+    issuer: 'https://chat.example',
+    setup: {
+      why: 'Chat lets an assistant in only through your own app.',
+      steps: [
+        { do: 'Make the app', text: 'Press **Create**.', open: { label: 'Open Chat', url: 'https://chat.example/apps?new=1', params: { form: { back: ['{{callback}}'], may: '{{scopes}}' } } } },
+        { do: 'Copy its Client ID', ask: ['clientId'] },
+      ],
+    },
+  });
+  const callback = 'http://127.0.0.1:8790/connections/callback';
+  const world = (own: boolean) =>
+    fakeConn({
+      'GET /api/connections': { connections: [], secrets: [] },
+      'GET /api/connections/catalog': { apps: [chat], categories: {} },
+      'GET /api/connections/chat/client': { callback, own },
+      'POST /api/connections/chat/oauth': { connection: conn(chat) },
+    });
+  const fresh = world(false);
+  const t = await run(fresh.conn, ['connections', 'connect', 'chat'], { interactive: true, typed: ['app-1', ''] });
+  assert.match(t.out, /Chat lets an assistant in only through your own app\.\n1\. Make the app: Press Create\.\n {3}https:\/\/chat\.example\/apps\?new=1&form=\S+\n2\. Copy its Client ID\n/);
+  const form = JSON.parse(new URL(/https:\S+/.exec(t.out)![0]).searchParams.get('form')!);
+  assert.deepEqual(form, { back: [callback], may: ['read', 'write'] }, 'the page opens with the address to come back to and what agents may do');
+  assert.deepEqual(fresh.calls.find((x) => x.method === 'POST')!.body, { fields: {}, outside: true, clientId: 'app-1' });
+  await assert.rejects(run(world(false).conn, ['connections', 'connect', 'chat']), (e) => e instanceof UsageError && /--client-id/.test((e as Error).message));
+  const again = world(true);
+  const o = await run(again.conn, ['connections', 'connect', 'chat'], { interactive: true });
+  assert.ok(!o.out.includes('Make the app'));
+  assert.deepEqual(again.calls.find((x) => x.method === 'POST')!.body, { fields: {}, outside: true });
 });
 
 test('disconnect asks first', async () => {

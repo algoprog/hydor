@@ -402,6 +402,10 @@ On a Mac, the app puts the command on your PATH by itself.
   run different subjects in parallel and [queue, coalesce or skip calls for a busy subject](docs/guide/12-tasks.md#webhook-concurrency).
 - **Send later and repeat**: the arrow beside send holds a message for this evening, tomorrow morning, a time you pick or every weekday, and posts it as your own message when the time comes ([sessions](docs/guide/02-sessions.md#send-later-and-repeat)).
 - **Your email**: connect any mail account with an app password, and agents search, read, sort, draft and send.
+- **The services you use**: Slack, Gmail, Notion, GitHub and 100 more, each connected once for every agent, in steps that
+  open the right page and fill in what they can. The [Apps page](docs/guide/10-apps.md#find-your-way-around-the-apps-page)
+  has them beside the apps that do a job, in one search
+  ([connected apps](docs/guide/14-connections.md)).
 
 **Research, answers and what you keep**
 

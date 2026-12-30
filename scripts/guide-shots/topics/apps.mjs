@@ -1,6 +1,7 @@
 // The Apps topic's pictures (docs/guide/10-apps.md): one for each part of the Apps page, an app's page, a run, the builder
 // and the web apps. The demo's two apps of Alex's are the apps of the pictures; the Trip planner's run and the App
 // builder's sketch (demo.mjs) are added by the shots that show them.
+import { connectAccounts } from '../accounts.mjs';
 import { showcaseSessions, tripRun } from '../demo.mjs';
 
 export default ({ sleep, main, bottomOf, around, last, button, anyButton, session, withDb, settingsShot, sessionPart }) => {
@@ -56,15 +57,22 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, sessio
 
   return [
     {
-      // The Apps page: the column of places, the find box, what was used lately and your own apps.
+      // Your apps on the Apps page: its places and topics, the search box, the favorites, what was used lately, what you made and the accounts.
       id: 'apps-places',
-      height: 1000,
+      height: 1200,
       setup: async (ctx) => (await addTrip(ctx), await addWebApp(ctx), {}),
       async take(p, ctx) {
-        await ctx.go('/apps', { settle: 1800 });
-        await p.park();
-        const connected = `js:[...document.querySelectorAll('button, a')].find((b) => b.textContent.trim().startsWith('Connected apps'))`;
-        return p.shot(ctx.file, { clip: await main(p, await bottomOf(p, connected, 24)) });
+        const undo = await connectAccounts(ctx);
+        await ctx.api('PUT', '/api/apps/pins', { ids: ['tpl:weather-outlook', 'tpl:compare-products', 'tpl:meeting-actions'] });
+        try {
+          await ctx.go('/apps?place=yours', { settle: 1800 });
+          await p.park();
+          const lastCard = last('main section [class*="rounded-2xl"]');
+          return await p.shot(ctx.file, { clip: await main(p, await bottomOf(p, lastCard, 28)) });
+        } finally {
+          await ctx.api('PUT', '/api/apps/pins', { ids: [] });
+          undo();
+        }
       },
     },
     {

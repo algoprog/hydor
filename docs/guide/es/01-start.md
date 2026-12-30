@@ -538,7 +538,7 @@ El cuadro de búsqueda encuentra cualquier cosa de la app mientras escribes, com
 - **En mensajes**: mensajes que contienen las palabras que escribiste. Al abrir uno, se abre su sesión en esas palabras, con la barra de búsqueda lista.
 - **Memoria**: tus notas de memoria. Al abrir una, se abre Configuración → Memoria en esa nota.
 - **Proyectos**: tus proyectos, por nombre y descripción. Al abrir uno, se abren los detalles del proyecto: en la sección **Proyectos**, su propia página; en cualquier otro lugar, una ventana sobre la página en la que estás.
-- **Apps**, **Tareas programadas**, **Agentes**, **Habilidades**, **Páginas**, **Imágenes, videos y audio** y **Conexiones**: las tuyas y las ya preparadas. Cada una se abre donde vive.
+- **Apps**, **Tareas programadas**, **Agentes**, **Habilidades**, **Páginas**, **Imágenes, videos y audio** y **Apps conectadas**: las tuyas, las ya preparadas y todos los servicios que puedes conectar. Cada una se abre donde vive.
 - **Archivos**: hasta cinco archivos cuyos nombres coinciden, en la carpeta que muestra la página Archivos (o la carpeta predeterminada de la app).
 - **Historial**, **Marcadores**, **Descargas** y **Chats de IA**: en la app de escritorio, las páginas que visitaste en tu propio [navegador](/guide/web#your-own-browser), tus marcadores, los archivos que descargó y las conversaciones que guarda de los [sitios de chat de IA](/guide/web#ai-chat-sites).
   - Coinciden por sus palabras y, con [Búsqueda por significado](/settings?s=memory&find=Search%20by%20meaning) activada, por de qué tratan, aunque las palabras sean distintas.
@@ -547,7 +547,7 @@ El cuadro de búsqueda encuentra cualquier cosa de la app mientras escribes, com
 
 ### Elige dónde busca
 
-**Buscar en**, al final del campo, indica dónde busca el cuadro: **En todas partes** hasta que eliges lugares. Haz clic para ver la lista: **Sesiones**, **Mensajes** (las palabras dichas en las sesiones), **Proyectos**, **Archivos guardados** (las páginas, imágenes, videos y sonidos que los agentes crearon y tú guardaste), **Apps**, **Archivos**, **Memoria**, **Tareas programadas**, **Agentes**, **Habilidades**, **Conexiones**, **Configuración** (con los temas), **Ir a y acciones** (las páginas y acciones propias de la app), **Guía** y, solo en la app de escritorio, **Navegador** (tu historial, marcadores, descargas y chats de IA).
+**Buscar en**, al final del campo, indica dónde busca el cuadro: **En todas partes** hasta que eliges lugares. Haz clic para ver la lista: **Sesiones**, **Mensajes** (las palabras dichas en las sesiones), **Proyectos**, **Archivos guardados** (las páginas, imágenes, videos y sonidos que los agentes crearon y tú guardaste), **Apps**, **Archivos**, **Memoria**, **Tareas programadas**, **Agentes**, **Habilidades**, **Apps conectadas**, **Configuración** (con los temas), **Ir a y acciones** (las páginas y acciones propias de la app), **Guía** y, solo en la app de escritorio, **Navegador** (tu historial, marcadores, descargas y chats de IA).
 
 ![La lista Buscar en: En todas partes y luego cada lugar donde puede buscar el cuadro, con casillas para marcar](images/start-search-in.webp)
 

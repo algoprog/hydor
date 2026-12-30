@@ -1,15 +1,15 @@
 // What the search box knows by itself, before the server answers: what ships with the app (its pages and actions,
 // every Settings section and the options in them, the themes: shared/find-catalog.ts), your own themes, and
-// (fetched when it opens) spaces, apps, scheduled tasks, assistants, skills, pages and connections. Each entry
+// (fetched when it opens) spaces, apps, services (connected or not), scheduled tasks, assistants, skills and pages. Each entry
 // says where it is and goes there: a setting opens its section and points at it by its words (`find=`,
 // lib/pointAt.ts).
 import type { ReactNode } from 'react';
-import { Activity, ArrowRight, AudioLines, Blocks, Bookmark, BotMessageSquare, Boxes, Compass, FileDown, MonitorCog, BookOpen, Bot, Cable, CalendarClock, Clock, CircleHelp, FileSearch, Folders, FolderTree, Gauge, GitBranch, Globe, Headphones, History, ImageIcon, LayoutGrid, Library, MonitorSmartphone, Moon, Palette, PanelLeft, Pin, Play, ScrollText, Settings, Sparkles, SquarePen, SlidersHorizontal, SquareTerminal, TrendingUp, User, ZoomIn, ZoomOut } from 'lucide-react';
+import { Activity, ArrowRight, AudioLines, Blocks, Bookmark, BotMessageSquare, Boxes, Compass, FileDown, MonitorCog, BookOpen, Bot, CalendarClock, Clock, CircleHelp, FileSearch, Folders, FolderTree, Gauge, GitBranch, Globe, Headphones, History, ImageIcon, KeyRound, LayoutGrid, Library, MonitorSmartphone, Moon, Palette, PanelLeft, Play, PlugZap, ScrollText, Settings, Sparkles, SquarePen, SlidersHorizontal, SquareTerminal, TrendingUp, UserRound, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Findable } from '@shared/find';
 import { catalogItems, type CatalogItem } from '@shared/find-catalog';
 import { AGENT_TOPICS, plainText } from '@shared/guide';
 import type { ScheduledTask } from '@shared/automations';
-import type { ConnectionView } from '@shared/connections';
+import type { CatalogApp, ConnectionView } from '@shared/connections';
 import { clipLength, type MediaItem } from '@shared/media';
 import type { LibFolder, PageInfo } from '@shared/pages';
 import type { SkillLibrary } from '@shared/skillpack';
@@ -22,6 +22,9 @@ import { go, goApp } from '../../lib/nav';
 import { isAdminUser, useApp, useUI } from '../../lib/store';
 import { allThemes, pickTheme, switchTheme } from '../../lib/theme';
 import { appPath, type Gallery } from '../apps/api';
+import { AppIcon as AgentAppIcon } from '../apps/AppIcon';
+import { servicePath } from '../apps/places';
+import { AppIcon as ServiceIcon, serviceName } from '../connections/store';
 import { openReleaseNotes } from '../settings/Releases';
 import { settingsSections } from '../settings/SettingsPage';
 import { SpaceMark } from '../spaces/parts';
@@ -32,7 +35,7 @@ import { loadGuide } from '../guide/state';
 import { startHandsFree } from '../voice/HandsFree';
 import { formatOf, MEDIA_LABELS, pageKind, type Visual } from './visuals';
 
-export type Group = 'Settings' | 'Go to' | 'Actions' | 'Guide' | 'Sessions' | 'In messages' | 'Memory' | 'Projects' | 'Apps' | 'Scheduled tasks' | 'Agents' | 'Skills' | 'Plugins' | 'Connections' | 'Pages' | 'Images, videos and audio' | 'Themes' | 'Files' | 'History' | 'Bookmarks' | 'Downloads' | 'AI chats' | 'Pages you read';
+export type Group = 'Settings' | 'Go to' | 'Actions' | 'Guide' | 'Sessions' | 'In messages' | 'Memory' | 'Projects' | 'Apps' | 'Scheduled tasks' | 'Agents' | 'Skills' | 'Plugins' | 'Connected apps' | 'Pages' | 'Images, videos and audio' | 'Themes' | 'Files' | 'History' | 'Bookmarks' | 'Downloads' | 'AI chats' | 'Pages you read';
 
 export interface Entry extends Findable {
   id: string;
@@ -57,12 +60,19 @@ export interface Entry extends Findable {
   note?: string;
   /** Its title and body are what people or pages wrote: never translated. */
   own?: boolean;
+  /** Its title is a name shown as it is given, the rest translated. */
+  named?: boolean;
   /** What opening it does, in a few words ("Opens Settings → Memory, at this option"). */
   opens?: string;
   /** A download with neither a local file nor a source page has no preview action. */
   unavailable?: boolean;
   /** The place it is in (a setting's section, sec:memory): visiting that counts for it too, half as much. */
   within?: string;
+  /**
+   * What finds it alone, without the words all of its kind are found by ("connect" for every service): once one of them
+   * is named ("connect slack"), those found only by the words they share are left out.
+   */
+  alone?: Findable;
   run: () => void;
 }
 
@@ -94,9 +104,11 @@ const PAGE_ICONS: Record<string, ReactNode> = {
   'go:spaces': <Boxes size={15} />,
   'go:apps': <LayoutGrid size={15} />,
   'go:new-app': <LayoutGrid size={15} />,
-  'go:apps-pinned': <Pin size={15} />,
-  'go:apps-recent': <History size={15} />,
-  'go:apps-own': <User size={15} />,
+  'go:apps-yours': <UserRound size={15} />,
+  'go:apps-agent': <Sparkles size={15} />,
+  'go:connected': <PlugZap size={15} />,
+  'go:connections-market': <PlugZap size={15} />,
+  'go:keys': <KeyRound size={15} />,
   'go:published': <Globe size={15} />,
   'go:preview': <MonitorSmartphone size={15} />,
   'go:browser': <Globe size={15} />,
@@ -180,13 +192,14 @@ export async function liveEntries(): Promise<Entry[]> {
   // A non-admin account's pages ask only for what it may read (its projects and pages): the rest is the owner's.
   const admin = isAdminUser(useApp.getState().authInfo);
   const get = <T,>(path: string) => (admin || path === '/api/pages' || path === '/api/projects' ? api<T>(path).catch(() => null) : Promise.resolve(null));
-  const [apps, tasks, assistants, lib, pages, conns, spaces, media, plugins] = await Promise.all([
+  const [apps, tasks, assistants, lib, pages, conns, services, spaces, media, plugins] = await Promise.all([
     get<Gallery>('/api/apps'),
     get<{ tasks: ScheduledTask[] }>('/api/tasks'),
     get<{ assistants?: { id: string; name: string; description?: string; builtin?: boolean }[] }>('/api/assistants'),
     get<SkillLibrary>('/api/skillpack'),
     get<{ pages: PageInfo[]; folders?: LibFolder[] }>('/api/pages'),
     get<{ connections: ConnectionView[] }>('/api/connections'),
+    get<{ apps: CatalogApp[]; categories?: Record<string, string> }>('/api/connections/catalog'),
     get<{ spaces: SpaceView[] }>('/api/projects'),
     get<{ items: MediaItem[] }>('/api/media'),
     get<PluginList>('/api/plugins'),
@@ -213,9 +226,9 @@ export async function liveEntries(): Promise<Entry[]> {
       run: () => go(`/projects/${encodeURIComponent(s.id)}`),
     });
   for (const a of apps?.apps ?? [])
-    out.push({ id: `app:${a.id}`, group: 'Apps', own: true, icon: <LayoutGrid size={15} />, title: a.name, keywords: 'template', text: a.description, where: 'Apps', body: a.description, opens: 'Opens the app', run: () => go(appPath(a.id)) });
+    out.push({ id: `app:${a.id}`, group: 'Apps', own: true, icon: <AgentAppIcon icon={a.icon} color={a.color} size={18} />, mark: <AgentAppIcon icon={a.icon} color={a.color} size={26} />, title: a.name, keywords: 'template', text: a.description, where: 'Apps', body: a.description, opens: 'Opens the app', run: () => go(appPath(a.id)) });
   for (const t of apps?.templates ?? [])
-    out.push({ id: `app:tpl:${t.id}`, group: 'Apps', icon: <LayoutGrid size={15} />, title: t.name, keywords: 'template', text: t.description, where: 'Apps › Ready-made', body: t.description, opens: 'Opens the app', run: () => go(appPath(`tpl:${t.id}`)) });
+    out.push({ id: `app:tpl:${t.id}`, group: 'Apps', icon: <AgentAppIcon icon={t.icon} color={t.color} size={18} />, mark: <AgentAppIcon icon={t.icon} color={t.color} size={26} />, title: t.name, keywords: 'template', text: t.description, where: 'Apps › Agent apps', body: t.description, opens: 'Opens the app', run: () => go(appPath(`tpl:${t.id}`)) });
   for (const t of tasks?.tasks ?? [])
     out.push({
       id: `task:${t.id}`,
@@ -317,21 +330,29 @@ export async function liveEntries(): Promise<Entry[]> {
       run: () => go(`/media/${encodeURIComponent(m.id)}`),
     });
   }
-  for (const c of conns?.connections ?? [])
+  // Every service, connected or not: its page has its account, or the steps to connect it.
+  const accounts = new Map((conns?.connections ?? []).map((c) => [c.id, c]));
+  for (const s of [...(services?.apps ?? []), ...(conns?.connections ?? []).filter((c) => !services?.apps.some((x) => x.id === c.id)).map((c) => c.app)]) {
+    const c = accounts.get(s.id);
+    const own = [s.id, ...(s.keywords ?? []), services?.categories?.[s.category] ?? s.category];
     out.push({
-      id: `conn:${c.id}`,
-      group: 'Connections',
-      own: true,
-      icon: <Cable size={15} />,
-      title: c.name,
-      keywords: `connection ${c.app?.name ?? ''}`,
-      text: c.app?.description,
+      id: `conn:${s.id}`,
+      group: 'Connected apps',
+      icon: <ServiceIcon app={s} size={18} />,
+      mark: <ServiceIcon app={s} size={26} />,
+      title: serviceName(s),
+      named: true,
+      keywords: ['connect', 'connection', 'service', 'account', 'integration', ...own].join(' '),
+      text: s.description,
+      alone: { title: serviceName(s), keywords: own.join(' '), text: s.description },
       where: 'Apps › Connected apps',
-      body: c.app?.description,
-      opens: 'Opens Apps → Connected apps',
+      hint: c ? (c.status === 'signin' ? 'Signed out' : 'Connected') : undefined,
+      body: s.description,
+      opens: c ? 'Opens its account and tools' : 'Opens the steps to connect it',
       within: 'go:connected',
-      run: () => go('/apps/connected?tab=connected'),
+      run: () => go(servicePath(s.id)),
     });
+  }
   out.push(...(await guideEntries()));
   held = { at: Date.now(), entries: out };
   return out;

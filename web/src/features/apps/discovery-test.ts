@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { TEMPLATES } from '../../../../server/apps/templates.ts';
 import { appDesign } from '@shared/app-design';
 import { byTask, outputPages, searchText } from './discovery';
-import { findWords, fitOf } from './find';
+import { findWords, fitOf, foldAll } from './find';
 
 const apps = TEMPLATES.filter((a) => !a.block).map((a) => ({ ...a, installed: true, agents: true }));
 const trip = apps.find((t) => t.id === 'trip-planner')!;
@@ -31,12 +31,12 @@ assert.deepEqual(outputPages(fixture), ['Itinerary']);
 const tr = (s: string) => s === 'Itinerary' ? 'Διαδρομή' : s;
 const text = searchText(fixture, tr);
 for (const q of ['trip departure', 'departure fare', 'itinerary', 'διαδρομη', 'route']) {
-  assert.ok(fitOf(findWords(q), text), q);
+  assert.ok(fitOf(findWords(q), foldAll(text)), q);
 }
-assert.equal(fitOf(findWords('details'), text), 0);
+assert.equal(fitOf(findWords('details'), foldAll(text)), 0);
 const { installed, ...own } = fixture;
 const custom = searchText(own, tr);
-assert.equal(fitOf(findWords('διαδρομη'), custom), 0);
+assert.equal(fitOf(findWords('διαδρομη'), foldAll(custom)), 0);
 const summary = appDesign(trip.id)!.summary;
 assert.ok(text.about.includes(summary));
 assert.ok(!custom.about.includes(summary));

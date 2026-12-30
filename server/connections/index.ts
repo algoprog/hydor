@@ -1,17 +1,19 @@
 // Connections: apps and services (Notion, Linear, GitHub, a folder on this computer…) signed in once for
 // every agent, from a catalog anyone can add to (catalog/connections/), and a vault for keys.
 //
-//   Apps → Connected apps    the marketplace, the connected services (test, on or off, disconnect), the keys
+//   Apps → Connected apps    the services there are, the ones connected (test, on or off, disconnect), the keys
 //   every agent              gets each connected app as an MCP server (relay.ts: no key in its settings),
 //                            and request_secret, http_request and list_connections (tools.ts); several keys at once,
 //                            each with how to get it, on one card (cards.ts)
 //   /connections/callback    where a browser sign-in comes back to, at the app's own address (a phone too)
 import path from 'node:path';
+import { callbackAddress } from '../../shared/connect-steps.ts';
 import { cleanDomains, CONNECTION_CATEGORIES, SECRET_NAME, secretName, type CatalogApp } from '../../shared/connections.ts';
 import { CONSOLE_ID } from '../agents/acp.ts';
 import { HttpError } from '../auth.ts';
 import { APP_ROOT, config } from '../config.ts';
 import type { Deps, Feature, McpServerSpec, SpawnInfo } from '../features/types.ts';
+import { appWords, userLang } from '../language/index.ts';
 import { runToken } from '../mcp.ts';
 import { sessionExtra, setSessionExtra } from '../sessionExtra.ts';
 import { actsOutside } from '../../shared/outbox.ts';
@@ -22,7 +24,9 @@ import {
   connection,
   connections as connected,
   connectionView,
+  forgetOwnClients,
   isRemote,
+  ownClientFor,
   patchConnection,
   readCred,
   removeConnection,
@@ -97,6 +101,10 @@ export function originOf(d: Deps, h: Record<string, unknown>): string {
   return d.publicBase();
 }
 
+/** A page for a browser that has nothing more to do here: a sign-in that ended in another browser than Hydor's own window, or one that is unknown. */
+const endPage = (lang: string, text: string, link?: { href: string; label: string }) =>
+  `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Hydor</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:420px;margin:18vh auto;padding:0 20px"><p>${text.replace(/[<>&]/g, '')}</p>${link ? `<p><a href="${link.href}">${link.label}</a></p>` : ''}</body>`;
+
 const entryOr404 = (id: string): CatalogApp => {
   const a = catalogApp(id) ?? null;
   if (!a) throw new HttpError(404, 'There is no such service in the catalog');
@@ -141,14 +149,21 @@ function routes(d: Deps) {
   });
   app.post('/api/connections/:id/oauth', async (req) => {
     const entry = entryOr404((req.params as { id: string }).id);
-    const b = (req.body ?? {}) as { fields?: Record<string, unknown>; clientId?: string; clientSecret?: string };
-    const r = await startOAuth(db, entry, { origin: originOf(d, req.headers), fields: b.fields, clientId: b.clientId, clientSecret: b.clientSecret });
+    const b = (req.body ?? {}) as { fields?: Record<string, unknown>; clientId?: string; clientSecret?: string; outside?: boolean };
+    const r = await startOAuth(db, entry, { origin: originOf(d, req.headers), fields: b.fields, clientId: b.clientId, clientSecret: b.clientSecret, outside: b.outside === true });
     if (r.connected) {
       changed('apps', entry.id);
       testLater(entry.id);
       return { connection: connectionView(db, r.connected) };
     }
     return { url: r.url, flow: r.flow };
+  });
+  // Before signing in: where the service sends the person back to (`origin` is where the page is open), and whether the app they
+  // made there is kept, so that its steps are not needed again.
+  app.get('/api/connections/:id/client', async (req) => {
+    const entry = entryOr404((req.params as { id: string }).id);
+    const callback = callbackAddress(entry, originOf(d, { origin: (req.query as { origin?: string }).origin }));
+    return { callback, own: !!ownClientFor(db, entry, callback) };
   });
   app.get('/api/connections/flows/:flow', async (req) => ({ result: flowResult((req.params as { flow: string }).flow) }));
   app.post('/api/connections/:id/test', async (req) => {
@@ -177,6 +192,7 @@ function routes(d: Deps) {
       if (o?.revocation_endpoint) void revoke(o.revocation_endpoint, o.client, o.refresh_token ?? o.access_token);
     } catch {}
     removeConnection(db, c.id);
+    forgetOwnClients(db, c.entry);
     // Email's accounts go with it (their passwords went with its sign-in).
     if (c.entry.server.transport === 'builtin') forgetAccounts(db);
     changed('apps', c.id);
@@ -187,22 +203,21 @@ function routes(d: Deps) {
   app.get('/connections/callback', async (req, reply) => {
     const r = await finishOAuth(db, req.query as Record<string, string>);
     reply.header('cache-control', 'no-store');
-    if (r.flow) {
-      const back = r.back ?? '/apps/connected';
-      // A connected app's sign-in (an MCP server's is kept by what began it, server/mcpservers).
-      if (back === '/apps/connected') {
-        changed('apps', r.app);
-        if (r.ok && r.app) testLater(r.app);
-      }
-      return reply.redirect(`${back}${back.includes('?') ? '&' : '?'}flow=${encodeURIComponent(r.flow)}`);
+    const tr = appWords(db);
+    const page = (code: number, text: string, link?: { href: string; label: string }) => reply.code(code).header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'").type('text/html; charset=utf-8').send(endPage(userLang(db), text, link));
+    if (!r.flow) return page(400, r.error ? tr(r.error) : tr('Signing in did not finish.'), { href: '/apps/connected', label: tr('Back to Connected apps') });
+    const back = r.back ?? '/apps/connected';
+    // A connected app's sign-in (an MCP server's is kept by what began it, server/mcpservers).
+    if (back.includes('/apps/connected')) {
+      changed('apps', r.app);
+      if (r.ok && r.app) testLater(r.app);
     }
-    return reply
-      .code(400)
-      .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'")
-      .type('text/html; charset=utf-8')
-      .send(
-        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hydor</title><body style="font:15px/1.5 system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:0 20px;color:#222"><p>${(r.error ?? 'Signing in did not finish.').replace(/[<>&]/g, '')}</p><p><a href="/apps/connected">Back to Connected apps</a></p></body>`,
-      );
+    // From the desktop app or a terminal: this browser is not where Hydor is open, and has no sign-in to it.
+    if (r.outside) {
+      const text = r.ok ? tr('{0} is connected. You can close this page and go back to Hydor.') : tr('{0}: {1}. Go back to Hydor to try again.');
+      return page(200, text.replace(/\{([01])\}/g, (_, i) => (i === '0' ? r.name! : tr(r.error!))));
+    }
+    return reply.redirect(`${back}${back.includes('?') ? '&' : '?'}flow=${encodeURIComponent(r.flow)}`);
   });
 
   // ---- the session's own choices ----

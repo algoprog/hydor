@@ -68,6 +68,9 @@
             "scopes": { "type": "array", "items": { "type": "string" } },
             "clientId": { "type": "string", "description": "A public client id, for a sign-in server that does not let apps register by themselves." },
             "params": { "type": "object", "propertyNames": { "pattern": "^[a-z_]{1,40}$" }, "additionalProperties": { "type": "string", "maxLength": 100 }, "description": "Extra parameters for the sign-in address, such as Google's access_type=offline (so the sign-in can renew)." },
+            "issuer": { "type": "string", "pattern": "^https://", "description": "Its sign-in server. Needed with setup: the app a person made there once then serves every service that names the same one (Gmail, Google Calendar and Google Drive)." },
+            "loopback": { "const": "localhost", "description": "The service sends people back to http://localhost but refuses http://127.0.0.1 (Slack, HubSpot)." },
+            "setup": { "$ref": "#/$defs/setup" },
             "help": { "type": "string", "maxLength": 400 }
           }
         },
@@ -80,6 +83,7 @@
             "header": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$", "description": "A remote server's header for the key (Authorization by default)." },
             "prefix": { "type": "string", "maxLength": 40, "description": "Before the key in that header (\"Bearer \" by default for Authorization)." },
             "url": { "type": "string", "pattern": "^https://", "description": "Where to get the key." },
+            "setup": { "$ref": "#/$defs/setup" },
             "help": { "type": "string", "maxLength": 400 }
           }
         }
@@ -115,5 +119,42 @@
       ]
     },
     "notes": { "type": "string", "maxLength": 400 }
+  },
+  "$defs": {
+    "setup": {
+      "description": "The numbered steps the Connect dialog shows when a person first has to make an app or a key at the service. Without it, a key gets two steps from auth.url by itself.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps"],
+      "properties": {
+        "why": { "type": "string", "maxLength": 300, "description": "Why it takes these steps, in a sentence." },
+        "steps": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["do"],
+            "properties": {
+              "do": { "type": "string", "minLength": 1, "maxLength": 80, "description": "What to do, in a few words." },
+              "text": { "type": "string", "maxLength": 400, "description": "How, in a sentence or two. **What the service's page says** goes in double asterisks." },
+              "open": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "url"],
+                "properties": {
+                  "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "url": { "type": "string", "pattern": "^https://" },
+                  "params": { "type": "object", "description": "Added to the address, an object as JSON, for a page that takes a filled-in form. {{callback}} and {{scopes}} in them are filled in." }
+                }
+              },
+              "copy": { "const": "callback", "description": "Show the address the service sends the person back to, to copy." },
+              "ask": { "type": "array", "maxItems": 6, "items": { "type": "string" }, "description": "What is entered here after the step: clientId, clientSecret, key, or a field's name." },
+              "askWeb": { "type": "array", "maxItems": 2, "items": { "type": "string" }, "description": "Entered too where Hydor is open at a web address rather than on this computer." }
+            }
+          }
+        }
+      }
+    }
   }
 }

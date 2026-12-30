@@ -1,5 +1,5 @@
 // The ready-made apps (templates.ts) come installed: each one you uninstall leaves your apps, and agents' tools,
-// and waits under Ready-made apps on the Apps page to be installed again; its runs stay. Agents in your sessions
+// and waits in Agent apps, under Uninstalled apps, to be installed again; its runs stay. Agents in your sessions
 // may run each installed one for you unless you turn that off on its page (Agents can use it). Both are kept as
 // lists of the ones changed, so a ready-made app added in a later version comes installed and offered.
 import type { AppTemplate } from '../../shared/apps.ts';

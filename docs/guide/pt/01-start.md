@@ -538,7 +538,7 @@ A caixa de pesquisa encontra qualquer coisa no app enquanto você digita, como o
 - **Nas mensagens**: mensagens que contêm as palavras que você digitou. Abrir uma abre a sessão nessas palavras, com a barra de busca pronta.
 - **Memória**: suas notas de memória. Abrir uma abre Configurações → Memória nessa nota.
 - **Projetos**: seus projetos, por nome e descrição. Abrir um abre os detalhes do projeto: na seção **Projetos**, a página dele; em qualquer outro lugar, uma janela sobre a página em que você está.
-- **Apps**, **Tarefas agendadas**, **Agentes**, **Habilidades**, **Páginas**, **Imagens, vídeos e áudio** e **Conexões**: os seus e os prontos. Cada um abre onde ele fica.
+- **Apps**, **Tarefas agendadas**, **Agentes**, **Habilidades**, **Páginas**, **Imagens, vídeos e áudio** e **Apps conectados**: os seus, os prontos e todos os serviços que você pode conectar. Cada um abre onde ele fica.
 - **Arquivos**: até cinco arquivos cujos nomes correspondem, na pasta que a página Arquivos mostra (ou na pasta padrão do app).
 - **Histórico**, **Favoritos**, **Downloads** e **Conversas de IA**: no app para desktop, as páginas que você visitou no seu [navegador](/guide/web#your-own-browser), seus favoritos, os arquivos que ele baixou e as conversas que ele guarda dos [sites de chat de IA](/guide/web#ai-chat-sites).
   - Eles são encontrados pelas palavras e, com a [Busca por significado](/settings?s=memory&find=Search%20by%20meaning) ativada, pelo assunto, mesmo quando as palavras são diferentes.
@@ -547,7 +547,7 @@ A caixa de pesquisa encontra qualquer coisa no app enquanto você digita, como o
 
 ### Escolha onde buscar
 
-**Buscar em**, no fim do campo, diz onde a caixa procura: **Em todos os lugares** até você escolher locais. Clique para ver a lista: **Sessões**, **Mensagens** (as palavras ditas nas sessões), **Projetos**, **Arquivos mantidos** (as páginas, imagens, vídeos e sons que os agentes fizeram e você manteve), **Apps**, **Arquivos**, **Memória**, **Tarefas agendadas**, **Agentes**, **Habilidades**, **Conexões**, **Configurações** (com os temas), **Ir para e ações** (as páginas e ações do próprio app), **Guia** e, só no app para desktop, **Navegador** (seu histórico, favoritos, downloads e conversas de IA).
+**Buscar em**, no fim do campo, diz onde a caixa procura: **Em todos os lugares** até você escolher locais. Clique para ver a lista: **Sessões**, **Mensagens** (as palavras ditas nas sessões), **Projetos**, **Arquivos mantidos** (as páginas, imagens, vídeos e sons que os agentes fizeram e você manteve), **Apps**, **Arquivos**, **Memória**, **Tarefas agendadas**, **Agentes**, **Habilidades**, **Apps conectados**, **Configurações** (com os temas), **Ir para e ações** (as páginas e ações do próprio app), **Guia** e, só no app para desktop, **Navegador** (seu histórico, favoritos, downloads e conversas de IA).
 
 ![A lista Buscar em: Em todos os lugares e depois cada local em que a caixa pode procurar, com os locais para marcar](images/start-search-in.webp)
 

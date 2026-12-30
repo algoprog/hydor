@@ -195,7 +195,7 @@ Para una pregunta grande que necesita muchas búsquedas, consulta la investigaci
 - Cuando cambias la app tú mismo, construye sobre tu cambio.
 - Usa la habilidad app-builder.
 
-La página Apps empieza sus sesiones por ti: **Crearla** bajo **Describe una app y un agente la crea**, **Descríbela a un agente** cuando ninguna app hace lo que buscaste, y **Pedir a un agente que lo diseñe** o **Pedir a un agente que lo arregle** en **Editar** de una app empiezan cada uno una sesión de inmediato, con tus palabras (consulta [Crea tu propia app](/guide/apps#make-your-own-app)).
+La página Apps empieza sus sesiones por ti: lo que escribes en **¿Qué quieres crear?**, **Pedir a un agente que la cree** cuando ninguna app hace lo que buscaste, y **Pedir a un agente que lo diseñe** o **Pedir a un agente que lo arregle** en **Editar** de una app empiezan cada uno una sesión de inmediato, con tus palabras (consulta [Crea tu propia app](/guide/apps#make-your-own-app)).
 
 ## Crear un agente
 

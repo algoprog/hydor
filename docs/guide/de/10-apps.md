@@ -10,9 +10,9 @@ Dieses Thema behandelt:
 - wie du eine App teilst (ein API-Key, andere Agenten, eine öffentliche Seite, Zeilen einer CSV) und als Datei weitergibst;
 - Web-Apps, die eigene Seiten haben.
 
-Die Dienste, mit denen sich Agenten verbinden, stehen neben den Apps: siehe [Verbundene Apps, Keys und Tools](/guide/connections).
+Die Dienste, mit denen Agenten arbeiten, etwa Slack und Gmail, stehen auf derselben Seite: siehe [Verbundene Apps, Keys und Tools](/guide/connections).
 
-![Apps: deine eigenen und die fertigen, die bereits installiert sind](images/apps.webp)
+![Die Seite „Apps“: zuerst deine Apps und verbundenen Konten, dann jedes Thema mit seinen Agenten-Apps und Diensten](images/apps.webp)
 
 ## Was eine App ist
 
@@ -36,76 +36,75 @@ Jedes Mal, wenn du das Formular abschickst, startet Hydor einen **Lauf**. Dabei 
 
 ## Dich auf der Seite „Apps“ zurechtfinden
 
-Am Computer siehst du in der **Bibliothek** neben der Leiste den aktuellen Bereich und die Anzahl der Apps. Oben öffnet **Neue App** das Menü. Mit **Seitenleiste ausblenden** und **Seitenleiste einblenden** (Ctrl+B) kannst du die Spalte aus- und einblenden.
+Auf der Seite „Apps“ steht alles an einem Ort, was Agenten für dich tun und womit sie arbeiten können:
 
-![Die Seite „Apps“: links die Spalte mit den Orten, rechts das Suchfeld und deine eigenen Apps](images/apps-places.webp)
+- **Agenten-Apps** erledigen eine Aufgabe: Du beantwortest ein paar Fragen, und ein Agent macht den Rest. Einige bringt Hydor mit, andere erstellst du.
+- **Verbundene Apps** sind Dienste, die du schon nutzt, etwa Slack, Gmail oder Notion. Verbinde einen einmal, und jeder Agent kann damit arbeiten ([Einen Dienst verbinden](/guide/connections#connect-a-service)).
 
-**Neue App** hat ein Menü:
+![Die Seite „Apps“: links ihre Orte und Themen, oben das Suchfeld, darunter deine Apps und Konten](images/apps-places.webp)
+
+### Alles durchsuchen
+
+Das Feld oben durchsucht Agenten-Apps, Dienste, deine Web-Apps und die Namen deiner Keys auf einmal.
+
+- Tippe einen Namen („slack“) oder was du tun möchtest („eine Reise planen“, „Rechnungen“). Mit **/** kommst du in das Feld, oder du tippst einfach los.
+- Ein Tippfehler macht nichts: Die Seite sagt dann **Ähnlich wie deine Eingabe**.
+- Die Schaltflächen über den Ergebnissen zeigen nur eine Art: **Agenten-Apps**, **Verbundene Apps** oder **Keys**.
+- Die Eingabetaste öffnet das erste Ergebnis, Esc leert das Feld. Kommst du aus einer App zurück, sind deine Ergebnisse noch da.
+- Wenn nichts passt, bietet die Seite drei Wege weiter: **Von einem Agenten erstellen lassen** (startet den App builder mit deinen Worten), **Über Zapier erreichen** und **Toolserver hinzufügen**.
+
+### Die Orte in der Spalte
+
+- **Alle Apps**: zuerst deine eigenen Sachen, dann jedes Thema mit seinen Agenten-Apps und Diensten.
+- **Deine Apps**: deine Favoriten, was du zuletzt verwendet, was du erstellt und was du verbunden hast ([siehe unten](#your-apps-and-favorites)).
+- **Agenten-Apps**: deine eigenen, dann die fertigen nach dem, was du tun möchtest. Ganz unten stehen **Deinstallierte Apps** und die **Bausteine**: kleine Apps, die als Schritte deiner eigenen gedacht sind (eine Seite zusammenfassen, übersetzen, aus dem Web antworten, in Arten einsortieren, die Fakten herausziehen). **Schritt hinzufügen** bietet sie in den Schritten jeder App an.
+- **Verbundene Apps**: deine Konten und alle Dienste, die sich verbinden lassen ([Verbundene Apps öffnen](/guide/connections#open-connected-apps)).
+- **Keys**: die Keys, die Agenten verwenden, ohne sie zu sehen ([Keys im Tresor aufbewahren](/guide/connections#keep-keys-in-the-vault)).
+- **Themen**, etwa **Arbeit & Dokumente** oder **Reisen & Ausgehen**: die Agenten-Apps und Dienste für eine Sache. Kategorien, die du dir selbst ausgedacht hast, stehen danach.
+
+Auf dem Smartphone oder in einem schmalen Fenster sind die Orte eine Reihe von Schaltflächen unter dem Suchfeld, mit **Themen** als Menü. **Seitenleiste ausblenden** und **Seitenleiste anzeigen** (Ctrl+B) räumen die Spalte weg und holen sie zurück.
+
+Ein Ort steht in der Adresse, eine Suche auch, deshalb öffnet ihn ein Link: `/apps?place=yours`, `/apps?place=agent`, `/apps?topic=travel`, `/apps/connected`, `/apps/connected?tab=keys`, `/apps?q=slack`.
+
+Oben öffnet **Neue App** ein Menü:
 
 - **Auswählen, was erstellt werden soll**
 - **Einem Agenten beschreiben**
 - **Von Grund auf beginnen**
 - **Von einer Datei installieren**
+- **Dienst verbinden**
 
-Die Orte in der Spalte:
+### Was eine Karte zeigt
 
-- **Alle Apps**: die ganze Seite, wie unten beschrieben.
-- **Favoriten** zeigt deine angehefteten Apps, **Zuletzt verwendet** die zuletzt ausgeführten und **Deine eigenen Apps** die von dir erstellten oder hinzugefügten. Alle drei Bereiche bleiben auch dann sichtbar, wenn sie leer sind.
-- Unter **Kategorien** siehst du die Anzahl der Apps pro Kategorie. Wähle etwa **Forschung** oder **Planung**, um deine eigenen und die fertigen Apps dieser Kategorie zu sehen.
-- **Web-Apps**: die Web-Apps, die du erstellt oder hinzugefügt hast ([Eine Web-App in einfachen Worten](#a-web-app-in-plain-words)).
-- **Verbundene Apps**, nach einer Trennlinie: die Dienste, die jeder Agent verwenden kann, einmal verbunden, mit den Keys, die sie nutzen ([Verbundene Apps öffnen](/guide/connections#open-connected-apps)). Ihre Zeile zählt sie.
+Jede Karte hat einen Namen, sagt, wofür sie gut ist, und hat eine Schaltfläche für den nächsten Schritt:
 
-Der Ort steht in der Adresse, deshalb öffnet ihn ein Link:
+- **Eine Agenten-App**: **Benutzen** öffnet ihr Formular oder ihre Seite. Unter dem Namen steht, wann sie zuletzt lief oder was ihr fehlt (**Key erforderlich**). **Mehr** (⋯) zeigt, was sie abfragt und was du bekommst, mit **Öffnen**, **Zu Favoriten hinzufügen** und **Als Datei herunterladen**.
+- **Ein Dienst**: **Verbinden**, **Verbunden** oder **Erneut anmelden**. Ein Klick auf die Karte öffnet seine Seite.
+- **Eine Web-App**: **Öffnen**, oder **Details**, solange sie sich noch nicht öffnen lässt.
 
-- `/apps`, `/apps?place=pinned`, `/apps?place=recent`, `/apps?place=own`
-- `/apps?kind=Research`
-- `/apps?place=web`
-- `/apps/connected`
+### Deine Apps und Favoriten
 
-Auf dem Smartphone oder in einem schmalen Fenster findest du dieselben Bereiche im Menü unter **Apps**, auch **Web-Apps** und **Verbundene Apps**. **Neue App** bleibt oben.
+**Deine Apps** hat vier Teile. Jeder erscheint, sobald etwas darin ist:
 
-**Alle Apps**, von oben nach unten (die anderen Orte zeigen nur ihren Teil, unter derselben Zeile):
+- **Favoriten**: bis zu 12 Apps, auf allen deinen Geräten dieselben.
+  - Mit **Zu Favoriten hinzufügen** kommt eine App hierher: unter **Mehr** (⋯) auf ihrer Karte, im Menü **Mehr** ihrer eigenen Seite oder mit dem Stern neben ihr unter **Zuletzt verwendet**. **Aus Favoriten entfernen** nimmt sie wieder heraus.
+  - Ziehe eine Karte, um sie zu verschieben (auf dem Smartphone halte sie zuerst gedrückt), oder verwende **Nach links verschieben** und **Nach rechts verschieben** unter **Mehr**.
+- **Zuletzt verwendet**: die Apps, die du zuletzt ausgeführt hast, jede einmal, die neueste zuerst (bis zu 8), mit dem, was du gefragt hast und wie es lief.
+  - Es zählt Läufe aus dem Formular einer App, von ihrer eigenen Seite oder ihrem Bildschirm und die, die ein Agent in einem Chat für dich ausgeführt hat.
+  - Ein Klick öffnet den Lauf (**Ergebnis öffnen**, **Antworten**, **Verfolgen** oder **Lauf öffnen**), und **Erneut ausführen** öffnet ihr Formular mit denselben Antworten.
+  - **Neueste Läufe** klappt deine letzten sechs Läufe als Liste auf. Läufe aus Zeilen einer CSV und von öffentlichen Seiten bleiben unter ihrer eigenen App.
+- **Von dir erstellt**: die Apps, die du erstellt oder aus einer Datei installiert hast, und deine [Web-Apps](#a-web-app-in-plain-words). Ab vier Apps kannst du sie nach **Am häufigsten verwendet**, **A bis Z** oder **Neueste** sortieren. Dieses Gerät merkt sich deine Wahl.
+- **Verbundene Apps**: die Konten, die du verbunden hast.
 
-- Durchsuche den aktuellen Bereich nach Aufgabe, Name, Kategorie, Frage, Ergebnisfeld oder Seitentitel. Wenn du den Bereich wechselst, wird das Suchfeld geleert. Unter **Alle Apps** durchsuchst du die gesamte Bibliothek.
-  - Jedes Wort, das du eingibst, muss irgendwo passen, und ein Plural findet seinen Singular: „Rezepte“ findet eine Rezept-App.
-  - Es sucht unter deinen Apps, den fertigen, denen, die du deinstalliert hast, und den Bausteinen, die beste Übereinstimmung zuerst.
-  - Enter öffnet die erste; Esc leert das Feld.
-- **Favoriten** steht ganz oben. Mit **Benutzen** öffnest du das Formular oder die Seite einer App. Über die Stecknadel rechts oben auf der Kachel fügst du sie den Favoriten hinzu oder entfernst sie wieder.
-  - **Oben anheften** in der **Mehr**-Schaltfläche (⋯) der Karte einer App oder im Menü **Mehr** ihrer eigenen Seite legt sie hier ab, und **Lösen** dort nimmt sie wieder heraus.
-  - Ziehe eine Kachel, um sie zu verschieben (auf dem Smartphone halte sie zuerst gedrückt), oder verwende das **Mehr** (⋯) der Kachel: **Lösen**, **Nach links verschieben** und **Nach rechts verschieben**.
-  - Bis zu 12 Apps; die App merkt sie sich, sodass jedes Gerät dieselben zeigt.
-- **Zuletzt verwendet**: die Apps, die du zuletzt ausgeführt hast, jede einmal, die neueste zuerst (bis zu 8).
-  - Es zählt Läufe aus ihrem Formular, von ihrer eigenen Seite oder ihrem Bildschirm oder von einem Agenten in einem Chat für dich ausgeführte.
-  - Jede Karte sagt, was zuletzt angefragt wurde, wie dieser Lauf steht und wann.
-  - Ihre Schaltflächen: **Ergebnis öffnen** (eine App mit eigener Ansicht öffnet sich auf ihrer Seite), **Antworten**, solange sie auf dich wartet, **Verfolgen**, solange sie arbeitet, oder **Lauf öffnen**, wenn sie fehlgeschlagen ist oder angehalten wurde; und **Erneut ausführen**, was ihr Formular mit denselben Antworten ausgefüllt öffnet.
-  - **Neueste Läufe** neben dem Titel klappt deine letzten Läufe (bis zu sechs) als Liste auf. Bevor du eine App verwendet hast, sind sie der Teil unter diesem Namen.
-  - Läufe aus Zeilen einer CSV und von öffentlichen Seiten bleiben aus dieser Liste heraus, unter ihrer eigenen App. Ebenso die einer App, die auf ihrer eigenen Seite öffnet (Explore), die dort ihren letzten Lauf zeigt.
-- **Beginne mit** bietet dir vor dem ersten Lauf bis zu vier installierte Apps an, etwa **Wetterausblick** und **Reiseplaner**. Angeheftete Apps bleiben unter **Favoriten**. **Mehr erfahren** öffnet [Was eine App ist](#what-an-app-is).
-- Unter **Deine eigenen Apps** siehst du, was du selbst erstellt oder aus einer Datei installiert hast. Hier kannst du auch [auswählen, was du erstellen möchtest](#choose-what-to-make). Ab vier eigenen Apps kannst du sie über die Schaltfläche neben dem Titel sortieren. Zur Wahl stehen **Am häufigsten verwendet**, **A bis Z** und **Neueste**. Dieses Gerät merkt sich deine Wahl.
-- Die fertigen Apps sind nach Aufgaben gruppiert, zum Beispiel **Reise oder Tagesausflug planen**. Mit den Kategorien in der Bibliothek kannst du die Liste eingrenzen. Jede Karte zeigt eine Vorschau der Seiten, die du im Ergebnis öffnen kannst.
-
-Jede Karte, auch deine eigene, hat dieselbe Größe. Sie zeigt:
-
-- ihr Symbol, ihren Namen und was sie tut;
-- kleine Markierungen (zeige darauf, um ihre Worte zu sehen): ihre Antwort öffnet sich in einer eigenen Ansicht mit Karten, Diagrammen und Tabellen; sie funktioniert in Chats, sodass du in jeder Sitzung um das bitten kannst, was sie tut, und der Agent sie dort ausführt; sie braucht einen Key, den die App noch nicht hat; **Öffentlich**, wenn ihre öffentliche Seite offen ist;
-- **Nicht installiert** oder **Baustein**, wo das zutrifft, und wann sie zuletzt lief.
-
-Unter **Mehr** (⋯) rechts unten findest du die Formularfragen sowie **Öffnen**, **Oben anheften** oder **Lösen** und **Als Datei herunterladen**. Findest du unter **Alle Apps** nichts, startet **Einem Agenten beschreiben** den App-Builder mit deinem Suchtext.
-
-Darunter:
-
-- **Fertige Apps zum Installieren**: sie erscheinen, sobald du eine fertige App deinstallierst. Jede Karte zeigt ihre Art, was sie tut und was du davon bekommst (die Seiten ihrer Ansicht, wie beim Reiseplaner **Deine Reise**, **Tag für Tag**, **Im Voraus buchen** und **Budget**), und **Installieren** (siehe [Eine fertige App installieren oder deinstallieren](#install-or-uninstall-a-ready-made-app)).
-- **Bausteine** (eingeklappt, mit der Anzahl): kleine Apps, die als Schritte deiner eigenen gedacht sind (eine Seite zusammenfassen, übersetzen, aus dem Web antworten, in Arten einsortieren, die Fakten herausziehen), mit den Bausteinen, die du selbst erstellt hast; **Schritt hinzufügen** bietet sie in den Schritten jeder App an.
+Unter **Alle Apps** steht zuerst, was auf dich wartet: eine App mit einer Frage oder ein Konto, bei dem du dich erneut anmelden musst. Vor deinem ersten Lauf bietet **Mit einer Agenten-App beginnen** ein paar für den Anfang an, und **Verbinde, was du nutzt** zeigt bekannte Dienste, bis du einen verbunden hast.
 
 Der Zustand eines Laufs erscheint als Abzeichen: **Warten** (in der Warteschlange), **Wird gestartet**, **Arbeitet**, **Braucht dich** (er wartet auf eine Genehmigung oder eine Antwort), **Fertig**, **Fehlgeschlagen** oder **Angehalten**.
 
 Ziehe die Datei einer App (`.hydor-app` oder `.json`) an eine beliebige Stelle der Seite, um sie zu installieren: Zuerst öffnet sich die Karte, die sagt, was sie ist (siehe [Eine App als Datei teilen](#share-an-app-as-a-file)).
 
-Auf dem Smartphone ist die Seite eine einzige Spalte, ohne die Orte (ihre zwei Tabs und die Chips der Arten stehen dafür). Die angehefteten und die kürzlich verwendeten Apps sind Zeilen, die seitwärts scrollen, ebenso wie die Chips der Arten, und die Karten beschränken sich auf ihren Namen und das, was sie tun.
-
 ## Eine fertige App verwenden
 
-Diese Apps sind bei Hydor bereits installiert: Sie gehören von Anfang an zu **Deine Apps**, und Agenten können sie in deinen Sitzungen für dich ausführen (siehe [Einen Agenten eine App für dich ausführen lassen](#have-an-agent-run-an-app-for-you)).
+Diese Apps sind bei Hydor bereits installiert: Sie stehen von Anfang an unter **Agenten-Apps**, und Agenten können sie in deinen Sitzungen für dich ausführen (siehe [Einen Agenten eine App für dich ausführen lassen](#have-an-agent-run-an-app-for-you)).
 
 - Jede arbeitet in Schritten: Auf ihrer Seite zeigt **Wie es funktioniert** die Schritte, und **Als Ablaufgraph** (oder **Eigene Kopie erstellen**) öffnet sie im Builder.
 - Jede liefert ihre Antwort in einer eigenen Ansicht, mit Seiten für ihre Teile und Schaltflächen, die etwas tun (siehe [Ihre Ansicht](#its-view)).
@@ -354,7 +353,7 @@ Für jede Ausgabe stellt das Hilfsmodell etwa zwanzig kurze Fragen, und es werde
 
 Eine fertige App, die du nicht nutzt, kannst du entfernen: Öffne sie, dann **Mehr** (⋯) → **Deinstallieren** und bestätige.
 
-- Sie verschwindet aus **Deine Apps**, Agenten führen sie nicht mehr in deinen Sitzungen aus, und sie wartet auf der Seite „Apps“ unter **Fertige Apps zum Installieren**.
+- Sie verschwindet aus den Themen der Seite „Apps“, Agenten führen sie nicht mehr in deinen Sitzungen aus, und sie wartet unter **Agenten-Apps → Deinstallierte Apps**.
 - Ihre Ausführungen bleiben erhalten, ebenso das, was sie gespeichert hat (zum Beispiel die Paper der Leseliste): Auf ihrer Seite steht **Noch gespeichert** mit der Anzahl der Datensätze, ihrer Liste und **CSV herunterladen**.
 
 Um sie zurückzuholen, klicke dort auf ihre Karte. Eine Karte zeigt, was die App ist, bevor sich etwas ändert:
@@ -470,7 +469,7 @@ Manche Apps arbeiten mit einem Dienst, der einen Key verlangt: einen API-Key ode
 - Wenn ein Agent sie für dich in einer Sitzung ausführt, fragt ihre Karte dort nach einem fehlenden Key; der Key geht direkt in den Tresor, nie in die Unterhaltung.
 - Ein Key, den nur ein Teil einer App braucht (der Zotero-Key der Leseliste für **Mit Zotero synchronisieren**), wird nicht auf ihrem Formular verlangt: Ihre Seite fragt ihn beim ersten Mal, wenn du diesen Teil nutzt.
 
-Ein Lauf ohne einen nötigen Key startet nicht. Auf seinem Formular wirst du danach gefragt („Zum Ausführen erforderlich“). Über die API, einen Zeitplan oder Zeilen einer CSV wird der Lauf abgelehnt und nennt den Key, den du hinzufügen musst (auf ihrer Seite oder unter **Apps → Verbundene Apps → Keys** unter diesem Namen). Darf ein bereits gespeicherter Key nicht an eine Website gehen, an die die App ihn sendet, sagt das seine Zeile, mit **Erlauben**.
+Ein Lauf ohne einen nötigen Key startet nicht. Auf seinem Formular wirst du danach gefragt („Zum Ausführen erforderlich“). Über die API, einen Zeitplan oder Zeilen einer CSV wird der Lauf abgelehnt und nennt den Key, den du hinzufügen musst (auf ihrer Seite oder unter **Apps → Keys** unter diesem Namen). Darf ein bereits gespeicherter Key nicht an eine Website gehen, an die die App ihn sendet, sagt das seine Zeile, mit **Erlauben**.
 
 Manche Apps nutzen ein Modell über OpenRouter (etwa eines, das Bilder zeichnet). Sie fragen auf dieselbe Weise nach deinem **OpenRouter-API-Key**, mit **Abrufen**.
 
@@ -731,7 +730,7 @@ Es gibt vier Wege zu starten:
 - Um die App **durch eine Beschreibung** zu erstellen, wähle auf der Seite „Neue App“ die Option **Beschreiben**. Gib an, was du der App geben und was du zurückbekommen möchtest, oder bearbeite ein Beispiel. Klicke auf **Sitzung starten**.
   - Die Eingabetaste startet die Sitzung. Mit Umschalt+Eingabe beginnst du eine neue Zeile. Wenn du zu **Manuell erstellen** wechselst, bleiben deine Beschreibung und dein manueller Entwurf getrennt erhalten.
   - Sofort startet eine Sitzung als **App builder** ([Agenten](/guide/agents)) und öffnet sich, mit deinen Worten als erster Nachricht, mit dem Programm und den Berechtigungen, die du zuletzt gewählt hast. Der App builder denkt mit **Am besten** (siehe [Leistungsstufen](/settings?s=models&find=Tiers)).
-  - **Das macht noch keine App**, wenn eine Suche auf der Seite „Apps“ nichts findet, startet auf die gleiche Weise eine Sitzung mit dem, wonach du gesucht hast.
+  - **Von einem Agenten erstellen lassen**, wenn eine Suche auf der Seite „Apps“ nichts Passendes findet, startet auf die gleiche Weise eine Sitzung mit dem, wonach du gesucht hast.
   - **Neue App** → **Einem Agenten beschreiben** öffnet direkt **Beschreiben**.
   - Bevor er etwas erstellt, liest der App builder die fertigen Apps, die deiner am nächsten kommen, und zeigt eine Skizze der App (siehe [Die Skizze](#the-sketch)). Sobald du sagst, dass er sie umsetzen soll, erstellt er die App, testet sie und übergibt sie dir.
 - **Aus einer fertigen App**: Öffne sie und drücke **Eigene Kopie erstellen** (auf dem Smartphone **Bearbeiten**).
@@ -918,7 +917,7 @@ Auf der Seite deiner App:
 - **Mehr** (⋯) → **Duplizieren** erstellt eine Kopie, deren Name am Ende „ copy“ trägt, unter einer eigenen Adresse. Der Bildschirm der App kommt als eigene Seite mit; die öffentliche Seite der Kopie startet geschlossen, und ihre Keys und die Datensätze, die sie speichert, werden nicht kopiert.
 - **Mehr** (⋯) → **Löschen** fragt „… löschen?“: Die Läufe, Keys und die öffentliche Seite der App werden mit gelöscht, und Läufe, die noch laufen, werden gestoppt. Die Sitzungen, die sie gestartet hat, bleiben erhalten. Bei einer App, die du aus einer Datei installiert hast, steht stattdessen **Deinstallieren**: Sie wird auf dieselbe Weise vollständig gelöscht, und um sie wieder zu haben, installierst du ihre Datei erneut.
 
-Bei einer fertigen App hat **Mehr** (⋯) den Eintrag **Deinstallieren**, der sie unter **Fertige Apps zum Installieren** behält (siehe [Eine fertige App installieren oder deinstallieren](#install-or-uninstall-a-ready-made-app)).
+Bei einer fertigen App hat **Mehr** (⋯) den Eintrag **Deinstallieren**, der sie unter **Agenten-Apps → Deinstallierte Apps** behält (siehe [Eine fertige App installieren oder deinstallieren](#install-or-uninstall-a-ready-made-app)).
 
 ### Versionen
 
@@ -1398,7 +1397,7 @@ Eine Web-App, die mit einer Agenten-App verknüpft ist, hat einen Tab **Abläufe
 
 **Mails von einer Web-App.** In Hydor bist du die einzige Person, die in einer App angemeldet ist. Mails dienen dort daher dem, was eine App über Konten hinaus sendet: die Benachrichtigung eines Formulars an dich und seine Antwort an den Absender, eine Begrüßung oder eine Erinnerung an eine Person, deren Adresse die App hat, ein Newsletter.
 
-- Eine Web-App, deren hydor.json `mail` auflistet, trägt kein Mail-Konto: Sie fragt Hydor, und das sendet von einem Mail-Konto, das du unter [Apps → Verbundene Apps → E-Mail](/apps/connected?tab=market) verbunden hast. Die Mail geht in deinem Namen an alle, die die App angibt, daher wird **nichts gesendet, bevor du es erlaubst**.
+- Eine Web-App, deren hydor.json `mail` auflistet, trägt kein Mail-Konto: Sie fragt Hydor, und das sendet von einem Mail-Konto, das du unter [Apps → Verbundene Apps → E-Mail](/apps/connected/email) verbunden hast. Die Mail geht in deinem Namen an alle, die die App angibt, daher wird **nichts gesendet, bevor du es erlaubst**.
 - Auf der **Übersicht** der App gibt es eine Karte, **Mails, die die App senden darf**: Sie sagt, was geschehen würde („Sie würde Mails von you@example.com senden, bis zu 100 pro Tag“), lässt dich das Konto wählen (**Senden von**) und **Höchstzahl an Mails pro Tag** (zu Beginn 100) und hat **Erlauben**.
 - Wenn es erlaubt ist, zeigt die Karte die heutige Zahl im Vergleich zu dieser Grenze, wie viele gesendet wurden, noch warten oder nicht rausgegangen sind, und die letzten Anfragen; du kannst das Konto oder die Zahl ändern oder **Ausschalten**, wodurch auch alles verworfen wird, was noch wartet.
 - **Links in dieser Mail** öffnen sich nur für jemanden, der die App von Hydor aus geöffnet hat: Niemand von außen kann das, verlass dich also nicht darauf, dass ein Empfänger einem Link folgt. Solange `APPS_DOMAIN` Apps keine eigene Adresse gibt, zeigen die Links auf `<name>.localhost` und öffnen sich nur auf diesem Computer. Die Karte sagt das, vor dem Erlauben und danach.
@@ -1626,7 +1625,7 @@ Agenten in Hydor können über die API Apps für dich erstellen und ausführen, 
 - „Der Assistent meiner Helpdesk-App soll meine Modelle nutzen dürfen, bis zu zwei Dollar am Tag.“ (die Karte auf ihrer Seite fragt dich zuerst)
 - „Meine Fahrradladen-App soll ihre E-Mails von meinem Konto aus senden dürfen, bis zu 50 am Tag.“ (sie fragt dich zuerst auf einer Karte)
 - „Zeig die Antwort meiner App Preisvergleich als Vergleichskarte statt als Tabelle.“
-- „Hefte den Reiseplaner und meinen Wochenbericht oben auf der Apps-Seite an, den Bericht zuerst.“
+- „Mach den Reiseplaner und meinen Wochenbericht zu Favoriten, den Bericht zuerst.“
 - „Welche Apps habe ich zuletzt verwendet, und wie liefen ihre letzten Ausführungen?“
 - „Führe meinen Preisvergleich noch einmal mit denselben Antworten wie beim letzten Mal aus.“
 - „Plane eine viertägige Reise nach Lissabon im Mai für uns zwei.“ (der Reiseplaner läuft hier und fragt nach dem, was er braucht)

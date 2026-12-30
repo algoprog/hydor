@@ -102,6 +102,12 @@ const json = <T>(s: string | null | undefined, d: T): T => {
   }
 };
 
+/** What of an entry a key or token depends on: where it goes and how it is sent. What only signing in uses (its scopes, its steps) may change. */
+const signedAs = (a: CatalogApp) => {
+  const { type, header, prefix } = a.auth as { type: string; header?: string; prefix?: string };
+  return JSON.stringify([a.server, type, header, prefix, a.fields?.map((f) => [f.name, !!f.secret])]);
+};
+
 /**
  * The entry a connection follows: the catalog's current one, unless its server or sign-in changed since
  * it was connected; a key or token never goes to a new address without the person connecting again.
@@ -111,8 +117,7 @@ function entryOf(r: Row): { entry: CatalogApp; changed: boolean } {
   const current = catalogApp(r.id);
   if (!current) return { entry: stored as CatalogApp, changed: false };
   if (!stored) return { entry: current, changed: false };
-  const same = JSON.stringify([current.server, current.auth, current.fields?.map((f) => [f.name, !!f.secret])]) === JSON.stringify([stored.server, stored.auth, stored.fields?.map((f) => [f.name, !!f.secret])]);
-  return same ? { entry: current, changed: false } : { entry: stored, changed: true };
+  return signedAs(current) === signedAs(stored) ? { entry: current, changed: false } : { entry: current.logo ? { ...stored, logo: current.logo } : stored, changed: true };
 }
 
 function conn(r: Row): Conn {
@@ -232,13 +237,15 @@ const safeCred = (db: DB, id: string): Cred | undefined => {
 export function saveConnection(db: DB, entry: CatalogApp, o: { fields?: Record<string, string>; cred?: Cred; hint?: string | null; status?: ConnectionStatus }): Conn {
   const now = Date.now();
   const old = connection(db, entry.id);
+  // Its logo is the catalog's, read with it each time.
+  const { logo: _logo, ...kept } = entry;
   db.prepare(
     `insert into conn_apps (id, app, enabled, status, fields, cred, hint, ask_default, created_at, updated_at, auth_revision) values (?, ?, 1, ?, ?, ?, ?, 1, ?, ?, ?)
      on conflict(id) do update set app = excluded.app, status = excluded.status, error = null, fields = excluded.fields, cred = excluded.cred,
        hint = excluded.hint, updated_at = excluded.updated_at, auth_revision = excluded.auth_revision`,
   ).run(
     entry.id,
-    JSON.stringify(entry),
+    JSON.stringify(kept),
     o.status ?? 'untested',
     JSON.stringify(o.fields ?? old?.fields ?? {}),
     o.cred ? seal(JSON.stringify(o.cred), `app:${entry.id}`) : null,
@@ -472,6 +479,34 @@ export function saveClient(db: DB, issuer: string, redirectUri: string, client: 
 }
 
 export const forgetClient = (db: DB, issuer: string, redirectUri: string) => db.prepare('delete from conn_clients where k = ?').run(`${issuer} ${redirectUri}`);
+
+// An app a person made at a service themselves (its client ID, and secret when it has one), kept once a sign-in with it
+// worked: signing in again, or to another service of the same sign-in server (Gmail, then Google Drive), needs no steps.
+
+const ownKey = (issuer: string) => `own ${issuer.replace(/\/+$/, '')}`;
+
+export const saveOwnClient = (db: DB, issuer: string, redirectUri: string, client: OAuthClient) => saveClient(db, ownKey(issuer), redirectUri, client);
+export const forgetOwnClient = (db: DB, issuer: string, redirectUri: string) => forgetClient(db, ownKey(issuer), redirectUri);
+export const ownClient = (db: DB, issuer: string, redirectUri: string): OAuthClient | null => savedClient(db, ownKey(issuer), redirectUri);
+
+/** The app the person made for signing in to `entry` at `redirectUri`, when it is kept: for the dialog, before anything is asked of the service. */
+export function ownClientFor(db: DB, entry: CatalogApp, redirectUri: string): OAuthClient | null {
+  const a = entry.auth;
+  if (a.type !== 'oauth' || !a.setup || !a.issuer) return null;
+  const kept = ownClient(db, a.issuer, redirectUri);
+  if (kept) return kept;
+  // Connected before such apps were kept by themselves: the one its sign-in uses.
+  const o = safeCred(db, entry.id)?.oauth;
+  return o && ownKey(o.issuer) === ownKey(a.issuer) ? o.client : null;
+}
+
+/** Disconnected: the app the person made for it goes too, unless another connected service signs in with it. */
+export function forgetOwnClients(db: DB, entry: CatalogApp) {
+  const issuer = entry.auth.type === 'oauth' ? entry.auth.issuer : undefined;
+  if (!issuer) return;
+  const shared = connections(db).some((c) => c.id !== entry.id && c.entry.auth.type === 'oauth' && !!c.entry.auth.issuer && ownKey(c.entry.auth.issuer) === ownKey(issuer));
+  if (!shared) for (const { k } of db.prepare('select k from conn_clients').all() as { k: string }[]) if (k.startsWith(`${ownKey(issuer)} `)) db.prepare('delete from conn_clients where k = ?').run(k);
+}
 
 /** A masked hint of what was entered (the key, or the first secret field). */
 export const credHint = (cred: Cred) => {

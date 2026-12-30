@@ -103,14 +103,14 @@ test('pins: refused, saying why: not a list, an app that is not here, a ready-ma
   await call('POST', '/api/apps/tpl:gift-ideas/uninstall');
   r = await call('PUT', '/api/apps/pins', { ids: ['tpl:gift-ideas'] });
   assert.equal(r.status, 400);
-  assert.match(r.body.error, /Gift ideas is not installed: install it again on the Apps page to pin it/);
+  assert.match(r.body.error, /Gift ideas is not installed: install it again on the Apps page to make it a favorite/);
   await call('POST', '/api/apps/tpl:gift-ideas/install');
   const many = TEMPLATES.filter((t) => !t.block)
     .slice(0, MAX_PINS + 1)
     .map((t) => `tpl:${t.id}`);
   r = await call('PUT', '/api/apps/pins', { ids: many });
   assert.equal(r.status, 400);
-  assert.match(r.body.error, /At most 12 apps can be pinned: unpin one first/);
+  assert.match(r.body.error, /At most 12 apps can be favorites: remove one first/);
   assert.deepEqual(pinsOf(db), ['tpl:quiz'], 'what was pinned stays');
   r = await call('PUT', '/api/apps/pins', { ids: many.slice(0, MAX_PINS) });
   assert.equal(r.body.ids.length, MAX_PINS, 'twelve is fine');
@@ -219,7 +219,7 @@ const sessionCtx = (key: string): RunCtx => ({ runId: `run-${key}`, key, agent: 
 const refsOf = (text: string) => [...text.matchAll(/^- "([^"]+)"/gm)].map((m) => m[1]);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('find_apps: the best fits, those the user pinned first (as pinned), then those used lately (newest first), each marked, then the others best first; its description says so', async () => {
+test('find_apps: the best fits, the user\'s favorites first (in their order), then those used lately (newest first), each marked, then the others best first; its description says so', async () => {
   db.prepare('delete from app_runs').run();
   await call('PUT', '/api/apps/pins', { ids: [] });
   dropAppIndex();
@@ -232,14 +232,14 @@ test('find_apps: the best fits, those the user pinned first (as pinned), then th
   run(used.app, 'web');
   run(scheduled.app, 'task');
   const tool = findAppsTool(sessionCtx('claude:finder'))!;
-  assert.match(tool.description, /pinned to the top of their Apps page come first/);
+  assert.match(tool.description, /the user's favorites on the Apps page come first/);
   assert.match(tool.description, /then the ones they used lately/);
   const said = String(await tool.run({ query }, sessionCtx('claude:finder')));
-  assert.match(said, /those the user pinned first, then those they used lately, then the others, best first/);
+  assert.match(said, /the user's favorites first, then those they used lately, then the others, best first/);
   const after = (await findApps(db, usableApps(db), query)).found.map((f) => f.u.app);
   const ids = refsOf(said).map((ref) => usableApps(db).find((u) => u.ref === ref)!.app);
   assert.deepEqual(ids, [pinA.app, pinB.app, used.app, ...after.filter((x) => ![pinA.app, pinB.app, used.app].includes(x))]);
-  assert.match(said, new RegExp(`^- "${esc(pinA.ref)}": ${esc(pinA.recipe.name)} \\(ready-made, pinned\\)`, 'm'));
+  assert.match(said, new RegExp(`^- "${esc(pinA.ref)}": ${esc(pinA.recipe.name)} \\(ready-made, a favorite\\)`, 'm'));
   assert.match(said, new RegExp(`^- "${esc(used.ref)}": ${esc(used.recipe.name)} \\(ready-made, used lately\\)`, 'm'));
   assert.match(said, new RegExp(`^- "${esc(scheduled.ref)}": ${esc(scheduled.recipe.name)} \\(ready-made\\) —`, 'm'), 'a scheduled run is not a use');
   // Nothing matched: the apps there are, the pinned ones first, then the ones run lately.
@@ -257,10 +257,10 @@ test('find_apps: the best fits, those the user pinned first (as pinned), then th
   assert.deepEqual([...ordered.used], [used.app]);
   // What every session is told: the pinned ones first among those it names, marked.
   const note = useNote(db)!;
-  assert.match(note, /Those they pinned, then those they run most:/);
+  assert.match(note, /Their favorites, then those they run most:/);
   const named = note.split('\n').filter((l) => l.startsWith('- '));
-  assert.match(named[0], new RegExp(`^- "${esc(pinA.ref)}": ${esc(pinA.recipe.name)} \\(ready-made, pinned\\)`));
-  assert.match(named[1], new RegExp(`^- "${esc(pinB.ref)}": ${esc(pinB.recipe.name)} \\(ready-made, pinned\\)`));
+  assert.match(named[0], new RegExp(`^- "${esc(pinA.ref)}": ${esc(pinA.recipe.name)} \\(ready-made, a favorite\\)`));
+  assert.match(named[1], new RegExp(`^- "${esc(pinB.ref)}": ${esc(pinB.recipe.name)} \\(ready-made, a favorite\\)`));
   await call('PUT', '/api/apps/pins', { ids: [] });
   assert.match(useNote(db)!, /Those they run most:/, 'none pinned: as before');
   db.prepare('delete from app_runs').run();

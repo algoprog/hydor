@@ -1,4 +1,4 @@
-// `hydor keys`: the vault (Apps → Keys, and Settings → Connections). The keys agents use by name (http_request, the
+// `hydor keys`: the vault (Apps → Keys). The keys agents use by name (http_request, the
 // browser, commands): list (names and where each may go, never a value), set (asked hidden on a terminal, or read from
 // stdin) and remove. A value is never an option or an argument (it would stay in the shell's history) and never printed.
 // Agents may not call these routes; the terminal is the person's own.

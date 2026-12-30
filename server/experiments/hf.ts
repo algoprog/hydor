@@ -129,7 +129,7 @@ export function hfToken(db: DB, c: Pick<ClusterSpec, 'tokenKey' | 'endpoint'>): 
 
 /** Why there is no token, in words, with where to add it. */
 export const noTokenWords = (c: Pick<ClusterSpec, 'tokenKey' | 'endpoint'>) =>
-  `There is no key named ${hfKey(c)} in the vault that may go to ${hostOf(hfEndpoint(c))}: add your Hugging Face token (one that may write) in Apps → Connected apps → Keys, with ${hostOf(hfEndpoint(c))} among its hosts`;
+  `There is no key named ${hfKey(c)} in the vault that may go to ${hostOf(hfEndpoint(c))}: add your Hugging Face token (one that may write) in Apps → Keys, with ${hostOf(hfEndpoint(c))} among its hosts`;
 
 // ---- calls --------------------------------------------------------------------------------------------------------
 

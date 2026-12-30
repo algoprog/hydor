@@ -2,10 +2,18 @@
 // server says they changed), and an app's tile.
 import { create } from 'zustand';
 import { AppWindow, Brain, Calendar, Clock, Cloud, Database, Folder, GitBranch, Globe, KeyRound, ListChecks, Mail, MessageSquare, Search, Terminal, type LucideIcon } from 'lucide-react';
-import type { CatalogApp, ConnectionView, SecretView } from '@shared/connections';
+import { namedInWords, type CatalogApp, type ConnectionView, type SecretView } from '@shared/connections';
+import { shortName } from '@shared/connect-steps';
 import { api } from '../../lib/api';
 import { toastError } from '../../lib/store';
 import { cx } from '../../components/ui';
+import { tr } from '../../i18n/runtime';
+
+/** A service's name as the pages show it, in an element marked translate="no"; in a sentence, a value of trWith. */
+export const serviceName = (a: Pick<CatalogApp, 'id' | 'name'>) => (namedInWords(a) ? tr(a.name) : a.name);
+
+/** The same without what comes after it: "Atlassian: Jira and Confluence" is Atlassian. */
+export const shortServiceName = (a: Pick<CatalogApp, 'id' | 'name'>) => serviceName({ id: a.id, name: shortName(a) });
 
 interface ConnState {
   apps: CatalogApp[] | null;
@@ -68,22 +76,28 @@ function light(hex: string): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45;
 }
 
-/** An app's tile: its own SVG (shown as an image, so nothing in it can run), a glyph, or its initial. */
+/** A service's tile: its logo in one colour on its own, its SVG (shown as an image, so nothing in it can run), a glyph, or its initial. */
 export function AppIcon({ app, size = 36, className }: { app: CatalogApp; size?: number; className?: string }) {
-  const box = { width: size, height: size };
-  const round = size >= 40 ? 'rounded-[12px]' : 'rounded-[10px]';
+  const box = { width: size, height: size, borderRadius: Math.round(size * 0.3) };
   if (typeof app.icon === 'object')
-    return <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(app.icon.svg)}`} alt="" style={box} className={cx('shrink-0 bg-white object-contain p-1 ring-1 ring-line', round, className)} />;
+    return <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(app.icon.svg)}`} alt="" style={box} className={cx('shrink-0 bg-white object-contain ring-1 ring-line', size < 24 ? 'p-px' : 'p-1', className)} />;
   const bg = /^#[0-9a-f]{6}$/i.test(app.color ?? '') ? app.color! : '#64748b';
   const Glyph = GLYPHS[app.icon];
+  const logo = Math.round(size * 0.56);
   const letter = (app.name.replace(/[^\p{L}\p{N}]/gu, '')[0] ?? '?').toUpperCase();
   return (
     <span
       aria-hidden
       style={{ ...box, background: bg, color: light(bg) ? '#16130e' : '#ffffff', fontSize: Math.round(size * 0.46) }}
-      className={cx('inline-flex shrink-0 items-center justify-center font-semibold tracking-tight shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]', round, className)}
+      className={cx('inline-flex shrink-0 items-center justify-center font-semibold tracking-tight shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]', className)}
     >
-      {Glyph ? <Glyph size={Math.round(size * 0.5)} strokeWidth={2} /> : letter}
+      {app.logo ? (
+        <svg viewBox={app.logo.box} width={logo} height={logo} fill="currentColor">
+          {app.logo.paths.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </svg>
+      ) : Glyph ? <Glyph size={Math.round(size * 0.5)} strokeWidth={2} /> : letter}
     </span>
   );
 }

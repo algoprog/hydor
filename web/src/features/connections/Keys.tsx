@@ -1,7 +1,7 @@
-// Apps → Connected apps → Keys: the vault. Each key has a name agents use, a value never shown back
+// Apps → Keys: the vault. Each key has a name agents use, a value never shown back
 // (a masked hint only), the hosts http_request may send it to and the browser may type it on, whether
 // commands on this computer may have it, a note, and how it is sent.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, KeyRound, LockKeyhole, Pencil, Plus, RotateCcw, SquareTerminal, Trash2 } from 'lucide-react';
 import { cleanDomains, secretName, type SecretView } from '@shared/connections';
 import type { KeyUse } from '@shared/keys';
@@ -153,8 +153,14 @@ function KeyDialog({ mode, onClose }: { mode: Mode | null; onClose: () => void }
   );
 }
 
-export function Keys() {
+/** `show`: the key an address or a search leads to, brought into view and marked. */
+export function Keys({ show }: { show?: string | null }) {
   const secrets = useConn((s) => s.secrets);
+  const at = useRef<HTMLDivElement>(null);
+  const there = !!secrets?.some((s) => s.name === show);
+  useEffect(() => {
+    if (there) at.current?.scrollIntoView({ block: 'center' });
+  }, [there, show]);
   const [mode, setMode] = useState<Mode | null>(null);
   const [confirm, confirmNode] = useConfirm();
   const remove = async (s: SecretView) => {
@@ -204,15 +210,13 @@ export function Keys() {
   };
   return (
     <div className="space-y-4">
-      <Section
-        title="Keys"
-        sub="Agents use these by name and never see a value: in requests and sign-ins on the hosts you allow, and in commands where you allow it."
-        actions={
-          <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setMode({ kind: 'add' })}>
-            Add a key
-          </Button>
-        }
-      >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <p className="min-w-0 flex-1 basis-[260px] text-[13.5px] leading-snug text-fg-2">Agents use these by name and never see a value: in requests and sign-ins on the hosts you allow, and in commands where you allow it.</p>
+        <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setMode({ kind: 'add' })}>
+          Add a key
+        </Button>
+      </div>
+      <Section>
         {!secrets ? (
           <Throbber className="text-fg-3" />
         ) : !secrets.length ? (
@@ -222,7 +226,7 @@ export function Keys() {
         ) : (
           <div className="-my-1 divide-y divide-line">
             {secrets.map((s) => (
-              <div key={s.name} className="flex items-start gap-3 py-3">
+              <div key={s.name} ref={s.name === show ? at : undefined} className={cx('flex items-start gap-3 py-3', s.name === show && '-mx-3 rounded-xl bg-accent/10 px-3 ring-1 ring-accent/40')}>
                 <KeyRound size={15} className="mt-1 shrink-0 text-fg-3" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

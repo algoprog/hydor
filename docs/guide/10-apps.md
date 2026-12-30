@@ -10,9 +10,9 @@ This topic covers:
 - sharing one (an API key, other agents, a public page, rows of a CSV) and passing one on as a file;
 - web apps, which have pages of their own.
 
-The services agents connect to are beside the apps: see [Connected apps, keys and tools](/guide/connections).
+The services agents work with, such as Slack and Gmail, are on the same page: see [Connected apps, keys and tools](/guide/connections).
 
-![Apps: your own and the ready-made ones, which come installed](images/apps.webp)
+![The Apps page: your apps and connected accounts first, then each topic with its agent apps and services](images/apps.webp)
 
 ## What an app is
 
@@ -36,76 +36,75 @@ Open the Apps page from the **Apps** tile on the rail, or go to [/apps](/apps). 
 
 ## Find your way around the Apps page
 
-On a computer the **Library** column sits beside the rail. It shows the current section and app counts. At the top, **New app** opens the creation menu. **Hide sidebar** and **Show sidebar** (Ctrl+B) give you more space or bring the column back.
+The Apps page has everything agents can do for you and work with, in one place:
 
-![The Apps page: the column of places on the left, the find box and your own apps on the right](images/apps-places.webp)
+- **Agent apps** do a job: you answer a few questions, and an agent does the rest. Some come with Hydor, others you make.
+- **Connected apps** are services you already use, such as Slack, Gmail or Notion. Connect one once, and every agent can work with it ([Connect a service](/guide/connections#connect-a-service)).
 
-**New app** has a menu:
+![The Apps page: its places and topics on the left, the search box on top, your apps and accounts under it](images/apps-places.webp)
+
+### Search all of it
+
+The box at the top looks through agent apps, services, your web apps and the names of your keys at once.
+
+- Type a name ("slack") or what you want to do ("plan a trip", "invoices"). Press **/**, or just start typing, to get to the box.
+- A typo is fine: the page then says **Close to what you typed**.
+- The buttons over the results show one kind alone: **Agent apps**, **Connected apps** or **Keys**.
+- Enter opens the first result; Esc clears the box. Coming back from an app, you find your results again.
+- When nothing fits, the page offers three ways on: **Have an agent make it** (it starts the App builder with your words), **Reach it through Zapier** and **Add a tool server**.
+
+### The places in the column
+
+- **All apps**: your own things first, then every topic with its agent apps and services.
+- **Your apps**: your favorites, what you used lately, what you made and what you connected ([see below](#your-apps-and-favorites)).
+- **Agent apps**: yours, then the ready-made ones by what you want to do. At the bottom are **Uninstalled apps** and the **Building blocks**: small apps made to be steps of your own (sum up a page, translate, answer from the web, sort into kinds, pull out the facts), which **Add a step** offers in every app's steps.
+- **Connected apps**: your accounts, and every service there is to connect ([Open Connected apps](/guide/connections#open-connected-apps)).
+- **Keys**: the keys agents use without seeing them ([Keep keys in the vault](/guide/connections#keep-keys-in-the-vault)).
+- **Topics**, such as **Work & documents** or **Travel & going out**: the agent apps and services for one thing. Categories you made up yourself come after them.
+
+On a phone or in a narrow window, the places are a row of buttons under the search box, with **Topics** as a menu. **Hide sidebar** and **Show sidebar** (Ctrl+B) put the column away and bring it back.
+
+A place is in the address, and so is a search, so a link opens it: `/apps?place=yours`, `/apps?place=agent`, `/apps?topic=travel`, `/apps/connected`, `/apps/connected?tab=keys`, `/apps?q=slack`.
+
+**New app**, at the top, opens a menu:
 
 - **Choose what to make**
 - **Describe it to an agent**
 - **Start from scratch**
 - **Install from a file**
+- **Connect a service**
 
-The places in the column:
+### What a card shows
 
-- **All apps**: the whole page, as described below.
-- **Favorites** shows your pinned apps, **Recent** shows the ones you ran lately, and **Your own apps** shows the ones you made or added. All three are available even when empty.
-- **Categories** shows how many apps are in each category. Choose **Research**, **Planning** or another category to see your apps alongside the ready-made ones.
-- **Web apps**: the web apps you made or added ([A web app in plain words](#a-web-app-in-plain-words)).
-- **Connected apps**, after a line: the services every agent can use, connected once, with the keys they use ([Open Connected apps](/guide/connections#open-connected-apps)). Its row counts them.
+Every card has a name, what it is for, and one button for what comes next:
 
-The place is in the address, so a link opens it:
+- **An agent app**: **Use** opens its form or its page. Under the name it says when it last ran, or what it lacks (**Needs a key**). Its **More** (⋯) shows what it asks for and what you get, with **Open**, **Add to favorites** and **Download as a file**.
+- **A service**: **Connect**, **Connected** or **Sign in again**. A click on the card opens its page.
+- **A web app**: **Open**, or **Details** while it is not ready to open.
 
-- `/apps`, `/apps?place=pinned`, `/apps?place=recent`, `/apps?place=own`
-- `/apps?kind=Research`
-- `/apps?place=web`
-- `/apps/connected`
+### Your apps and favorites
 
-On a phone or in a narrow window, use the menu below **Apps** to switch between the same sections, including **Web apps** and **Connected apps**. **New app** stays at the top.
+**Your apps** has four parts, each shown once there is something in it:
 
-**All apps**, from the top down (the other places show their part alone, under the same row):
+- **Favorites**: up to 12 apps, the same on all your devices.
+  - Add one with **Add to favorites**, in its **More** (⋯) or in the **More** menu of its own page, or with the star beside it under **Recent**. **Remove from favorites** takes it out.
+  - Drag a card to move it (on a phone, press and hold it first), or use **Move left** and **Move right** in its **More**.
+- **Recent**: the apps you ran lately, each once, the latest first (up to 8), with what you asked and how it went.
+  - It counts runs from an app's form, from its own page or screen, and those an agent did for you in a chat.
+  - A click opens the run (**Open the result**, **Answer it**, **Follow it** or **Open the run**), and **Run again** opens its form with the same answers.
+  - **Latest runs** unfolds your last six runs as a list. Runs from rows of a CSV and from public pages stay under their own app.
+- **Made by you**: the apps you made or installed from a file, and your [web apps](#a-web-app-in-plain-words). From four apps on, you can sort them by **Most used**, **A to Z** or **Newest**; this device remembers your choice.
+- **Connected apps**: the accounts you connected.
 
-- Search the current section by task, name, category, question, result field or page title. Switching sections clears the search. In **All apps**, search covers the entire library.
-  - Every word you type must fit somewhere, and a plural finds its singular: "recipes" finds a recipe app.
-  - It looks among yours, the ready-made ones, those you uninstalled and the building blocks, the best fit first.
-  - Enter opens the first; Esc clears the box.
-- **Favorites** appears first. Select **Use** to open an app’s form or page. Select the pin in the top right of a tile to add or remove that app from your favorites.
-  - **Pin to the top**, in an app's card's **More** (⋯) or in the **More** menu of its own page, puts it here, and **Unpin** there takes it off.
-  - Drag a tile to move it (on a phone, press and hold it first), or use the tile's **More** (⋯): **Unpin**, **Move left** and **Move right**.
-  - Up to 12 apps; the app keeps them, so every device shows the same ones.
-- **Recent**: the apps you ran lately, each once, the latest first (up to 8).
-  - It counts runs from their form, from their own page or screen, or run for you by an agent in a chat.
-  - Each card says what it was last asked, how that run stands and when.
-  - Its buttons: **Open the result** (an app with a view of its own opens on its page), **Answer it** while it waits for you, **Follow it** while it works, or **Open the run** when it failed or stopped; and **Run again**, which opens its form filled in with the same answers.
-  - **Latest runs**, beside the title, unfolds your latest runs (up to six) as a list. Before you have used an app, they are the part, under that name.
-  - Runs from rows of a CSV and from public pages stay out of that list, under their own app. So do those of an app that opens on its own page (Explore), which shows its latest there.
-- **Start with** offers up to four installed apps before your first run, including **Weather outlook** and **Trip planner**. Apps already in **Favorites** stay there. **Learn more** opens [What an app is](#what-an-app-is).
-- **Your own apps** shows what you made or installed from a file. You can also [choose what to make](#choose-what-to-make). From four apps of yours, the button beside the title sorts them **Most used**, **A to Z** or **Newest**. This device remembers your choice.
-- Ready-made apps are grouped by what you want to do, such as **Plan a trip or a day out**. Use the categories in the library to narrow the list. Each card previews the pages you can open in its result.
-
-Every card, yours too, is the same size. It shows:
-
-- its icon, name and what it does;
-- small marks (point at one for its words): its answer opens in a view of its own, with maps, charts and tables; it works in chats, so you can ask for what it does in any session and the agent runs it there; it needs a key the app does not have yet; **Public** when its public page is open;
-- **Not installed** or **Building block** where that is so, and when it last ran.
-
-Open **More** (⋯) at the bottom right to see the form questions and the actions **Open**, **Pin to the top** or **Unpin**, and **Download as a file**. If a search in **All apps** finds nothing, **Describe it to an agent** starts the App builder with your words.
-
-Below them:
-
-- **Ready-made apps to install**: there once you uninstall a ready-made app. Each card shows its kind, what it does and what you get from it (the pages of its view, such as the Trip planner's **Your trip**, **Day by day**, **Book ahead** and **Budget**), and **Install** (see [Install or uninstall a ready-made app](#install-or-uninstall-a-ready-made-app)).
-- **Building blocks** (folded, with how many): small apps made to be steps of your own (sum up a page, translate, answer from the web, sort into kinds, pull out the facts), with the blocks you made yourself; **Add a step** offers them in every app's steps.
+On **All apps**, what waits for you (an app with a question, an account to sign in to again) comes first. Before your first run, **Start with an agent app** offers a few to begin with, and **Connect what you use** shows well-known services until you have connected one.
 
 A run's state shows as a badge: **Waiting** (in line), **Starting**, **Working**, **Needs you** (it waits for an approval or an answer), **Done**, **Failed** or **Stopped**.
 
 Drop an app's file (`.hydor-app` or `.json`) anywhere on the page to install it: the card that says what it is opens first (see [Share an app as a file](#share-an-app-as-a-file)).
 
-On a phone the page is one column, without the places (its two tabs and the kind chips stand for them). The pinned and the recently used apps are rows that scroll sideways, as the kind chips do, and the cards keep to their name and what they do.
-
 ## Use a ready-made app
 
-These come with Hydor, installed: they are among **Your apps** from the start, and agents can run them for you in your sessions (see [Have an agent run an app for you](#have-an-agent-run-an-app-for-you)).
+These come with Hydor, installed: they are under **Agent apps** from the start, and agents can run them for you in your sessions (see [Have an agent run an app for you](#have-an-agent-run-an-app-for-you)).
 
 - Each works in steps: its page shows **How it works**, and **As a graph** (or **Make it mine**) opens them in the builder.
 - Each hands back its answer in a view of its own, with pages for its parts and buttons that do things (see [Its view](#its-view)).
@@ -354,7 +353,7 @@ Each edition asks the helper model about twenty quick questions and searches the
 
 A ready-made app you don't use can go: open it, then **More** (⋯) → **Uninstall**, and confirm.
 
-- It leaves **Your apps**, agents stop running it in your sessions, and it waits under **Ready-made apps to install** on the Apps page.
+- It leaves the Apps page's topics, agents stop running it in your sessions, and it waits under **Agent apps → Uninstalled apps**.
 - Its runs stay, and so does what it kept (the Reading list’s papers, say): its page shows **Still kept** with how many records, their list and **Download CSV**.
 
 To have it back, click its card there. A card shows what it is before anything changes:
@@ -470,7 +469,7 @@ Some apps work with a service that wants a key: an API key or a token (a weather
 - When an agent runs it for you in a session, its card there asks for a key it lacks; the key goes straight to the vault, never into the conversation.
 - A key that only one part of an app needs (the Reading list's Zotero key, for **Sync with Zotero**) is not asked for on its form: its page asks for it the first time you use that part.
 
-A run without a key it needs doesn't start. On its form you are asked for it ("Needed to run it"). From the API, a schedule or rows of a CSV, the run is refused and says which key to add (on its page, or in **Apps → Connected apps → Keys** under that name). When a key you saved already may not go to a site the app sends it to, its row says so, with **Allow it**.
+A run without a key it needs doesn't start. On its form you are asked for it ("Needed to run it"). From the API, a schedule or rows of a CSV, the run is refused and says which key to add (on its page, or in **Apps → Keys** under that name). When a key you saved already may not go to a site the app sends it to, its row says so, with **Allow it**.
 
 Some apps use a model through OpenRouter (one that draws pictures, say). Those ask for your **OpenRouter API key** the same way, with **Get one**.
 
@@ -731,7 +730,7 @@ There are four ways to start:
 - **By describing it**: on the New app page, choose **Describe it**. Say what you will give the app and what you want back, or edit an example. Press **Start a session**.
   - Enter starts the session. Shift+Enter starts a new line. Switching to **Build by hand** keeps your description and your manual draft separate.
   - A session starts at once as the **App builder** ([Agents](/guide/agents)) and opens, with your words as its first message, on the program and permissions you picked last. The App builder thinks with **Best** (see [Tiers](/settings?s=models&find=Tiers)).
-  - **No app does that yet**, when a search on the Apps page finds nothing, starts one the same way with what you searched for.
+  - **Have an agent make it**, when a search on the Apps page finds nothing that fits, starts one the same way with what you searched for.
   - **New app** → **Describe it to an agent** opens **Describe it** directly.
   - Before it makes anything, the App builder reads the ready-made apps closest to yours and shows a sketch of the app (see [The sketch](#the-sketch)). Once you say to build it, it makes the app, tries it and hands it over.
 - **From a ready-made app**: open it and press **Make it mine** (on a phone, **Edit**).
@@ -918,7 +917,7 @@ On your app's page:
 - **More** (⋯) → **Duplicate** makes a copy named with " copy" at the end, at an address of its own. Its screen comes along as a page of its own; its public page starts closed, and its keys and the records it keeps are not copied.
 - **More** (⋯) → **Delete** asks "Delete …?": its runs, keys and public page go with it, and runs still going are stopped. The sessions it started stay. An app you installed from a file says **Uninstall** instead: it is deleted completely, the same way, and to have it again you install its file again.
 
-A ready-made app's **More** (⋯) has **Uninstall**, which keeps it under **Ready-made apps to install** (see [Install or uninstall a ready-made app](#install-or-uninstall-a-ready-made-app)).
+A ready-made app's **More** (⋯) has **Uninstall**, which keeps it under **Agent apps → Uninstalled apps** (see [Install or uninstall a ready-made app](#install-or-uninstall-a-ready-made-app)).
 
 ### Versions
 
@@ -1398,7 +1397,7 @@ A web app linked to an agent app has a **Flows** tab:
 
 **Mail from a web app.** Inside Hydor the only person signed in to an app is you, so mail there is for what an app sends beyond accounts: a form’s notice to you and its reply to the sender, a welcome or a reminder to a person the app has an address for, a newsletter.
 
-- A web app whose hydor.json lists `mail` carries no mail account: it asks Hydor, which sends from a mail account you connected in [Apps → Connected apps → Email](/apps/connected?tab=market). The mail goes out in your name, to whoever the app says, so **nothing is sent until you allow it**.
+- A web app whose hydor.json lists `mail` carries no mail account: it asks Hydor, which sends from a mail account you connected in [Apps → Connected apps → Email](/apps/connected/email). The mail goes out in your name, to whoever the app says, so **nothing is sent until you allow it**.
 - The app’s **Overview** has a card, **Mail it may send**: it says what would happen ("It would send mail from you@example.com, up to 100 a day"), lets you pick the account (**Send from**) and **The most mails a day** (100 to start), and has **Allow it**.
 - Allowed, the card shows today’s count against that number, how many were sent, are waiting or did not go, and the last requests; you can change the account or the number, or **Turn it off**, which also drops whatever is still waiting.
 - **Links in that mail** open only for someone who has opened the app from Hydor: nobody outside can, so do not count on a recipient following one. Unless `APPS_DOMAIN` gives apps an address of their own, the links point at `<name>.localhost` and open only on this computer. The card says so, before you allow it and after.
@@ -1626,7 +1625,7 @@ Agents in Hydor can make and run apps for you through its API, with your OK on a
 - "Let my help-desk app's assistant use my models, up to two dollars a day." (the card on its page asks you first)
 - "Let my bike shop app send its mail from my account, up to 50 a day." (it asks you on a card first)
 - "Show the answer of my Price check app as a comparison card instead of a table."
-- "Pin the Trip planner and my Weekly report to the top of the Apps page, the report first."
+- "Make the Trip planner and my Weekly report favorites, the report first."
 - "Which apps did I use lately, and how did their last runs go?"
 - "Run my Price check again with the same answers as last time."
 - "Plan a 4-day trip to Lisbon in May for the two of us." (the Trip planner runs here, and asks for what it needs)

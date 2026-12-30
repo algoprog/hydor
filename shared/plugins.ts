@@ -38,7 +38,7 @@ export interface PluginRequires {
   commands: { name: string; hint?: string; optional?: boolean }[];
   /** Files it downloads into its data folder, checked against their SHA-256 when given. */
   files: { url: string; path: string; sha256?: string; size?: number }[];
-  /** Keys from the vault (Apps → Connected apps → Keys) its servers get in their environment, by name. */
+  /** Keys from the vault (Apps → Keys) its servers get in their environment, by name. */
   keys: { name: string; description?: string; optional?: boolean; url?: string }[];
 }
 

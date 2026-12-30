@@ -11,6 +11,7 @@ import { enc, put } from '../../lib/api';
 import { go } from '../../lib/nav';
 import { toastError } from '../../lib/store';
 import { Badge, Button, cx, inputCls, Section, Switch } from '../../components/ui';
+import { servicePath } from '../apps/places';
 import { useLoaded } from './api';
 import { ago } from './time';
 
@@ -126,7 +127,7 @@ export function MailUse({ app, reload }: { app: WebApp; reload: () => Promise<vo
               {tried > 0 && ' ' + tr(`It has tried ${num(tried)} time${tried === 1 ? '' : 's'} today and was told no.`)}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" icon={<Mail size={13} />} onClick={() => go('/apps/connected?tab=market')}>
+              <Button size="sm" variant="primary" icon={<Mail size={13} />} onClick={() => go(servicePath('email'))}>
                 Connect an account
               </Button>
               {allowed && (

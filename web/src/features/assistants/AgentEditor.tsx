@@ -13,11 +13,12 @@ import type { Agent } from '@shared/types';
 import { api, enc, post, put } from '../../lib/api';
 import { money } from '../../lib/format';
 import { toast, toastError, useApp, useUI } from '../../lib/store';
-import { tr } from '../../i18n/runtime';
+import { tr, trWith } from '../../i18n/runtime';
 import { ModelPicker } from '../../components/AgentPickers';
 import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx, Dialog, IconButton, inputCls, OptionRow, Picker, Popover, Switch, Throbber, useConfirm, useMediaQuery } from '../../components/ui';
 import { Group, Info, Notice, Row } from '../settings/kit';
+import { serviceName } from '../connections/store';
 import { SpaceMark } from '../spaces/parts';
 import { useSpaces } from '../spaces/state';
 import { loadActivity, scheduleDraft, schedulesText, toolPhrases, useAgentActivity, whenText, whereText } from './agentsState';
@@ -815,12 +816,12 @@ export function AgentDialog({
                 {(conns ?? []).map((c) => (
                   <Row
                     key={c.id}
-                    label={<span translate="no">{c.name}</span>}
+                    label={<span translate="no">{serviceName(c)}</span>}
                     control={
                       c.enabled ? (
                         <span className="text-[12px] text-fg-3">On for every session</span>
                       ) : (
-                        <Switch on={connOn(c.id)} onChange={(on) => set({ connections: on ? [...(d.connections ?? []), c.id] : (d.connections ?? []).filter((x) => x !== c.id) })} label={`${c.name} on in its sessions`} />
+                        <Switch on={connOn(c.id)} onChange={(on) => set({ connections: on ? [...(d.connections ?? []), c.id] : (d.connections ?? []).filter((x) => x !== c.id) })} label={trWith('{0} on in its sessions', serviceName(c))} />
                       )
                     }
                   />

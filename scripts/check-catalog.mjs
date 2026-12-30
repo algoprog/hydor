@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks every app in catalog/connections/ against catalog/schema.json and the rules the app relies on
 // (file named after the id, ids unique, placeholders declared, keys never in an address or a command
-// line, icons safe), and every search engine's layout in catalog/search-layouts/ against its schema.json
+// line, icons safe, the steps before signing in complete) and every logo in catalog/icons/ (named after an app, one
+// colour, only paths), and every search engine's layout in catalog/search-layouts/ against its schema.json
 // (file named after the engine, match patterns and regular expressions that compile, selectors that
 // cannot close a style rule, redirect links that name a parameter), and every AI chat site's adapter in
 // catalog/ai-sites/ against its schema.json (file named after the id, selectors of the subset the app
@@ -18,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'catalog', 'connections');
+const ICONS = path.join(ROOT, 'catalog', 'icons');
 const LAYOUTS = path.join(ROOT, 'catalog', 'search-layouts');
 const AI_SITES = path.join(ROOT, 'catalog', 'ai-sites');
 const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog', 'schema.json'), 'utf8'));
@@ -31,6 +33,7 @@ const only = argv.filter((a) => !a.startsWith('--'));
 const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
 
 function validate(s, v, at, errs) {
+  if (s.$ref) return validate(schema.$defs[s.$ref.split('/').pop()], v, at, errs);
   if (s.const !== undefined && v !== s.const) return errs.push(`${at}: should be ${JSON.stringify(s.const)}`);
   if (s.enum && !s.enum.includes(v)) return errs.push(`${at}: one of ${s.enum.join(', ')}`);
   if (s.oneOf) {
@@ -112,6 +115,17 @@ function rules(a, file) {
     if (a.defaultTools) warn.push('defaultTools on a local server only applies through the bridge (it is honoured, but every tool still downloads)');
   }
   if (a.auth?.type === 'none' && fields.some((f) => f.secret)) errs.push('auth.type none, but a field is secret: use api_key');
+  if (a.auth?.setup) {
+    // What the steps ask for is what they give: an app's client ID, or the key.
+    const steps = a.auth.setup.steps ?? [];
+    const can = a.auth.type === 'oauth' ? ['clientId', 'clientSecret'] : s.transport !== 'stdio' ? ['key'] : [...names];
+    const asked = steps.flatMap((x) => x.ask ?? []);
+    for (const n of steps.flatMap((x) => [...(x.ask ?? []), ...(x.askWeb ?? [])])) if (!can.includes(n)) errs.push(`auth.setup: a step asks for ${n}; it may ask for ${can.join(', ')}`);
+    if (a.auth.type === 'oauth' && !asked.includes('clientId')) errs.push('auth.setup: no step asks for the client ID');
+    if (a.auth.type === 'oauth' && !a.auth.issuer) errs.push('auth.setup needs auth.issuer, the sign-in server the app is made at');
+    if (a.auth.type === 'oauth' && !steps.some((x) => x.copy || JSON.stringify(x.open?.params ?? '').includes('{{callback}}'))) errs.push('auth.setup: no step gives the service the address to come back to (copy: "callback", or {{callback}} in open.params)');
+    if (a.auth.type === 'api_key' && !can.some((n) => asked.includes(n))) errs.push('auth.setup: no step asks for the key');
+  }
   if (typeof a.icon === 'object' && !safeSvg(a.icon.svg)) errs.push('icon.svg: no scripts, event handlers, links, images or data addresses');
   if (typeof a.icon === 'string' && !GLYPHS.has(a.icon) && a.icon !== a.id) warn.push(`icon "${a.icon}" is neither the app's id nor a generic glyph: a monogram is drawn`);
   if (typeof a.icon === 'string' && !a.color && !GLYPHS.has(a.icon)) warn.push('no color for the monogram tile');
@@ -153,7 +167,7 @@ async function signIn(url, wwwAuth) {
   for (const t of [`${iu.origin}/.well-known/oauth-authorization-server${ip}`, `${iu.origin}/.well-known/openid-configuration${ip}`, ...(ip ? [`${iu.origin}${ip}/.well-known/openid-configuration`] : [])]) {
     const m = await getJson(t);
     if (m?.authorization_endpoint && m?.token_endpoint)
-      return { prm: !!prm, issuer: m.issuer ?? issuer, dcr: !!m.registration_endpoint, s256: !m.code_challenge_methods_supported || m.code_challenge_methods_supported.includes('S256') };
+      return { prm: !!prm, issuer: m.issuer ?? issuer, asked: issuer, dcr: !!m.registration_endpoint, s256: !m.code_challenge_methods_supported || m.code_challenge_methods_supported.includes('S256') };
   }
   return { prm: !!prm, issuer, dcr: false, s256: false, missing: true };
 }
@@ -275,6 +289,32 @@ for (const f of files) {
     console.log(`! ${f}\n${r.warn.map((e) => `    ${e}`).join('\n')}`);
   }
   apps.push(a);
+}
+
+// ---- the logos ----------------------------------------------------------------------------------------
+
+/** What the app reads of a logo (server/connections/catalog.ts readLogo): the paths of an SVG and its box, in one colour. */
+function logoRules(file, svg) {
+  const errs = [];
+  if (!ids.has(path.basename(file, '.svg'))) errs.push('no app in the catalog has that id');
+  if (svg.length > 16_384) errs.push('larger than 16 KB');
+  if (!/<svg\b[^>]*\bviewBox="-?[\d.]+(?: -?[\d.]+){3}"/.test(svg)) errs.push('an <svg> with a viewBox of four numbers');
+  const tags = [...svg.matchAll(/<\/?([a-zA-Z][\w:]*)/g)].map((m) => m[1].toLowerCase());
+  const other = tags.find((t) => !['svg', 'path', 'title'].includes(t));
+  if (other) errs.push(`only paths are drawn: <${other}> is left out`);
+  if (/\stransform\s*=/.test(svg)) errs.push('a transform is not read: apply it to the paths');
+  const ds = [...svg.matchAll(/<path\b[^>]*?\sd="([^"]+)"/g)].map((m) => m[1]);
+  if (!ds.length || ds.length > 24 || ds.some((d) => !/^[MmLlHhVvCcSsQqTtAaZz\d\s,.+eE-]+$/.test(d))) errs.push('one to 24 paths of plain path commands');
+  return errs;
+}
+
+const logos = fs.existsSync(ICONS) ? fs.readdirSync(ICONS).filter((f) => f.endsWith('.svg')).sort() : [];
+for (const f of logos) {
+  const errs = logoRules(f, fs.readFileSync(path.join(ICONS, f), 'utf8'));
+  if (errs.length) {
+    bad++;
+    console.log(`✗ icons/${f}\n${errs.map((e) => `    ${e}`).join('\n')}`);
+  }
 }
 
 // ---- search engines' layouts ----------------------------------------------------------------------------
@@ -399,7 +439,7 @@ if (fs.existsSync(AI_SITES)) {
 const byCat = {};
 for (const a of apps) byCat[a.category] = (byCat[a.category] ?? 0) + 1;
 if (!JSON_OUT) {
-  console.log(`\n${files.length} apps, ${layoutCount} search layouts and ${adapterCount} AI site adapters, ${bad ? `${bad} with problems` : 'all fine'}${warned ? `, ${warned} with notes` : ''}.`);
+  console.log(`\n${files.length} apps, ${logos.length} logos, ${layoutCount} search layouts and ${adapterCount} AI site adapters, ${bad ? `${bad} with problems` : 'all fine'}${warned ? `, ${warned} with notes` : ''}.`);
   console.log(Object.entries(byCat).sort((x, y) => y[1] - x[1]).map(([c, n]) => `${c} ${n}`).join(' · '));
   console.log(`remote ${apps.filter((a) => a.server?.transport !== 'stdio').length} · local ${apps.filter((a) => a.server?.transport === 'stdio').length} · verified ${apps.filter((a) => a.verified).length} · not checked yet ${apps.filter((a) => !a.verified).length}`);
 }
@@ -415,6 +455,10 @@ if (PROBE) {
       while (i < list.length) {
         const a = list[i++];
         const r = a.server.transport === 'stdio' ? await probeLocal(a) : await probeRemote(a);
+        // Its steps say where its app is made, and are only needed while it registers nobody by itself.
+        const bare = (u) => String(u ?? '').replace(/\/+$/, '');
+        if (a.auth.type === 'oauth' && a.auth.issuer && r.asked && bare(r.asked) !== bare(a.auth.issuer)) Object.assign(r, { ok: false, how: `${r.how}; the entry's issuer is ${a.auth.issuer}, it now signs in at ${r.asked}` });
+        if (a.auth.type === 'oauth' && a.auth.setup && r.dcr) r.how += ' (its steps are no longer needed)';
         results[a.id] = r;
         if (!JSON_OUT) console.log(`${r.ok ? '✓' : '✗'} ${a.id.padEnd(22)} ${r.how}`);
       }

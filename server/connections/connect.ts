@@ -2,6 +2,7 @@
 // (OAuth, the code coming back to this app's own address); and the Test that lists its tools.
 import crypto from 'node:crypto';
 import os from 'node:os';
+import { callbackAddress } from '../../shared/connect-steps.ts';
 import type { CatalogApp } from '../../shared/connections.ts';
 import { HttpError } from '../auth.ts';
 import type { DB } from '../db.ts';
@@ -10,12 +11,16 @@ import {
   connection,
   credHint,
   forgetClient,
+  forgetOwnClient,
   localCommand,
+  ownClient,
+  ownClientFor,
   readCred,
   remoteUrl,
   saveClient,
   saveConnection,
   savedClient,
+  saveOwnClient,
   setStatus,
   setTested,
   type Conn,
@@ -23,7 +28,7 @@ import {
   type OAuthCred,
 } from './apps.ts';
 import { fill } from './catalog.ts';
-import { authorizeUrl, discover, exchangeCode, OAuthError, pkce, register, type AuthServer, type OAuthClient } from './oauth.ts';
+import { authorizeUrl, clientAuth, discover, exchangeCode, OAuthError, pkce, register, type AuthServer, type OAuthClient } from './oauth.ts';
 import { httpTools, sseTools, stdioTools, Unauthorized, type ToolInfo } from './upstream.ts';
 import { redact } from './vault.ts';
 import { testBuiltin } from '../mail/mcp.ts';
@@ -104,6 +109,10 @@ export interface SignInTarget {
   extra?: Record<string, string>;
   /** The app's page the browser comes back to. */
   back: string;
+  /** Where the sign-in server sends the browser: this app's own address, as that service takes it (none: at the address it is open at). */
+  callback?: string;
+  /** The sign-in page opens in another browser than the one that asked (from the desktop app, a terminal): it ends on a page that says so. */
+  outside?: boolean;
   /** Keeps the tokens, sealed. */
   save(oauth: OAuthCred): void;
 }
@@ -114,8 +123,10 @@ interface Flow {
   verifier: string;
   redirectUri: string;
   client: OAuthClient;
-  /** A client this server registered by itself (forgotten if the sign-in server no longer knows it). */
-  registered: boolean;
+  /** Whose the client is: registered by this server, or an app the person made there (kept once the sign-in works). */
+  from: 'registered' | 'person';
+  /** Where the person has this app open: the browser goes back there from a callback at another name of this computer. */
+  origin: string;
   as: AuthServer;
   resource: string;
   createdAt: number;
@@ -151,19 +162,21 @@ export async function beginSignIn(db: DB, t: SignInTarget, origin: string): Prom
     throw new HttpError(502, (e as Error).message);
   }
   if (disc.open) return { open: true };
-  const redirectUri = `${origin}/connections/callback`;
+  const redirectUri = t.callback ?? `${origin}/connections/callback`;
   const given = clip(t.clientId, 300);
-  let client: OAuthClient | null = given ? { client_id: given, ...(t.clientSecret ? { client_secret: clip(t.clientSecret, 500), auth_method: 'client_secret_basic' } : { auth_method: 'none' }) } : null;
-  let registered = false;
-  // A sign-in for this that never came back: the server may have forgotten the client, so register again.
-  const unfinished = [...flows.entries()].filter(([, f]) => f.target.key === t.key && f.registered && f.as.issuer === disc.as.issuer && f.redirectUri === redirectUri);
-  if (!client && unfinished.length) {
-    forgetClient(db, disc.as.issuer, redirectUri);
-    for (const [k] of unfinished) flows.delete(k);
-  }
+  const secret = clip(t.clientSecret, 500);
+  let from: Flow['from'] = 'person';
+  // The app the person just entered, or the one kept from a sign-in that worked.
+  let client: OAuthClient | null = given ? { client_id: given, ...(secret ? { client_secret: secret } : {}), auth_method: clientAuth(disc.as, secret) } : ownClient(db, disc.as.issuer, redirectUri);
   if (!client) {
+    from = 'registered';
+    // A sign-in for this that never came back: the server may have forgotten the client, so register again.
+    const unfinished = [...flows.entries()].filter(([, f]) => f.target.key === t.key && f.from === 'registered' && f.as.issuer === disc.as.issuer && f.redirectUri === redirectUri);
+    if (unfinished.length) {
+      forgetClient(db, disc.as.issuer, redirectUri);
+      for (const [k] of unfinished) flows.delete(k);
+    }
     client = savedClient(db, disc.as.issuer, redirectUri);
-    registered = true;
     if (!client) {
       try {
         client = await register(disc.as, redirectUri, t.scopes ?? disc.scopes);
@@ -175,28 +188,34 @@ export async function beginSignIn(db: DB, t: SignInTarget, origin: string): Prom
   }
   const { verifier, challenge } = pkce();
   const state = crypto.randomBytes(32).toString('base64url');
-  const flow: Flow = { id: crypto.randomBytes(12).toString('base64url'), target: t, verifier, redirectUri, client, registered, as: disc.as, resource: disc.resource, createdAt: Date.now() };
+  const flow: Flow = { id: crypto.randomBytes(12).toString('base64url'), target: t, verifier, redirectUri, client, from, origin, as: disc.as, resource: disc.resource, createdAt: Date.now() };
   flows.set(state, flow);
   return { url: authorizeUrl({ as: disc.as, client, redirectUri, state, challenge, scopes: t.scopes ?? disc.scopes, resource: disc.resource, extra: t.extra }), flow: flow.id };
 }
 
 /** Starts signing in to a connected app: returns the address to send the person to. */
-export async function startOAuth(db: DB, entry: CatalogApp, o: { origin: string; fields?: Record<string, unknown>; clientId?: string; clientSecret?: string }): Promise<{ url?: string; flow?: string; connected?: Conn }> {
+export async function startOAuth(db: DB, entry: CatalogApp, o: { origin: string; fields?: Record<string, unknown>; clientId?: string; clientSecret?: string; outside?: boolean }): Promise<{ url?: string; flow?: string; connected?: Conn }> {
   if (entry.auth.type !== 'oauth' || (entry.server.transport !== 'http' && entry.server.transport !== 'sse')) throw new HttpError(400, `${entry.name} does not sign in in the browser`);
   const old = oldOf(db, entry.id);
   const { fields } = readFields(entry, o.fields, old);
   const auth = entry.auth;
+  const callback = callbackAddress(entry, o.origin);
+  const given = clip(o.clientId, 300);
+  // Nothing entered: the app the person made for it before, when it is kept.
+  const own = given ? null : ownClientFor(db, entry, callback);
   const r = await beginSignIn(
     db,
     {
       key: entry.id,
       name: entry.name,
       url: fill(entry.server.url, fields),
-      clientId: clip(o.clientId, 300) || auth.clientId,
-      clientSecret: o.clientSecret,
+      clientId: given || own?.client_id || auth.clientId,
+      clientSecret: given ? o.clientSecret : own?.client_secret,
       scopes: auth.scopes,
       extra: auth.params,
-      back: '/apps/connected',
+      back: `/apps/connected/${entry.id}`,
+      callback,
+      outside: o.outside,
       save: (oauth) => void saveConnection(db, entry, { fields, cred: { oauth }, hint: null }),
     },
     o.origin,
@@ -206,29 +225,35 @@ export async function startOAuth(db: DB, entry: CatalogApp, o: { origin: string;
   return { url: r.url, flow: r.flow };
 }
 
-/** The sign-in server sent the person back: checks the state (once only), takes the tokens, keeps them sealed. */
-export async function finishOAuth(db: DB, q: Record<string, string | undefined>): Promise<{ flow?: string; app?: string; back?: string; ok: boolean; error?: string }> {
+/**
+ * The sign-in server sent the person back: checks the state (once only), takes the tokens, keeps them sealed. `back` is
+ * where the browser goes on: a page of this app, at the address they have it open at.
+ */
+export async function finishOAuth(db: DB, q: Record<string, string | undefined>): Promise<{ flow?: string; app?: string; name?: string; back?: string; outside?: boolean; ok: boolean; error?: string }> {
   const state = String(q.state ?? '');
   const f = state ? flows.get(state) : undefined;
   if (f) flows.delete(state);
   if (!f || Date.now() - f.createdAt > FLOW_TTL) return { ok: false, error: `This sign-in has expired or was already used. ${START_AGAIN}` };
-  const { key, name, back } = f.target;
+  const { key, name } = f.target;
+  // Back from another name of this computer (localhost, where a service takes no 127.0.0.1) to the one the app is open at.
+  const back = `${new URL(f.redirectUri).origin === f.origin ? '' : f.origin}${f.target.back}`;
   const done = (ok: boolean, error?: string) => {
     results.set(f.id, { app: key, name, ok, ...(error ? { error } : {}), at: Date.now() });
-    return { flow: f.id, app: key, back, ok, ...(error ? { error } : {}) };
+    return { flow: f.id, app: key, name, back, ...(f.target.outside ? { outside: true } : {}), ok, ...(error ? { error } : {}) };
   };
   // A different sign-in server answering than the one asked (RFC 9207) is refused.
   if (q.iss && f.as.issuer && ![f.as.issuer, f.as.metadataIssuer].some((i) => i && i.replace(/\/+$/, '') === q.iss!.replace(/\/+$/, '')))
     return done(false, 'The answer came from a different sign-in server than the one asked');
-  if (q.error) return done(false, q.error === 'access_denied' ? 'You did not allow access' : `${name} said: ${clip(q.error_description || q.error, 200)}`);
+  if (q.error) return done(false, q.error === 'access_denied' ? 'You did not allow access' : `${name} refused the sign-in: ${clip(q.error_description || q.error, 200)}`);
   if (!q.code) return done(false, 'No sign-in code came back');
   try {
     const t = await exchangeCode({ tokenEndpoint: f.as.token_endpoint, client: f.client, code: q.code, verifier: f.verifier, redirectUri: f.redirectUri, resource: f.resource });
     f.target.save({ ...t, token_endpoint: f.as.token_endpoint, ...(f.as.revocation_endpoint ? { revocation_endpoint: f.as.revocation_endpoint } : {}), issuer: f.as.issuer, resource: f.resource, client: f.client });
+    if (f.from === 'person') saveOwnClient(db, f.as.issuer, f.redirectUri, f.client);
     return done(true);
   } catch (e) {
-    // The sign-in server forgot the client it registered: register again next time.
-    if (f.registered && /invalid_client/.test((e as Error).message)) forgetClient(db, f.as.issuer, f.redirectUri);
+    // The sign-in server does not know the client (any more): registered again, or asked for again, next time.
+    if (/invalid_client/.test((e as Error).message)) (f.from === 'registered' ? forgetClient : forgetOwnClient)(db, f.as.issuer, f.redirectUri);
     return done(false, `Signing in did not finish: ${(e as Error).message}`);
   }
 }

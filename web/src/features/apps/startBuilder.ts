@@ -1,5 +1,5 @@
 // Starting a session with the App builder from the Apps pages, where the person has written what they want (the
-// Describe box, "No app does that yet", Ask an agent to design it or to fix it): its page opens at once with their
+// New app page, a search that found nothing that fits, Ask an agent to design it or to fix it): its page opens at once with their
 // message, as the start page starts one, on the program, account and permissions they picked last, in a new task
 // folder (an app built from scratch: in the folder of the web app made for it first). It thinks with its own tier (Best: the model Settings → Models → Tiers names for that program), as picking
 // it on the start page does; a program without tiers keeps the model picked last. What was picked is left as it was.

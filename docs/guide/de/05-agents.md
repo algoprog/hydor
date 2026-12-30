@@ -195,7 +195,7 @@ Für eine große Frage, die viele Suchen braucht, siehe Deep Research unter [Dee
 - Wenn du die App selbst änderst, baut er auf deiner Änderung auf.
 - Er verwendet den Skill app-builder.
 
-Die Seite „Apps“ startet ihre Sitzungen für dich: **Erstellen** unter **Beschreibe eine App und ein Agent erstellt sie**, **Einem Agenten beschreiben**, wenn keine App tut, wonach du gesucht hast, und **Agenten um einen Entwurf bitten** oder **Agenten um eine Korrektur bitten** unter **Bearbeiten** einer App starten jeweils sofort eine, mit deinen Worten (siehe [Eine eigene App erstellen](/guide/apps#make-your-own-app)).
+Die Seite „Apps“ startet ihre Sitzungen für dich: Was du unter **Was möchtest du erstellen?** schreibst, **Von einem Agenten erstellen lassen**, wenn keine App tut, wonach du gesucht hast, und **Agenten um einen Entwurf bitten** oder **Agenten um eine Korrektur bitten** unter **Bearbeiten** einer App starten jeweils sofort eine, mit deinen Worten (siehe [Eine eigene App erstellen](/guide/apps#make-your-own-app)).
 
 ## Einen Agenten erstellen
 

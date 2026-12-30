@@ -27,7 +27,8 @@ const topicOf = (loc: string) => (loc.startsWith('/guide/') ? decodeURIComponent
 /** Sections renamed since links to them were made, by topic (connected apps became connected accounts, 2 November 2026). */
 const RENAMED: Record<string, Record<string, string>> = {
   connections: {
-    'find-an-app-in-the-marketplace': 'find-a-service-in-the-marketplace',
+    'find-an-app-in-the-marketplace': 'find-a-service',
+    'find-a-service-in-the-marketplace': 'find-a-service',
     'connect-an-app': 'connect-a-service',
     'apps-with-nothing-to-enter': 'services-with-nothing-to-enter',
     'apps-that-take-a-key': 'services-that-take-a-key',
@@ -38,7 +39,8 @@ const RENAMED: Record<string, Record<string, string>> = {
     'disconnect-an-app': 'disconnect-an-account',
     'choose-the-apps-one-session-uses': 'choose-the-accounts-one-session-uses',
     'how-agents-use-connected-apps': 'how-agents-use-connected-accounts',
-    'add-an-app-to-the-marketplace': 'add-a-service-to-the-marketplace',
+    'add-an-app-to-the-marketplace': 'add-a-service-to-the-catalog',
+    'add-a-service-to-the-marketplace': 'add-a-service-to-the-catalog',
     'fill-in-a-form-a-connected-app-asks-for': 'fill-in-a-form-a-service-asks-for',
   },
   sessions: {

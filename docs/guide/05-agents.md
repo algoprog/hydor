@@ -195,7 +195,7 @@ For a big question that needs many searches, see deep research in [Deep research
 - When you change the app yourself, it builds on your change.
 - It uses the app-builder skill.
 
-The Apps page starts its sessions for you: **Make it** under **Describe an app, and an agent makes it**, **Describe it to an agent** when no app does what you searched for, and **Ask an agent to design it** or **Ask an agent to fix it** in an app's **Edit** each start one at once, with your words (see [Make your own app](/guide/apps#make-your-own-app)).
+The Apps page starts its sessions for you: what you write under **What do you want to make?**, **Have an agent make it** when no app does what you searched for, and **Ask an agent to design it** or **Ask an agent to fix it** in an app's **Edit** each start one at once, with your words (see [Make your own app](/guide/apps#make-your-own-app)).
 
 ## Make an agent
 

@@ -16,7 +16,7 @@ interface Result {
 }
 
 /** The order of groups after sessions, messages and memory. */
-const ORDER = ['Go to', 'Settings', 'Projects', 'Apps', 'Agents', 'Scheduled tasks', 'Skills', 'Plugins', 'Pages', 'Pictures, videos and audio', 'Connections', 'Guide', 'Actions', 'Themes'];
+const ORDER = ['Go to', 'Settings', 'Projects', 'Apps', 'Agents', 'Scheduled tasks', 'Skills', 'Plugins', 'Pages', 'Pictures, videos and audio', 'Connected apps', 'Guide', 'Actions', 'Themes'];
 
 const PLACES = ['sessions', 'messages', 'spaces', 'pages', 'templates', 'files', 'memory', 'tasks', 'assistants', 'skills', 'connections', 'settings', 'actions', 'guide'];
 
@@ -27,13 +27,13 @@ export async function describeAlike(ctx: Pick<Ctx, 'conn'>, alike: { id: string 
   const shipped = new Map(catalogItems().map((i) => [i.id, i]));
   const kinds = new Set(alike.map((a) => a.id.split(':')[0]));
   const get = <T>(path: string, want: string) => (kinds.has(want) ? ctx.conn.api<T>('GET', path).catch(() => null) : Promise.resolve(null));
-  const [apps, tasks, assts, skills, pgs, conns, spaces, guide, media, plugins] = await Promise.all([
+  const [apps, tasks, assts, skills, pgs, services, spaces, guide, media, plugins] = await Promise.all([
     get<{ apps?: { id: string; name: string }[]; templates?: { id: string; name: string }[] }>('/api/apps', 'app'),
     get<{ tasks?: { id: string; name: string }[] }>('/api/tasks', 'task'),
     get<{ assistants?: { id: string; name: string }[] } | { id: string; name: string }[]>('/api/assistants', 'asst'),
     get<{ skills?: { name: string }[] }>('/api/skillpack', 'skill'),
     get<{ pages?: { id: string; title: string }[] }>('/api/pages', 'page'),
-    get<{ connections?: { id: string; name: string }[] }>('/api/connections', 'conn'),
+    get<{ apps?: { id: string; name: string }[] }>('/api/connections/catalog', 'conn'),
     get<{ spaces?: { id: string; name: string }[] }>('/api/projects', 'space'),
     get<{ topics?: { id: string; title: string; sections: { id: string; title: string }[] }[] }>('/api/guide', 'guide'),
     get<{ items?: { id: string; title: string }[] }>('/api/media', 'media'),
@@ -76,7 +76,7 @@ export async function describeAlike(ctx: Pick<Ctx, 'conn'>, alike: { id: string 
       case 'media':
         return { group: 'Pictures, videos and audio', title: name(media?.items, tail, (t) => t.title) ?? id, path: `/media/${enc(tail)}` };
       case 'conn':
-        return { group: 'Connections', title: name(conns?.connections, tail, (t) => t.name) ?? id, path: '/apps/connected?tab=connected' };
+        return { group: 'Connected apps', title: name(services?.apps, tail, (t) => t.name) ?? tail, path: `/apps/connected/${enc(tail)}` };
       case 'space':
         return { group: 'Projects', title: name(spaces?.spaces, tail, (t) => t.name) ?? id, path: `/projects/${enc(tail)}` };
       case 'guide': {
@@ -94,7 +94,7 @@ export async function describeAlike(ctx: Pick<Ctx, 'conn'>, alike: { id: string 
 export const find: Area = {
   name: 'find',
   summary: 'Search everything',
-  help: 'Looks in your sessions and what was said in them, your memory, and (by meaning) the app’s pages and settings, your apps, agents, skills, projects and the guide. Each result is one line: its number, what it is, where it is. --open <n> opens the nth in your browser; --urls shows each address.',
+  help: 'Looks in your sessions and what was said in them, your memory, and (by meaning) the app’s pages and settings, your apps, services to connect, agents, skills, projects and the guide. Each result is one line: its number, what it is, where it is. --open <n> opens the nth in your browser; --urls shows each address.',
   group: 'this',
   bare: true,
   default: 'find',

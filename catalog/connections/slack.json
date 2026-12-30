@@ -14,7 +14,74 @@
   },
   "auth": {
     "type": "oauth",
-    "help": "Slack signs in only through a Slack app you make for your workspace (api.slack.com/apps): add this page’s callback address as its redirect URL, then enter its client ID and secret here."
+    "scopes": [
+      "search:read.public",
+      "search:read.private",
+      "search:read.mpim",
+      "search:read.im",
+      "search:read.files",
+      "search:read.users",
+      "channels:history",
+      "groups:history",
+      "mpim:history",
+      "im:history",
+      "channels:read",
+      "groups:read",
+      "mpim:read",
+      "im:read",
+      "users:read",
+      "chat:write",
+      "reactions:read",
+      "reactions:write",
+      "files:read",
+      "canvases:read",
+      "canvases:write"
+    ],
+    "issuer": "https://mcp.slack.com",
+    "loopback": "localhost",
+    "setup": {
+      "why": "Slack lets an assistant in only through an app in your own workspace. You make it once, and it opens already filled in.",
+      "steps": [
+        {
+          "do": "Make the app in Slack",
+          "text": "Slack opens with everything filled in. Choose your workspace, press **Next**, then **Create**.",
+          "open": {
+            "label": "Open Slack",
+            "url": "https://api.slack.com/apps?new_app=1",
+            "params": {
+              "manifest_json": {
+                "display_information": {
+                  "name": "Hydor",
+                  "description": "Lets my Hydor agents search, read and write in Slack for me"
+                },
+                "oauth_config": {
+                  "redirect_urls": [
+                    "{{callback}}"
+                  ],
+                  "scopes": {
+                    "user": "{{scopes}}"
+                  },
+                  "pkce_enabled": true
+                },
+                "settings": {
+                  "is_mcp_enabled": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "do": "Copy its Client ID",
+          "text": "It is on the page Slack shows next, under **App Credentials**.",
+          "ask": [
+            "clientId"
+          ],
+          "askWeb": [
+            "clientSecret"
+          ]
+        }
+      ]
+    }
   },
   "keywords": [
     "chat",
@@ -24,6 +91,7 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
-  }
+    "date": "2026-12-30"
+  },
+  "notes": "In some workspaces an admin has to approve the app before you can sign in."
 }

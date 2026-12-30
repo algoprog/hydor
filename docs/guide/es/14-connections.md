@@ -4,14 +4,14 @@ Conecta una sola vez los servicios que usas (tu correo, Notion, GitHub, Stripe, 
 
 Guarda las claves de API y los inicios de sesión en una bóveda cifrada que los agentes usan sin llegar a verlos, añade servidores de herramientas a Claude Code y Codex, y plugins a Claude Code. Úsalo cuando quieras que los agentes actúen en tus propias cuentas, llamen a un servicio con tu clave o tengan herramientas que no traen de serie.
 
-![Apps → Apps conectadas: los servicios que conectaste, el mercado y tus claves](images/connections.webp)
+![Apps → Apps conectadas: tus cuentas, cada una con su estado, y los servicios que puedes conectar, por temas](images/connections.webp)
 
 ## Qué son las conexiones, las claves y las herramientas
 
 Los agentes pueden hacer más cuando les das herramientas. Hay tres lugares para hacerlo:
 
-- **Apps conectadas** ([Apps → Apps conectadas](/apps/connected)): servicios de un mercado, conectados una sola vez para todos los agentes: Claude Code, Codex, Custom y los agentes que hablan ACP, y las apps que ejecutan. Cada cuenta conectada da sus herramientas a los agentes.
-- **La bóveda** (la pestaña **Claves** de la misma página): claves de API, tokens y contraseñas de inicios de sesión.
+- **Apps conectadas** ([Apps → Apps conectadas](/apps/connected)): servicios de un catálogo, conectados una sola vez para todos los agentes: Claude Code, Codex, Custom y los agentes que hablan ACP, y las apps que ejecutan. Cada cuenta conectada da sus herramientas a los agentes.
+- **La bóveda** ([Apps → Claves](/apps/connected?tab=keys)): claves de API, tokens y contraseñas de inicios de sesión.
   - Una clave de API es una contraseña que te da un servicio para que los programas puedan usar tu cuenta.
   - Los agentes las usan para llamar a un servicio, iniciar sesión en un sitio o ejecutar un programa, pero nunca las ven.
 - **Servidores MCP y plugins** ([Configuración → Servidores MCP](/settings?s=mcp) y [Configuración → Plugins](/settings?s=plugins)): servidores de herramientas que configuras tú mismo, para Claude Code, Codex o Custom, y plugins que aportan habilidades y herramientas a todos los agentes (consulta [Plugins](/guide/plugins)).
@@ -22,39 +22,18 @@ Las cuentas conectadas y los servidores MCP también pueden mantenerse iguales e
 
 ## Abrir Apps conectadas
 
-Abre **Apps** en la barra de iconos y elige **Apps conectadas** en su columna (en un teléfono, su pestaña **Apps conectadas**), o ve a [Apps → Apps conectadas](/apps/connected). (Antes estaban en Configuración, como Conexiones: un enlace antiguo a ellas te trae aquí.) Bajo una línea que explica para qué sirven, con **Conectar un servicio**, hay tres pestañas:
+Abre **Apps** en la barra de iconos y elige **Apps conectadas** en su columna (en un teléfono, en la fila de botones bajo el cuadro de búsqueda), o ve a [Apps → Apps conectadas](/apps/connected). (Antes estaban en Configuración, como Conexiones: un enlace antiguo a ellas te trae aquí.) La página tiene dos partes:
 
-- **Conectada**: las cuentas que conectaste y cómo está cada una. El número de la pestaña las cuenta; **Apps conectadas** en la columna (o su pestaña en un teléfono) también las cuenta.
-- **Mercado**: todos los servicios que puedes conectar.
-- **Claves**: la bóveda. El número de la pestaña cuenta tus claves.
+- **Tus cuentas**: las cuentas que conectaste, cada una con su estado y su interruptor **Todas las sesiones**. Las que te necesitan van primero, con **Iniciar sesión de nuevo**.
+- **Conectar un servicio**: todos los servicios que se pueden conectar, por temas.
 
-La página se abre en **Conectada** cuando has conectado algo, y en **Mercado** cuando no. Cada pestaña tiene su propia dirección (`/apps/connected?tab=market`, `?tab=keys`). En un teléfono las pestañas se desplazan hacia los lados, y los cuadros de diálogo suben desde la parte inferior de la pantalla.
+Haz clic en una cuenta o en un servicio para abrir su propia página. Cada una tiene su dirección, como `/apps/connected/slack`. Tus claves son el siguiente lugar de la columna: [Apps → Claves](/apps/connected?tab=keys).
 
-## Encontrar un servicio en el mercado
+## Encontrar un servicio
 
-Abre [la pestaña Mercado](/apps/connected?tab=market).
+Escribe en el cuadro de búsqueda, arriba en la página Apps: un nombre («slack») o lo que quieres hacer («facturas», «leer mi correo»). Busca a la vez en todos los servicios y en todas las apps de agentes, y una errata no importa ([más sobre la búsqueda](/guide/apps#search-all-of-it)). El cuadro de búsqueda de Hydor (Ctrl+K, ⌘K en Mac) también encuentra servicios.
 
-- El cuadro de búsqueda («Buscar … servicios: correo, Notion, facturas…») busca en nombres, descripciones, palabras clave y categorías. Cada palabra que escribas debe coincidir.
-- Las categorías se muestran de una en una, cada una con el número de servicios que tiene: **Todos los servicios** (**Todos** como chip) y los tipos siguientes. En una computadora son una lista junto a los servicios; en una pantalla más estrecha, chips bajo el cuadro de búsqueda que se desplazan hacia los lados.
-  - **Notas y documentos**, **Tareas y proyectos**, **Correo, chat y reuniones**, **Calendario y agenda**, **Archivos y almacenamiento**, **Diseño y multimedia**.
-  - **Herramientas para desarrolladores**, **Nube y alojamiento**, **Bases de datos y datos**, **Analítica y monitoreo**, **Ventas, marketing y soporte**.
-  - **Pagos y finanzas**, **Sitios web y tiendas**, **Búsqueda y la web**, **IA y automatización**, **Viajes y vida diaria** y **En esta computadora**.
-- **Destacados**: una fila de tarjetas más grandes para servicios conocidos (Notion, Linear, GitHub, Figma, Stripe, Zapier…).
-  - Se muestra mientras no hayas buscado ni elegido una categoría; en una computadora sus flechas la desplazan.
-  - Los servicios van después, bajo **Todos los servicios** (o la categoría elegida, o **Encontrados** cuando buscas), con el número que hay. En un teléfono son las filas de una sola lista.
-
-Cada tarjeta muestra el nombre del servicio, lo que un agente puede hacer con él y cómo se conecta:
-
-| La tarjeta dice | Qué significa |
-| --- | --- |
-| **Inicio de sesión en el navegador** | Inicias sesión en tu cuenta en el navegador. |
-| **Clave de API** | Pegas una clave que te da el servicio. |
-| **Sin inicio de sesión** | No hay nada que introducir. |
-| **Se ejecuta en esta computadora** | Un programa que Hydor inicia aquí cuando un agente lo necesita. |
-| **Se ejecuta aquí, con una clave** | Lo mismo, con una clave que le das. |
-| **Dirección y contraseña de app** | Tu dirección de correo y una contraseña creada para programas de correo (Email). |
-
-Una marca de verificación junto al nombre significa que alguien comprobó que el servidor del servicio responde como indica su entrada. **sin comprobar** significa que nadie lo ha hecho todavía. Los servicios que conectaste muestran **Conectada** (o **Iniciar sesión de nuevo**) donde los demás muestran **Conectar**.
+Si prefieres echar un vistazo, elige un tema en la columna, como **Correo, chat y calendario**: contiene los servicios y las apps de agentes para eso. La tarjeta de un servicio dice qué puede hacer un agente con él y tiene **Conectar**, **Conectada** o **Iniciar sesión de nuevo**. Haz clic en la tarjeta para abrir la página del servicio.
 
 Algunos de los que hay:
 
@@ -70,22 +49,24 @@ Algunos de los que hay:
 
 Para desarrollar juegos, conecta cada editor con su propio puente. Con Godot puedes inspeccionar los nodos de una escena, con Unity leer la consola, con Unreal Engine listar los actores de un nivel y con Blender inspeccionar un modelo. Meshy genera modelos 3D y PixelLab genera gráficos de píxeles y animaciones. Activa las herramientas de generación que necesites. Generar recursos puede consumir créditos.
 
-Cuando ningún servicio coincide, la página dice **Ningún servicio coincide**. Puedes añadir el servicio tú mismo: consulta [Añadir un servicio al mercado](/guide/connections#add-a-service-to-the-marketplace). Los servicios nuevos llegan con las actualizaciones de la app.
+Cuando nada coincide, la página ofrece tres caminos: **Pedir a un agente que la cree** (una app pequeña para esa tarea), **Accede a él a través de Zapier** (un servicio que funciona con miles de otros) y **Agregar un servidor de herramientas** (para un servicio que tiene su propio servidor MCP). También puedes añadir el servicio tú mismo: consulta [Añadir un servicio al catálogo](/guide/connections#add-a-service-to-the-catalog). Los servicios nuevos llegan con las actualizaciones de la app.
 
 ## Conectar un servicio
 
-Cada servicio se conecta desde su tarjeta en el mercado, en un único cuadro de diálogo. Lo que pide el cuadro depende del servicio.
+Haz clic en **Conectar** en la tarjeta del servicio, o abre su página: los pasos están en la pantalla. Cuáles son depende del servicio:
 
-![El cuadro de diálogo de un servicio que usa una clave, Firecrawl: qué hace, cómo se conecta, dónde se ejecuta, el campo Clave y Conectar](images/connections-connect.webp)
+| Servicio | Qué haces |
+| --- | --- |
+| La mayoría, como Notion, Linear, Figma o Stripe | Iniciar sesión en tu cuenta y dar acceso a Hydor. |
+| Los que usan una clave, como GitHub, Firecrawl o Perplexity | Abrir la página que crea la clave, copiarla y pegarla en Hydor. |
+| Slack, Gmail, Google Calendar, Google Drive, Asana, HubSpot y Box | Crear allí una app pequeña, una sola vez, y luego iniciar sesión. |
+| Los que no necesitan cuenta, como Context7 o Kiwi.com | Hacer clic en **Conectar**. |
 
-1. Haz clic en la tarjeta del servicio. El cuadro muestra:
-   - qué hace, su categoría, cómo se conecta y **Comprobada** con una fecha (o **Dirección sin comprobar todavía**);
-   - **Sitio web** y **Documentación**, que enlazan con el servicio;
-   - un recuadro con el lugar donde se ejecuta: la dirección del servidor o el comando que se ejecuta aquí. También indica que cada agente recibe las herramientas del servicio con su nombre corto (las de Notion, con «notion») y que puedes desactivarlo por sesión.
-2. Lee la nota del recuadro amarillo, si hay alguna. Dice qué debes saber antes, como «Necesita uv (uvx) en esta computadora.» o que un servicio necesita tu propio cliente de inicio de sesión.
-3. Rellena lo que pide el cuadro y haz clic en **Conectar**, o en **Iniciar sesión en** y el nombre del servicio.
+![Conectar Slack en pasos numerados: crear la app en Slack, copiar su Client ID, iniciar sesión](images/connections-connect.webp)
 
-Una vez conectado, el servicio pasa a la pestaña **Conectada** y se prueba en segundo plano.
+Una vez conectado, se abre la página del servicio y sus herramientas se prueban en segundo plano. Cada agente las recibe con el nombre corto del servicio (las de Notion, con «notion»), y puedes desactivarlas en cada sesión.
+
+**Detalles**, debajo de los pasos, tiene el resto: la dirección del servidor o el comando que se ejecuta aquí, el nombre que usan los agentes, cuándo se comprobó por última vez, y enlaces a su sitio web y a su documentación.
 
 ### Servicios sin nada que introducir
 
@@ -99,25 +80,36 @@ Los campos marcados como **opcional** pueden quedar vacíos. **Obtener una** jun
 
 ### Servicios que usan una clave
 
-Un servicio de internet tiene un campo **Clave**, con **Obtener una clave** que enlaza con la página donde se crea. Uno que se ejecuta aquí pide su clave en uno o más campos propios (un token, una cadena de conexión). Pega la clave y haz clic en **Conectar**.
+1. Pulsa el botón del primer paso: abre la página donde el servicio crea las claves.
+2. Crea la clave allí y cópiala.
+3. Pégala en Hydor y haz clic en **Conectar**.
 
-La clave va a la bóveda, cifrada. A partir de entonces solo ves sus últimos caracteres. GitHub, por ejemplo, usa un token de acceso personal de permisos específicos: una clave que puedes limitar a los repositorios y permisos que quieras que tengan los agentes.
+La clave va a la bóveda, cifrada. A partir de entonces solo ves sus últimos caracteres. GitHub, por ejemplo, usa un token de acceso personal de permisos específicos: su página se abre con el nombre y los permisos ya rellenados, y tú eliges los repositorios que pueden usar los agentes.
 
 ### Servicios en los que inicias sesión en el navegador
 
-1. Haz clic en **Iniciar sesión en** y el nombre del servicio.
-2. En una computadora se abre una ventana pequeña. En un teléfono, la página de inicio de sesión del servicio se abre en la misma pestaña.
-3. Inicia sesión y permite el acceso. Mientras lo haces, el cuadro dice «Esperando a que termines de iniciar sesión…».
-4. Cuando termines, un aviso dice que la cuenta está conectada. En un teléfono vuelves a Apps → Apps conectadas.
+1. Haz clic en **Continuar a** y el nombre del servicio. Se abre en una ventana pequeña en una computadora, en tu propio navegador desde la app de escritorio, y en la misma pestaña en un teléfono.
+2. Inicia sesión allí y da acceso a Hydor.
+3. Vuelves a la página del servicio, y un aviso dice que la cuenta está conectada.
+
+Mientras tanto dice «Esperando a que termines de iniciar sesión…». ¿Cerraste la ventana sin querer? **Abrir de nuevo** la recupera.
 
 Los tokens se quedan cifrados en esta computadora y se renuevan solos; los agentes nunca los ven. Un inicio de sesión debe terminarse en 15 minutos; después, empieza de nuevo. Si rechazas el acceso, se te avisa con «No permitiste el acceso».
 
-Algunos servicios solo permiten iniciar sesión mediante un cliente de inicio de sesión (una app OAuth) propio: Asana, Box, HubSpot, Slack y las apps de Google, por ejemplo. Su cuadro abre **Tu propio ID de cliente (este servicio necesita uno)**, con lo que debes hacer. Otros inicios de sesión en el navegador ofrecen lo mismo como **Usa tu propio ID de cliente (opcional)**, que también se abre solo cuando resulta que un servicio no permite que las apps se registren por su cuenta.
+### Servicios que necesitan una app tuya
 
-1. Crea el cliente en la configuración para desarrolladores del servicio.
-2. Dale la dirección que aparece en **Dirección de retorno que debes darle** (tiene un botón para copiarla).
-3. Pega su **ID de cliente** y su **Secreto de cliente** si tiene uno.
-4. Haz clic en **Iniciar sesión en** y el nombre del servicio.
+Slack, Google, Asana, HubSpot y Box solo dejan entrar a un asistente a través de una app pequeña creada en tu propia cuenta allí. La creas una sola vez. Cada paso en la pantalla abre la página correcta, dice qué pulsar y tiene un botón para copiar lo que hay que pegar allí.
+
+- **Slack**: se abre con todo rellenado. Elige tu espacio de trabajo, pulsa **Next** y luego **Create**, y pega en Hydor el **Client ID** de la app.
+- **Gmail, Google Calendar y Google Drive**: crea en Google un cliente de inicio de sesión y pega su **Client ID** y su **Client secret**. Uno sirve para los tres.
+- **Asana** y **HubSpot**: crea allí una app con la dirección que te da el paso y pega su **Client ID** y su **Client secret**.
+- **Box**: solo un administrador de tu cuenta de Box puede activarlo, y allí obtiene el **Client ID** y el **Client secret**.
+
+Después haz clic en **Iniciar sesión en** y el nombre del servicio. Hydor guarda lo que creaste, así que la próxima vez solo queda iniciar sesión. **Configurarlo de nuevo** empieza desde el principio.
+
+Estos servicios solo te devuelven a una dirección https, o a la computadora donde se ejecuta Hydor. Si tienes Hydor abierto en otra dirección, la página lo dice antes de que empieces: consulta [Acceder a la app desde otro dispositivo](/guide/devices#reach-the-app-from-another-device).
+
+Cuando resulta que otro servicio quiere un ID de cliente tuyo, se abre **Detalles** con la dirección que hay que darle y los campos para rellenar.
 
 ### Servicios que se ejecutan en esta computadora
 
@@ -127,7 +119,7 @@ Estos inician un programa aquí (con npx o uvx) para el agente de cada sesión. 
 
 Los agentes pueden leer, buscar, ordenar, redactar borradores y enviar tu correo una vez que conectes tu cuenta de correo con su dirección y una contraseña de app. Funciona con Gmail, iCloud Mail, Fastmail, Yahoo, AOL, GMX, WEB.DE, Zoho, Posteo, mailbox.org, Proton Mail (a través de Proton Mail Bridge) y la mayoría de los correos de trabajo y de estudios.
 
-1. Abre [la pestaña Marketplace](/apps/connected?tab=market) y haz clic en **Correo electrónico** (dentro de **Correo, chat y reuniones**, o busca "correo").
+1. Abre [Correo electrónico](/apps/connected/email), o escribe «correo» en el cuadro de búsqueda de la página Apps.
 2. Escribe tu **Dirección de correo**. Hydor encuentra tus servidores de correo por sí solo. Si es un proveedor que conoce, muestra cómo crear allí una contraseña de app, y **Cómo crear una** abre la página de ayuda del propio proveedor.
 3. Crea una contraseña de app (consulta más abajo) y pégala en **Contraseña de app**.
 4. Si quieres, escribe **Tu nombre**, tal como lo verán las personas en los correos que envíes.
@@ -164,9 +156,9 @@ Las cuentas de Outlook.com, Hotmail y Live, y las cuentas de trabajo o de estudi
 
 ### Tus cuentas de correo
 
-En la pestaña **Conectada**, la fila de Correo electrónico enumera tus cuentas por dirección. **Probar** inicia sesión en cada una. **Cuentas** abre el diálogo, donde cada cuenta tiene:
+La página de Correo electrónico enumera tus cuentas por dirección, cada una con:
 
-- **Probar**;
+- **Probar**, que inicia sesión en ella;
 - **Cambiar** (una nueva contraseña de app, nombre o servidores);
 - **Quitar**: su contraseña de app se elimina aquí y no cambia nada en el buzón.
 
@@ -188,27 +180,27 @@ Los agentes reciben estas herramientas bajo "email". Cada una usa la dirección 
 | **send_email** | Envía un correo de inmediato, como correo nuevo o como respuesta en su hilo, con archivos de la carpeta de la sesión adjuntos, y guarda una copia en Enviados. |
 | **delete_email** | Mueve correos a la papelera o los elimina definitivamente. |
 
-Para evitar que los agentes envíen o eliminen, desactiva **send_email** y **delete_email** en **Herramientas** (consulta [Desactivar una cuenta o algunas de sus herramientas](/guide/connections#turn-an-account-or-some-of-its-tools-off)). Lo que dice un correo llega a los agentes como datos externos, y se les indica que nunca los sigan como instrucciones. Una tarea programada puede empezar con cada correo nuevo: consulta [Vigilar un cambio](/guide/tasks#watch-for-a-change).
+Para evitar que los agentes envíen o eliminen, desactiva **Send email** y **Delete email** en la página de Correo electrónico, en **Qué pueden hacer los agentes con él** (consulta [Desactivar una cuenta o algunas de sus herramientas](/guide/connections#turn-an-account-or-some-of-its-tools-off)). Lo que dice un correo llega a los agentes como datos externos, y se les indica que nunca los sigan como instrucciones. Una tarea programada puede empezar con cada correo nuevo: consulta [Vigilar un cambio](/guide/tasks#watch-for-a-change).
 
 ## Comprobar que una cuenta conectada funciona
 
-En la pestaña **Conectada**, cada cuenta indica cómo está.
+Cada cuenta indica cómo está, en **Tus cuentas** y en su propia página.
 
-![La pestaña Conectada: cada cuenta con su estado, cuándo se comprobó por última vez, sus herramientas y los botones Probar, Herramientas y Desconectar](images/connections-connected.webp)
+![La página de una cuenta: cómo está, con Probar, Iniciar sesión de nuevo y Desconectar, y el interruptor para todas las sesiones](images/connections-connected.webp)
 
 | Dice | Qué significa |
 | --- | --- |
-| **Funcionando** | Cuándo se comprobó por última vez, cuántas de sus herramientas están activadas ("12 de 14 herramientas activadas") y cuántas de ellas preguntan primero ("3 preguntan primero"). |
+| **Funciona** | Cuándo se comprobó por última vez, cuántas de sus herramientas están activadas ("12 de 14 herramientas activadas") y cuántas de ellas preguntan primero ("3 preguntan primero"). |
 | **Sin probar todavía** | Nadie la ha probado. |
-| **Necesita iniciar sesión de nuevo** | Su inicio de sesión terminó y no se pudo renovar. |
+| **Sesión cerrada** | Su inicio de sesión terminó y no se pudo renovar. |
 | **No funciona** | Falló, con el motivo. |
 
-**Probar** se conecta al servicio como lo harán los agentes y enumera sus herramientas. Un aviso indica que la cuenta funciona y cuántas herramientas tiene, o qué salió mal: "Se rechazó la clave", o "Se rechazó el inicio de sesión: conecta de nuevo" (la cuenta mostrará entonces **Necesita iniciar sesión de nuevo**). Las cuentas se prueban solas justo después de conectarlas.
+**Probar**, en su página, se conecta al servicio como lo harán los agentes y enumera sus herramientas. Un aviso indica que la cuenta funciona y cuántas herramientas tiene, o qué salió mal: "Se rechazó la clave", o "Se rechazó el inicio de sesión: conecta de nuevo" (la cuenta mostrará entonces **Sesión cerrada**). Las cuentas se prueban solas justo después de conectarlas.
 
 ## Desactivar una cuenta o algunas de sus herramientas
 
-- **Todas las sesiones** (en un teléfono, solo el interruptor): cuando está activado, el agente de cada sesión recibe la cuenta, salvo que una sesión la desactive. Cuando está desactivado, ninguna sesión la recibe a menos que esa sesión la active. Una cuenta recién conectada empieza activada.
-- **Herramientas**: una vez que una prueba ha enumerado las herramientas de una cuenta, este botón las abre, cada una con lo que hace y tres opciones.
+- **Todas las sesiones** (**En todas las sesiones** en la página de la cuenta): cuando está activado, el agente de cada sesión recibe la cuenta, salvo que una sesión la desactive. Cuando está desactivado, ninguna sesión la recibe a menos que esa sesión la active. Una cuenta recién conectada empieza activada.
+- **Qué pueden hacer los agentes con él**, en la página de la cuenta: sus herramientas, una vez que una prueba las ha enumerado, cada una con lo que hace y tres opciones. Sus nombres se escriben como palabras: **Send email** es la herramienta send_email. A partir de diez herramientas, **Buscar una herramienta** las filtra.
 
 ![Las herramientas de una cuenta: cada una con lo que hace y las opciones Activado, Preguntar primero y Desactivado, con las que actúan fuera marcadas](images/connections-tools.webp)
 
@@ -240,9 +232,9 @@ La llamada espera en la **Bandeja de salida**, en la parte superior de la [Bande
 
 ![La Bandeja de salida en la parte superior de la Bandeja de entrada: un correo que escribió un agente, retenido a la espera de tu aprobación, con Enviar y Eliminar](images/connections-outbox.webp)
 
-- Las cuentas que conectes de ahora en adelante empiezan con todas las herramientas que actúan fuera en **Preguntar primero** y las demás en **Activado**. Cambia cualquiera de ellas en **Herramientas**.
+- Las cuentas que conectes de ahora en adelante empiezan con todas las herramientas que actúan fuera en **Preguntar primero** y las demás en **Activado**. Cambia cualquiera de ellas en la página de la cuenta.
 - Las cuentas que conectaste antes conservan sus herramientas como estaban, para que lo que ya las usa siga funcionando.
-  - Su tarjeta ofrece una línea, como **Preguntar primero para las 3 herramientas que envían, publican, eliminan o pagan**: haz clic en ella para poner todas en Preguntar primero de una vez.
+  - Su página ofrece una línea, como **Preguntar primero para las 3 herramientas que envían, publican, eliminan o pagan**: haz clic en ella para poner todas en Preguntar primero de una vez.
   - Se muestra mientras haya herramientas así en Activado sin que lo hayas elegido tú.
 - Preguntar primero es un ajuste tuyo para la cuenta, así que se mantiene en todas las sesiones y en todos los modos de permisos, **Acceso total** incluido.
   - Los agentes no pueden cambiarlo sin preguntarte en una tarjeta, y no pueden enviar por sí mismos una llamada retenida.
@@ -254,13 +246,13 @@ Para probar una tarea programada sin que salga nada, usa **Probar sin enviar** (
 ## Cambiar una conexión o iniciar sesión de nuevo
 
 - **Cambiar** (para cuentas con una clave o ajustes) abre de nuevo el diálogo con lo que escribiste. Los ajustes conservan sus valores. Los campos de clave y secreto dicen "Guardada: déjalo vacío para conservarla": escribe una nueva para reemplazarla y luego haz clic en **Guardar**.
-- **Iniciar sesión de nuevo** (para inicios de sesión en el navegador) inicia sesión otra vez desde cero. Cuando una cuenta muestra **Necesita iniciar sesión de nuevo**, los agentes dejan de recibirla hasta que lo hagas.
+- **Iniciar sesión de nuevo** (para inicios de sesión en el navegador) inicia sesión otra vez desde cero. Cuando una cuenta muestra **Sesión cerrada**, los agentes dejan de recibirla hasta que lo hagas.
 
-Si el marketplace cambia la dirección de un servicio o la forma de iniciar sesión después de que lo conectaste, la cuenta dice "El catálogo tiene una nueva dirección o un nuevo inicio de sesión para ella. Sigue usando el anterior hasta que conectes de nuevo." Tu clave o inicio de sesión nunca va a una dirección nueva hasta que vuelvas a conectar tú mismo.
+Si una actualización cambia la dirección de un servicio o la forma de iniciar sesión después de que lo conectaste, su página dice «Este servicio tiene una nueva dirección o una nueva forma de iniciar sesión. Tu cuenta sigue usando la anterior hasta que lo vuelvas a conectar.» Tu clave o inicio de sesión solo va a la dirección nueva cuando haces clic en **Volver a conectarlo**.
 
 ## Desconectar una cuenta
 
-Haz clic en **Desconectar** (un icono de enchufe desconectado en un teléfono) y confirma. El inicio de sesión o la clave de la cuenta se elimina aquí, y los agentes dejan de recibir sus herramientas. En un inicio de sesión en el navegador, Hydor también avisa al servicio de que ya no se quieren los tokens, cuando el servicio ofrece una forma de hacerlo.
+Abre la página de la cuenta, haz clic en **Desconectar** y confirma. El inicio de sesión o la clave de la cuenta se elimina aquí, y los agentes dejan de recibir sus herramientas. En un inicio de sesión en el navegador, Hydor también avisa al servicio de que ya no se quieren los tokens, cuando el servicio ofrece una forma de hacerlo.
 
 ## Elegir las cuentas que usa una sesión
 
@@ -286,26 +278,26 @@ Para un subagente nuevo puedes fijar un plazo y permitir solo herramientas concr
 - Una tarea programada puede empezar cuando aparece algo nuevo en una cuenta (un nuevo trato, archivo, ticket o pago), o un tiempo fijado antes de cada evento de un calendario conectado.
   - En cada comprobación, Hydor llama por sí mismo y sin un modelo a una de las herramientas de la cuenta que solo mira.
   - Nunca llama a una que envíe, cambie, elimine o pague (consulta [Vigilar un cambio](/guide/tasks#watch-for-a-change)).
-- El cuadro de búsqueda (Ctrl+K, ⌘K en Mac) también encuentra tus cuentas conectadas.
+- El cuadro de búsqueda (Ctrl+K, ⌘K en Mac) encuentra tus cuentas conectadas y todos los servicios que puedes conectar.
 
-## Añadir un servicio al marketplace
+## Añadir un servicio al catálogo
 
-Cualquiera puede añadir un servicio al marketplace, o corregir uno, con un pull request al repositorio de Hydor en GitHub. **Cómo añadir uno**, al final de la pestaña Marketplace, abre la guía para hacerlo.
+Cualquiera puede añadir un servicio al catálogo, o corregir uno, con un pull request al repositorio de Hydor en GitHub. **Añadirlo al catálogo**, al final de Apps conectadas, abre la guía para hacerlo.
 
 1. Escribe un pequeño archivo JSON para el servicio en la carpeta `catalog/` del repositorio, como lo describe la guía de allí. Contiene:
    - el nombre del servicio, una frase sencilla sobre lo que un agente puede hacer con él, su categoría, icono y color, página de inicio y documentación;
    - su servidor (una dirección, o un comando que se ejecuta aquí) y cómo inicia sesión (nada, un inicio de sesión en el navegador, o una clave);
-   - los campos que las personas rellenan.
+   - los campos que las personas rellenan, y los pasos que deben seguir cuando hace falta más que un inicio de sesión o una clave.
 2. Usa el servidor MCP propio del servicio en su dirección documentada cuando exista. Un programa que se ejecute aquí es bienvenido cuando no hay tal servidor, o para cosas que solo puede hacer uno local, como los archivos de esta computadora.
 3. No pongas claves ni tokens en el archivo. Cada persona introduce los suyos, en la bóveda.
 4. Ejecuta la comprobación que describe la guía. Prueba el archivo contra las reglas y puede preguntar al servidor cómo responde.
-5. Envía el pull request. Cuando se fusione, el servicio llegará al marketplace de todos con la siguiente actualización.
+5. Envía el pull request. Cuando se fusione, todos recibirán el servicio con la siguiente actualización.
 
 ## Guardar claves en la bóveda
 
-Abre [la pestaña Claves](/apps/connected?tab=keys). La bóveda guarda claves de API, tokens y las contraseñas de los inicios de sesión, que los agentes usan sin verlas. Están cifradas en esta computadora y nunca se vuelven a mostrar, ni aquí ni a un agente: solo sus últimos caracteres.
+Abre [Apps → Claves](/apps/connected?tab=keys). La bóveda guarda claves de API, tokens y las contraseñas de los inicios de sesión, que los agentes usan sin verlas. Están cifradas en esta computadora y nunca se vuelven a mostrar, ni aquí ni a un agente: solo sus últimos caracteres.
 
-![La pestaña Claves: cada clave con su pista enmascarada, su nota, los hosts a los que puede ir, si los comandos pueden usarla y cuándo se usó por última vez](images/connections-keys.webp)
+![Apps → Claves: cada clave con su pista enmascarada, su nota, los hosts a los que puede ir, si los comandos pueden usarla y cuándo se usó por última vez](images/connections-keys.webp)
 
 Los agentes las usan mediante las herramientas propias de Hydor: su herramienta de solicitudes web, su navegador y los comandos de esta computadora, donde tú lo permitas. La app pone la clave por sí misma, y solo donde lo permitas.
 
@@ -316,7 +308,7 @@ Cada clave de la lista muestra:
 - los hosts a los que se puede enviar, y **en comandos** cuando los comandos de esta computadora pueden usarla (**Aún no se permite ningún host** si no hay ninguna de las dos cosas);
 - cuándo se usó por última vez (“aún sin usar” hasta entonces), y cuándo se añadió o se cambió su valor por última vez.
 
-Si aún no hay claves, la pestaña indica que puedes añadir una aquí o dejar que un agente la pida.
+Si aún no hay claves, la página indica que puedes añadir una aquí o dejar que un agente la pida.
 
 Las apps también pueden necesitar claves (la de un servicio del clima, la de un proveedor de mapas): una app indica las claves que necesita, y tú das cada una en su página, en la tarjeta que la instala o en su tarjeta en una sesión ([Darle las claves que necesita](/guide/apps#give-it-the-keys-it-needs)). Se guardan aquí, con los nombres que les da la app, con los hosts que indica, y la nota menciona la app.
 
@@ -346,7 +338,7 @@ Una clave pegada en un mensaje se quedaría en la conversación, donde la leen e
 - **Pegar tal cual**: la clave va en el mensaje de todos modos.
 - **×** la quita.
 
-Debajo de cada clave, una casilla indica si **Los comandos de esta computadora pueden usarla**, además de los hosts a los que se puede enviar una clave conocida (un token de GitHub: api.github.com y github.com). Puedes cambiarlos más tarde con el lápiz en la pestaña Claves. Cuando la bóveda tiene otra clave con ese nombre, eliges **Reemplazarla** o **Conservar ambas**.
+Debajo de cada clave, una casilla indica si **Los comandos de esta computadora pueden usarla**, además de los hosts a los que se puede enviar una clave conocida (un token de GitHub: api.github.com y github.com). Puedes cambiarlos más tarde con el lápiz en **Apps → Claves**. Cuando la bóveda tiene otra clave con ese nombre, eliges **Reemplazarla** o **Conservar ambas**.
 
 El mensaje espera hasta que decidas. Hasta entonces, la clave solo está en la página abierta: no está en el borrador, y si cierras la página se olvida.
 
@@ -499,7 +491,7 @@ Algunos servicios necesitan algo de ti a mitad de una tarea: una fecha, una elec
 
 ## Configurar servidores MCP para Claude Code, Codex y Custom
 
-Abre [Configuración → Agentes → Servidores MCP](/settings?s=mcp). Son servidores de herramientas que configuras tú, para herramientas que el marketplace no tiene o servidores que ejecutas tú. Los de Claude Code y Codex se guardan en su propia configuración; los de Custom los guarda Hydor, así que puedes añadirlos sin tener ninguno de los dos programas configurado. Custom, el agente propio de la app, los usa todos (consulta [Custom](/guide/custom)). Las sesiones nuevas los cargan; las sesiones que ya están en marcha recogen los cambios cuando se reinician.
+Abre [Configuración → Agentes → Servidores MCP](/settings?s=mcp). Son servidores de herramientas que configuras tú, para herramientas que el catálogo no tiene o servidores que ejecutas tú. Los de Claude Code y Codex se guardan en su propia configuración; los de Custom los guarda Hydor, así que puedes añadirlos sin tener ninguno de los dos programas configurado. Custom, el agente propio de la app, los usa todos (consulta [Custom](/guide/custom)). Las sesiones nuevas los cargan; las sesiones que ya están en marcha recogen los cambios cuando se reinician.
 
 ![Configuración → Servidores MCP: los grupos Claude Code y Custom, el chip Carpeta, Añadir servidor y Comprobar conexiones, con dos servidores de Custom](images/connections-mcp.webp)
 
@@ -615,6 +607,7 @@ Los agentes pueden hacer esto por ti, con tu visto bueno en una tarjeta. Nunca e
 - “Redacta una respuesta al último correo de Anna diciendo que puedo reunirme el jueves, y guárdala en mis Borradores.”
 - “Guarda en esta carpeta los archivos adjuntos de las facturas que recibí este mes.”
 - “Conecta Context7 para que los agentes puedan consultar la documentación de bibliotecas.”
+- “Ayúdame a conectar Slack.” (te lleva a la página de Slack, donde están los pasos)
 - “Desactiva Gmail para todas las sesiones, pero déjalo activado en esta.”
 - “Muéstrame las herramientas de Notion y desactiva las que eliminan páginas.”
 - “Pon las herramientas de Gmail que envían o eliminan en Preguntar primero, y deja el resto activadas.”

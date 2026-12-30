@@ -22,7 +22,29 @@
       "access_type": "offline",
       "prompt": "consent"
     },
-    "help": "Google’s MCP servers are a developer preview: make an OAuth client (a web application) in Google Cloud with this page’s callback address, turn on the Gmail API, and enter its client ID and secret here."
+    "issuer": "https://accounts.google.com",
+    "setup": {
+      "why": "Google lets a program in only with a sign-in you make for it. You make it once: it then works for Gmail, Google Calendar and Google Drive.",
+      "steps": [
+        {
+          "do": "Make the sign-in at Google",
+          "text": "Keep **Create a new project** and the type **Web application**. Under **Authorized redirect URIs** press **Add URI** and paste this address. Then accept the policy and press **Continue**.",
+          "open": {
+            "label": "Open Google Cloud",
+            "url": "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=web&isAgent=true"
+          },
+          "copy": "callback"
+        },
+        {
+          "do": "Copy what Google shows",
+          "text": "After up to a minute a window shows the **Client ID** and the **Client secret**.",
+          "ask": [
+            "clientId",
+            "clientSecret"
+          ]
+        }
+      ]
+    }
   },
   "keywords": [
     "email",
@@ -32,7 +54,6 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
-  },
-  "notes": "Google’s preview: it needs your own OAuth client from Google Cloud."
+    "date": "2026-12-30"
+  }
 }

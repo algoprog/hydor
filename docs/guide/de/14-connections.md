@@ -4,14 +4,14 @@ Verbinde die Dienste, die du nutzt (deine E-Mail, Notion, GitHub, Stripe, einen 
 
 Bewahre API-Keys und Anmeldungen in einem verschlüsselten Tresor auf, den Agenten nutzen, ohne sie je zu sehen, füge Tool-Server zu Claude Code und Codex hinzu und Plugins zu Claude Code. Nutze das, wenn Agenten in deinen eigenen Konten handeln, einen Dienst mit deinem Key aufrufen oder Tools bekommen sollen, die sie nicht von Haus aus mitbringen.
 
-![Apps → Verbundene Apps: die Dienste, die du verbunden hast, der Marktplatz und deine Keys](images/connections.webp)
+![Apps → Verbundene Apps: deine Konten, jedes mit seinem Zustand, und die Dienste zum Verbinden, nach Themen](images/connections.webp)
 
 ## Was Verbindungen, Keys und Tools sind
 
 Agenten können mehr, wenn du ihnen Tools gibst. Dafür gibt es drei Orte:
 
-- **Verbundene Apps** ([Apps → Verbundene Apps](/apps/connected)): Dienste aus einem Marktplatz, einmal für alle Agenten verbunden: Claude Code, Codex, Custom und die Agenten, die ACP sprechen, sowie die Apps, die sie ausführen. Jedes verbundene Konto gibt den Agenten seine Tools.
-- **Der Tresor** (der Tab **Keys** derselben Seite): API-Keys, Tokens und die Passwörter von Anmeldungen.
+- **Verbundene Apps** ([Apps → Verbundene Apps](/apps/connected)): Dienste aus einem Katalog, einmal für alle Agenten verbunden: Claude Code, Codex, Custom und die Agenten, die ACP sprechen, sowie die Apps, die sie ausführen. Jedes verbundene Konto gibt den Agenten seine Tools.
+- **Der Tresor** ([Apps → Keys](/apps/connected?tab=keys)): API-Keys, Tokens und die Passwörter von Anmeldungen.
   - Ein API-Key ist ein Passwort, das ein Dienst dir gibt, damit Programme dein Konto nutzen können.
   - Agenten verwenden diese, um einen Dienst aufzurufen, sich auf einer Website anzumelden oder ein Programm auszuführen, sehen sie aber nie.
 - **MCP-Server und Plugins** ([Einstellungen → MCP-Server](/settings?s=mcp) und [Einstellungen → Plugins](/settings?s=plugins)): Tool-Server, die du selbst einrichtest, für Claude Code, Codex oder Custom, und Plugins, die Skills und Tools für jeden Agenten mitbringen (siehe [Plugins](/guide/plugins)).
@@ -22,39 +22,18 @@ Verbundene Konten und MCP-Server lassen sich auch auf einem anderen Computer gle
 
 ## Verbundene Apps öffnen
 
-Öffne **Apps** in der Leiste und wähle **Verbundene Apps** in der Spalte (auf dem Smartphone den Tab **Verbundene Apps**), oder gehe zu [Apps → Verbundene Apps](/apps/connected). (Sie waren früher in den Einstellungen, als „Verbindungen“: Ein alter Link dorthin führt hierher.) Unter einer Zeile dazu, wofür sie gedacht sind, mit **Dienst verbinden**, gibt es drei Tabs:
+Öffne **Apps** in der Leiste und wähle **Verbundene Apps** in der Spalte (auf dem Smartphone in der Reihe der Schaltflächen unter dem Suchfeld), oder gehe zu [Apps → Verbundene Apps](/apps/connected). (Sie waren früher in den Einstellungen, als „Verbindungen“: Ein alter Link dorthin führt hierher.) Die Seite hat zwei Teile:
 
-- **Verbunden**: die Konten, die du verbunden hast, und wie es jedem geht. Die Zahl auf dem Tab zählt sie; **Verbundene Apps** in der Spalte (oder der Tab auf dem Smartphone) zählt sie ebenfalls.
-- **Marktplatz**: jeder Dienst, den du verbinden kannst.
-- **Keys**: der Tresor. Die Zahl auf dem Tab zählt deine Keys.
+- **Deine Konten**: die Konten, die du verbunden hast, jedes mit seinem Zustand und seinem Schalter **Für alle Sitzungen**. Die, die dich brauchen, stehen zuerst, mit **Erneut anmelden**.
+- **Dienst verbinden**: alle Dienste, die sich verbinden lassen, nach Themen.
 
-Die Seite öffnet sich auf **Verbunden**, wenn du etwas verbunden hast, und auf **Marktplatz**, wenn nicht. Jeder Tab hat eine eigene Adresse (`/apps/connected?tab=market`, `?tab=keys`). Auf dem Smartphone scrollen die Tabs seitwärts, und Dialoge fahren vom unteren Bildschirmrand hoch.
+Klicke auf ein Konto oder einen Dienst, um seine eigene Seite zu öffnen. Jede hat eine Adresse, etwa `/apps/connected/slack`. Deine Keys sind der nächste Ort in der Spalte: [Apps → Keys](/apps/connected?tab=keys).
 
-## Einen Dienst im Marktplatz finden
+## Einen Dienst finden
 
-Öffne [den Tab „Marktplatz“](/apps/connected?tab=market).
+Tippe in das Suchfeld oben auf der Seite „Apps“: einen Namen („slack“) oder was du tun möchtest („Rechnungen“, „meine Mails lesen“). Es durchsucht alle Dienste und alle Agenten-Apps auf einmal, und ein Tippfehler macht nichts ([mehr zur Suche](/guide/apps#search-all-of-it)). Auch das Suchfeld von Hydor selbst (Strg+K, ⌘K auf einem Mac) findet Dienste.
 
-- Das Suchfeld („Search … services: mail, Notion, invoices…“) durchsucht Namen, Beschreibungen, Stichwörter und Kategorien. Jedes Wort, das du eingibst, muss passen.
-- Die Kategorien erscheinen einzeln, jeweils mit der Anzahl ihrer Dienste: **Alle Dienste** (**Alle** als Chip) und die folgenden Arten. Auf einem Computer sind sie eine Liste neben den Diensten; auf einem schmaleren Bildschirm Chips unter dem Suchfeld, die seitwärts scrollen.
-  - **Notizen und Dokumente**, **Aufgaben & Projekte**, **E-Mail, Chat und Besprechungen**, **Kalender und Terminplanung**, **Dateien und Speicher**, **Design & Medien**.
-  - **Entwicklertools**, **Cloud & Hosting**, **Datenbanken & Daten**, **Analyse und Überwachung**, **Vertrieb, Marketing und Support**.
-  - **Zahlungen und Finanzen**, **Websites und Shops**, **Suche und das Web**, **KI & Automatisierung**, **Reisen und Alltag** und **Auf diesem Computer**.
-- **Hervorgehoben**: eine Reihe größerer Karten für bekannte Dienste (Notion, Linear, GitHub, Figma, Stripe, Zapier …).
-  - Sie erscheint, solange du nicht gesucht oder eine Kategorie gewählt hast; auf einem Computer scrollst du sie mit den Pfeilen.
-  - Die Dienste folgen unter **Alle Dienste** (oder der gewählten Kategorie, oder **Gefunden**, wenn du suchst), mit ihrer Anzahl. Auf dem Smartphone sind sie die Zeilen einer einzigen Liste.
-
-Jede Karte zeigt den Namen des Dienstes, was ein Agent damit tun kann und wie er sich verbindet:
-
-| Die Karte sagt | Was es bedeutet |
-| --- | --- |
-| **Browser-Anmeldung** | Du meldest dich im Browser bei deinem Konto an. |
-| **API-Key** | Du fügst einen Key ein, den der Dienst dir gibt. |
-| **Keine Anmeldung** | Du musst nichts eingeben. |
-| **Läuft auf diesem Computer** | Ein Programm, das Hydor hier startet, wenn ein Agent es braucht. |
-| **Läuft hier mit einem Key** | Dasselbe, mit einem Key, den du angibst. |
-| **Adresse und App-Passwort** | Deine E-Mail-Adresse und ein Passwort, das für Mailprogramme erstellt wurde (E-Mail). |
-
-Ein Häkchen neben dem Namen bedeutet, dass jemand geprüft hat, dass der Server des Dienstes so antwortet, wie sein Eintrag sagt. **nicht geprüft** bedeutet, dass das noch niemand getan hat. Dienste, die du verbunden hast, zeigen **Verbunden** (oder **Erneut anmelden**), wo die anderen **Verbinden** zeigen.
+Wenn du dich lieber umsehen möchtest, wähle in der Spalte ein Thema, etwa **Mail, Chat & Kalender**: Es enthält die Dienste und die Agenten-Apps dafür. Die Karte eines Dienstes sagt, was ein Agent damit tun kann, und hat **Verbinden**, **Verbunden** oder **Erneut anmelden**. Klicke auf die Karte, um die Seite des Dienstes zu öffnen.
 
 Einiges von dem, was es dort gibt:
 
@@ -70,22 +49,24 @@ Einiges von dem, was es dort gibt:
 
 Für die Spieleentwicklung verbindest du jeden Editor über seine eigene Schnittstelle. Mit Godot kannst du Szenenknoten untersuchen, mit Unity die Konsole lesen, mit Unreal Engine die Actors eines Levels auflisten und mit Blender ein Modell untersuchen. Meshy erzeugt 3D-Modelle, PixelLab Pixelgrafiken und Animationen. Aktiviere die Werkzeuge, die du dafür brauchst. Beim Erzeugen können Credits anfallen.
 
-Wenn kein Dienst passt, zeigt die Seite **Kein passender Dienst**. Du kannst den Dienst selbst hinzufügen: siehe [Einen Dienst zum Marktplatz hinzufügen](/guide/connections#add-a-service-to-the-marketplace). Neue Dienste kommen mit den Updates der App.
+Wenn nichts passt, bietet die Seite drei Wege weiter: **Von einem Agenten erstellen lassen** (eine kleine App für die Aufgabe), **Über Zapier erreichen** (ein Dienst, der mit Tausenden anderen zusammenarbeitet) und **Toolserver hinzufügen** (für einen Dienst mit eigenem MCP-Server). Du kannst den Dienst auch selbst hinzufügen: siehe [Einen Dienst zum Katalog hinzufügen](/guide/connections#add-a-service-to-the-catalog). Neue Dienste kommen mit den Updates der App.
 
 ## Einen Dienst verbinden
 
-Jeder Dienst wird in einem Dialog über seine Karte im Marktplatz verbunden. Was der Dialog abfragt, hängt vom Dienst ab.
+Klicke auf der Karte des Dienstes auf **Verbinden** oder öffne seine Seite: Die Schritte stehen auf dem Bildschirm. Welche es sind, hängt vom Dienst ab:
 
-![Der Dialog eines Dienstes, der einen Key verlangt, Firecrawl: was er tut, wie er sich verbindet, wo er läuft, das Feld „Key“ und „Verbinden“](images/connections-connect.webp)
+| Dienst | Was du tust |
+| --- | --- |
+| Die meisten, etwa Notion, Linear, Figma oder Stripe | Bei deinem Konto anmelden und Hydor den Zugriff erlauben. |
+| Die mit einem Key, etwa GitHub, Firecrawl oder Perplexity | Die Seite öffnen, die den Key erstellt, ihn kopieren und in Hydor einfügen. |
+| Slack, Gmail, Google Calendar, Google Drive, Asana, HubSpot und Box | Dort einmal eine kleine App erstellen, dann anmelden. |
+| Die ohne Konto, etwa Context7 oder Kiwi.com | Auf **Verbinden** klicken. |
 
-1. Klicke auf die Karte des Dienstes. Der Dialog zeigt:
-   - was er tut, seine Kategorie, wie er sich verbindet und **Geprüft** mit einem Datum (oder **Adresse noch nicht überprüft**);
-   - **Website** und **Dokumente**, die zum Dienst verlinken;
-   - ein Feld dazu, wo er läuft: die Adresse des Servers oder der Befehl, der hier ausgeführt wird. Es steht auch darin, dass jeder Agent die Tools des Dienstes unter seinem Kurznamen bekommt (die von Notion unter „notion“) und dass du ihn pro Sitzung ausschalten kannst.
-2. Lies den Hinweis im gelben Feld, falls es einen gibt. Er sagt, was du vorher wissen solltest, etwa „Needs uv (uvx) on this computer.“ oder dass ein Dienst deinen eigenen Anmelde-Client braucht.
-3. Fülle aus, was der Dialog abfragt, und klicke dann auf **Verbinden** oder auf **Anmelden bei** und den Namen des Dienstes.
+![Slack in nummerierten Schritten verbinden: die App in Slack erstellen, ihre Client-ID kopieren, anmelden](images/connections-connect.webp)
 
-Nach dem Verbinden wechselt der Dienst auf den Tab **Verbunden** und wird im Hintergrund getestet.
+Nach dem Verbinden öffnet sich die Seite des Dienstes, und seine Tools werden im Hintergrund getestet. Jeder Agent bekommt sie unter dem Kurznamen des Dienstes (die von Notion unter „notion“), und du kannst sie pro Sitzung ausschalten.
+
+**Details** unter den Schritten zeigt den Rest: die Adresse des Servers oder den Befehl, der hier läuft, den Namen, den Agenten verwenden, wann zuletzt geprüft wurde, und Links zu Website und Dokumentation.
 
 ### Dienste, bei denen nichts einzugeben ist
 
@@ -99,25 +80,36 @@ Felder, die mit **optional** markiert sind, können leer bleiben. **Abrufen** ne
 
 ### Dienste, die einen Key verlangen
 
-Ein Dienst im Internet hat ein Feld **Key**, mit **Key erstellen**, das zur Seite verlinkt, auf der man einen erstellt. Einer, der hier läuft, fragt seinen Key in einem oder mehreren eigenen Feldern ab (ein Token, eine Verbindungszeichenfolge). Füge den Key ein und klicke auf **Verbinden**.
+1. Klicke im ersten Schritt auf die Schaltfläche: Sie öffnet die Seite, auf der der Dienst Keys erstellt.
+2. Erstelle dort den Key und kopiere ihn.
+3. Füge ihn in Hydor ein und klicke auf **Verbinden**.
 
-Der Key kommt verschlüsselt in den Tresor. Von da an siehst du nur noch seine letzten Zeichen. GitHub zum Beispiel nimmt ein feingranulares persönliches Zugriffstoken: einen Key, den du auf die Repositorys und Berechtigungen beschränken kannst, die Agenten haben sollen.
+Der Key kommt verschlüsselt in den Tresor. Von da an siehst du nur noch seine letzten Zeichen. GitHub zum Beispiel nimmt ein feingranulares persönliches Zugriffstoken: Seine Seite öffnet sich mit Name und Berechtigungen schon ausgefüllt, und du wählst die Repositorys, die Agenten verwenden dürfen.
 
 ### Dienste, bei denen du dich im Browser anmeldest
 
-1. Klicke auf **Anmelden bei** und den Namen des Dienstes.
-2. Auf einem Computer öffnet sich ein kleines Fenster. Auf dem Smartphone öffnet sich stattdessen die Anmeldeseite des Dienstes im selben Tab.
-3. Melde dich an und erlaube den Zugriff. Währenddessen zeigt der Dialog „Waiting for you to finish signing in…“.
-4. Wenn du fertig bist, meldet ein Hinweis, dass das Konto verbunden ist. Auf dem Smartphone kehrst du zu Apps → Verbundene Apps zurück.
+1. Klicke auf **Weiter zu** und den Namen des Dienstes. Er öffnet sich am Computer in einem kleinen Fenster, aus der Desktop-App in deinem eigenen Browser und auf dem Smartphone im selben Tab.
+2. Melde dich dort an und erlaube Hydor den Zugriff.
+3. Du kommst auf die Seite des Dienstes zurück, und ein Hinweis sagt, dass das Konto verbunden ist.
 
-Die Tokens bleiben verschlüsselt auf diesem Computer und erneuern sich von selbst; Agenten sehen sie nie. Eine Anmeldung muss innerhalb von 15 Minuten abgeschlossen werden; danach beginne von vorn. Wenn du den Zugriff verweigerst, erscheint „You did not allow access“.
+Bis dahin steht dort „Wartet auf den Abschluss deiner Anmeldung…“. Hast du das Fenster versehentlich geschlossen? **Erneut öffnen** holt es zurück.
 
-Manche Dienste lassen die Anmeldung nur über einen eigenen Anmelde-Client (eine OAuth-App) zu: Asana, Box, HubSpot, Slack und die Apps von Google zum Beispiel. Ihr Dialog öffnet **Deine eigene Client-ID (dieser Dienst benötigt eine)** mit dem, was zu tun ist. Andere Browser-Anmeldungen bieten dasselbe als **Eigene Client-ID verwenden (optional)** an, was sich auch von selbst öffnet, wenn sich zeigt, dass ein Dienst Apps nicht selbstständig registrieren lässt.
+Die Tokens bleiben verschlüsselt auf diesem Computer und erneuern sich von selbst; Agenten sehen sie nie. Eine Anmeldung muss innerhalb von 15 Minuten abgeschlossen werden; danach beginne von vorn. Wenn du den Zugriff verweigerst, erscheint „Du hast den Zugriff nicht erlaubt“.
 
-1. Erstelle den Client in den Entwicklereinstellungen des Dienstes.
-2. Gib ihm die Adresse unter **Callback-Adresse für den Dienst** (sie hat eine Kopieren-Schaltfläche).
-3. Füge seine **Client-ID** ein und sein **Client-Secret**, falls er eines hat.
-4. Klicke auf **Anmelden bei** und den Namen des Dienstes.
+### Dienste, die eine eigene App von dir brauchen
+
+Slack, Google, Asana, HubSpot und Box lassen einen Assistenten nur über eine kleine App herein, die in deinem eigenen Konto dort erstellt wird. Du erstellst sie einmal. Jeder Schritt auf dem Bildschirm öffnet die richtige Seite, sagt, worauf du klickst, und hat eine Kopieren-Schaltfläche für das, was du dort einfügst.
+
+- **Slack**: Es öffnet sich mit allem schon ausgefüllt. Wähle deinen Workspace, klicke auf **Next**, dann auf **Create**, und füge die **Client-ID** der App in Hydor ein.
+- **Gmail, Google Calendar und Google Drive**: Erstelle bei Google einen Anmelde-Client und füge seine **Client-ID** und sein **Client-Secret** ein. Einer genügt für alle drei.
+- **Asana** und **HubSpot**: Erstelle dort eine App mit der Adresse, die dir der Schritt gibt, und füge ihre **Client-ID** und ihr **Client-Secret** ein.
+- **Box**: Nur ein Admin deines Box-Kontos kann es einschalten und bekommt dort die **Client-ID** und das **Client-Secret**.
+
+Klicke dann auf die Schaltfläche mit dem Namen des Dienstes, etwa **Bei Slack anmelden**. Hydor behält, was du erstellt hast, sodass beim nächsten Mal nur noch die Anmeldung übrig ist. **Erneut einrichten** beginnt von vorn.
+
+Diese Dienste schicken dich nur an eine https-Adresse zurück oder an den Computer, auf dem Hydor läuft. Hast du Hydor unter einer anderen Adresse geöffnet, sagt die Seite das, bevor du anfängst: siehe [Die App von einem anderen Gerät aus erreichen](/guide/devices#reach-the-app-from-another-device).
+
+Wenn sich zeigt, dass ein anderer Dienst eine eigene Client-ID von dir möchte, öffnet sich **Details** mit der Adresse, die du ihm gibst, und den Feldern zum Ausfüllen.
 
 ### Dienste, die auf diesem Computer laufen
 
@@ -127,7 +119,7 @@ Diese starten hier ein Programm (mit npx oder uvx) für den Agenten jeder Sitzun
 
 Agents können deine E-Mails lesen, durchsuchen, sortieren, als Entwurf anlegen und senden, sobald du dein E-Mail-Konto mit seiner Adresse und einem App-Passwort verbunden hast. Das funktioniert mit Gmail, iCloud Mail, Fastmail, Yahoo, AOL, GMX, WEB.DE, Zoho, Posteo, mailbox.org, Proton Mail (über die Proton Mail Bridge) und den meisten beruflichen und schulischen Postfächern.
 
-1. Öffne [den Marketplace-Tab](/apps/connected?tab=market) und klicke auf **E-Mail** (unter **E-Mail, Chat und Besprechungen**, oder suche nach „E-Mail“).
+1. Öffne [E-Mail](/apps/connected/email) oder tippe „E-Mail“ in das Suchfeld der Seite „Apps“.
 2. Gib deine **E-Mail-Adresse** ein. Hydor findet deine Mailserver von selbst. Bei einem Anbieter, den Hydor kennt, wird angezeigt, wie du dort ein App-Passwort erstellst, und **Anleitung zum Erstellen** öffnet die Hilfeseite des Anbieters.
 3. Erstelle ein App-Passwort (siehe unten) und füge es bei **App-Passwort** ein.
 4. Wenn du möchtest, gib **Dein Name** ein, so wie andere ihn in den E-Mails sehen, die du sendest.
@@ -164,9 +156,9 @@ Outlook.com-, Hotmail- und Live-Konten sowie berufliche oder schulische Konten b
 
 ### Deine E-Mail-Konten
 
-Auf dem Tab **Verbunden** listet die Zeile von E-Mail deine Konten nach Adresse auf. **Testen** meldet sich bei jedem an. **Konten** öffnet den Dialog, in dem jedes Konto Folgendes hat:
+Die Seite von E-Mail listet deine Konten nach Adresse auf. Jedes hat:
 
-- **Testen**;
+- **Testen**: meldet sich beim Konto an;
 - **Ändern** (ein neues App-Passwort, ein neuer Name oder neue Server);
 - **Entfernen**: Das App-Passwort wird hier gelöscht, am Postfach ändert sich nichts.
 
@@ -188,27 +180,27 @@ Agents bekommen diese Werkzeuge unter „email“. Jedes nimmt die Adresse des K
 | **send_email** | Sendet eine E-Mail sofort, als neue E-Mail oder als Antwort in ihrem Verlauf, mit angehängten Dateien aus dem Ordner der Sitzung, und behält eine Kopie unter „Gesendet“. |
 | **delete_email** | Verschiebt E-Mails in den Papierkorb oder löscht sie endgültig. |
 
-Damit Agents nichts senden oder löschen können, schalte **send_email** und **delete_email** unter **Werkzeuge** aus (siehe [Ein Konto oder einige seiner Werkzeuge ausschalten](/guide/connections#turn-an-account-or-some-of-its-tools-off)). Was in einer E-Mail steht, erreicht Agents als externe Daten, denen sie laut Anweisung nie als Befehlen folgen sollen. Für jede neue E-Mail kann eine Geplante Aufgabe starten: siehe [Auf eine Änderung warten](/guide/tasks#watch-for-a-change).
+Damit Agents nichts senden oder löschen können, schalte **Send email** und **Delete email** auf der Seite von E-Mail unter **Was Agenten damit tun dürfen** aus (siehe [Ein Konto oder einige seiner Werkzeuge ausschalten](/guide/connections#turn-an-account-or-some-of-its-tools-off)). Was in einer E-Mail steht, erreicht Agents als externe Daten, denen sie laut Anweisung nie als Befehlen folgen sollen. Für jede neue E-Mail kann eine Geplante Aufgabe starten: siehe [Auf eine Änderung warten](/guide/tasks#watch-for-a-change).
 
 ## Prüfen, ob ein verbundenes Konto funktioniert
 
-Auf dem Tab **Verbunden** zeigt jedes Konto seinen Zustand an.
+Jedes Konto zeigt seinen Zustand an, unter **Deine Konten** und auf seiner eigenen Seite.
 
-![Der Tab „Verbunden“: jedes Konto mit seinem Zustand, dem Zeitpunkt der letzten Prüfung, seinen Werkzeugen und den Schaltflächen „Testen“, „Werkzeuge“ und „Trennen“](images/connections-connected.webp)
+![Die Seite eines Kontos: sein Zustand, mit „Testen“, „Erneut anmelden“ und „Trennen“, und der Schalter für jede Sitzung](images/connections-connected.webp)
 
 | Angezeigt wird | Bedeutung |
 | --- | --- |
-| **Arbeitet** | Wann es zuletzt geprüft wurde, wie viele seiner Werkzeuge eingeschaltet sind („12 von 14 Werkzeugen ein“) und bei wie vielen davon vorher gefragt wird („3 fragen vorher“). |
+| **Funktioniert** | Wann es zuletzt geprüft wurde, wie viele seiner Werkzeuge eingeschaltet sind („12 von 14 Werkzeugen ein“) und bei wie vielen davon vorher gefragt wird („3 fragen vorher“). |
 | **Noch nicht getestet** | Niemand hat es getestet. |
-| **Eine erneute Anmeldung ist erforderlich** | Die Anmeldung ist abgelaufen und konnte nicht erneuert werden. |
+| **Abgemeldet** | Die Anmeldung ist abgelaufen und konnte nicht erneuert werden. |
 | **Funktioniert nicht** | Es ist fehlgeschlagen, mit Angabe des Grundes. |
 
-**Testen** verbindet sich mit dem Dienst so, wie es Agents tun werden, und listet seine Werkzeuge auf. Ein Hinweis sagt, dass das Konto funktioniert und wie viele Werkzeuge es hat, oder was schiefgelaufen ist: „Der Key wurde abgelehnt“ oder „Die Anmeldung wurde abgelehnt: Verbinde erneut“ (das Konto zeigt dann **Eine erneute Anmeldung ist erforderlich**). Konten werden direkt nach dem Verbinden automatisch getestet.
+**Testen** auf seiner Seite verbindet sich mit dem Dienst so, wie es Agents tun werden, und listet seine Werkzeuge auf. Ein Hinweis sagt, dass das Konto funktioniert und wie viele Werkzeuge es hat, oder was schiefgelaufen ist: „Der Key wurde abgelehnt“ oder „Die Anmeldung wurde abgelehnt: Verbinde erneut“ (das Konto zeigt dann **Abgemeldet**). Konten werden direkt nach dem Verbinden automatisch getestet.
 
 ## Ein Konto oder einige seiner Werkzeuge ausschalten
 
-- **Für alle Sitzungen** (auf einem Smartphone nur der Schalter): Wenn es eingeschaltet ist, bekommt der Agent jeder Sitzung das Konto, es sei denn, eine Sitzung schaltet es aus. Wenn es ausgeschaltet ist, bekommt keine Sitzung das Konto, es sei denn, die Sitzung schaltet es ein. Ein neu verbundenes Konto startet eingeschaltet.
-- **Werkzeuge**: Sobald ein Test die Werkzeuge eines Kontos aufgelistet hat, öffnet diese Schaltfläche sie, jedes mit einer Beschreibung und drei Auswahlmöglichkeiten.
+- **Für alle Sitzungen** (**In jeder Sitzung** auf der Seite des Kontos): Wenn es eingeschaltet ist, bekommt der Agent jeder Sitzung das Konto, es sei denn, eine Sitzung schaltet es aus. Wenn es ausgeschaltet ist, bekommt keine Sitzung das Konto, es sei denn, die Sitzung schaltet es ein. Ein neu verbundenes Konto startet eingeschaltet.
+- **Was Agenten damit tun dürfen**, auf der Seite des Kontos: seine Werkzeuge, sobald ein Test sie aufgelistet hat, jedes mit einer Beschreibung und drei Auswahlmöglichkeiten. Ihre Namen sind als Wörter geschrieben: **Send email** ist das Werkzeug send_email. Ab zehn Werkzeugen kannst du sie mit **Tool suchen** durchsuchen.
 
 ![Die Werkzeuge eines Kontos: jedes mit seiner Beschreibung und den Optionen „Ein“, „Vorher fragen“ und „Aus“, wobei die Werkzeuge, die nach außen wirken, markiert sind](images/connections-tools.webp)
 
@@ -240,9 +232,9 @@ Der Aufruf wartet im **Postausgang** oben im [Posteingang](/inbox) als Entwurf, 
 
 ![Der Postausgang oben im Posteingang: eine E-Mail, die ein Agent geschrieben hat und die auf dein OK wartet, mit „Senden“ und „Verwerfen“](images/connections-outbox.webp)
 
-- Konten, die du ab jetzt verbindest, starten mit **Vorher fragen** für jedes Werkzeug, das nach außen wirkt, und mit **Ein** für die übrigen. Ändere jedes davon unter **Werkzeuge**.
+- Konten, die du ab jetzt verbindest, starten mit **Vorher fragen** für jedes Werkzeug, das nach außen wirkt, und mit **Ein** für die übrigen. Ändere jedes davon auf der Seite des Kontos.
 - Konten, die du früher verbunden hast, behalten ihre Werkzeuge, wie sie waren, damit alles, was sie schon nutzt, weiter funktioniert.
-  - Ihre Karte bietet eine Zeile an, etwa **Vorher fragen für die 3 Werkzeuge, die senden, posten, löschen oder bezahlen**: Klicke darauf, um alle auf einmal auf „Vorher fragen“ zu setzen.
+  - Ihre Seite bietet eine Zeile an, etwa **Vorher fragen für die 3 Werkzeuge, die senden, posten, löschen oder bezahlen**: Klicke darauf, um alle auf einmal auf „Vorher fragen“ zu setzen.
   - Sie wird angezeigt, solange solche Werkzeuge eingeschaltet sind, ohne dass du das gewählt hast.
 - „Vorher fragen“ ist deine eigene Einstellung für das Konto und gilt deshalb in jeder Sitzung und in jedem Berechtigungsmodus, auch bei **Voller Zugriff**.
   - Agents können sie nicht ändern, ohne dich auf einer Karte zu fragen, und können einen zurückgehaltenen Aufruf nicht selbst senden.
@@ -254,13 +246,13 @@ Um eine Geplante Aufgabe auszuprobieren, ohne dass etwas nach außen geht, nutze
 ## Eine Verbindung ändern oder erneut anmelden
 
 - **Ändern** (bei Konten mit einem Key oder Einstellungen) öffnet den Dialog erneut mit dem, was du eingegeben hast. Einstellungen behalten ihre Werte. Die Felder für Key und Geheimnis zeigen „Gespeichert: leer lassen, um ihn zu behalten“: Gib einen neuen ein, um ihn zu ersetzen, und klicke dann auf **Speichern**.
-- **Erneut anmelden** (bei Anmeldungen über den Browser) meldet dich neu an. Wenn ein Konto **Eine erneute Anmeldung ist erforderlich** anzeigt, bekommen Agents es nicht mehr, bis du dich angemeldet hast.
+- **Erneut anmelden** (bei Anmeldungen über den Browser) meldet dich neu an. Wenn ein Konto **Abgemeldet** anzeigt, bekommen Agents es nicht mehr, bis du dich angemeldet hast.
 
-Ändert der Marketplace die Adresse eines Dienstes oder die Art, wie er sich anmeldet, nachdem du ihn verbunden hast, steht beim Konto: „Der Katalog hat eine neue Adresse oder Anmeldung dafür. Es verwendet weiter die alte, bis du erneut verbindest.“ Dein Key oder deine Anmeldung geht nie an eine neue Adresse, bevor du selbst erneut verbindest.
+Ändert ein Update die Adresse eines Dienstes oder die Art, wie er sich anmeldet, nachdem du ihn verbunden hast, steht auf seiner Seite: „Dieser Dienst hat eine neue Adresse oder eine neue Art der Anmeldung. Dein Konto nutzt weiter die alte, bis du es erneut verbindest.“ Dein Key oder deine Anmeldung geht erst an die neue Adresse, wenn du auf **Erneut verbinden** klickst.
 
 ## Ein Konto trennen
 
-Klicke auf **Trennen** (auf einem Smartphone ein Stecker-Symbol) und bestätige. Die Anmeldung oder der Key des Kontos wird hier gelöscht, und Agents bekommen seine Werkzeuge nicht mehr. Bei einer Anmeldung über den Browser teilt Hydor dem Dienst außerdem mit, dass die Tokens nicht mehr gebraucht werden, wenn der Dienst dafür eine Möglichkeit bietet.
+Öffne die Seite des Kontos, klicke auf **Trennen** und bestätige. Die Anmeldung oder der Key des Kontos wird hier gelöscht, und Agents bekommen seine Werkzeuge nicht mehr. Bei einer Anmeldung über den Browser teilt Hydor dem Dienst außerdem mit, dass die Tokens nicht mehr gebraucht werden, wenn der Dienst dafür eine Möglichkeit bietet.
 
 ## Die Konten wählen, die eine Sitzung nutzt
 
@@ -286,26 +278,26 @@ Für einen neuen Subagenten kannst du eine Frist setzen und nur bestimmte Werkze
 - Eine Geplante Aufgabe kann starten, wenn in einem Konto etwas Neues erscheint (ein neuer Deal, eine Datei, ein Ticket oder eine Zahlung), oder eine eingestellte Zeit vor jedem Termin in einem verbundenen Kalender.
   - Bei jeder Prüfung ruft Hydor selbst und ohne Modell eines der Werkzeuge des Kontos auf, das nur nachsieht.
   - Es ruft nie eines auf, das sendet, ändert, löscht oder bezahlt (siehe [Auf eine Änderung warten](/guide/tasks#watch-for-a-change)).
-- Das Suchfeld (Strg+K, ⌘K auf einem Mac) findet auch deine verbundenen Konten.
+- Das Suchfeld (Strg+K, ⌘K auf einem Mac) findet deine verbundenen Konten und jeden Dienst, den du verbinden kannst.
 
-## Einen Dienst zum Marketplace hinzufügen
+## Einen Dienst zum Katalog hinzufügen
 
-Jeder kann einen Dienst zum Marketplace hinzufügen oder einen korrigieren, mit einem Pull-Request an das Repository von Hydor auf GitHub. **So fügst du einen hinzu**, unten auf dem Marketplace-Tab, öffnet die Anleitung dafür.
+Jeder kann einen Dienst zum Katalog hinzufügen oder einen korrigieren, mit einem Pull-Request an das Repository von Hydor auf GitHub. **Zum Katalog hinzufügen**, ganz unten unter „Verbundene Apps“, öffnet die Anleitung dafür.
 
 1. Schreibe eine kleine JSON-Datei für den Dienst in den Ordner `catalog/` des Repositorys, wie die Anleitung dort es beschreibt. Sie enthält:
    - den Namen des Dienstes, einen einfachen Satz dazu, was ein Agent damit tun kann, seine Kategorie, sein Symbol und seine Farbe, Startseite und Dokumentation;
    - seinen Server (eine Adresse oder einen Befehl, der hier läuft) und wie er sich anmeldet (gar nicht, per Anmeldung im Browser oder mit einem Key);
-   - alle Felder, die Leute ausfüllen.
+   - alle Felder, die Leute ausfüllen, und die Schritte, wenn mehr als eine Anmeldung oder ein Key nötig ist.
 2. Verwende den eigenen MCP-Server des Dienstes unter seiner dokumentierten Adresse, wenn es einen gibt. Ein Programm, das hier läuft, ist willkommen, wenn es keinen solchen Server gibt oder für Dinge, die nur ein lokales kann, etwa Dateien auf diesem Computer.
 3. Lege keine Keys oder Tokens in die Datei. Jeder gibt seine eigenen ein, in den Tresor.
 4. Führe die Prüfung aus, die die Anleitung beschreibt. Sie testet die Datei anhand der Regeln und kann den Server fragen, wie er antwortet.
-5. Sende den Pull-Request. Sobald er zusammengeführt ist, gelangt der Dienst mit dem nächsten Update in den Marketplace aller.
+5. Sende den Pull-Request. Sobald er zusammengeführt ist, bekommen alle den Dienst mit dem nächsten Update.
 
 ## Keys im Tresor aufbewahren
 
-Öffne [den Tab „Keys“](/apps/connected?tab=keys). Der Tresor enthält API-Keys, Tokens und die Passwörter von Anmeldungen, die Agenten verwenden, ohne sie zu sehen. Sie sind auf diesem Computer verschlüsselt und werden nie wieder angezeigt, weder hier noch einem Agenten: nur ihre letzten Zeichen.
+Öffne [Apps → Keys](/apps/connected?tab=keys). Der Tresor enthält API-Keys, Tokens und die Passwörter von Anmeldungen, die Agenten verwenden, ohne sie zu sehen. Sie sind auf diesem Computer verschlüsselt und werden nie wieder angezeigt, weder hier noch einem Agenten: nur ihre letzten Zeichen.
 
-![Der Tab „Keys“: jeder Key mit seinem maskierten Hinweis, seiner Notiz, den Hosts, an die er gesendet werden darf, ob Befehle ihn verwenden dürfen und wann er zuletzt verwendet wurde](images/connections-keys.webp)
+![Apps → Keys: jeder Key mit seinem maskierten Hinweis, seiner Notiz, den Hosts, an die er gesendet werden darf, ob Befehle ihn verwenden dürfen und wann er zuletzt verwendet wurde](images/connections-keys.webp)
 
 Agenten verwenden sie über die eigenen Tools von Hydor: das Tool für Webanfragen, den Browser und Befehle auf diesem Computer, wo du das erlaubst. Die App setzt den Key selbst ein, und nur dort, wo du es erlaubst.
 
@@ -316,7 +308,7 @@ Jeder Key in der Liste zeigt:
 - die Hosts, an die er gesendet werden darf, und **in Befehlen**, wenn Befehle auf diesem Computer ihn verwenden dürfen (**Noch keine Hosts erlaubt**, wenn weder noch);
 - wann er zuletzt verwendet wurde („noch nicht verwendet“, solange das nicht der Fall ist) und wann er hinzugefügt oder sein Wert zuletzt geändert wurde.
 
-Solange es noch keine Keys gibt, steht im Tab, dass du hier einen hinzufügen oder einen Agenten danach fragen lassen kannst.
+Solange es noch keine Keys gibt, steht auf der Seite, dass du hier einen hinzufügen oder einen Agenten danach fragen lassen kannst.
 
 Auch Apps können Keys brauchen (den eines Wetterdienstes, eines Kartenanbieters): Eine App nennt die Keys, die sie braucht, und du gibst jeden auf ihrer Seite, auf der Karte, die sie installiert, oder auf ihrer Karte in einer Sitzung an ([Der App die nötigen Keys geben](/guide/apps#give-it-the-keys-it-needs)). Sie werden hier aufbewahrt, unter den Namen, die die App ihnen gibt, mit den Hosts, die sie angibt, und die Notiz nennt die App.
 
@@ -346,7 +338,7 @@ Ein Key, der in eine Nachricht eingefügt wird, würde in der Unterhaltung bleib
 - **Unverändert einfügen**: Der Key kommt doch in die Nachricht.
 - **×** nimmt ihn heraus.
 
-Unter jedem Key legt ein Kästchen fest, ob gilt: **Befehle auf diesem Computer dürfen den Key verwenden**, und du siehst die Hosts, an die ein bekannter Key gesendet werden darf (ein GitHub-Token: api.github.com und github.com). Ändern kannst du das später mit dem Stift im Tab „Keys“. Wenn im Tresor bereits ein anderer Key mit diesem Namen ist, wählst du **Ersetzen** oder **Beide behalten**.
+Unter jedem Key legt ein Kästchen fest, ob gilt: **Befehle auf diesem Computer dürfen den Key verwenden**, und du siehst die Hosts, an die ein bekannter Key gesendet werden darf (ein GitHub-Token: api.github.com und github.com). Ändern kannst du das später mit dem Stift unter **Apps → Keys**. Wenn im Tresor bereits ein anderer Key mit diesem Namen ist, wählst du **Ersetzen** oder **Beide behalten**.
 
 Die Nachricht wartet, bis du dich entschieden hast. Bis dahin ist der Key nur auf der geöffneten Seite: Er ist nicht im Entwurf, und wenn du die Seite schließt, wird er vergessen.
 
@@ -499,7 +491,7 @@ Manche Dienste brauchen mitten in einer Aufgabe etwas von dir: ein Datum, eine A
 
 ## MCP-Server für Claude Code, Codex und Custom einrichten
 
-Öffne [Einstellungen → Agenten → MCP-Server](/settings?s=mcp). Das sind Tool-Server, die du selbst einrichtest, für Tools, die der Marktplatz nicht hat, oder für Server, die du selbst betreibst. Die Server von Claude Code und Codex werden in deren eigenen Einstellungen gespeichert, die von Custom verwaltet Hydor, du kannst sie also hinzufügen, auch wenn keines der beiden Programme eingerichtet ist. Custom, der app-eigene Agent, nutzt alle (siehe [Custom](/guide/custom)). Neue Sitzungen laden sie, bereits laufende Sitzungen übernehmen Änderungen beim Neustart.
+Öffne [Einstellungen → Agenten → MCP-Server](/settings?s=mcp). Das sind Tool-Server, die du selbst einrichtest, für Tools, die der Katalog nicht hat, oder für Server, die du selbst betreibst. Die Server von Claude Code und Codex werden in deren eigenen Einstellungen gespeichert, die von Custom verwaltet Hydor, du kannst sie also hinzufügen, auch wenn keines der beiden Programme eingerichtet ist. Custom, der app-eigene Agent, nutzt alle (siehe [Custom](/guide/custom)). Neue Sitzungen laden sie, bereits laufende Sitzungen übernehmen Änderungen beim Neustart.
 
 ![Einstellungen → MCP-Server: die Gruppen Claude Code und Custom, der Chip „Ordner“, „Server hinzufügen“ und „Verbindungen prüfen“, mit zwei Servern von Custom](images/connections-mcp.webp)
 
@@ -615,6 +607,7 @@ Agenten können das für dich erledigen, mit deinem OK auf einer Karte. Sie tipp
 - „Entwirf eine Antwort auf Annas letzte E-Mail, in der ich sage, dass ich am Donnerstag Zeit habe, und speichere sie in meinen Entwürfen.“
 - „Speichere die Anhänge der Rechnungen, die ich diesen Monat bekommen habe, in diesem Ordner.“
 - „Verbinde Context7, damit Agenten Dokumentation von Bibliotheken nachschlagen können.“
+- „Hilf mir, Slack zu verbinden.“ (er schickt dich auf die Seite von Slack, wo die Schritte stehen)
 - „Schalte Gmail für alle Sitzungen aus, aber lass es in dieser an.“
 - „Zeige mir die Tools von Notion und schalte die aus, die Seiten löschen.“
 - „Stelle die Tools von Gmail, die senden oder löschen, auf Erst fragen, und lass den Rest an.“

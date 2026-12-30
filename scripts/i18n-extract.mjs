@@ -448,9 +448,12 @@ for (const f of ['server/automations/carry.ts', 'server/automations/move.ts', 's
 // Why a folder is not one that another machine has too (SharedLook.why, which the dialog shows): the hub's lines that say so.
 for (const line of fs.readFileSync(path.join(ROOT, 'server/spaces/transfer/hub.ts'), 'utf8').split('\n')) if (/\bno\((folder|null), |\{ why: `/.test(line)) for (const s of literals(line)) add(s, 'server/spaces/transfer/hub.ts');
 // What the server tells people in the app's own words through appWords' tr (server/index.ts: a machine asks to open this one;
-// server/signin-ends.ts: a Claude account signs out soon, or has).
-for (const f of ['server/index.ts', 'server/signin-ends.ts'])
+// server/signin-ends.ts: a Claude account signs out soon, or has; server/connections/index.ts: the page a sign-in to a service ends on).
+for (const f of ['server/index.ts', 'server/signin-ends.ts', 'server/connections/index.ts'])
   for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/\btr\(\s*((['"`])(?:(?!\2)[^\\]|\\.)*\2)\s*\)/g)) for (const s of literals(m[1])) add(s, f);
+// How connecting a service ended: why a sign-in did not go through, and what its test found.
+for (const [f, says] of [['connect', /\bdone\(false, .*|\bok: false, error: .*|^const START_AGAIN .*|^ +const m = unauthorized .*/], ['oauth', /\bnew OAuthError\(.*/]])
+  for (const line of fs.readFileSync(path.join(ROOT, `server/connections/${f}.ts`), 'utf8').split('\n')) for (const s of literals(line.match(says)?.[0] ?? '')) add(s, `server/connections/${f}.ts`);
 // What the notice of a session stopped at its spending cap says (server/budget/index.ts).
 for (const m of fs.readFileSync(path.join(ROOT, 'server/budget/index.ts'), 'utf8').matchAll(/kind: 'failed', body: ('(?:[^'\\]|\\.)*')/g)) for (const s of literals(m[1])) add(s, 'server/budget/index.ts');
 // What background work says when there is no model at all (server/oneshot.ts), a constant the helper passes on.
@@ -859,7 +862,9 @@ for (const f of NAMED.map((x) => `server/${x}.ts`)) {
 }
 for (const f of fs.readdirSync(path.join(ROOT, 'catalog/connections')).filter((x) => x.endsWith('.json'))) {
   const e = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/connections', f), 'utf8'));
-  for (const s of [e.name, e.description, ...(e.fields ?? []).flatMap((x) => [x.label, x.help])]) if (typeof s === 'string') add(s, `catalog/connections/${f}`);
+  const setup = e.auth?.setup;
+  const steps = (setup?.steps ?? []).flatMap((x) => [x.do, x.text, x.open?.label]);
+  for (const s of [e.name, e.description, e.notes, e.auth?.help, setup?.why, ...steps, ...(e.fields ?? []).flatMap((x) => [x.label, x.help])]) if (typeof s === 'string') add(s, `catalog/connections/${f}`);
 }
 // The skills that come with the app: what each is for (Settings → Skill library).
 for (const d of fs.readdirSync(path.join(ROOT, 'skills'))) {

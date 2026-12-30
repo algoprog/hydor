@@ -2,7 +2,7 @@
 
 Hydor unterstützt dich bei allem rund um die Forschung: Du bleibst in deinem Fachgebiet auf dem Laufenden, liest und ordnest Paper, prüfst ein Paper, bevor es rausgeht, beantwortest Gutachten und präsentierst deine Arbeit. Auch die Experimente und Berichte deines Labors gehören dazu.
 
-Das meiste gibt es als fertige Apps unter **Forschung**, **Schreiben**, **Labor** und **Arbeit** auf der Seite [Apps](/apps). Agenten führen sie auch für dich aus, wenn du sie darum bittest. Die Prüfungen für ein Paper findest du im [LaTeX-Editor](/guide/library), und deine Trainingsläufe laufen unter [Experimente](/guide/experiments). Du begutachtest die Einreichung von jemand anderem? Dann nutze eine [vertrauliche Sitzung](/guide/sessions#keep-a-session-confidential).
+Das meiste gibt es als fertige Apps auf der Seite [Apps](/apps), fast alle unter **Recherche & Web**. Agenten führen sie auch für dich aus, wenn du sie darum bittest. Die Prüfungen für ein Paper findest du im [LaTeX-Editor](/guide/library), und deine Trainingsläufe laufen unter [Experimente](/guide/experiments). Du begutachtest die Einreichung von jemand anderem? Dann nutze eine [vertrauliche Sitzung](/guide/sessions#keep-a-session-confidential).
 
 ![Die Apps für die Forschung auf der Seite „Apps“](images/researchers.webp)
 
@@ -18,7 +18,7 @@ Das meiste gibt es als fertige Apps unter **Forschung**, **Schreiben**, **Labor*
 
 ## Mit deinem Fachgebiet auf dem Laufenden bleiben
 
-Sechs fertige Apps halten dich in deinem Fachgebiet auf dem Laufenden: Du findest sie auf der Seite „Apps“ unter **Forschung** (öffne [Apps](/apps) und wähle den Chip **Forschung**).
+Sechs fertige Apps halten dich in deinem Fachgebiet auf dem Laufenden: Du findest sie auf der Seite „Apps“ unter **Recherche & Web** (öffne [Apps](/apps) und wähle es unter **Themen**).
 
 | App | Was sie dir bringt | Wie sie läuft |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ Der Stand eines Modells ist einer von **neu**, **evaluating**, **evaluated**, **
 
 ## Paper lesen und organisieren
 
-Drei vorgefertigte Apps unter **Forschung** auf [der Apps-Seite](/apps) helfen dir bei den Papers, die du liest:
+Drei vorgefertigte Apps unter **Recherche & Web** auf [der Apps-Seite](/apps) helfen dir bei den Papers, die du liest:
 
 - Die **Leseliste** bewahrt sie auf.
 - Die **Literaturmatrix** vergleicht mehrere in einer Tabelle.
@@ -545,7 +545,7 @@ Dann beweist er sie, beginnend mit denen, die auf keinem anderen beruhen, oder, 
 
 ## Dein Paper begutachten lassen, beantworten und präsentieren
 
-Vier fertige Apps unter **Schreiben** auf [der Apps-Seite](/apps) helfen dir bei deinem eigenen Paper:
+Vier fertige Apps auf [der Apps-Seite](/apps) helfen dir bei deinem eigenen Paper:
 
 - Der **Begutachtung simulieren** begutachtet deinen Entwurf so, wie es die Gutachter einer Konferenz oder Zeitschrift tun würden.
 - Der **Rebuttal erstellen** entwirft deine Antwort auf die Gutachten, die du bekommen hast.
@@ -658,7 +658,7 @@ Auch Agenten in deinen Sitzungen kennen diese Handwerke, durch Skills, die mit H
 
 ## Die Arbeit deines Labors erledigen
 
-Drei vorgefertigte Apps unter **Labor** auf der Seite [Apps](/apps) helfen bei der täglichen Arbeit eines Labors:
+Drei vorgefertigte Apps unter **Recherche & Web** auf der Seite [Apps](/apps) helfen bei der täglichen Arbeit eines Labors:
 
 - **Anmerkungs-Workbench**: Daten annotieren und ein Modell anhand deiner Annotationen prüfen.
 - **Forschungssprint**: eine Idee an deinem eigenen Code testen, von den Hypothesen bis zum Bericht.
@@ -690,7 +690,7 @@ Die App liest die Texte (einen Datensatz über den Datasets-Server von Hugging F
   - κ ist die Übereinstimmung über das hinaus, was der Zufall allein ergeben würde: 1 ist perfekt, 0 nicht besser als der Zufall, über 0,6 erheblich.
 - **Exportieren**: **CSV** oder **JSON-Zeilen** lädt die Texte herunter, die du annotiert hast, jeweils mit deinem Label, dem des Modells und seiner Begründung sowie deinen Notizen. **Texte entfernen** löscht die Texte und Labels eines Satzes.
   - **Auf Hugging Face veröffentlichen** erstellt dort einen eigenen Datensatz (privat, außer du wählst **Jeder**), mit den Daten und einer Karte, die beschreibt, wie annotiert wurde, mit deinen Richtlinien und wie gut du und das Modell übereingestimmt habt.
-  - Dafür braucht es einen Hugging Face-Token mit Schreibrechten: Die App kommt sonst ohne ihn aus, deshalb sagt sie es beim ersten Veröffentlichen. Trage ihn unter dem Formular der App ein (**Hugging Face-Token**, als optional markiert) oder unter **Apps → Verbundene Apps → Keys** als HF_TOKEN.
+  - Dafür braucht es einen Hugging Face-Token mit Schreibrechten: Die App kommt sonst ohne ihn aus, deshalb sagt sie es beim ersten Veröffentlichen. Trage ihn unter dem Formular der App ein (**Hugging Face-Token**, als optional markiert) oder unter **Apps → Keys** als HF_TOKEN.
 
 Jeder Satz ist ein eigener Lauf und behält seine Texte und deine Labels als Aufzeichnungen der App: Die Seite der App listet deine Sätze unter ihren neuesten Läufen auf, und jeder öffnet sich dort, wo du aufgehört hast.
 
@@ -752,7 +752,7 @@ Die Ansicht hat drei Seiten:
 
 ## Berichte: deine Woche und dein Laborbuch
 
-Zwei vorgefertigte Apps unter **Arbeit** auf der Seite [Apps](/apps) schreiben auf, was du getan hast, anhand dessen, was Hydor von deiner Arbeit weiß:
+Zwei vorgefertigte Apps auf der Seite [Apps](/apps) schreiben auf, was du getan hast, anhand dessen, was Hydor von deiner Arbeit weiß:
 
 - Deine Sitzungen: die hier und die Claude-Code- und Codex-Sitzungen in VS Code oder einem Terminal, die Hydor liest.
 - Deine Commits in den Git-Repositorys, in denen sie gearbeitet haben, und deine Läufe in Experimente.

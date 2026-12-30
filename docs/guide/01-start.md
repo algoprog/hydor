@@ -538,7 +538,7 @@ The search box finds anything in the app as you type, like Spotlight on a Mac. O
 - **In messages**: messages that hold the words you typed. Opening one opens its session at those words, with the find bar ready.
 - **Memory**: your memory notes. Opening one opens Settings → Memory at that note.
 - **Projects**: your projects, by name and description. Opening one opens the project's details: in the **Projects** section its own page, anywhere else a window over the page you are on.
-- **Apps**, **Scheduled tasks**, **Agents**, **Skills**, **Pages**, **Images, videos and audio** and **Connections**: yours, and the ready-made ones. Each opens where it lives.
+- **Apps**, **Scheduled tasks**, **Agents**, **Skills**, **Pages**, **Images, videos and audio** and **Connected apps**: yours, the ready-made ones, and every service you can connect. Each opens where it lives.
 - **Files**: up to five files whose names match, in the folder the Files page shows (or the app's default folder).
 - **History**, **Bookmarks**, **Downloads** and **AI chats**: in the desktop app, the pages you visited in your own [browser](/guide/web#your-own-browser), your bookmarks, the files it downloaded and the conversations it keeps from [AI chat sites](/guide/web#ai-chat-sites).
   - They match by their words and, with [Search by meaning](/settings?s=memory&find=Search%20by%20meaning) on, by what they are about, even when the words differ.
@@ -547,7 +547,7 @@ The search box finds anything in the app as you type, like Spotlight on a Mac. O
 
 ### Choose where it looks
 
-**Search in**, at the end of the field, says where the box looks: **Everywhere** until you pick places. Click it for the list: **Sessions**, **Messages** (the words said in sessions), **Projects**, **Kept files** (the pages, pictures, videos and sounds that agents made and you kept), **Apps**, **Files**, **Memory**, **Scheduled tasks**, **Agents**, **Skills**, **Connections**, **Settings** (with the themes), **Go to and actions** (the app's own pages and actions), **Guide** and, in the desktop app only, **Browser** (your history, bookmarks, downloads and AI chats).
+**Search in**, at the end of the field, says where the box looks: **Everywhere** until you pick places. Click it for the list: **Sessions**, **Messages** (the words said in sessions), **Projects**, **Kept files** (the pages, pictures, videos and sounds that agents made and you kept), **Apps**, **Files**, **Memory**, **Scheduled tasks**, **Agents**, **Skills**, **Connected apps**, **Settings** (with the themes), **Go to and actions** (the app's own pages and actions), **Guide** and, in the desktop app only, **Browser** (your history, bookmarks, downloads and AI chats).
 
 ![The Search in list: Everywhere, then each place the box can look in, with the places to tick](images/start-search-in.webp)
 

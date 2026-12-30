@@ -1,6 +1,6 @@
 // Ctrl+K, or Search in the top bar: one box to find anything, like Spotlight. As you type it shows at once, by
 // their words, the app's places and actions, every setting, themes and the sessions you have, with apps, tasks,
-// assistants, skills, pages and connections (fetched when it opens); then what the server adds: sessions about
+// assistants, skills, pages and services (fetched when it opens); then what the server adds: sessions about
 // the same thing in other words, messages that hold the words, memory notes, and files. With search by meaning
 // on (Settings → Memory) things also match what they mean. The best match comes first, and among what matches
 // what you use comes up: what you picked here before (most for what you typed the same) and the places you
@@ -11,7 +11,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
-import { ArrowUpRight, BookOpen, Bot, BotMessageSquare, Boxes, Brain, Cable, CalendarClock, Check, ChevronDown, Clock, Compass, CornerDownLeft, Download, FileText, Globe, LayoutGrid, Layers, Library, LibraryBig, ListFilter, MessageSquareText, MessagesSquare, Search, Settings, Sparkles, Star, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Bot, BotMessageSquare, Boxes, Brain, CalendarClock, Check, ChevronDown, Clock, Compass, CornerDownLeft, Download, FileText, Globe, Layers, LayoutGrid, Library, LibraryBig, ListFilter, MessageSquareText, MessagesSquare, PlugZap, Search, Settings, Sparkles, Star, X } from 'lucide-react';
 import { kindLabel } from '@shared/documents';
 import { FIND_PLACES, matchItem, matchStrength, queryAffinity, queryWords, usageBoost, type FindPlace, type FindResponse, type FindUsage, type FoundBrowsing } from '@shared/find';
 import { DEFAULT_ASSISTANT } from '@shared/assistants';
@@ -67,7 +67,7 @@ const WEIGHT: Record<Group, number> = {
   Agents: 0.9,
   Skills: 0.85,
   Plugins: 0.85,
-  Connections: 0.85,
+  'Connected apps': 0.9,
   Pages: 0.85,
   'Images, videos and audio': 0.85,
   Themes: 0.8,
@@ -100,7 +100,7 @@ const PLACES: Record<FindPlace, { label: string; icon: ReactNode; groups: Group[
   tasks: { label: 'Scheduled tasks', icon: <CalendarClock size={15} />, groups: ['Scheduled tasks'] },
   assistants: { label: 'Agents', icon: <Bot size={15} />, groups: ['Agents'] },
   skills: { label: 'Skills', icon: <Library size={15} />, groups: ['Skills', 'Plugins'] },
-  connections: { label: 'Connections', icon: <Cable size={15} />, groups: ['Connections'] },
+  connections: { label: 'Connected apps', icon: <PlugZap size={15} />, groups: ['Connected apps'] },
   settings: { label: 'Settings', icon: <Settings size={15} />, groups: ['Settings', 'Themes'] },
   actions: { label: 'Go to and actions', icon: <Compass size={15} />, groups: ['Go to', 'Actions'] },
   guide: { label: 'Guide', icon: <BookOpen size={15} />, groups: ['Guide'] },
@@ -308,10 +308,10 @@ function rank(q: string, all: Entry[], sessions: SessionSummary[], server: FindR
     was.strength = Math.max(was.strength ?? 0, h.strength ?? 0);
   };
   // The page's own entries: by their words now, and by meaning once the server says.
-  const byWords = entries
-    .map((e) => ({ e, m: matchItem(e, words, q) }))
-    .filter((x) => x.m.score > 0)
-    .sort((a, b) => b.m.score - a.m.score);
+  const matched = entries.map((e) => ({ e, m: matchItem(e, words, q), alone: !e.alone || matchItem(e.alone, words, q).score > 0 })).filter((x) => x.m.score > 0);
+  // One of a kind is named ("connect slack"): the others, found only by the words they all share, are left out.
+  const named = new Set(matched.filter((x) => x.e.alone && x.alone).map((x) => x.e.group));
+  const byWords = matched.filter((x) => x.alone || !named.has(x.e.group)).sort((a, b) => b.m.score - a.m.score);
   byWords.forEach(({ e, m }, i) => add({ entry: e, score: rrf(i) + (m.score >= 60 ? 0.15 : m.score >= 40 ? 0.07 : 0), marks: m.marks, strength: matchStrength(m.score) }));
   const known = new Map(entries.map((e) => [e.id, e]));
   // Alike in meaning holds about as well as a good match by words.
@@ -713,7 +713,7 @@ export function CommandPalette() {
                       <Result hit={r.hit} />
                     ) : (
                       <span className="flex items-center gap-2.5 text-[12.5px] font-medium text-accent">
-                        <ChevronDown size={14} className="w-4 shrink-0" />
+                        <ChevronDown size={14} className="w-4.5 shrink-0" />
                         {r.n} more in {r.group}
                       </span>
                     )}
@@ -893,9 +893,9 @@ function Result({ hit }: { hit: Hit }) {
   const sub = hit.sub ?? e.where;
   return (
     <>
-      {e.visual ? <Thumb v={e.visual} size={38} /> : <span className="grid w-4 shrink-0 place-items-center text-fg-3">{e.icon}</span>}
+      {e.visual ? <Thumb v={e.visual} size={38} /> : <span className="grid w-4.5 shrink-0 place-items-center text-fg-3">{e.icon}</span>}
       <span className="min-w-0 flex-1">
-        <span translate={e.visual || e.own ? 'no' : undefined} className="block truncate text-[14px] leading-5 font-medium text-fg md:text-[13.5px] md:leading-[18px]">
+        <span translate={e.visual || e.own || e.named ? 'no' : undefined} className="block truncate text-[14px] leading-5 font-medium text-fg md:text-[13.5px] md:leading-[18px]">
           {hit.label ?? marked(e.title, hit.marks)}
         </span>
         {e.visual ? (
@@ -940,7 +940,7 @@ function Preview({ hit, onOpen }: { hit: Hit; onOpen: () => void }) {
         </div>
       )}
       <div>
-        <h2 translate={e.visual || e.own ? 'no' : undefined} className="text-base leading-snug font-semibold tracking-tight text-fg">
+        <h2 translate={e.visual || e.own || e.named ? 'no' : undefined} className="text-base leading-snug font-semibold tracking-tight text-fg">
           {e.group === 'In messages' ? hit.sub : marked(e.title, hit.marks)}
         </h2>
         {e.visual ? <WhereLine e={e} /> : e.where && e.where !== e.group && <div translate={ownPlace(e) ? 'no' : undefined} className="mt-1 text-[12px] text-fg-3">{e.where}</div>}

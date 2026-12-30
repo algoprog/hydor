@@ -195,7 +195,7 @@ Pour une grande question qui demande de nombreuses recherches, voir la recherche
 - Quand vous modifiez vous-même l’app, il s’appuie sur votre modification.
 - Il utilise la compétence app-builder.
 
-La page Apps démarre ses sessions pour vous : **La créer** sous **Décrivez une app, et un agent la crée**, **La décrire à un agent** quand aucune app ne fait ce que vous avez cherché, et **Demander à un agent de la concevoir** ou **Demander à un agent de la corriger** dans **Modifier** d’une app démarrent chacun une session aussitôt, avec vos mots (voir [Créer votre propre app](/guide/apps#make-your-own-app)).
+La page Apps démarre ses sessions pour vous : ce que vous écrivez sous **Que voulez-vous créer ?**, **La faire créer par un agent** quand aucune app ne fait ce que vous avez cherché, et **Demander à un agent de la concevoir** ou **Demander à un agent de la corriger** dans **Modifier** d’une app démarrent chacun une session aussitôt, avec vos mots (voir [Créer votre propre app](/guide/apps#make-your-own-app)).
 
 ## Créer un agent
 

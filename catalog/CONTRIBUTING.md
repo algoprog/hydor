@@ -1,7 +1,7 @@
 # Adding an app to the catalog
 
-Apps → Connected apps lists the apps in `catalog/connections/`, one JSON file per app. Anyone can add
-one, or fix one, with a pull request. Once connected, an app's tools reach every agent the person runs
+The Apps page lists the services in `catalog/connections/`, one JSON file each, beside the apps that do a
+job. Anyone can add one, or fix one, with a pull request. Once connected, an app's tools reach every agent the person runs
 in Hydor: Claude Code, Codex, ACP agents and Custom.
 
 ## What makes a good entry
@@ -50,13 +50,48 @@ check a file against it through the `$schema` line.
 - `{ "type": "oauth" }`: the person signs in in their browser. Hydor finds the sign-in server from
   the MCP server's own metadata, registers itself as a client, and uses PKCE. The sign-in comes back
   to Hydor's own address, so it works from a phone too.
-  - A sign-in server that does not let apps register by themselves needs the person's own client ID.
-    Say how to get one in `"help"`.
+  - A sign-in server that does not let apps register by themselves needs an app the person makes there. Say how in
+    `"setup"` (below), with `"issuer"`, its sign-in server: the app made there once then serves every service that
+    names the same one, as Gmail, Google Calendar and Google Drive do.
+  - `"loopback": "localhost"` when the service sends people back to `http://localhost` but refuses
+    `http://127.0.0.1`, as Slack and HubSpot do.
   - Add `"scopes"` only when the server's metadata does not say which to ask for.
   - Add `"params"` for extra sign-in parameters, like Google's `access_type: offline`.
 - `{ "type": "api_key" }`: a key. For a remote server it goes in a header: `"header"` (default
   `Authorization`) after `"prefix"` (default `Bearer ` for Authorization). Give `"url"`, where to
   get the key. For a local server, declare the key as a secret field and use it in `"env"`.
+  The dialog makes two steps of it: get the key (with a button to `"url"`), paste it.
+
+### setup: the steps before signing in
+
+Only for a service where the person first has to make something there. Hydor numbers the steps and shows them in the
+Connect dialog. Assume a reader who has never seen a developer page: one action a step, the words on the
+service's own buttons in `**double asterisks**`, and no "OAuth", "scope" or "redirect URI" unless the page says so.
+
+```json
+"auth": {
+  "type": "oauth",
+  "issuer": "https://auth.example.com",
+  "setup": {
+    "why": "Example lets an assistant in only through an app you make there, once.",
+    "steps": [
+      {
+        "do": "Make the app in Example",
+        "text": "Everything is filled in. Press **Create**.",
+        "open": { "label": "Open Example", "url": "https://example.com/apps/new", "params": { "manifest": { "redirect_urls": ["{{callback}}"], "scopes": "{{scopes}}" } } }
+      },
+      { "do": "Copy its Client ID", "text": "It is under **Credentials**.", "ask": ["clientId", "clientSecret"] }
+    ]
+  }
+}
+```
+
+- **Look for a link that fills the form in first.** Slack's opens with a whole app (`"params"`), GitHub's with a token's
+  name and permissions. `{{callback}}` and `{{scopes}}` inside `"params"` are filled in; an object goes as JSON.
+- `"copy": "callback"` shows the address the service sends the person back to, with a button to copy it.
+- `"ask"`: what is entered after that step: `clientId` and `clientSecret`, `key`, or the names of fields. `"askWeb"`
+  adds to it where Hydor is open at a web address rather than on the same computer.
+- Do the steps yourself, from an account with nothing set up, before you send them.
 
 ### fields
 
@@ -71,7 +106,9 @@ What the person fills in when connecting:
 
 - `"category"`: one of `docs`, `tasks`, `communication`, `calendar`, `files`, `design`, `dev`,
   `cloud`, `data`, `analytics`, `sales`, `finance`, `commerce`, `search`, `ai`, `life`, `local`.
-- `"icon"`: the app's id, drawn as a letter tile in `"color"`. It may also be a generic glyph
+- Its logo: `catalog/icons/<id>.svg`, drawn in white (or black on a light colour) on a tile of `"color"`. One colour,
+  only `<path>`s, no transforms, at most 16 KB; [Simple Icons](https://simpleicons.org) has most of them in that form.
+- `"icon"`: the app's id, for a letter on that tile while it has no logo. It may also be a generic glyph
   (`folder`, `git`, `globe`, `brain`, `clock`, `database`, `browser`, `search`, `terminal`, `mail`,
   `calendar`, `chat`, `key`, `cloud`, `list`), or `{ "svg": "<svg …>" }`: a small SVG with no
   scripts, links or images.
@@ -85,7 +122,7 @@ What the person fills in when connecting:
 ## Check before you send it
 
 ```sh
-node scripts/check-catalog.mjs                    # every file against the schema and the rules
+node scripts/check-catalog.mjs                    # every file and logo against the schema and the rules
 node scripts/check-catalog.mjs --probe example    # ask the server itself how it answers
 ```
 

@@ -617,7 +617,7 @@ function routes(d: Deps) {
     return { template: t, installed: true, agents: agentsMay(db, t.id) };
   });
 
-  /** A ready-made app uninstalled: it leaves your apps and agents' tools, and waits under Ready-made apps to be installed again. Its runs stay. */
+  /** A ready-made app uninstalled: it leaves your apps and agents' tools, and waits under Uninstalled apps to be installed again. Its runs stay. */
   app.post('/api/apps/:id/uninstall', async (req) => {
     const t = builtinOf(P(req).id);
     setInstalled(db, t.id, false);

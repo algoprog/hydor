@@ -227,8 +227,8 @@ export function findPlaces(v: unknown): FindPlace[] {
  * How the search box knows what you use (server/find/usage.ts keeps it, for every device). Each count is
  * worth less as it ages (a visit halves in two weeks, a pick in a month), so what you use now counts most.
  * Picks and visits are keyed by the ids the search box gives things; a place is a page (go:usage), a Settings
- * section (sec:memory), a session (s:<key>), a template (app:<id>), a page (page:<id>), a space (space:<id>) or a
- * file (f:<path>).
+ * section (sec:memory), a session (s:<key>), a template (app:<id>), a service (conn:<id>), a page (page:<id>), a
+ * space (space:<id>) or a file (f:<path>).
  */
 export interface FindUsage {
   /** Things picked from the search box. */
@@ -291,6 +291,8 @@ export function placeOf(pathname: string, search: string, pagePaths: Record<stri
   if (t) return `app:tpl:${decodeURIComponent(t[1])}`;
   const a = /^\/apps\/([^/]+)$/.exec(pathname);
   if (a && a[1] !== 'new' && a[1] !== 'connected') return `app:${decodeURIComponent(a[1])}`;
+  const sv = /^\/apps\/connected\/([^/]+)$/.exec(pathname);
+  if (sv) return `conn:${decodeURIComponent(sv[1])}`;
   const pg = /^\/pages\/([^/]+)$/.exec(pathname);
   if (pg) return `page:${decodeURIComponent(pg[1])}`;
   const md = /^\/media\/([^/]+)$/.exec(pathname);

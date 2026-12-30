@@ -23,7 +23,25 @@
   "auth": {
     "type": "api_key",
     "url": "https://console.cloud.google.com/apis/credentials",
-    "help": "An OAuth client from Google Cloud. The first time a tool runs it gives a Google sign-in link whose answer comes back to this computer, so open it in a browser here."
+    "setup": {
+      "steps": [
+        {
+          "do": "Make a sign-in for it at Google",
+          "text": "In a project with the Gmail, Drive and Calendar APIs turned on, press **Create credentials**, then **OAuth client ID**, and choose the type **Desktop app**.",
+          "open": {
+            "label": "Open Google Cloud",
+            "url": "https://console.cloud.google.com/apis/credentials"
+          }
+        },
+        {
+          "do": "Copy what Google shows",
+          "ask": [
+            "GOOGLE_OAUTH_CLIENT_ID",
+            "GOOGLE_OAUTH_CLIENT_SECRET"
+          ]
+        }
+      ]
+    }
   },
   "fields": [
     {
@@ -47,7 +65,7 @@
   ],
   "verified": {
     "by": "scripts/check-catalog.mjs --probe",
-    "date": "2026-10-31"
+    "date": "2026-12-30"
   },
-  "notes": "Its Google sign-in comes back to this computer (localhost), so finish it in a browser here. Needs uv (uvx)."
+  "notes": "The first time an agent uses it, it gives a Google sign-in link: open that in a browser on this computer. Needs uv (uvx). To connect only Gmail, Calendar or Drive, their own entries are simpler."
 }

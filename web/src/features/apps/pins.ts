@@ -1,5 +1,5 @@
 // The apps pinned to the top of the Apps page, kept by the server so every device shows the same ones: what the page
-// and an app's own page show, changed from either (Pin to the top, Unpin, a drag into another order), with news of a
+// and an app's own page show, changed from either (Add to favorites, Remove from favorites, a drag into another order), with news of a
 // change made elsewhere (another device, an app deleted or uninstalled) followed here.
 import { create } from 'zustand';
 import { MAX_PINS } from '@shared/apps';
@@ -45,11 +45,11 @@ export async function savePins(ids: string[]) {
   }
 }
 
-/** Pin to the top (after the ones pinned already), or Unpin. */
+/** Among the favorites (after the ones there already), or not any more. */
 export function togglePin(id: string) {
   const ids = usePins.getState().ids ?? [];
   if (ids.includes(id)) return void savePins(ids.filter((x) => x !== id));
-  if (ids.length >= MAX_PINS) return toast(`At most ${MAX_PINS} apps can be pinned: unpin one first`, 'error');
+  if (ids.length >= MAX_PINS) return toast(`At most ${MAX_PINS} apps can be favorites: remove one first`, 'error');
   void savePins([...ids, id]);
 }
 

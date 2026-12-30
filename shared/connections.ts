@@ -51,15 +51,67 @@ export type CatalogServer =
 /** The connections Hydor answers itself, and the catalog entry each has. */
 export const BUILTIN_APPS = ['email'] as const;
 
+/**
+ * A step a person takes at the service before Hydor can sign in: making an app or a key there. Its words are plain
+ * sentences; **what the service's own page says** goes in double asterisks.
+ */
+export interface SetupStep {
+  /** What to do, in a few words. */
+  do: string;
+  /** How, in a sentence or two. */
+  text?: string;
+  /**
+   * The page to do it on. `params` are added to its address (an object as JSON), so that a service that takes a
+   * filled-in form opens with it: "{{callback}}" and "{{scopes}}" in them are filled in.
+   */
+  open?: { label: string; url: string; params?: Record<string, unknown> };
+  /** Shows the address the service sends the person back to, to copy. */
+  copy?: 'callback';
+  /** What is entered here once it is done: clientId, clientSecret, key, or a field's name. */
+  ask?: string[];
+  /** Entered too where Hydor is open at a web address rather than on this computer (Slack wants the secret there). */
+  askWeb?: string[];
+}
+
+export interface CatalogSetup {
+  /** Why it takes these steps, in a sentence. */
+  why?: string;
+  steps: SetupStep[];
+}
+
 export type CatalogAuth =
   | { type: 'none' }
-  /** Signed in in the browser; Hydor registers itself with the app's sign-in server (or uses clientId). */
-  | { type: 'oauth'; scopes?: string[]; clientId?: string; help?: string; /** Extra parameters for the sign-in address (Google: access_type=offline). */ params?: Record<string, string> }
+  /** Signed in in the browser; Hydor registers itself with the app's sign-in server (or uses clientId, or an app the person makes there: setup). */
+  | {
+      type: 'oauth';
+      scopes?: string[];
+      clientId?: string;
+      help?: string;
+      /** Extra parameters for the sign-in address (Google: access_type=offline). */
+      params?: Record<string, string>;
+      setup?: CatalogSetup;
+      /** Its sign-in server, for services that share one: the app made there for one of them serves the others. */
+      issuer?: string;
+      /** The service sends people back to http://localhost but not to http://127.0.0.1. */
+      loopback?: 'localhost';
+    }
   /**
    * A key: a remote server gets it in a header (Authorization: Bearer … unless said otherwise); a local
    * server gets its secret fields in its environment.
    */
-  | { type: 'api_key'; header?: string; prefix?: string; url?: string; help?: string };
+  | { type: 'api_key'; header?: string; prefix?: string; url?: string; help?: string; setup?: CatalogSetup };
+
+/** A service's logo in one colour: the paths of an SVG, and the box they are drawn in. */
+export interface ServiceLogo {
+  box: string;
+  paths: string[];
+}
+
+/**
+ * Whether a service's name is made of words, shown in the app's language ("Email", "Slack bot", "Files on this
+ * computer"). A brand's own is kept as it is, also where it is a word of its own ("Box", "Linear", "Close").
+ */
+export const namedInWords = (a: Pick<CatalogApp, 'id' | 'name'>) => a.name.includes(' ') || a.id === 'email' || a.id === 'time';
 
 export interface CatalogApp {
   id: string;
@@ -71,6 +123,8 @@ export interface CatalogApp {
   icon: string | { svg: string };
   /** The tile's colour (#rrggbb) when the icon is a slug. */
   color?: string;
+  /** Its logo (catalog/icons/<id>.svg), as the catalog is read: never written in an entry. */
+  logo?: ServiceLogo;
   homepage: string;
   docs?: string;
   server: CatalogServer;

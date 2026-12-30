@@ -97,7 +97,10 @@ const Routes = memo(function Routes() {
             ? '/experiments'
             : loc.startsWith('/projects/')
               ? loc.split('/', 3).join('/')
-              : loc;
+              : // The Apps page: its places, Connected apps among them, and what is typed in its search stay one page.
+                loc === '/apps/connected'
+                ? '/apps'
+                : loc;
   return (
     <div key={section} className="h-full">
       <Page />

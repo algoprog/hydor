@@ -1,4 +1,4 @@
-// The vault: keys the person saved (Apps → Connected apps → Keys, or a card an agent asked with), the apps' sign-ins and
+// The vault: keys the person saved (Apps → Keys, or a card an agent asked with), the apps' sign-ins and
 // the Browser's saved passwords, encrypted at rest with AES-256-GCM. Each sealed value names the key that sealed it, so
 // the key can be replaced and everything sealed again. Values only leave for the server's own use (a request, an app's
 // sign-in); pages get masked hints, agents get names. Whatever the app's tools return has known values masked.

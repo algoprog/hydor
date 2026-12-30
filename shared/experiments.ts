@@ -552,7 +552,7 @@ export interface ClusterSpec {
   account?: string;
   /** Hugging Face Jobs: the user or organization the jobs run under (and pay from). */
   namespace?: string;
-  /** Hugging Face Jobs: the name of the key in the vault (Apps → Connected apps → Keys) that holds the token; HF_TOKEN unless said. */
+  /** Hugging Face Jobs: the name of the key in the vault (Apps → Keys) that holds the token; HF_TOKEN unless said. */
   tokenKey?: string;
   /** Hugging Face Jobs: the hardware a run gets when it names none ("cpu-basic", "a10g-small"). */
   flavor?: string;

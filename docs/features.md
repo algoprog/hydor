@@ -1806,10 +1806,14 @@ flowchart TD
 
 Services signed in once for every agent and app, with a vault for keys and a hold for anything that acts outside.
 
-![Apps → Connected apps: the services you connected, the marketplace and your keys](guide/images/connections.webp)
+![Apps → Connected apps: your accounts, each with how it is, and the services you can connect, by topic](guide/images/connections.webp)
 
-- **Connected apps**: on the Apps page, the last place in its column after your agent apps (Apps → Connected apps, which was Settings → Connections), a marketplace of services (Notion, Linear, GitHub, Google, Stripe and more), signed in once for every agent and app.
-  - Anyone can add one with a pull request to `catalog/`.
+- **Connected apps**: services such as Slack, Notion, Linear, GitHub, Google and Stripe, signed in once for every agent and app. They are on the Apps page beside the apps that do a job, under the same topics and in the same search ([Apps](#apps)).
+  - **Apps → Connected apps** has your accounts first, each with how it is and those that need you on top, then every service you can connect, by topic, with its logo.
+  - Each service has a page of its own (`/apps/connected/slack`): what agents can do with it, the steps to connect it, and once connected **Test**, **Sign in again**, **Disconnect**, the every-session switch and its tools.
+  - Connecting goes in numbered steps, each with a button that opens the right page and one to copy what goes there. Most services only ask you to sign in. Slack opens with its app filled in, so only the Client ID is pasted; one Google client serves Gmail, Calendar and Drive; GitHub opens with the token's name and permissions filled in. What you made is kept, so signing in again takes no steps.
+  - The app's own search box (Ctrl+K) and `hydor find` find every service too.
+  - Anyone can add one with a pull request to `catalog/`: its description, logo and steps are a small file each.
 - **Email** connects any mail account (Gmail, iCloud, Fastmail, Yahoo, GMX, Zoho, Proton Mail through its Bridge, most work and school mail) with its address and an app password, several at once:
   - The servers fill in by themselves (the app's own list of providers with how to make an app password at each, else what the provider publishes for mail programs, else typed by hand), and signing in to read and to send is checked before anything is saved.
   - Agents get tools to list folders, search, read (HTML as text, attachments' names), save attachments, mark, move, save drafts, send (replies in their thread, files from the session's folder attached, a copy in Sent) and delete.
@@ -1975,24 +1979,27 @@ Pages agents show, how kept things are filed by project, and the visual editor f
 
 Small tools for one job that find things out and show them clearly: ready-made, described to the App builder, or installed from a file.
 
-![Apps: your own and the ready-made ones, which come installed](guide/images/apps.webp)
+![The Apps page: your apps and connected accounts first, then each topic with its agent apps and services](guide/images/apps.webp)
 
 - **Apps** are small tools for one job that find things out and show them clearly, each with a form and a view of its answer:
   - Ready-made or your own (described to the App builder, built from scratch, or installed from a file, all under one New app menu).
-- **The Apps page** groups your apps and ready-made apps in a searchable library.
-  - Choose **Favorites**, **Recent**, **Your own apps**, **Web apps**, a category or **Connected apps**. On a phone, use the filters above the apps.
-  - The place is in the address (/apps, /apps?place=pinned, /apps?kind=Research), and the open one fills the page under a row with its name and the find box.
-  - All apps has the apps you pin at its very top:
-    - Big tiles in your order, dragged or moved from a tile's menu, up to 12, the same on every device.
-    - Pin to the top and Unpin in each card's menu and an app's own page's.
-  - A find box that stays at the top and finds any app as you type:
-    - Search by name, category, task, question, answer field or result page. Press Enter to open the best fit. A menu replaces the library column in narrow windows.
-  - The apps you ran lately (each once, up to 8: how its last run went and when, Open the result or Answer it, Run again with the same answers; the latest runs folded beside them).
-  - Four ready-made apps to start with for someone new.
-  - Your own apps (Most used, A to Z or Newest), 46 ready-made apps grouped under nine tasks with previews of their result pages and the ready-made apps you uninstalled, to install again.
+- **The Apps page** has what agents can do for you (agent apps) and what they can work with (connected apps, such as Slack or Gmail) in one place.
+  - One search box over all of it: agent apps, services, your web apps and the names of your keys.
+    - It takes a name ("slack") or what you want to do ("plan a trip", "invoices"), in any of the app's eight languages, forgives a slip, and puts what you made or connected first.
+    - Buttons show one kind only, Enter opens the first result, and the results are there again when you come back.
+    - When nothing fits, it offers to have an agent make it, to reach the service through Zapier, or to add a tool server.
+  - The column has **All apps**, **Your apps**, **Agent apps**, **Connected apps** and **Keys**, then eleven topics (Work & documents, Travel & going out, Code & hosting…), each with its agent apps and its services. On a phone they are a row of buttons under the search box.
+  - The place and the search are in the address (/apps, /apps?place=yours, /apps?topic=travel, /apps?q=slack).
+  - **Your apps** keeps four things together:
+    - Favorites: up to 12, in your order, dragged or moved from a card's More, the same on every device.
+    - The apps you ran lately (each once, up to 8: how its last run went and when, Open the result or Answer it, Run again with the same answers; the latest runs folded beside them).
+    - What you made (Most used, A to Z or Newest), your web apps with it, and the accounts you connected.
+  - What waits for you (an app with a question, an account to sign in to again) comes first on **All apps**.
+  - Four ready-made apps and the best known services to start with for someone new.
+  - **Agent apps** has your own, then the 46 ready-made ones by topic, the ones you uninstalled to install again, and building blocks for the steps of your own apps.
   - New app opens either a description with editable examples or a manual builder. Switch between drafts and jump directly to the task, form, answer, design, examples or settings.
 
-![The Apps page: the column of places on the left, the find box and your own apps on the right](guide/images/apps-places.webp)
+![The Apps page: its places and topics on the left, the search box at the top, your own apps and accounts below](guide/images/apps-places.webp)
 
 - **Podcast Studio** uses Hydor to extract text from `.txt`, `.md`, `.html`, PDF, Office and OpenDocument files in the selected project's `podcast/` folder and draft a two-speaker script. It needs the included Podcast Studio plugin.
   - The form counts readable files and characters before you run it, without calling a model. If the sources and instructions fit, the script writer gets the full text. Otherwise the helper model reads long files in parts and makes notes on your topic for each one. This takes extra model calls. The folder has no total character limit. File count and size limits still apply. **Sources used** and the script review explain which files Hydor could not read or condense. The script uses the rest unless none are usable. Indexed knowledge searches the selected project's own documents or samples passages across them when the topic is blank. Shared and member projects stay out.
@@ -2633,7 +2640,7 @@ Keeping up with papers, reading and writing them, running experiments on your ow
 
 ![Paper radar's Today page: the day's papers under the project or topic each fits, with Save, Cite, PDF, Dig deeper and Try it on my code](guide/images/researchers-radar.webp)
 
-- **Keep up with your field** (ready-made apps under Apps → Research, each on its own page with Update automatically):
+- **Keep up with your field** (ready-made apps under Apps → Research & the web, each on its own page with Update automatically):
   - **Paper radar**: each morning, new arXiv and OpenAlex papers in your fields, on your topics and by the people you follow, ranked against your projects with the local embedding model, each with why it matters to you. Save, Cite as BibTeX, Dig deeper, Try it on my code and Not for me; saving and Not for me steer the next days.
   - **Citation alerts**: who cited your papers, with the citing sentence, and whether it builds on, compares with or disputes your work. It says when the sentences could not be read and tries them again at the next update, and it finds you by the id in About you.
   - **New-model watch**: new Hugging Face models of a task, checked against your limits and run on your own evaluation through Experiments; you hear only of those that beat your best.
@@ -2689,7 +2696,7 @@ Keeping up with papers, reading and writing them, running experiments on your ow
   - **Figure doctor**: column width, the paper's font, colour-blind-safe colours, embedded fonts, one style file.
   - A paper that cannot be read stops the run at once, saying how to give it another way. The venue, the limit and tone, and the figures' template start from your last answers.
 - **The experiments reviewers ask for, in one click.** The Reviewer simulator's "Baselines and ablations" and the Rebuttal workbench's experiments to run each have **Run these…**. It opens the start page with a request for an agent to plan them within your GPU hours, queue them in Experiments, and report each with its numbers in a results table.
-- **The lab's work** (Apps → Lab and Work):
+- **The lab's work** (Apps → Research & the web):
   - **Annotation workbench**: you and a model label the same sample, the model's label hidden until you give yours. It shows disagreements, Cohen's κ and a confusion matrix, and publishes on Hugging Face with a dataset card.
   - **Research sprint**: hypotheses, code on its own branch, runs in Experiments, an analysis notebook and a report, with you approving each step.
   - **Sweep planner**: a sweep fitted to a budget of runs or GPU hours, reading the script only when the form leaves settings or a run's time open, and how much each setting mattered.

@@ -24,6 +24,7 @@ import { AgentsCard, AppAbout } from './About';
 import { AppKeys, AppKeysCard, emptyKeys, keysBody, keysFor, keysMissing, type KeyInput, type KeyState } from './AppKeys';
 import { appPath, money, runPath, SOURCE_LABEL, useRunDetail, useRunEvents, type AppDetail, type HomeSettings, type RunDetail } from './api';
 import { AppIcon } from './AppIcon';
+import { backToApps } from './back';
 import { BatchTab } from './Batch';
 import { AppForm, formErrors, initialValues, type FormValues } from './Form';
 import { statusBadge } from './Gallery';
@@ -1001,7 +1002,7 @@ export function AppPage({ id, tab, again, prefill }: { id: string; tab: Tab; aga
     setMenu(false);
     if (!recipe) return;
     if (template) {
-      if (!(await ask({ title: `Uninstall ${recipe.name}?`, body: 'It leaves your apps, and agents stop running it in your sessions. It waits under Ready-made apps to install on the Apps page, to install again whenever you like; its runs stay.', confirm: 'Uninstall', danger: true }))) return;
+      if (!(await ask({ title: `Uninstall ${recipe.name}?`, body: 'It leaves the Apps page, and agents stop running it in your sessions. It waits in Agent apps, under Uninstalled apps, to install again whenever you like; its runs stay.', confirm: 'Uninstall', danger: true }))) return;
       try {
         await post(`/api/apps/${enc(id)}/uninstall`);
         go('/apps');
@@ -1073,9 +1074,9 @@ export function AppPage({ id, tab, again, prefill }: { id: string; tab: Tab; aga
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
-        back={recipe ? { label: 'All apps', onClick: () => go('/apps') } : undefined}
+        back={recipe ? { label: 'Back to Apps', onClick: backToApps } : undefined}
         title={
-          showForm && recipe ? (template ? 'Ready-made apps' : 'Your apps') : recipe ? (
+          showForm && recipe ? (template ? 'Agent apps' : 'Your apps') : recipe ? (
             <span className="flex min-w-0 items-center gap-2.5" translate={template ? undefined : 'no'}>
               <AppIcon icon={recipe.icon} color={recipe.color} size={26} />
               <span className="truncate">{recipe.name}</span>

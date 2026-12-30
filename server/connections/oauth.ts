@@ -165,9 +165,19 @@ export function resourceOf(url: string, resource: string): boolean {
   }
 }
 
+/**
+ * How a client with a secret proves itself at the token endpoint: in the body where that is all its metadata says it
+ * takes (Slack, HubSpot), else with HTTP Basic, which RFC 8414 has as the default. Without a secret, PKCE alone.
+ */
+export function clientAuth(as: Pick<AuthServer, 'token_endpoint_auth_methods_supported'>, secret: string | undefined): string {
+  if (!secret) return 'none';
+  const takes = as.token_endpoint_auth_methods_supported;
+  return Array.isArray(takes) && takes.includes('client_secret_post') && !takes.includes('client_secret_basic') ? 'client_secret_post' : 'client_secret_basic';
+}
+
 /** Registers Hydor as a client of the sign-in server, for `redirectUri`. */
 export async function register(as: AuthServer, redirectUri: string, scopes?: string[]): Promise<OAuthClient> {
-  if (!as.registration_endpoint) throw new OAuthError(`${new URL(as.issuer || as.token_endpoint).host} does not let apps register by themselves: enter a client ID from its developer settings`);
+  if (!as.registration_endpoint) throw new OAuthError(`${new URL(as.issuer || as.token_endpoint).host} only lets in an app you make there: make one in its developer settings with the callback address, then enter its client ID`);
   const r = await fetch(as.registration_endpoint, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json', ...UA },
