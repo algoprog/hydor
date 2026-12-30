@@ -23,7 +23,7 @@ import { Button, cx, IconButton, Throbber, useIsMobile } from '../../components/
 import { tr } from '../../i18n/runtime';
 import { Conversation } from '../guide/AskPanel';
 import { askRunNow, startAsked, useAskRun, type RunPick } from '../guide/ask';
-import { forgetWent, sendToSession } from '../pages/common/commentAi';
+import { askApart, forgetWent, sendToSession } from '../pages/common/commentAi';
 import { Starting } from '../pages/AskPage';
 import { quoteBlock } from '../session/QuoteSelection';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
@@ -93,16 +93,17 @@ export async function askAbout(path: string, p: AskPick) {
  * changes saved first: into the conversation `to` (after its turn, if its agent is at work), or as a new one in its
  * folder, run by `pick` (null: the agent picked last on the start page). The panel opens folded away, so the file stays
  * in view where the panel would cover it (its pill says how the agent is doing). Gives the conversation it went to;
- * null when it did not go.
+ * null when it did not go. `apart`: the file shows where there is no Ask panel (the file window): a notice says it went.
  */
-export async function askFileNow(path: string, prompt: string, o: { to: string | null; pick: RunPick | null; beforeSend: () => Promise<boolean> }): Promise<string | null> {
+export async function askFileNow(path: string, prompt: string, o: { to: string | null; pick: RunPick | null; beforeSend: () => Promise<boolean>; apart?: boolean }): Promise<string | null> {
   const was = useFileAsk.getState().byPath[path]?.key ?? null;
   const show = (key: string | null, pending?: string) => useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key, pending } } }));
   try {
     if (!(await o.beforeSend())) return null;
-    useFileAsk.setState({ open: true, folded: true });
+    if (!o.apart) useFileAsk.setState({ open: true, folded: true });
     if (!o.to) show(null, prompt);
-    const key = o.to ?? (await startAsked(askRunNow(o.pick), prompt, { cwd: dirname(path), extra: { file: path } }));
+    const about = { cwd: dirname(path), extra: { file: path } };
+    const key = o.to ?? (await (o.apart ? askApart(prompt, o.pick, about) : startAsked(askRunNow(o.pick), prompt, about)));
     if (o.to) await sendToSession(o.to, prompt);
     show(key);
     return key;

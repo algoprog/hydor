@@ -429,7 +429,7 @@ Diese Dateien öffnen sich in den eigenen Editoren der App (dem [Dokument-Editor
   - Auf einem schmalen Bildschirm öffnet **Dateien** über dem Quelltext den Baum.
   - Kommentare funktionieren wie in [LaTeX-Dokumenten](/guide/library#latex-documents): Eine Datei behält nur ihren Text, deshalb bewahrt die App ihre Kommentare daneben auf, über den Pfad der Datei, und speichert sie mit **Speichern**.
   - Sie wandern mit, wenn du die Datei (oder ihren Ordner) hier umbenennst oder verschiebst. Ein Agent, den du [zur Datei fragst](#ask-an-agent-about-the-file), liest sie, antwortet darauf und löst sie, wobei seine Antworten sofort erscheinen.
-  - **Mit KI lösen** an einem Kommentar oder oben bei **Kommentare** schickt sie sofort an diesen Agenten ([Kommentare mit KI lösen](/guide/library#resolve-comments-with-ai)).
+  - **Mit KI lösen** an einem Kommentar oder oben bei **Kommentare** schickt sie sofort an diesen Agenten oder, wenn die Datei neben einer Unterhaltung oder im Fenster darüber geöffnet ist, in diese Unterhaltung; du kannst auch einen anderen Agenten und ein anderes Modell wählen ([Kommentare mit KI lösen](/guide/library#resolve-comments-with-ai)).
   - **Versionen vergleichen** gibt es für LaTeX-Dokumente, die die App verwaltet (erstellt mit **Neu** → **LaTeX** oder von einem Agenten), nicht für eine .tex-Datei in einem Ordner.
 
 Ändere die Datei wie im [Dokument-Editor](/guide/library#documents) und klicke dann unten in der Leiste auf **Speichern** oder drücke Ctrl+S (⌘S auf dem Mac). **Verwerfen** geht zurück zur Datei, wie sie war.

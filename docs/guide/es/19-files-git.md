@@ -429,7 +429,7 @@ Estos archivos se abren en los editores propios de la app (el [editor de documen
   - En una pantalla estrecha, **Archivos** sobre el código fuente abre el árbol.
   - Los comentarios funcionan como en los [documentos LaTeX](/guide/library#latex-documents): un archivo solo guarda su texto, así que la app guarda sus comentarios junto a él, según la ruta del archivo, y se guardan con **Guardar**.
   - Se conservan cuando cambias el nombre o mueves el archivo (o su carpeta) aquí, y un agente al que [le preguntas sobre el archivo](#ask-an-agent-about-the-file) los lee, responde y resuelve, y sus respuestas se ven a medida que llegan.
-  - **Resolver con IA**, en un comentario o en la parte superior de **Comentarios**, los envía de inmediato a ese agente ([Resolver comentarios con IA](/guide/library#resolve-comments-with-ai)).
+  - **Resolver con IA**, en un comentario o en la parte superior de **Comentarios**, los envía de inmediato a ese agente o, si el archivo está abierto junto a una conversación o en la ventana sobre ella, a esa conversación; puedes elegir otro agente y otro modelo ([Resolver comentarios con IA](/guide/library#resolve-comments-with-ai)).
   - **Comparar versiones** es para los documentos LaTeX que conserva la app (creados con **Nueva** → **LaTeX**, o por un agente), no para un archivo .tex en una carpeta.
 
 Cámbialo como en [el editor de documentos](/guide/library#documents) y haz clic en **Guardar** en la barra de abajo, o pulsa Ctrl+S (⌘S en Mac); **Descartar** vuelve al archivo tal como estaba.

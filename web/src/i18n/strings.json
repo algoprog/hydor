@@ -5655,7 +5655,7 @@
 "Resolve comments with":"web/src/features/pages/common/commentAi.tsx",
 "Resolve with":"web/src/features/pages/common/Comments.tsx",
 "Resolve with…":"web/src/features/pages/common/Comments.tsx",
-"The comments went to a session of their own.":"web/src/features/pages/Canvas.tsx",
+"The comments went to a session of their own.":"web/src/features/pages/common/commentAi.tsx",
 "The conversation in the Ask panel":"web/src/features/pages/common/commentAi.tsx",
 "This conversation":"web/src/features/pages/common/commentAi.tsx",
 "AI is working on this":"web/src/features/pages/common/commentAi.tsx",

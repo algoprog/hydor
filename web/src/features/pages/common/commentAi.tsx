@@ -1,7 +1,7 @@
 // Comments resolved with AI: Resolve with AI on a comment, on all the open ones at the top of an editor's comments, or
 // Ask AI as a new comment is written, sends a request at once (nothing to type) to the agent of the place the editor is
-// in: Pages' Ask panel, the conversation the page is beside, or Files' Ask panel for a LaTeX file. Another agent or model
-// can be picked for it (WhoPicker, at the top of the comments and beside Ask AI; Resolve with… in a comment's menu, for
+// in: Pages' Ask panel, the conversation the page or LaTeX file is beside, or Files' Ask panel for a LaTeX file. Another
+// agent or model can be picked for it (WhoPicker, at the top of the comments and beside Ask AI; Resolve with… in a comment's menu, for
 // that one alone): its requests go on in a conversation of its own (comment-who.ts). The agent makes the
 // change each comment asks for and, in the same save, replies to it saying what it changed and resolves it; a comment
 // that only asks something gets an answer and stays open. The request (shared/comment-asks.ts) names each comment by
@@ -15,12 +15,14 @@ import { isConfidential } from '@shared/confidential';
 import { sameProgram, sessionPrograms } from '@shared/programs';
 import type { SessionSummary } from '@shared/types';
 import { post } from '../../../lib/api';
+import { openSession } from '../../../lib/nav';
 import { saveStart } from '../../../lib/start';
-import { toastError, useApp, useSessions } from '../../../lib/store';
+import { toastError, useApp, useSessions, useToasts } from '../../../lib/store';
 import { AgentIcon, agentName } from '../../../components/AgentIcon';
 import { catalogNow, ModelMenu, modelLabel, namedModel, useCatalog } from '../../../components/AgentPickers';
 import { cx, MenuSep, OptionRow, Popover } from '../../../components/ui';
-import { useAskRun, type RunPick } from '../../guide/ask';
+import { tr } from '../../../i18n/runtime';
+import { askRunNow, startAsked, useAskRun, type RunPick } from '../../guide/ask';
 import { goesOnIn, keptPick, readPick, wentTo, type KeptPick, type Went } from './comment-who';
 
 /** What an editor gets from the place it is in: how to ask an agent, and the comments an agent is at work on now. */
@@ -37,6 +39,27 @@ export interface CommentAi {
 /** Sends a message to a conversation: after its turn when its agent is at work, else now. */
 export async function sendToSession(key: string, text: string) {
   await post(`/api/sessions/${encodeURIComponent(key)}/${atWork(useSessions.getState().byKey[key]) ? 'queue' : 'message'}`, { text });
+}
+
+/** Starts a session about the comments with nothing here to show it (no Ask panel): a notice says so, with Open. */
+export async function askApart(prompt: string, pick: RunPick | null, o: { cwd?: string; extra: Record<string, unknown> }): Promise<string> {
+  const run = askRunNow(pick);
+  const at = await startAsked(run, prompt, o);
+  useToasts.getState().push('info', tr('The comments went to a session of their own.'), { label: tr('Open'), run: () => openSession(at) }, run.label);
+  return at;
+}
+
+/**
+ * Beside the conversation `key`: into the conversation `to` (`named`, in front, says to that one what the request is
+ * about, as it may be about several things), or, when that is null, as a session of its own run by `pick`.
+ */
+export async function askBeside(key: string, prompt: string, o: { pick: RunPick | null; to: string | null; named: string; cwd?: string; extra: Record<string, unknown> }): Promise<string> {
+  if (o.to) {
+    await sendToSession(o.to, o.to === key ? `${o.named}${prompt}` : prompt);
+    return o.to;
+  }
+  const space = useSessions.getState().byKey[key]?.extra?.space;
+  return askApart(prompt, o.pick, { cwd: o.cwd, extra: { ...o.extra, ...(space ? { space } : {}) } });
 }
 
 const atWork = (s: SessionSummary | undefined) => {
@@ -144,14 +167,14 @@ function keepTalk(key: string, p: RunPick | null) {
 }
 
 /** Beside a conversation: that conversation, unless another is picked there. None for a confidential one, which its comments never leave. */
-export function useTalkWho(key: string): CommentWho | null {
-  const kept = useTalks((x) => x[key]);
+export function useTalkWho(key: string | null): CommentWho | null {
+  const kept = useTalks((x) => (key ? x[key] : undefined));
   const acps = useApp((s) => s.boot?.acpAgents);
-  const closed = useSessions((x) => !x.byKey[key] || isConfidential(x.byKey[key].extra));
+  const closed = useSessions((x) => !key || !x.byKey[key] || isConfidential(x.byKey[key].extra));
   const pick = useMemo(() => (closed ? null : readPick(kept, acps)), [closed, kept, acps]);
   const picked = useShown(pick);
   const talk = useShownSession(key, picked);
-  return useMemo(() => (closed || !talk ? null : { pick, now: pick ? picked : talk, own: { label: 'This conversation', now: talk }, set: (p) => keepTalk(key, p) }), [closed, key, pick, picked, talk]);
+  return useMemo(() => (closed || !talk ? null : { pick, now: pick ? picked : talk, own: { label: 'This conversation', now: talk }, set: (p) => keepTalk(key!, p) }), [closed, key, pick, picked, talk]);
 }
 
 // ---- asking ------------------------------------------------------------------------------------------------------

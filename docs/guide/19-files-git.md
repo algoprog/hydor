@@ -429,7 +429,7 @@ These files open in the app's own editors for them (the [document editor](/guide
   - On a narrow screen, **Files** over the source opens the tree.
   - Comments work as in [LaTeX documents](/guide/library#latex-documents): a file keeps only its text, so the app keeps its comments beside it, by the file's path, saved with **Save**.
   - They go along when you rename or move the file (or its folder) here, and an agent [asked about the file](#ask-an-agent-about-the-file) reads them, answers and resolves them, its answers showing as they come.
-  - **Resolve with AI**, on a comment or at the top of **Comments**, sends them to that agent at once ([Resolve comments with AI](/guide/library#resolve-comments-with-ai)).
+  - **Resolve with AI**, on a comment or at the top of **Comments**, sends them to that agent at once, or, with the file open beside a conversation or in the window over it, into that conversation; you can pick another agent and model ([Resolve comments with AI](/guide/library#resolve-comments-with-ai)).
   - **Compare versions** is for LaTeX documents the app keeps (made with **New** → **LaTeX**, or by an agent), not for a .tex file in a folder.
 
 Change it as in [the document editor](/guide/library#documents), then click **Save** in the bar at the bottom, or press Ctrl+S (⌘S on a Mac); **Discard** goes back to the file as it was.

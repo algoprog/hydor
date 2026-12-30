@@ -15,11 +15,10 @@ import type { PageDraft, PageInfo } from '@shared/pages';
 import type { SessionSummary, TimelineItem, ToolInfo, ToolItem } from '@shared/types';
 import { api, enc, post, put } from '../../lib/api';
 import { composeInsert } from '../../lib/featureEvents';
-import { askRunNow, startAsked } from '../guide/ask';
 import { basename, tildify } from '../../lib/format';
-import { go, openSession, showInFiles } from '../../lib/nav';
+import { go, showInFiles } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
-import { toast, toastError, useApp, useLive, useSessions, useTimeline, useToasts } from '../../lib/store';
+import { toast, toastError, useApp, useLive, useSessions, useTimeline } from '../../lib/store';
 import { nagetTool } from '../registry';
 import { cx, IconButton, MenuItem, MenuSep, Popover, Switch, useConfirm, useIsMobile, useMediaQuery } from '../../components/ui';
 import { useSpacesStore } from '../spaces/state';
@@ -37,7 +36,7 @@ import { useAgentEdits } from './liveEdits';
 import { useWatchMs } from '../files/FileAsk';
 import { htmlTitle, noteDoc, opened, quiet, titleName, whichDoc, type TurnDocs } from './beside-rule';
 import { SessionFile } from './BesideFile';
-import { CommentWhoContext, sendToSession, useCommentAi, useTalkWho } from './common/commentAi';
+import { askBeside, CommentWhoContext, useCommentAi, useTalkWho } from './common/commentAi';
 import { pageNamed } from '@shared/comment-asks';
 import type { Deck } from '@shared/slides';
 import { usePicks } from '../session/HtmlPage';
@@ -870,16 +869,8 @@ export function SessionPage({ sessionKey: key, target, layout, onClose }: { sess
     () => key,
     async (prompt, pick, to) => {
       if (!((await saveNow.current?.()) ?? true)) return null;
-      if (to) {
-        await sendToSession(to, to === key ? `${pageNamed(title, loaded?.pageId)}${prompt}` : prompt);
-        return to;
-      }
-      const run = askRunNow(pick);
-      const here = useSessions.getState().byKey[key];
-      const space = here?.extra?.space;
-      const at = await startAsked(run, prompt, { cwd: here?.cwd, extra: { page: loaded?.pageId, ...(space ? { space } : {}) } });
-      useToasts.getState().push('info', tr('The comments went to a session of their own.'), { label: tr('Open'), run: () => openSession(at) }, run.label);
-      return at;
+      const cwd = useSessions.getState().byKey[key]?.cwd;
+      return askBeside(key, prompt, { pick, to, named: pageNamed(title, loaded?.pageId), cwd, extra: { page: loaded?.pageId } });
     },
   );
 

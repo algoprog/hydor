@@ -58,6 +58,9 @@ export const DISK_NOTE = 'It is the LaTeX file open on this computer: change its
 /** Which saved page a request is about, before it, where the conversation may have several ("About “Q3 report” (page 3f9a…): "). */
 export const pageNamed = (title: string | undefined, id: string | undefined) => (id ? `About “${short(title || 'the page', 80)}” (page ${id}): ` : '');
 
+/** Which file of this computer a request is about, before it, where the conversation may not be about it. */
+export const fileNamed = (path: string) => `About the file ${path}: `;
+
 /**
  * The request: what to do, each comment (numbered when there are several), and what to do with a question or with what
  * cannot be done. `what` names the thing ("document", "LaTeX document", "slides", "spreadsheet", "page"); `extra`

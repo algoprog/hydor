@@ -6,11 +6,13 @@
 // file meanwhile (an agent, a terminal) come in while nothing is changed here, in the editor as it is (its place kept),
 // and are asked about otherwise; beside a session's conversation, that agent's edits of a LaTeX file show in it as they
 // are written (pages/liveEdits.ts). A LaTeX
-// file's comments, which the app keeps beside it, come in as an agent answers them, and are kept when it is saved; on
-// the Files page, Resolve with AI asks an agent about them through its Ask panel (askFileNow).
+// file's comments, which the app keeps beside it, come in as an agent answers them, and are kept when it is saved.
+// Resolve with AI asks an agent about them: through the Ask panel on the Files page (askFileNow), in the conversation it
+// is open beside or over, and elsewhere in a session of its own.
 // Its text, or its preview, is in the ⋯ menu, as the file showed before.
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ArrowLeft, Copy, Download, Ellipsis, Eye, FileCode2, FolderOpen, MessageSquarePlus, RotateCcw, SquareTerminal, Table2, TriangleAlert } from 'lucide-react';
+import { fileNamed } from '@shared/comment-asks';
 import { editorKindOf, type FileOpened, type FileSaved } from '@shared/documents';
 import type { PagesEvent } from '@shared/pages';
 import { TEX_MAIN, type TexDoc } from '@shared/latex';
@@ -29,8 +31,8 @@ import { copyPaths, goFolder, itemOf, startSession } from './actions';
 import { PathCrumbs } from './PathCrumbs';
 import { useSpaceMenu } from './SpaceMenu';
 import { askFileNow, useFileAsk, useWatchMs } from './FileAsk';
-import { CommentWhoContext, useCommentAi, usePanelWho } from '../pages/common/commentAi';
-import { useAgentEdits } from '../pages/liveEdits';
+import { askBeside, CommentWhoContext, useCommentAi, usePanelWho, useTalkWho } from '../pages/common/commentAi';
+import { EditsOf, useAgentEdits } from '../pages/liveEdits';
 import type { LiveDraft } from '../pages/kinds';
 
 /** What of a Word file the document editor does not keep, in words (the server's keys). */
@@ -144,14 +146,25 @@ export function FileInEditor({
   const [confirm, confirmNode] = useConfirm();
   const saveNow = useRef<(() => Promise<boolean>) | null>(null);
   if (saveFirst) saveFirst.current = async () => (dirtyRef.current ? ((await saveNow.current?.()) ?? false) : true);
-  // Resolve with AI on a LaTeX file's comments (common/commentAi.tsx), on the Files page: through its Ask panel.
+  // Resolve with AI on a LaTeX file's comments (common/commentAi.tsx). On the Files page: through its Ask panel. Beside a
+  // session's conversation, or in the file window over it: that conversation, told which file it is. In the window over
+  // any other page: a session about the file, which the Ask panel has too when the file opens in Files.
+  const talk = useContext(EditsOf);
+  const beside = saveFirst ? null : talk;
   const askedKey = useFileAsk((s) => s.byPath[path]?.key ?? null);
-  const who = usePanelWho(`file:${path}`, askedKey);
+  const inPanel = usePanelWho(`file:${path}`, askedKey);
+  const inTalk = useTalkWho(beside);
+  const who = beside ? inTalk : inPanel;
   const commentAi = useCommentAi(
-    saveFirst && kind === 'tex' ? `file:${path}` : null,
+    kind !== 'tex' || !canAgents ? null : beside ? `chat:${beside}:file:${path}` : `file:${path}`,
     who,
-    () => useFileAsk.getState().byPath[path]?.key ?? null,
-    (prompt, pick, to) => askFileNow(path, prompt, { to, pick, beforeSend: () => saveFirst?.current?.() ?? Promise.resolve(true) }),
+    () => beside ?? useFileAsk.getState().byPath[path]?.key ?? null,
+    async (prompt, pick, to) => {
+      const beforeSend = async () => (dirtyRef.current ? ((await saveNow.current?.()) ?? false) : true);
+      if (!beside) return askFileNow(path, prompt, { to, pick, beforeSend, apart: !saveFirst });
+      if (!(await beforeSend())) return null;
+      return askBeside(beside, prompt, { pick, to, named: fileNamed(path), cwd: dirname(path), extra: { file: path } });
+    },
   );
   // The times the file (a LaTeX project's files) had when read or last saved here: a newer one was changed elsewhere.
   const times = useRef<{ mtime: number; files?: Record<string, number> }>({ mtime: 0 });

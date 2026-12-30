@@ -2323,7 +2323,7 @@ flowchart TD
   - Pick the agent and model that does it, for all of them at the top of the comments or beside Ask AI (kept for the Library and Files on every device, and for each conversation a page is beside), or for one comment with Resolve with… in its ⋯ menu. Each pick goes on in a conversation of its own; a confidential session's comments stay in it.
   - Makes the change each asks for, and in the same save replies saying what it changed and resolves it (a question gets an answer and stays open, and so does one it cannot do, with why).
   - Meanwhile each says "AI is working on this" and the top counts them.
-  - In documents, LaTeX documents (and .tex files opened from Files), slides, spreadsheets and pages, through the Ask panel (going on with its conversation, after its turn while the agent works), the conversation a page is beside, or Files' Ask panel.
+  - In documents, LaTeX documents (and .tex files opened from Files, beside a conversation or in the file window), slides, spreadsheets and pages, through the Ask panel (going on with its conversation, after its turn while the agent works), the conversation a page or file is beside, or Files' Ask panel.
   - A document being suggested gets the agent's changes as suggestions, a LaTeX document with Track changes on as tracked changes. The LaTeX source shows Comment over the words picked, as documents do.
 - **Pictures, drawings, plots and videos in the editors**:
   - Slides, documents and pages make them where you put one in (Insert → Picture, "/", a page's picture and cover, a slide's background, a table's or a chart's Make a plot of this), each in a dialog that shows the price before anything is spent and the result before it is used, a sheet on a phone.

@@ -429,7 +429,7 @@ Ces fichiers s’ouvrent dans les éditeurs propres à l’app (l’[éditeur de
   - Sur un écran étroit, **Fichiers** au-dessus de la source ouvre l’arborescence.
   - Les commentaires fonctionnent comme dans les [documents LaTeX](/guide/library#latex-documents) : un fichier ne conserve que son texte, donc l’app garde ses commentaires à côté, selon le chemin du fichier, et les enregistre avec **Enregistrer**.
   - Ils suivent le fichier (ou son dossier) quand vous le renommez ou le déplacez ici, et un agent [interrogé sur le fichier](#ask-an-agent-about-the-file) les lit, y répond et les résout, ses réponses s’affichant au fur et à mesure.
-  - **Résoudre avec l’IA**, sur un commentaire ou en haut de **Commentaires**, les envoie aussitôt à cet agent ([Résoudre les commentaires avec l’IA](/guide/library#resolve-comments-with-ai)).
+  - **Résoudre avec l’IA**, sur un commentaire ou en haut de **Commentaires**, les envoie aussitôt à cet agent ou, si le fichier est ouvert à côté d’une conversation ou dans la fenêtre par-dessus, dans cette conversation ; vous pouvez choisir un autre agent et un autre modèle ([Résoudre les commentaires avec l’IA](/guide/library#resolve-comments-with-ai)).
   - **Comparer les versions** concerne les documents LaTeX que l’app conserve (créés avec **Nouveau** → **LaTeX**, ou par un agent), pas un fichier .tex placé dans un dossier.
 
 Modifiez-le comme dans [l’éditeur de documents](/guide/library#documents), puis cliquez sur **Enregistrer** dans la barre du bas, ou appuyez sur Ctrl+S (⌘S sur un Mac) ; **Abandonner** revient au fichier tel qu’il était.
