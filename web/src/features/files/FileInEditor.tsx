@@ -29,8 +29,7 @@ import { copyPaths, goFolder, itemOf, startSession } from './actions';
 import { PathCrumbs } from './PathCrumbs';
 import { useSpaceMenu } from './SpaceMenu';
 import { askFileNow, useFileAsk, useWatchMs } from './FileAsk';
-import { useAskRun } from '../guide/ask';
-import { useCommentAi } from '../pages/common/commentAi';
+import { CommentWhoContext, useCommentAi, usePanelWho } from '../pages/common/commentAi';
 import { useAgentEdits } from '../pages/liveEdits';
 import type { LiveDraft } from '../pages/kinds';
 
@@ -146,13 +145,13 @@ export function FileInEditor({
   const saveNow = useRef<(() => Promise<boolean>) | null>(null);
   if (saveFirst) saveFirst.current = async () => (dirtyRef.current ? ((await saveNow.current?.()) ?? false) : true);
   // Resolve with AI on a LaTeX file's comments (common/commentAi.tsx), on the Files page: through its Ask panel.
-  const run = useAskRun();
-  const fileAsk = useFileAsk((s) => s.byPath[path]);
+  const askedKey = useFileAsk((s) => s.byPath[path]?.key ?? null);
+  const who = usePanelWho(`file:${path}`, askedKey);
   const commentAi = useCommentAi(
     saveFirst && kind === 'tex' ? `file:${path}` : null,
-    (prompt) => askFileNow(path, prompt, run, () => saveFirst?.current?.() ?? Promise.resolve(true)),
-    fileAsk?.key ?? null,
-    !!fileAsk?.pending,
+    who,
+    () => useFileAsk.getState().byPath[path]?.key ?? null,
+    (prompt, pick, to) => askFileNow(path, prompt, { to, pick, beforeSend: () => saveFirst?.current?.() ?? Promise.resolve(true) }),
   );
   // The times the file (a LaTeX project's files) had when read or last saved here: a newer one was changed elsewhere.
   const times = useRef<{ mtime: number; files?: Record<string, number> }>({ mtime: 0 });
@@ -507,6 +506,7 @@ export function FileInEditor({
   return (
     <div className={cx('flex h-full min-h-0 flex-col', mobile && !embedded && 'pt-[var(--safe-top)]')}>
       {opened && Editor ? (
+        <CommentWhoContext.Provider value={who}>
         <Editor
           key={`${path}:${epoch}`}
           doc={{ key: `${path}:${round}`, title: basename(path), model: opened.model }}
@@ -523,6 +523,7 @@ export function FileInEditor({
           commentAi={opened.cut ? undefined : commentAi}
           file={opened.tex && { folder: opened.tex.inFolder ? opened.tex.folder : undefined, main: opened.tex.main, open: opened.tex.open, comments: incoming, dir: opened.tex.folder, uses: opened.tex.uses }}
         />
+        </CommentWhoContext.Provider>
       ) : (
         <div className="flex h-full items-center justify-center text-fg-3">
           <Throbber size={34} />

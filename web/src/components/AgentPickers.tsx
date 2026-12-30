@@ -37,6 +37,9 @@ export function useCatalog(agent: Agent, acp?: string): Catalog | undefined {
   return c;
 }
 
+/** An agent's catalog as this page has it now, for what runs outside a component. */
+export const catalogNow = (agent: Agent, acp?: string): Catalog | undefined => useCatalogs.getState().byAgent[catalogKey(agent, acp)];
+
 export function findModel(c: Catalog | undefined, value?: string | null): ModelOption | undefined {
   if (!c) return undefined;
   if (!value) return c.models.find((m) => m.isDefault) ?? c.models[0];
@@ -49,6 +52,12 @@ export function findModel(c: Catalog | undefined, value?: string | null): ModelO
     named.find((m) => m.resolved && (v.startsWith(m.resolved.toLowerCase()) || m.resolved.toLowerCase().startsWith(v))) ??
     named.find((m) => v.startsWith(m.value.toLowerCase()))
   );
+}
+
+/** The model a value stands for, "default" read as the model it is now. */
+export function namedModel(c: Catalog | undefined, value?: string | null): ModelOption | undefined {
+  const m = findModel(c, value);
+  return m?.value === 'default' ? (findModel(c, m.resolved) ?? m) : m;
 }
 
 export function modelLabel(c: Catalog | undefined, value?: string | null): string {
@@ -119,7 +128,7 @@ export function tierMeans(c: Catalog | undefined, pick: TierPick | undefined): s
   return [modelLabel(c, pick.model), pick.effort && cap(pick.effort)].filter(Boolean).join(' · ');
 }
 
-function ModelMenu({
+export function ModelMenu({
   agent,
   c,
   value,
@@ -133,6 +142,7 @@ function ModelMenu({
   programs,
   sessionProgram,
   onSwitch,
+  marked = true,
 }: {
   agent: Agent;
   c: Catalog | undefined;
@@ -153,6 +163,8 @@ function ModelMenu({
   sessionProgram?: { agent: Agent; acp?: string };
   /** Picks a model on a specific program (same program or another). */
   onSwitch?: (target: ProgramTarget, value: string | null) => void;
+  /** false: none is marked as the one picked (what is picked is a row of its own above the menu). */
+  marked?: boolean;
 }) {
   const multi = !localOnly && !!programs && programs.length > 1 && !!onSwitch;
   const activeTarget: ProgramTarget =
@@ -200,8 +212,7 @@ function ModelMenu({
         pc &&
         !pc.models.length &&
         !(p.agent === 'acp' && p.acp === 'console') &&
-        sessionProgram &&
-        !sameProgram(p, sessionProgram) &&
+        !(sessionProgram && sameProgram(p, sessionProgram)) &&
         words.every((w) => p.name.toLowerCase().includes(w))
       ) {
         // An ACP agent that has not cached its models yet can still be picked by name with its default model.
@@ -213,11 +224,8 @@ function ModelMenu({
     }
     const first = groups[0];
     const isChosen = (p: ProgramTarget, r: ModelRow) => {
-      if (!sameProgram(p, activeTarget)) return false;
-      const pc = c ?? byAgent[catalogKey(p.agent, p.acp)];
-      const ch = findModel(pc, value);
-      const chM = ch?.value === 'default' ? findModel(pc, ch.resolved) : ch;
-      return r.opt === chM;
+      if (!marked || !sameProgram(p, activeTarget)) return false;
+      return r.opt === namedModel(c ?? byAgent[catalogKey(p.agent, p.acp)], value);
     };
     return (
       <div className="py-0.5">
@@ -282,7 +290,7 @@ function ModelMenu({
       <div className="mx-1 mb-1.5 flex flex-wrap gap-1 border-b border-line pb-1.5" role="tablist" aria-label="Agent program">
         {programs.map((p) => {
           const tabActive = sameProgram(p, viewing);
-          const isSelectedProg = sameProgram(p, activeTarget);
+          const isSelectedProg = marked && sameProgram(p, activeTarget);
           return (
             <button
               key={catalogKey(p.agent, p.acp)}
@@ -341,7 +349,8 @@ function ModelMenu({
     );
   if (!rows.length) {
     const isCustom = viewing.agent === 'acp' && viewing.acp === 'console';
-    const otherProgram = multi && !!sessionProgram && !sameProgram(viewing, sessionProgram);
+    const otherProgram = multi && !(sessionProgram && sameProgram(viewing, sessionProgram));
+    const picked = marked && viewingActive && !value;
     return (
       <div className="py-0.5">
         {header}
@@ -359,10 +368,10 @@ function ModelMenu({
               <button
                 type="button"
                 onClick={() => pick(viewing, null)}
-                className={cx('flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors hover:bg-bg-2', viewingActive && !value && 'bg-bg-2')}
+                className={cx('flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors hover:bg-bg-2', picked && 'bg-bg-2')}
               >
                 <span className="min-w-0 flex-1 truncate text-fg">Default model</span>
-                {viewingActive && !value && <Check size={14} className="shrink-0" strokeWidth={2.5} />}
+                {picked && <Check size={14} className="shrink-0" strokeWidth={2.5} />}
               </button>
             )}
             <NoModels agent={viewing.agent} acp={viewing.acp} name={viewing.name} why={viewCat.modelsError} />
@@ -374,8 +383,7 @@ function ModelMenu({
   // The chosen model, with "default" read as the model it stands for.
   const isAuto = viewingActive && !!auto && value === AUTO_MODEL;
   const byTier = viewingActive && !!onTier && !!tier && !!tierProgram(agent, acp);
-  const chosen = !viewingActive || isAuto || byTier ? undefined : findModel(viewCat, value);
-  const chosenModel = chosen?.value === 'default' ? findModel(viewCat, chosen.resolved) : chosen;
+  const chosenModel = !marked || !viewingActive || isAuto || byTier ? undefined : namedModel(viewCat, value);
   const selected = (r: ModelRow) => viewingActive && r.opt === chosenModel;
   const found = (r: ModelRow) => words.every((w) => `${r.label} ${r.value ?? ''}`.toLowerCase().includes(w));
   const shown = words.length ? rows.filter(found) : rows.filter((r) => !r.older || open || selected(r));

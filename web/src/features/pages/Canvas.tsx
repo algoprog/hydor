@@ -15,10 +15,11 @@ import type { PageDraft, PageInfo } from '@shared/pages';
 import type { SessionSummary, TimelineItem, ToolInfo, ToolItem } from '@shared/types';
 import { api, enc, post, put } from '../../lib/api';
 import { composeInsert } from '../../lib/featureEvents';
+import { askRunNow, startAsked } from '../guide/ask';
 import { basename, tildify } from '../../lib/format';
-import { go, showInFiles } from '../../lib/nav';
+import { go, openSession, showInFiles } from '../../lib/nav';
 import { canReveal, reveal, revealLabel } from '../../lib/reveal';
-import { toast, toastError, useApp, useLive, useTimeline } from '../../lib/store';
+import { toast, toastError, useApp, useLive, useSessions, useTimeline, useToasts } from '../../lib/store';
 import { nagetTool } from '../registry';
 import { cx, IconButton, MenuItem, MenuSep, Popover, Switch, useConfirm, useIsMobile, useMediaQuery } from '../../components/ui';
 import { useSpacesStore } from '../spaces/state';
@@ -36,7 +37,7 @@ import { useAgentEdits } from './liveEdits';
 import { useWatchMs } from '../files/FileAsk';
 import { htmlTitle, noteDoc, opened, quiet, titleName, whichDoc, type TurnDocs } from './beside-rule';
 import { SessionFile } from './BesideFile';
-import { sendToSession, useCommentAi } from './common/commentAi';
+import { CommentWhoContext, sendToSession, useCommentAi, useTalkWho } from './common/commentAi';
 import { pageNamed } from '@shared/comment-asks';
 import type { Deck } from '@shared/slides';
 import { usePicks } from '../session/HtmlPage';
@@ -859,19 +860,27 @@ export function SessionPage({ sessionKey: key, target, layout, onClose }: { sess
     return () => void dirty.delete(key);
   }, [isDirty, key]);
   // Resolve with AI on its comments (common/commentAi.tsx): a message to this conversation, unsaved changes saved first,
-  // naming the page (the conversation may have made several).
+  // naming the page (the conversation may have made several); or a session of its own about the page, for an agent and
+  // model picked for the comments. This panel shows what that one saves as it shows this conversation's.
   const saveNow = useRef<(() => Promise<boolean>) | null>(null);
+  const who = useTalkWho(key);
   const commentAi = useCommentAi(
     loaded?.pageId ? `chat:${key}:${loaded.pageId}` : null,
-    async (prompt) => {
-      try {
-        if (!((await saveNow.current?.()) ?? true)) return;
-        await sendToSession(key, `${pageNamed(title, loaded?.pageId)}${prompt}`);
-      } catch (e) {
-        toastError(e);
+    who,
+    () => key,
+    async (prompt, pick, to) => {
+      if (!((await saveNow.current?.()) ?? true)) return null;
+      if (to) {
+        await sendToSession(to, to === key ? `${pageNamed(title, loaded?.pageId)}${prompt}` : prompt);
+        return to;
       }
+      const run = askRunNow(pick);
+      const here = useSessions.getState().byKey[key];
+      const space = here?.extra?.space;
+      const at = await startAsked(run, prompt, { cwd: here?.cwd, extra: { page: loaded?.pageId, ...(space ? { space } : {}) } });
+      useToasts.getState().push('info', tr('The comments went to a session of their own.'), { label: tr('Open'), run: () => openSession(at) }, run.label);
+      return at;
     },
-    key,
   );
 
   // Full screen, or back beside the conversation: its editor starts afresh there, so changes not saved are saved first.
@@ -894,7 +903,7 @@ export function SessionPage({ sessionKey: key, target, layout, onClose }: { sess
   if (Editor && ((loaded?.kind && loaded.model && loaded.saveModel) || freshDoc)) {
     const saveModel = loaded?.saveModel;
     return (
-      <>
+      <CommentWhoContext.Provider value={who}>
         {confirmNode}
         <Editor
           doc={loaded?.model ?? freshDoc}
@@ -944,12 +953,12 @@ export function SessionPage({ sessionKey: key, target, layout, onClose }: { sess
           }
           live={live}
         />
-      </>
+      </CommentWhoContext.Provider>
     );
   }
 
   return (
-    <>
+    <CommentWhoContext.Provider value={who}>
     {confirmNode}
     <Studio
       doc={loaded?.doc ?? null}
@@ -986,7 +995,7 @@ export function SessionPage({ sessionKey: key, target, layout, onClose }: { sess
           : undefined
       }
     />
-    </>
+    </CommentWhoContext.Provider>
   );
 }
 

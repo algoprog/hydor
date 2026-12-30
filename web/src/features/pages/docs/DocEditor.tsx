@@ -51,6 +51,7 @@ import { mapSelection } from './coedit';
 import { BlockHandle } from './BlockHandle';
 import { blockContext, docContext } from './context';
 import { CommentsColumn, CommentsPanel, type CommentActions, type DocCommentAi, type Draft, type Extra } from './CommentsView';
+import type { RunPick } from '../../guide/ask';
 import { commentsRequest, SUGGEST_NOTE } from '@shared/comment-asks';
 import { CompareView, VersionsDialog } from './Compare';
 import { editorCss, paperPx, useDocFonts } from './css';
@@ -1225,7 +1226,7 @@ export function DocEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave,
   };
   // Resolve with AI (common/commentAi.tsx): each comment on its words. While the document is in Suggesting, the agent
   // suggests its changes too, for them to be accepted or rejected one by one.
-  const askAi = (list: Comment[]) => {
+  const askAi = (list: Comment[], once?: RunPick | null) => {
     if (!commentAi || !list.length) return;
     commentAi.ask(
       commentsRequest(
@@ -1234,13 +1235,14 @@ export function DocEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSave,
         mode === 'suggest' ? SUGGEST_NOTE : undefined,
       ),
       list.map((c) => c.id),
+      once,
     );
   };
   const docAi: DocCommentAi | undefined =
     commentAi && !readOnly
       ? {
           busy: commentAi.busy,
-          one: (id) => askAi(comments.filter((c) => c.id === id)),
+          one: (id, once) => askAi(comments.filter((c) => c.id === id), once),
           all: () => askAi(openComments(comments).filter((c) => !commentAi.busy.has(c.id))),
           draft: (text) => addDraft(text, true),
         }

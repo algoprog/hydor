@@ -12,6 +12,7 @@ import { plainText, slideTitle, type Deck, type El, type SlideComment } from '@s
 import { Button, cx } from '../../../components/ui';
 import { CommentBox, CommentThread } from '../common/Comments';
 import { commentsRequest, slideWhere } from '@shared/comment-asks';
+import type { RunPick } from '../../guide/ask';
 import { AiResolveAll, type CommentAi } from '../common/commentAi';
 import { findEl, setSlide } from './ops';
 
@@ -100,8 +101,8 @@ export function SlideComments({
   const slides = [...new Set(shown.map((x) => x.i))];
   const on = adding?.el ? findEl(deck.slides[index]?.els ?? [], adding.el) : undefined;
   // Resolve with AI: the comments named by their slides and parts, as the deck is now.
-  const askAi = (list: { c: SlideComment; i: number }[], d: Deck = deck) =>
-    ai && list.length && ai.ask(commentsRequest(list.map(({ c, i }) => ({ c, where: whereOf(d, i, c) })), 'slides'), list.map(({ c }) => c.id));
+  const askAi = (list: { c: SlideComment; i: number }[], once?: RunPick | null) =>
+    ai && list.length && ai.ask(commentsRequest(list.map(({ c, i }) => ({ c, where: whereOf(deck, i, c) })), 'slides'), list.map(({ c }) => c.id), once);
   const working = ai ? all.filter((x) => !x.c.resolved && ai.busy.has(x.c.id)).length : 0;
   /** The new comment written (`toAi`: and sent to an agent at once, to make the change and resolve it). */
   const add = (text: string, toAi = false) => {
@@ -183,7 +184,7 @@ export function SlideComments({
                       onResolve={(r) => edit(i, c.id, (x) => (r ? { ...x, resolved: true } : (({ resolved: _r, ...rest }) => rest)(x)))}
                       onEdit={(text) => edit(i, c.id, (x) => ({ ...x, text }))}
                       onDelete={() => edit(i, c.id, () => null)}
-                      onAi={ai ? () => askAi([{ c, i }]) : undefined}
+                      onAi={ai ? (once) => askAi([{ c, i }], once) : undefined}
                       aiBusy={ai?.busy.has(c.id)}
                     />
                   </div>

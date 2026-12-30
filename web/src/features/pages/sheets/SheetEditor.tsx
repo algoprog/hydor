@@ -103,6 +103,7 @@ import { SheetCompare } from './Compare';
 import { Board } from './Board';
 import { ChartLayer, ChartPanel } from './Charts';
 import { CommentsPanel, type SheetCommentAi } from './CommentsPanel';
+import type { RunPick } from '../../guide/ask';
 import { commentsRequest, sheetWhere } from '@shared/comment-asks';
 import { CondPanel } from './CondPanel';
 import { DupDialog, FormatDialog, FunctionsDialog, SizeDialog, SortDialog, SplitDialog, SummaryDialog, type ColChoice } from './Dialogs';
@@ -1889,7 +1890,7 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyOwn, onSave
     if (ai) resolveWithAi([made]);
   };
   // Resolve with AI (common/commentAi.tsx): each thread by its sheet and cell.
-  const resolveWithAi = (list: SheetComment[]) => {
+  const resolveWithAi = (list: SheetComment[], once?: RunPick | null) => {
     if (!commentAi || !sheet || !list.length) return;
     commentAi.ask(
       commentsRequest(
@@ -1897,13 +1898,14 @@ export function SheetEditor({ doc, pageId, layout, readOnly: readOnlyOwn, onSave
         'spreadsheet',
       ),
       list.map((c) => c.id),
+      once,
     );
   };
   const sheetAi: SheetCommentAi | undefined =
     commentAi && !readOnly && sheet
       ? {
           busy: commentAi.busy,
-          one: (id) => resolveWithAi((sheet.comments ?? []).filter((c) => c.id === id)),
+          one: (id, once) => resolveWithAi((sheet.comments ?? []).filter((c) => c.id === id), once),
           all: () => resolveWithAi((sheet.comments ?? []).filter((c) => !c.resolved && !commentAi.busy.has(c.id))),
           draft: (text) => addComment(text, true),
         }

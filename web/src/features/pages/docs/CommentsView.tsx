@@ -10,6 +10,7 @@ import { MessageSquare, X } from 'lucide-react';
 import type { Comment } from '@shared/comments';
 import { IconButton, Switch } from '../../../components/ui';
 import { CommentBox, CommentThread } from '../common/Comments';
+import type { RunPick } from '../../guide/ask';
 import { AiResolveAll } from '../common/commentAi';
 
 export interface CommentActions {
@@ -27,7 +28,7 @@ export interface CommentActions {
 /** Resolve with AI: on a comment, on all the open ones, on a new one as it is written; and the ones an agent is at work on. */
 export interface DocCommentAi {
   busy: ReadonlySet<string>;
-  one: (id: string) => void;
+  one: (id: string, once?: RunPick | null) => void;
   all: () => void;
   draft: (text: string) => void;
 }
@@ -100,7 +101,7 @@ export function CommentsColumn({
   // Resolve with AI's rows at the top (and how many an agent is at work on): the threads start under them, as tall as they are.
   const n = aiCounts(comments, ai);
   const rows = ai && !a.readOnly ? (n.idle > 0 ? 1 : 0) + (n.busy > 0 ? 1 : 0) : 0;
-  const askH = rows ? (heights.get('~ai') ?? rows * 32 + (rows - 1) * 6) + 10 : 0;
+  const askH = rows ? (heights.get('~ai') ?? rows * 32 + (rows - 1) * 6 + (n.idle > 0 ? 29 : 0)) + 10 : 0;
   // The one picked (or being written) beside its words; those above it moved up, those below moved down.
   const pos = useMemo(() => {
     const out = new Map<string, number>();
@@ -160,7 +161,7 @@ export function CommentsColumn({
               onEdit={(t) => a.edit(it.id, t)}
               startEdit={a.startEdit?.id === it.id ? a.startEdit.n : undefined}
               onDelete={() => a.remove(it.id)}
-              onAi={ai ? () => ai.one(it.id) : undefined}
+              onAi={ai ? (once) => ai.one(it.id, once) : undefined}
               aiBusy={ai?.busy.has(it.id)}
               readOnly={a.readOnly}
             />
@@ -241,7 +242,7 @@ export function CommentsPanel({
               onEdit={(t) => a.edit(c.id, t)}
               startEdit={a.startEdit?.id === c.id ? a.startEdit.n : undefined}
               onDelete={() => a.remove(c.id)}
-              onAi={ai ? () => ai.one(c.id) : undefined}
+              onAi={ai ? (once) => ai.one(c.id, once) : undefined}
               aiBusy={ai?.busy.has(c.id)}
               readOnly={a.readOnly}
             />

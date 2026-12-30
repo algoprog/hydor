@@ -2416,16 +2416,19 @@ Os comentários são um jeito de pedir alterações exatamente onde elas são ne
 - **Resolver com IA**, a faísca em um comentário, envia esse comentário a um agente.
 - **Resolver 3 comentários com IA**, no topo dos comentários, envia todos os abertos: em um documento LaTeX os de todos os arquivos, em uma planilha os da planilha.
 - **Perguntar à IA**, ao lado de **Comentar** enquanto você escreve um novo comentário (ou Ctrl+Shift+Enter), o guarda e o envia na hora.
+- **Resolver com…**, em **Mais** (⋯) de um comentário, envia só esse comentário a um agente e um modelo que você escolhe ali.
 
 O agente faz a alteração que cada comentário pede e, ao salvar, responde ao comentário em uma frase dizendo o que mudou e o resolve; a resposta dele aparece como **Agente** entre os comentários resolvidos. Um comentário que só faz uma pergunta recebe uma resposta e continua aberto para você ler, e o mesmo vale para um que ele não consegue fazer, com o motivo.
 
 Enquanto ele trabalha, cada comentário em que está diz "A IA está trabalhando nisso", o topo dos comentários diz quantos são, e você vê as alterações dele chegarem ([Acompanhar uma página enquanto ela é escrita](#watch-a-page-as-it-is-written)).
 
-Isso passa pelo painel **Perguntar** ([Alterar pedindo a um agente](#change-it-by-asking-an-agent)), com o agente e o modelo que você escolheu por último na página inicial, e suas alterações ainda não salvas são salvas antes.
+Abaixo de **Resolver 3 comentários com IA** está quem faz isso, por exemplo "Claude Code · Opus 5.6". Clique ali para escolher outro agente ou modelo; a seta ao lado de **Perguntar à IA** abre o mesmo menu. Na Biblioteca e em Arquivos, sua escolha é mantida, em todos os seus dispositivos, até você escolher outra ou voltar a **Como na página inicial**: o agente e o modelo que você escolheu por último lá.
 
-Quando uma conversa está aberta no painel, o pedido continua nela (depois da vez dela, se o agente estiver trabalhando), então você pode enviar os comentários um a um enquanto os escreve; onde o painel cobriria a página, ele se recolhe no botão da parte de baixo.
+Os pedidos passam pelo painel **Perguntar** ([Alterar pedindo a um agente](#change-it-by-asking-an-agent)), e suas alterações ainda não salvas são salvas antes.
 
-Ao lado de uma conversa, o pedido vai para essa conversa; para um arquivo LaTeX aberto em [Arquivos](/guide/files-git#edit-word-excel-csv-and-latex-files), vai para o painel **Perguntar** de lá.
+Quando uma conversa está aberta no painel, o pedido continua nela (depois da vez dela, se o agente estiver trabalhando), então você pode enviar os comentários um a um enquanto os escreve. Um agente e um modelo que você escolheu têm uma conversa própria, em que os próximos comentários deles continuam. Onde o painel cobriria a página, ele se recolhe no botão da parte de baixo.
+
+Ao lado de uma conversa, o pedido vai para essa conversa (**Esta conversa** no menu). Se você escolher ali outro agente ou modelo, os comentários vão para uma sessão própria, que você vê com **Abrir**; a página à sua frente também mostra as alterações dela, e a escolha é mantida para essa conversa. Em uma sessão confidencial não há nada a escolher: os comentários ficam nela. Para um arquivo LaTeX aberto em [Arquivos](/guide/files-git#edit-word-excel-csv-and-latex-files), o pedido vai para o painel **Perguntar** de lá.
 
 Para conferir cada alteração antes de ela entrar, faça um documento sugerir alterações primeiro ([Sugerir alterações](#suggest-changes)): as alterações do agente então vêm como sugestões para aceitar ou rejeitar. Em um documento LaTeX, ative **Controlar alterações**. Cada salvamento é uma versão, então você sempre pode voltar atrás ([Voltar a uma versão anterior](#go-back-to-an-earlier-version)).
 

@@ -33,6 +33,7 @@ import { LayersPanel } from './Layers';
 import { PageComments, type PageCommentAi } from './PageComments';
 import { blockWhere, commentsRequest } from '@shared/comment-asks';
 import type { CommentAi } from '../common/commentAi';
+import type { RunPick } from '../../guide/ask';
 import { PagePanel } from './PagePanel';
 import { uploadVideo } from '../slides/media';
 import { keepPageFile, usePageAi } from './pageAi';
@@ -303,7 +304,7 @@ export function Studio({
   };
   // The editor marks the blocks they are on, and outlines the one picked here.
   // Resolve with AI (common/commentAi.tsx): each comment by the words it is on, or its block's.
-  const askAi = (list: PageComment[]) => {
+  const askAi = (list: PageComment[], once?: RunPick | null) => {
     if (!commentAi || !list.length) return;
     const where = (c: PageComment) => (c.quote?.trim() || !c.on?.words ? undefined : blockWhere(c.on.words));
     commentAi.ask(
@@ -312,6 +313,7 @@ export function Studio({
         'page',
       ),
       list.map((c) => c.id),
+      once,
     );
   };
   /** The new comment written, on the block (and words) picked; `ai`: and sent to an agent at once, once it is kept. */
@@ -332,7 +334,7 @@ export function Studio({
     commentAi && !readOnly && pageId
       ? {
           busy: commentAi.busy,
-          one: (id) => askAi(comments.filter((c) => c.id === id)),
+          one: (id, once) => askAi(comments.filter((c) => c.id === id), once),
           all: () => askAi(comments.filter((c) => !c.resolved && !commentAi.busy.has(c.id))),
           draft: (text) => addComment(text, true),
         }

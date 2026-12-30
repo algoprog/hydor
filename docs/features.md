@@ -2320,6 +2320,7 @@ flowchart TD
 - **Resolve comments with AI**:
   - Comment on words as you read (a part of a slide, a cell, a block), then Resolve with AI on one comment.
   - Resolve N comments with AI at the top of the comments for all the open ones (a LaTeX document's every file, a spreadsheet's sheet), or Ask AI (Ctrl+Shift+Enter) as a new one is written: an agent gets them at once, nothing to type.
+  - Pick the agent and model that does it, for all of them at the top of the comments or beside Ask AI (kept for the Library and Files on every device, and for each conversation a page is beside), or for one comment with Resolve with… in its ⋯ menu. Each pick goes on in a conversation of its own; a confidential session's comments stay in it.
   - Makes the change each asks for, and in the same save replies saying what it changed and resolves it (a question gets an answer and stays open, and so does one it cannot do, with why).
   - Meanwhile each says "AI is working on this" and the top counts them.
   - In documents, LaTeX documents (and .tex files opened from Files), slides, spreadsheets and pages, through the Ask panel (going on with its conversation, after its turn while the agent works), the conversation a page is beside, or Files' Ask panel.

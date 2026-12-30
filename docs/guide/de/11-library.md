@@ -2416,16 +2416,19 @@ Mit Kommentaren bittest du genau dort um Änderungen, wo sie nötig sind. Wähle
 - **Mit KI lösen**, die Funken an einem Kommentar, schickt diesen Kommentar an einen Agenten.
 - **3 Kommentare mit KI lösen** oben bei den Kommentaren schickt alle offenen: in einem LaTeX-Dokument die aller Dateien, in einer Tabelle die des Blatts.
 - **KI fragen** neben **Kommentar**, während du einen neuen Kommentar schreibst (oder Ctrl+Shift+Enter), behält ihn und schickt ihn sofort ab.
+- **Lösen mit…** unter **Mehr** (⋯) an einem Kommentar schickt nur diesen Kommentar an einen Agenten und ein Modell, die du dort auswählst.
 
 Der Agent nimmt die Änderung vor, um die jeder Kommentar bittet, antwortet beim Speichern mit einem Satz darauf, was er geändert hat, und löst ihn; seine Antwort erscheint als **Agent** unter den gelösten Kommentaren. Ein Kommentar, der nur eine Frage stellt, bekommt eine Antwort und bleibt zum Lesen offen, ebenso einer, den der Agent nicht umsetzen kann, mit der Begründung.
 
 Während er arbeitet, steht bei jedem Kommentar, an dem er sitzt, „KI arbeitet daran“, oben bei den Kommentaren steht, wie viele es sind, und du siehst seine Änderungen eintreffen ([Eine Seite beim Schreiben beobachten](#watch-a-page-as-it-is-written)).
 
-Es läuft über das Panel **Fragen** ([Mit einem Agenten ändern](#change-it-by-asking-an-agent)), mit dem Agenten und dem Modell, die du zuletzt auf der Startseite gewählt hast, und deine noch nicht gespeicherten Änderungen werden vorher gespeichert.
+Unter **3 Kommentare mit KI lösen** steht, wer es macht, zum Beispiel „Claude Code · Opus 5.6“. Klicke darauf, um einen anderen Agenten oder ein anderes Modell zu wählen; der Pfeil neben **KI fragen** öffnet dasselbe Menü. In der Bibliothek und unter Dateien bleibt deine Wahl auf allen Geräten erhalten, bis du etwas anderes wählst oder zu **Wie auf der Startseite** zurückkehrst: dem Agenten und dem Modell, die du dort zuletzt gewählt hast.
 
-Ist im Panel eine Unterhaltung geöffnet, geht die Anfrage darin weiter (nach dem Zug des Agenten, falls er gerade arbeitet), sodass du Kommentare einzeln abschicken kannst, während du sie schreibst. Wo das Panel die Seite verdecken würde, klappt es in die Schaltfläche unten weg.
+Anfragen laufen über das Panel **Fragen** ([Mit einem Agenten ändern](#change-it-by-asking-an-agent)), und deine noch nicht gespeicherten Änderungen werden vorher gespeichert.
 
-Neben einer Unterhaltung landet die Anfrage in dieser Unterhaltung; bei einer LaTeX-Datei, die aus [Dateien](/guide/files-git#edit-word-excel-csv-and-latex-files) geöffnet wurde, im dortigen Panel **Fragen**.
+Ist im Panel eine Unterhaltung geöffnet, geht die Anfrage darin weiter (nach dem Zug des Agenten, falls er gerade arbeitet), sodass du Kommentare einzeln abschicken kannst, während du sie schreibst. Ein Agent und ein Modell, die du ausgewählt hast, bekommen eine eigene Unterhaltung, in der auch ihre nächsten Kommentare weitergehen. Wo das Panel die Seite verdecken würde, klappt es in die Schaltfläche unten weg.
+
+Neben einer Unterhaltung landet die Anfrage in dieser Unterhaltung (**Diese Unterhaltung** im Menü). Wählst du dort einen anderen Agenten oder ein anderes Modell, gehen die Kommentare an eine eigene Sitzung, die du mit **Öffnen** ansiehst; auch ihre Änderungen erscheinen auf der Seite vor dir, und die Wahl bleibt für diese Unterhaltung erhalten. In einer vertraulichen Sitzung gibt es nichts zu wählen: Ihre Kommentare bleiben in ihr. Bei einer LaTeX-Datei, die aus [Dateien](/guide/files-git#edit-word-excel-csv-and-latex-files) geöffnet wurde, landet die Anfrage im dortigen Panel **Fragen**.
 
 Um jede Änderung zu prüfen, bevor sie übernommen wird, lass ein Dokument zuerst Änderungen vorschlagen ([Änderungen vorschlagen](#suggest-changes)): Die Änderungen des Agenten kommen dann als Vorschläge, die du annimmst oder ablehnst. Schalte in einem LaTeX-Dokument **Änderungen nachverfolgen** ein. Jedes Speichern ist eine Version, sodass du immer zurückgehen kannst ([Zu einer früheren Version zurückgehen](#go-back-to-an-earlier-version)).
 

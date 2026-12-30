@@ -6,22 +6,22 @@
 // A request may also come ready-made (askNow: a slide made with AI from the gallery): the panel opens and sends it at
 // once, as a new conversation, so the person watches it being made. Resolve with AI on comments (common/commentAi.tsx)
 // asks the same way, going on with the conversation open here when there is one (after its turn, if its agent is at
-// work), and the panel folds away where it would cover the page, so the person watches the comments being resolved.
+// work), or in one of its own for an agent and model picked for the comments, and the panel folds away where it would
+// cover the page, so the person watches the comments being resolved.
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { ArrowUp, ArrowUpRight, Eye, SquarePen, Sparkles, X } from 'lucide-react';
 import type { MakeExtra } from '@shared/content-asks';
 import type { PageInfo } from '@shared/pages';
-import { post } from '../../lib/api';
 import { composeInsert } from '../../lib/featureEvents';
 import { openSession } from '../../lib/nav';
 import { toastError, useSessions } from '../../lib/store';
-import { sendToSession } from './common/commentAi';
+import { forgetWent, sendToSession } from './common/commentAi';
 import { AgentIcon } from '../../components/AgentIcon';
 import { cx, IconButton, Throbber, useIsMobile } from '../../components/ui';
 import { tr } from '../../i18n/runtime';
 import { Conversation } from '../guide/AskPanel';
-import { useAskRun } from '../guide/ask';
+import { askRunNow, startAsked, useAskRun, type RunPick } from '../guide/ask';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
 
 /** Where a request is for: its words start the message ("On slide 3 (“Pricing”): "). */
@@ -42,10 +42,25 @@ interface AskState {
   /** The scope picked, by its id. */
   scope: string;
   /**
-   * A request to send at once, without the box (askNow), for the panel of its page, with what it asks to make; `follow`:
-   * into the conversation open here when there is one; `fold`: the panel folded away once it went (where it covers the page).
+   * A request to send at once, without the box (askNow), for the panel of its page, with what it asks to make.
    */
-  now: { page: string; prompt: string; scope?: string; make?: MakeExtra; follow?: boolean; fold?: boolean; n: number } | null;
+  now: (NowAsk & { prompt: string; n: number }) | null;
+}
+
+interface NowAsk {
+  page: string;
+  /** One of the panel's scopes, whose words start the request. */
+  scope?: string;
+  /** What it asks to make from the gallery (a slide made with AI), which the agent hears in full (`extra.make`) while the message stays short. */
+  make?: MakeExtra;
+  /** It goes on in this conversation, which the panel then shows. */
+  to?: string | null;
+  /** Else a new one, run by this agent and model (left out: as picked last on the start page). */
+  pick?: RunPick | null;
+  /** The panel folds away once the request went, where it would cover the page (a phone, a narrow window). */
+  fold?: boolean;
+  /** Hears which conversation it went to; null when it did not go. */
+  sent?: (key: string | null) => void;
 }
 
 export const usePageAsk = create<AskState>(() => ({ open: false, folded: false, byPage: {}, draft: '', scope: '', now: null }));
@@ -58,13 +73,11 @@ export const closePageAsk = () => usePageAsk.setState({ open: false });
 
 /**
  * Sends a request about the page open at once, without the box: the panel opens with it on its way, as a new
- * conversation (one open goes on in Sessions). `scope`: one of the panel's scopes, whose words start the request;
- * `make`: what it asks to make from the gallery (a slide made with AI), which the agent hears in full (`extra.make`)
- * while the message stays short; `follow`: it goes on with the conversation open in the panel, when there is one;
- * `fold`: the panel folds away once the request went, where it would cover the page (a phone, a narrow window).
+ * conversation (one open goes on in Sessions) unless it says which one it goes on in.
  */
-export function askNow(prompt: string, o: { page: string; scope?: string; make?: MakeExtra; follow?: boolean; fold?: boolean }) {
-  usePageAsk.setState({ open: true, folded: false, now: { page: o.page, prompt, scope: o.scope, make: o.make, follow: o.follow, fold: o.fold, n: ++askedNow } });
+export function askNow(prompt: string, o: NowAsk) {
+  usePageAsk.getState().now?.sent?.(null);
+  usePageAsk.setState({ open: true, folded: false, now: { ...o, prompt, n: ++askedNow } });
 }
 
 /** How many requests askNow was given, and the last one sent: each is sent once, however often the panel shows. */
@@ -76,35 +89,31 @@ function useStartAsk(page: PageInfo, beforeSend: () => Promise<boolean>) {
   const mobile = useIsMobile();
   const run = useAskRun();
   const cwd = useSessions((x) => (page.sessionKey ? x.byKey[page.sessionKey]?.cwd : undefined));
-  return async (prompt: string, back: string, make?: MakeExtra, fold = false) => {
+  return async (prompt: string, back: string, o: Pick<NowAsk, 'make' | 'fold' | 'pick'> = {}): Promise<string | null> => {
     try {
-      if (!(await beforeSend())) return;
+      if (!(await beforeSend())) return null;
       usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key: null, pending: prompt } }, draft: '' }));
-      const r = await post<{ key: string }>('/api/sessions', {
-        agent: run.agent,
-        acpAgent: run.agent === 'acp' ? run.acp : undefined,
-        prompt,
-        model: run.model ?? undefined,
-        account: run.account,
-        cwd,
-        extra: { page: page.id, ...(make ? { make } : {}) },
-      });
-      usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key: r.key } }, folded: mobile || fold }));
+      const key = await startAsked(o.pick ? askRunNow(o.pick) : run, prompt, { cwd, extra: { page: page.id, ...(o.make ? { make: o.make } : {}) } });
+      usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key } }, folded: mobile || !!o.fold }));
+      return key;
     } catch (e) {
       usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key: null } }, draft: back }));
       toastError(e);
+      return null;
     }
   };
 }
 
-/** Goes on with the page's conversation (unsaved changes saved first): the message after its turn if its agent is at work. */
-async function followAsk(key: string, prompt: string, beforeSend: () => Promise<boolean>, fold: boolean) {
+/** Goes on with a conversation about the page (unsaved changes saved first): the message after its turn if its agent is at work. */
+async function followAsk(page: string, key: string, prompt: string, beforeSend: () => Promise<boolean>, fold: boolean): Promise<string | null> {
   try {
-    if (!(await beforeSend())) return;
+    if (!(await beforeSend())) return null;
     await sendToSession(key, prompt);
-    if (fold) usePageAsk.setState({ folded: true });
+    usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page]: { key } }, folded: fold || s.folded }));
+    return key;
   } catch (e) {
     toastError(e);
+    return null;
   }
 }
 
@@ -263,10 +272,9 @@ export function PageAskPanel({ page, scopes, beforeSend, className }: { page: Pa
     if (!now || now.n <= sentNow) return;
     sentNow = now.n;
     usePageAsk.setState({ now: null });
-    if (now.page !== page.id) return;
-    const lead = now.scope ? (scopes.find((s) => s.id === now.scope)?.lead ?? '') : '';
-    if (now.follow && key) return void followAsk(key, `${lead}${now.prompt}`, beforeSend, !!now.fold);
-    void start(`${lead}${now.prompt}`, now.prompt, now.make, now.fold);
+    if (now.page !== page.id) return void now.sent?.(null);
+    const words = `${now.scope ? (scopes.find((s) => s.id === now.scope)?.lead ?? '') : ''}${now.prompt}`;
+    void (now.to ? followAsk(page.id, now.to, words, beforeSend, !!now.fold) : start(words, now.prompt, now)).then((k) => now.sent?.(k));
   }, [now?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={cx('flex h-full min-h-0 flex-col bg-bg', className)}>
@@ -275,7 +283,7 @@ export function PageAskPanel({ page, scopes, beforeSend, className }: { page: Pa
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ask an agent</h2>
         {key && (
           <>
-            <IconButton label="A new request" onClick={() => usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key: null } } }))}>
+            <IconButton label="A new request" onClick={() => (forgetWent(`page:${page.id}`), usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key: null } } })))}>
               <SquarePen size={16} />
             </IconButton>
             <IconButton label="Open as a session" onClick={() => openSession(key)}>

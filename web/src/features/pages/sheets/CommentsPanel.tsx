@@ -10,13 +10,14 @@ import { MessageSquarePlus } from 'lucide-react';
 import type { SheetComment } from '@shared/sheets';
 import { cx } from '../../../components/ui';
 import { CommentBox, CommentThread } from '../common/Comments';
+import type { RunPick } from '../../guide/ask';
 import { AiResolveAll } from '../common/commentAi';
 import { SidePanel } from './Panel';
 
 /** Resolve with AI: on a thread, on all the sheet's open ones, on a new one as it is written; and the ones an agent is at work on. */
 export interface SheetCommentAi {
   busy: ReadonlySet<string>;
-  one: (id: string) => void;
+  one: (id: string, once?: RunPick | null) => void;
   all: () => void;
   draft: (text: string) => void;
 }
@@ -97,7 +98,7 @@ export function CommentsPanel({
               onResolve={(on) => onResolve(c.id, on)}
               onEdit={(t) => onEdit(c.id, t)}
               onDelete={() => onDelete(c.id)}
-              onAi={ai ? () => ai.one(c.id) : undefined}
+              onAi={ai ? (once) => ai.one(c.id, once) : undefined}
               aiBusy={ai?.busy.has(c.id)}
             />
           </div>

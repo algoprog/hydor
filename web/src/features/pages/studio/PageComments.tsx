@@ -9,12 +9,13 @@ import { MessageSquarePlus } from 'lucide-react';
 import type { PageComment } from '@shared/page-comments';
 import { cx, IconButton } from '../../../components/ui';
 import { CommentBox, CommentThread } from '../common/Comments';
+import type { RunPick } from '../../guide/ask';
 import { AiResolveAll } from '../common/commentAi';
 
 /** Resolve with AI: on a comment, on all the open ones, on a new one as it is written; and the ones an agent is at work on. */
 export interface PageCommentAi {
   busy: ReadonlySet<string>;
-  one: (id: string) => void;
+  one: (id: string, once?: RunPick | null) => void;
   all: () => void;
   draft: (text: string) => void;
 }
@@ -82,7 +83,7 @@ export function PageComments({
         onResolve={(r) => onResolve(c.id, r)}
         onEdit={(t) => onEdit(c.id, t)}
         onDelete={() => onDelete(c.id)}
-        onAi={ai ? () => ai.one(c.id) : undefined}
+        onAi={ai ? (once) => ai.one(c.id, once) : undefined}
         aiBusy={ai?.busy.has(c.id)}
       />
     </div>

@@ -6,7 +6,7 @@
 // lines tinted for a moment. The conversation goes on there, or in Sessions. A PDF's reader asks about a part of it
 // (askAbout): the words picked, or a picture of an area, go with the request, or into the conversation's message box.
 // Resolve with AI on a LaTeX file's comments asks at once (askFileNow), going on with the conversation about the file
-// when there is one, the panel folded away where it would cover the file.
+// when there is one, or in one of the agent and model picked for them, the panel folded away where it would cover the file.
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { ArrowUp, ArrowUpRight, Eye, Quote, Sparkles, SquarePen, X } from 'lucide-react';
@@ -22,8 +22,8 @@ import { AgentIcon } from '../../components/AgentIcon';
 import { Button, cx, IconButton, Throbber, useIsMobile } from '../../components/ui';
 import { tr } from '../../i18n/runtime';
 import { Conversation } from '../guide/AskPanel';
-import { useAskRun, type AskRun } from '../guide/ask';
-import { sendToSession } from '../pages/common/commentAi';
+import { askRunNow, startAsked, useAskRun, type RunPick } from '../guide/ask';
+import { forgetWent, sendToSession } from '../pages/common/commentAi';
 import { Starting } from '../pages/AskPage';
 import { quoteBlock } from '../session/QuoteSelection';
 import { useTextareaSuggest } from '../suggest/useTextareaSuggest';
@@ -90,30 +90,26 @@ export async function askAbout(path: string, p: AskPick) {
 
 /**
  * Sends a request about the file at once, without the box (Resolve with AI on a LaTeX file's comments), its unsaved
- * changes saved first: into the conversation about it when there is one (after its turn, if its agent is at work),
- * else as a new one in its folder, with the agent picked last on the start page. The panel opens folded away, so the
- * file stays in view where the panel would cover it (its pill says how the agent is doing).
+ * changes saved first: into the conversation `to` (after its turn, if its agent is at work), or as a new one in its
+ * folder, run by `pick` (null: the agent picked last on the start page). The panel opens folded away, so the file stays
+ * in view where the panel would cover it (its pill says how the agent is doing). Gives the conversation it went to;
+ * null when it did not go.
  */
-export async function askFileNow(path: string, prompt: string, run: AskRun, beforeSend: () => Promise<boolean>) {
-  const key = useFileAsk.getState().byPath[path]?.key;
+export async function askFileNow(path: string, prompt: string, o: { to: string | null; pick: RunPick | null; beforeSend: () => Promise<boolean> }): Promise<string | null> {
+  const was = useFileAsk.getState().byPath[path]?.key ?? null;
+  const show = (key: string | null, pending?: string) => useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key, pending } } }));
   try {
-    if (!(await beforeSend())) return;
+    if (!(await o.beforeSend())) return null;
     useFileAsk.setState({ open: true, folded: true });
-    if (key) return void (await sendToSession(key, prompt));
-    useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key: null, pending: prompt } } }));
-    const r = await post<{ key: string }>('/api/sessions', {
-      agent: run.agent,
-      acpAgent: run.agent === 'acp' ? run.acp : undefined,
-      prompt,
-      model: run.model ?? undefined,
-      account: run.account,
-      cwd: dirname(path),
-      extra: { file: path },
-    });
-    useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key: r.key } } }));
+    if (!o.to) show(null, prompt);
+    const key = o.to ?? (await startAsked(askRunNow(o.pick), prompt, { cwd: dirname(path), extra: { file: path } }));
+    if (o.to) await sendToSession(o.to, prompt);
+    show(key);
+    return key;
   } catch (e) {
-    useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key: s.byPath[path]?.key ?? null } } }));
+    show(was);
     toastError(e);
+    return null;
   }
 }
 
@@ -292,7 +288,7 @@ export function FileAskPanel({ path, beforeSend, className }: { path: string; be
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ask an agent</h2>
         {key && (
           <>
-            <IconButton label="A new request" onClick={() => useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key: null } } }))}>
+            <IconButton label="A new request" onClick={() => (forgetWent(`file:${path}`), useFileAsk.setState((s) => ({ byPath: { ...s.byPath, [path]: { key: null } } })))}>
               <SquarePen size={16} />
             </IconButton>
             <IconButton label="Open as a session" onClick={() => openSession(key)}>

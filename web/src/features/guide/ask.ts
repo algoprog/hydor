@@ -8,7 +8,7 @@ import { post } from '../../lib/api';
 import { agentKey, lastAgent, startSettings } from '../../lib/start';
 import { useApp } from '../../lib/store';
 import { agentName } from '../../components/AgentIcon';
-import { modelLabel, useCatalog } from '../../components/AgentPickers';
+import { catalogNow, modelLabel, useCatalog } from '../../components/AgentPickers';
 import type { Agent } from '@shared/types';
 import { rememberedAccount } from '../accounts/accounts';
 
@@ -44,19 +44,48 @@ export interface AskRun {
   label: string;
 }
 
-/** Who answers: the agent picked last on the start page, with the model and account it runs with from there. */
-export function useAskRun(): AskRun {
-  const boot = useApp((s) => s.boot);
-  const { agent, acp } = lastAgent();
-  const cat = useCatalog(agent, acp ?? undefined);
+/** An agent and a model of its own (null: the agent's default), picked for one thing rather than on the start page. */
+export interface RunPick {
+  agent: Agent;
+  acp: string | null;
+  model: string | null;
+}
+
+/** Who answers: the agent picked last on the start page, or `pick`, with the model and account it runs with from there. */
+export function useAskRun(pick?: RunPick | null): AskRun {
+  // Its picks, its accounts and its agents: seen again as they change.
+  useApp((s) => s.boot);
+  const { agent, acp } = pick ?? lastAgent();
+  useCatalog(agent, acp ?? undefined);
+  return askRunNow(pick);
+}
+
+/** The same outside a component, as things are now (a model picked a moment ago for one request). */
+export function askRunNow(pick?: RunPick | null): AskRun {
+  const boot = useApp.getState().boot;
+  const { agent, acp } = pick ?? lastAgent();
+  const cat = catalogNow(agent, acp ?? undefined);
   const r = startSettings().runs?.[agentKey(agent, acp)] ?? {};
   const p = cat?.prefs ?? {};
   // As the start page does: Codex's default must be named, or it takes a model a ChatGPT sign-in may not allow.
-  const model = (r.model !== undefined ? r.model : p.model) ?? (agent === 'codex' ? (cat?.models.find((x) => x.isDefault)?.value ?? null) : null);
+  const model = (pick ? pick.model : r.model !== undefined ? r.model : p.model) ?? (agent === 'codex' ? (cat?.models.find((x) => x.isDefault)?.value ?? null) : null);
   const account = (r.account !== undefined ? r.account : p.account) ?? '';
   const acct = rememberedAccount(boot?.accounts, agent, account);
   const acpName = agent === 'acp' ? boot?.acpAgents.find((a) => a.id === acp)?.name : undefined;
   return { agent, acp, model, account: acct, label: `${agentName(agent, acpName)} · ${modelLabel(cat, model)}` };
+}
+
+/** Starts a session with a request, run by `run`, in a folder, about a page or a file open here (`extra`); its key. */
+export async function startAsked(run: AskRun, prompt: string, o: { cwd?: string; extra: Record<string, unknown> }): Promise<string> {
+  const r = await post<{ key: string }>('/api/sessions', {
+    agent: run.agent,
+    acpAgent: run.agent === 'acp' ? run.acp : undefined,
+    prompt,
+    model: run.model ?? undefined,
+    account: run.account,
+    ...o,
+  });
+  return r.key;
 }
 
 /**

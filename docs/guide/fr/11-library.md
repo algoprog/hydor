@@ -2417,16 +2417,19 @@ Les commentaires permettent de demander des modifications exactement là où ell
 - **Résoudre avec l’IA**, l’étincelle sur un commentaire, envoie ce commentaire à un agent.
 - **Résoudre 3 commentaires avec l’IA**, en haut des commentaires, envoie tous ceux qui sont ouverts : dans un document LaTeX ceux de tous les fichiers, dans une feuille de calcul ceux de la feuille.
 - **Demander à l’IA**, à côté de **Commenter** quand vous écrivez un nouveau commentaire (ou Ctrl+Maj+Entrée), le conserve et l’envoie aussitôt.
+- **Résoudre avec…**, dans le menu **Plus** (⋯) d’un commentaire, envoie ce seul commentaire à un agent et à un modèle que vous y choisissez.
 
 L’agent fait la modification demandée par chaque commentaire et, en enregistrant, répond au commentaire en une phrase qui dit ce qu’il a changé, puis le résout ; sa réponse apparaît sous **Agent** parmi les commentaires résolus. Un commentaire qui pose seulement une question reçoit une réponse et reste ouvert pour que vous le lisiez, de même que celui qu’il ne peut pas traiter, avec la raison.
 
 Pendant son travail, chaque commentaire concerné indique « L’IA travaille dessus », le haut des commentaires indique combien il y en a, et vous voyez arriver ses modifications ([Suivre l’écriture d’une page](#watch-a-page-as-it-is-written)).
 
-Tout passe par le panneau **Demander** ([Modifier en demandant à un agent](#change-it-by-asking-an-agent)), avec l’agent et le modèle choisis en dernier sur la page de démarrage, et vos modifications non enregistrées sont d’abord enregistrées.
+Sous **Résoudre 3 commentaires avec l’IA** est indiqué qui s’en charge, par exemple « Claude Code · Opus 5.6 ». Cliquez dessus pour choisir un autre agent ou un autre modèle ; la flèche à côté de **Demander à l’IA** ouvre le même menu. Dans la Bibliothèque et dans les Fichiers, votre choix est conservé, sur tous vos appareils, jusqu’à ce que vous en fassiez un autre ou reveniez à **Comme sur la page de démarrage** : l’agent et le modèle que vous y avez choisis en dernier.
 
-Quand une conversation est ouverte dans le panneau, la demande se poursuit dedans (après son tour, si l’agent est en train de travailler), ce qui vous permet d’envoyer les commentaires un par un à mesure que vous les écrivez ; lorsque le panneau recouvrirait la page, il se replie dans le bouton en bas.
+Les demandes passent par le panneau **Demander** ([Modifier en demandant à un agent](#change-it-by-asking-an-agent)), et vos modifications non enregistrées sont d’abord enregistrées.
 
-À côté d’une conversation, la demande va dans cette conversation ; pour un fichier LaTeX ouvert depuis les [Fichiers](/guide/files-git#edit-word-excel-csv-and-latex-files), elle va dans le panneau **Demander** de cet endroit.
+Quand une conversation est ouverte dans le panneau, la demande se poursuit dedans (après son tour, si l’agent est en train de travailler), ce qui vous permet d’envoyer les commentaires un par un à mesure que vous les écrivez. Un agent et un modèle que vous avez choisis ont leur propre conversation, où se poursuivent leurs commentaires suivants. Lorsque le panneau recouvrirait la page, il se replie dans le bouton en bas.
+
+À côté d’une conversation, la demande va dans cette conversation (**Cette conversation** dans le menu). Si vous y choisissez un autre agent ou un autre modèle, les commentaires partent dans une session à part, que vous affichez avec **Ouvrir** ; la page devant vous montre aussi ses modifications, et le choix est conservé pour cette conversation. Dans une session confidentielle, il n’y a rien à choisir : ses commentaires y restent. Pour un fichier LaTeX ouvert depuis les [Fichiers](/guide/files-git#edit-word-excel-csv-and-latex-files), la demande va dans le panneau **Demander** de cet endroit.
 
 Pour vérifier chaque modification avant qu’elle soit appliquée, faites d’abord suggérer les modifications dans un document ([Suggérer des modifications](#suggest-changes)) : celles de l’agent arrivent alors sous forme de suggestions à accepter ou à refuser. Dans un document LaTeX, activez **Suivi des modifications**. Chaque enregistrement est une version, vous pouvez donc toujours revenir en arrière ([Revenir à une version précédente](#go-back-to-an-earlier-version)).
 

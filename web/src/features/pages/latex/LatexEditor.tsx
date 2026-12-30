@@ -124,6 +124,7 @@ import { deepEqual } from '@shared/collab-model';
 import { collabExtension } from '../../../lib/cm-collab';
 import { CollabBar } from '../../../components/CollabBar';
 import { CommentsPanel, type CommentDraft, type TexCommentAi } from './CommentsPanel';
+import type { RunPick } from '../../guide/ask';
 import { CommentChip } from './CommentChip';
 import { commentsRequest, DISK_NOTE, texWhere } from '@shared/comment-asks';
 import { CompareDialog } from './Compare';
@@ -1231,7 +1232,7 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
   };
   // Resolve with AI (common/commentAi.tsx): each comment by its file, its line and its words. A file of this computer's
   // is changed in place, its comments answered with save_latex's path.
-  const askAi = (list: TexComment[]) => {
+  const askAi = (list: TexComment[], once?: RunPick | null) => {
     const d = live.current;
     if (!commentAi || !d || !list.length) return;
     commentAi.ask(
@@ -1241,13 +1242,14 @@ export function LatexEditor({ doc, pageId, layout, readOnly: readOnlyProp, onSav
         onDisk ? DISK_NOTE : undefined,
       ),
       list.map((c) => c.id),
+      once,
     );
   };
   const texAi: TexCommentAi | undefined =
     commentAi && !readOnly
       ? {
           busy: commentAi.busy,
-          one: (id) => askAi((model?.comments ?? []).filter((c) => c.id === id)),
+          one: (id, once) => askAi((model?.comments ?? []).filter((c) => c.id === id), once),
           all: () => askAi((model?.comments ?? []).filter((c) => !c.resolved && !commentAi.busy.has(c.id))),
           draft: (text) => draftDone(text, true),
         }

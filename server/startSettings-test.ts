@@ -173,5 +173,21 @@ assert.equal(startSettings(fresh()).places, undefined);
   assert.deepEqual(out.places, {});
 }
 
+// Who resolves comments with AI: kept as picked, tidied, no place's pick, and gone with null.
+{
+  const db = fresh();
+  updateStartSettings(db, { cwd: '/tmp', task: false, agent: 'claude' });
+  const out = updateStartSettings(db, { comments: { agent: 'acp:console', model: 'm', junk: 1 } });
+  assert.deepEqual(out.comments, { agent: 'acp:console', model: 'm' });
+  assert.equal(out.agent, 'claude');
+  assert.equal(out.places?.['folder:/tmp']?.agent, 'claude');
+  assert.deepEqual(startSettings(db).comments, { agent: 'acp:console', model: 'm' });
+  // The agent's default model is a pick too; an agent there is no such thing as is none.
+  assert.deepEqual(updateStartSettings(db, { comments: { agent: 'codex' } }).comments, { agent: 'codex', model: null });
+  assert.equal(updateStartSettings(db, { comments: { agent: 'nobody', model: 'm' } }).comments, undefined);
+  updateStartSettings(db, { comments: { agent: 'codex', model: null } });
+  assert.equal(updateStartSettings(db, { comments: null }).comments, undefined);
+}
+
 console.log('OK startSettings-test: places kept, tidied, merged, pruned and seeded from older data');
 fs.rmSync(tmp, { recursive: true, force: true });

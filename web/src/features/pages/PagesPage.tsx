@@ -55,7 +55,7 @@ import { Studio, type StudioDoc } from './studio/Studio';
 import { tr } from '../../i18n/runtime';
 import { askNow, closePageAsk, openPageAsk, PageAskPanel, PageAskPill, usePageAsk } from './AskPage';
 import { composeInsert } from '../../lib/featureEvents';
-import { useCommentAi } from './common/commentAi';
+import { CommentWhoContext, useCommentAi, usePanelWho } from './common/commentAi';
 import { loadModelVersion, type AskScope } from './kinds';
 import { useLiveDraft, usePageDraft } from './live';
 import { EDITORS } from './editors';
@@ -313,9 +313,16 @@ function PageView({ id }: { id: string }) {
     return () => window.removeEventListener('beforeunload', before);
   }, []);
   const ask = usePageAsk();
-  // Resolve with AI on its comments (common/commentAi.tsx): through the Ask panel, going on with its conversation.
-  const asked = usePageAsk((x) => x.byPage[id]);
-  const commentAi = useCommentAi(data && !old ? `page:${id}` : null, (prompt) => askNow(prompt, { page: id, follow: true, fold: true }), asked?.key ?? null, !!asked?.pending);
+  // Resolve with AI on its comments (common/commentAi.tsx): through the Ask panel, going on with its conversation, or
+  // in one of the agent and model picked for them.
+  const askedKey = usePageAsk((x) => x.byPage[id]?.key ?? null);
+  const who = usePanelWho(`page:${id}`, askedKey);
+  const commentAi = useCommentAi(
+    data && !old ? `page:${id}` : null,
+    who,
+    () => usePageAsk.getState().byPage[id]?.key ?? null,
+    (prompt, pick, to) => new Promise((sent) => askNow(prompt, { page: id, to, pick, fold: true, sent })),
+  );
   const load = () =>
     api<Loaded>(`/api/pages/${enc(id)}`)
       .then((r) => {
@@ -622,7 +629,9 @@ function PageView({ id }: { id: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col pt-[var(--safe-top)]">
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{editor}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <CommentWhoContext.Provider value={who}>{editor}</CommentWhoContext.Provider>
+        </div>
         {askOpen && wideAsk && panel}
       </div>
       {askOpen && !wideAsk && !ask.folded && createPortal(<div className="fixed inset-0 z-50 flex flex-col bg-bg pt-[var(--safe-top)] pb-[var(--safe-bottom)]">{panel}</div>, document.body)}

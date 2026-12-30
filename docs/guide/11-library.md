@@ -2418,16 +2418,19 @@ Comments are a way to ask for changes right where they are needed. Pick words an
 - **Resolve with AI**, the sparkle on a comment, sends that comment to an agent.
 - **Resolve 3 comments with AI**, at the top of the comments, sends every open one: in a LaTeX document every file's, in a spreadsheet the sheet's.
 - **Ask AI**, beside **Comment** as you write a new comment (or Ctrl+Shift+Enter), keeps it and sends it at once.
+- **Resolve with…**, in a comment’s **More** (⋯), sends that one comment to an agent and model you pick there.
 
 The agent makes the change each comment asks for and, as it saves, replies to the comment in a sentence saying what it changed and resolves it; its reply shows as **Agent** among the resolved comments. A comment that only asks a question gets an answer and stays open for you to read, and so does one it cannot do, with why.
 
 While it works, each comment it is on says "AI is working on this", the top of the comments says how many, and you watch its changes arrive ([Watch a page as it is written](#watch-a-page-as-it-is-written)).
 
-It goes through the **Ask** panel ([Change it by asking an agent](#change-it-by-asking-an-agent)), with the agent and model you picked last on the start page, and your changes not saved yet are saved first.
+Under **Resolve 3 comments with AI** is who does it, such as "Claude Code · Opus 5.6". Click it to pick another agent or model; the arrow beside **Ask AI** opens the same menu. In the Library and in Files your pick is kept, on every device, until you pick another or go back to **As on the start page**: the agent and model you picked last there.
 
-When a conversation is open in the panel, the request goes on in it (after its turn, if the agent is at work), so you can send comments one at a time as you write them; where the panel would cover the page, it folds away into the button at the bottom.
+Requests go through the **Ask** panel ([Change it by asking an agent](#change-it-by-asking-an-agent)), and your changes not saved yet are saved first.
 
-Beside a conversation, the request goes into that conversation; for a LaTeX file opened from [Files](/guide/files-git#edit-word-excel-csv-and-latex-files), into the **Ask** panel there.
+When a conversation is open in the panel, the request goes on in it (after its turn, if the agent is at work), so you can send comments one at a time as you write them. An agent and model you picked get a conversation of their own, where their next comments go on. Where the panel would cover the page, it folds away into the button at the bottom.
+
+Beside a conversation, the request goes into that conversation (**This conversation** in the menu). Pick another agent or model there, and the comments go to a session of their own, with **Open** to see it; the page in front of you shows its changes as well, and the pick is kept for that conversation. A confidential session has nothing to pick: its comments stay in it. For a LaTeX file opened from [Files](/guide/files-git#edit-word-excel-csv-and-latex-files), the request goes into the **Ask** panel there.
 
 To check each change before it goes in, have a document suggest changes first ([Suggest changes](#suggest-changes)): the agent's changes then come as suggestions to accept or reject. In a LaTeX document, turn on **Track changes**. Every save is a version, so you can always go back ([Go back to an earlier version](#go-back-to-an-earlier-version)).
 
