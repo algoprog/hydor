@@ -3,6 +3,16 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.168.0 · 30 December 2026
+
+Pick which agent and model resolves your comments, in documents, LaTeX, slides, spreadsheets and pages.
+
+- **Choose who does it.** Under **Resolve 3 comments with AI**, at the top of the comments, you now see the agent and model that will do the work, for example "Claude Code · Opus 5.6". Click it to pick any other agent and model you have. The arrow beside **Ask AI**, where you write a new comment, opens the same menu. Until now it was always the one you picked last on the start page.
+- **One comment to another model.** **Resolve with…**, in a comment's ⋯ menu, sends that comment alone to an agent and model you pick there, and leaves your usual pick as it is.
+- Your pick is kept for the Library and Files, on every device. Each agent and model you pick works in a conversation of its own, so two of them can work on different comments of the same document.
+- Beside a conversation, comments still go into that conversation. Pick another agent or model there and they go to a session of their own, while the page in front of you shows its changes too. The comments of a confidential session never leave it.
+- In the narrow comments panel of a LaTeX document, your name no longer runs into the time of the comment.
+
 ## 0.167.4 · 29 December 2026
 
 While Claude Code works, the last message you see is the one it is really on, not one from earlier.
