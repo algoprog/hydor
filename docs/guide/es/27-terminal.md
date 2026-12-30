@@ -474,8 +474,8 @@ hydor files export "Q3 report" --to pdf -o q3.pdf
 
 | Verbo | Qué hace |
 | --- | --- |
-| `list` | Las cuentas. |
-| `show` | Una cuenta: quién ha iniciado sesión y el plan, si las sesiones nuevas empiezan con ella, su uso y límites, si hay una clave de API guardada (nunca la clave) y si una sesión cambia al llegar a un límite. |
+| `list` | Las cuentas, y el último día del inicio de sesión de una cuenta de Claude. |
+| `show` | Una cuenta: quién ha iniciado sesión y el plan, cuándo caduca un inicio de sesión de Claude, si las sesiones nuevas empiezan con ella, su uso y límites, si hay una clave de API guardada (nunca la clave) y si una sesión cambia al llegar a un límite. |
 | `add <program> <name>` | Otra cuenta, con la sesión iniciada de inmediato. |
 | `sign-in`, `sign-out`, `remove` | Inician o cierran sesión en una cuenta, o la quitan. |
 | `use <account>` | Elige aquella con la que empiezan las sesiones nuevas. `use claude` elige la propia de Claude Code, y `use automatic [program]` deja que Hydor elija de nuevo, la que tenga más uso disponible. Las sesiones que empieces en la terminal siguen la elección. |

@@ -474,8 +474,8 @@ hydor files export "Q3 report" --to pdf -o q3.pdf
 
 | Verb | What it does |
 | --- | --- |
-| `list` | The accounts. |
-| `show` | One account: who is signed in and the plan, whether new sessions start with it, its usage and limits, whether an API key is on file (never the key), and whether a session switches at a limit. |
+| `list` | The accounts, and the day a Claude account signs out by. |
+| `show` | One account: who is signed in and the plan, when a Claude sign-in ends, whether new sessions start with it, its usage and limits, whether an API key is on file (never the key), and whether a session switches at a limit. |
 | `add <program> <name>` | Another account, signed in at once. |
 | `sign-in`, `sign-out`, `remove` | Sign an account in or out, or remove it. |
 | `use <account>` | Picks the one new sessions start on. `use claude` picks Claude Code's own, and `use automatic [program]` lets Hydor pick again, whichever has the most usage left. Sessions you start in the terminal follow the pick. |

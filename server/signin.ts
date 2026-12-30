@@ -10,6 +10,8 @@
 // prompt then links to the maker's page (needVerify), and the sessions it stopped continue once a reading says the
 // account works again (markVerified). Both say whether the person's own action fixed the account (byPerson): an
 // Antigravity CLI session continues by itself only then, and otherwise waits for their message.
+// A Claude sign-in that is about to end by itself, or has, is asked about whether anything needs it or not
+// (signin-ends.ts): those reminders join the prompts here (showReminders).
 import type { AccountAgent, ServerEvent, SignInNeed } from '../shared/types.ts';
 import { ownAccountName } from '../shared/account-agents.ts';
 
@@ -60,9 +62,30 @@ export function initSignIn(o: { broadcast: (e: ServerEvent) => void; nameOf: (ag
 
 const tell = () => send({ t: 'signin', needs: signInNeeds() });
 
+/** Sign-ins that end by themselves (signin-ends.ts): what they add to the prompts, and what they hear of the accounts. */
+export interface Reminders {
+  /** The ones to show, as prompts with no session and no background work. */
+  list: () => SignInNeed[];
+  /** The account was found signed out: by a call it turned away, or by what its program says of it. */
+  foundOut: (agent: AccountAgent, account: string | undefined) => void;
+  /** The account is signed in again: true when a reminder went with that. */
+  signedIn: (agent: AccountAgent, account: string | undefined, byPerson: boolean) => boolean;
+  /** Not now on the account's prompt: true when there was a reminder. */
+  notNow: (agent: AccountAgent, account: string | undefined) => boolean;
+}
+let reminders: Reminders | null = null;
+
+/** The reminders join the prompts from now on; `changed` tells every page once they differ. */
+export function showReminders(r: Reminders | null): { changed: () => void } {
+  reminders = r;
+  return { changed: tell };
+}
+
 /** The program turned the account away for its sign-in: it is passed over for a while. */
 export function markSignedOut(agent: AccountAgent, account: string | undefined, detail?: string) {
+  const known = isSignedOut(agent, account);
   out.set(keyOf(agent, account), { at: Date.now(), ...(detail ? { detail: detail.slice(0, 300) } : {}) });
+  if (!known) reminders?.foundOut(agent, account);
 }
 
 /**
@@ -76,6 +99,7 @@ export function noteSignIn(agent: AccountAgent, account: string | undefined, sig
   const was = said.get(k);
   said.set(k, signedIn);
   if (signedIn && was === false) markSignedIn(agent, account);
+  if (!signedIn && was !== false) reminders?.foundOut(agent, account);
 }
 
 /** Whether the account is signed out: its program said so when last asked, or turned it away lately (SIGNED_OUT_MS). Nothing is started on it. */
@@ -113,10 +137,9 @@ export function markSignedIn(agent: AccountAgent, account: string | undefined, o
   if (said.get(k) === false) said.set(k, true);
   const had = out.delete(k);
   const need = needs.get(k);
-  if (need) {
-    needs.delete(k);
-    tell();
-  }
+  needs.delete(k);
+  const reminded = !!reminders?.signedIn(agent, account, !!o.byPerson);
+  if (need || reminded) tell();
   if (had || need) for (const f of listeners) f(agent, account, need?.sessions ?? [], !!o.byPerson);
 }
 
@@ -233,17 +256,27 @@ export function backgroundDone() {
   if (changed) tell();
 }
 
-/** Not now: the prompt on every page stays hidden for an hour (a session it stops shows it again). */
+/** Not now: the prompt on every page stays hidden for an hour (a session it stops shows it again); a reminder for a day. */
 export function dismissSignIn(agent: AccountAgent, account: string | undefined) {
   const n = needs.get(keyOf(agent, account));
-  if (!n) return;
-  needs.set(keyOf(agent, account), { ...n, hiddenUntil: Date.now() + NOT_NOW_MS });
-  tell();
+  if (n) needs.set(keyOf(agent, account), { ...n, hiddenUntil: Date.now() + NOT_NOW_MS });
+  const reminded = !!reminders?.notNow(agent, account);
+  if (n || reminded) tell();
 }
 
-/** The prompts, the newest first. */
+/**
+ * The prompts, the newest first, one for each account. A prompt that a session or background work raised says why the sign-in
+ * ended when that is known, and wins over the reminder; one to verify the account stays as it is.
+ */
 export function signInNeeds(): SignInNeed[] {
-  return [...needs.values()].sort((a, b) => b.at - a.at);
+  const all = new Map(needs);
+  for (const r of reminders?.list() ?? []) {
+    const k = keyOf(r.agent, r.account);
+    const n = needs.get(k);
+    if (!n) all.set(k, r);
+    else if (r.ended && !n.verify) all.set(k, { ...n, ended: r.ended, ...(r.email ? { email: r.email } : {}) });
+  }
+  return [...all.values()].sort((a, b) => b.at - a.at);
 }
 
 /** For tests: forgets every mark and prompt. */
@@ -253,6 +286,7 @@ export function resetSignIn() {
   needs.clear();
   listeners.clear();
   verified.clear();
+  reminders = null;
 }
 
 /** The account as people know it (an added one's name, the program's own by its email when known), as the prompt names it. */

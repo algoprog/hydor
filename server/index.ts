@@ -11,7 +11,7 @@ import compress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
-import type { AccountAgent, AcpAgentDef, Agent, AgentUsage, ClientEvent, FileChange, KernelOp, LimitResetResult, LoginFlow, MachineCounts, McpSpec, ModelOption, NotifyEvent, ServerEvent, SessionSummary, TaskSchedule, TimelineItem, ToolItem } from '../shared/types.ts';
+import type { AccountAgent, AccountStatus, AcpAgentDef, Agent, AgentUsage, ClientEvent, FileChange, KernelOp, LimitResetResult, LoginFlow, MachineCounts, McpSpec, ModelOption, NotifyEvent, ServerEvent, SessionSummary, TaskSchedule, TimelineItem, ToolItem } from '../shared/types.ts';
 import { isSubscription } from '../shared/types.ts';
 import type { SessionExtra } from '../shared/features.ts';
 import { AuthManager, clientAddress, HttpError, SESSION_COOKIE } from './auth.ts';
@@ -118,7 +118,8 @@ import { arenaOf, debateOf } from '../shared/arena.ts';
 import { startMatch } from './arena/index.ts';
 import { helper, helperOptions, helperSees, setHelperModel, setHelperModels } from './helper.ts';
 import { setOneShotAccounts } from './oneshot.ts';
-import { dismissSignIn, initSignIn, markSignedIn, signInNeeds, verifyNeed } from './signin.ts';
+import { dismissSignIn, initSignIn, isSignedOut, markSignedIn, signInNeeds, verifyNeed } from './signin.ts';
+import { endNotice, forgetSignInEnd, initSignInEnds, noteStatus, signedOutHere } from './signin-ends.ts';
 import { initPrograms, notePrograms, programsChanged, programsSoon, programStatus, signedInBefore } from './agents/programs.ts';
 import { isProgram } from '../shared/programs.ts';
 import { limitsOf, limitSupport, oomKills, SessionMeter, setLimits, wrapRunner } from './resources.ts';
@@ -1256,9 +1257,31 @@ setHelperModels(models);
 // One-off questions to Claude or Codex (and a Grok plan's model steps) go to the next signed-in account when one is at its limit, as sessions do (unless switching is off).
 // Accounts found signed out and the prompts to sign in again (server/signin.ts) reach every page, and are named as people know them.
 initSignIn({ broadcast, nameOf: (agent, account) => sessions.accountName(agent, account), signedInBefore: (agent) => !isProgram(agent) || signedInBefore(agent) });
+// Claude ends each sign-in after about four weeks: the user is asked to sign in again before it does, and told once it has
+// (server/signin-ends.ts), on every page and with a notification that opens the accounts.
+initSignInEnds({
+  db,
+  accounts: () => accountPool(db, 'claude'),
+  status: (account) => sessions.controlFor('claude', account).account(),
+  nameOf: (account) => sessions.accountName('claude', account),
+  notify: (notice) => {
+    const { title, body } = endNotice(notice, appWords(db));
+    const url = '/settings?s=accounts';
+    const key = `signin-${notice.kind}`;
+    push.send({ key, kind: 'waiting', title, body, url, api: '' }).catch(() => {});
+    const n: NotifyEvent = { key, kind: 'waiting', title, body, agent: 'claude', at: Date.now(), url };
+    tellDesktop({ type: 'notice', n, title, body, path: url });
+  },
+});
+/** An account's sign-in state, as GET /api/accounts reads it. */
+async function accountStatus(agent: AccountAgent, account: string | undefined): Promise<AccountStatus> {
+  const s = await (isAcpAccountAgent(agent) ? acpControl(db, agent, account).account() : sessions.controlFor(agent, account).account());
+  noteStatus(account, s);
+  return s;
+}
 // Whether Claude Code and Codex are signed in here (server/agents/programs.ts): read now, so the first page and the first
 // session's tools know.
-initPrograms({ db, accounts: (p) => accountPool(db, p), account: (p, id) => sessions.controlFor(p, id).account(), changed: (programs) => broadcast({ t: 'programs', programs }) });
+initPrograms({ db, accounts: (p) => accountPool(db, p), account: accountStatus, changed: (programs) => broadcast({ t: 'programs', programs }) });
 void programStatus().catch(() => {});
 // Those signed in with usage left first: a question does not first wait for another's refusal.
 const accountsToAsk = (agent: 'claude' | 'codex' | 'grok') => sessions.accountsInOrder(agent).map((id) => ({ ...(id ? { account: id } : {}), env: accountEnv(db, agent, id) }));
@@ -1566,8 +1589,8 @@ app.get('/api/accounts', async () => {
   const added = addedAccounts(db);
   // Grok Build and Antigravity CLI are always there: one that is not set up yet says so without starting its program, and signing in sets it up.
   const [c, x, acp, extra] = await Promise.all([
-    claude.account(),
-    codex.account(),
+    accountStatus('claude', undefined),
+    accountStatus('codex', undefined),
     Promise.all((['grok', 'antigravity'] as const).map(async (a) => [a, await acpStatus(db, a)] as const)),
     Promise.all(added.map(async (a) => ({ ...a, status: await accountStatus(a.agent, a.id) }))),
   ]);
@@ -1673,6 +1696,7 @@ app.delete('/api/agent-accounts/:id', async (req) => {
   sessions.forgetAccount(id);
   const wasGrok = accountById(db, id)?.agent === 'grok';
   removeAgentAccount(db, id, (req.query as Record<string, string>).wipe === '1');
+  forgetSignInEnd(id);
   delete extraUsage[id];
   indexer.rootsChanged();
   broadcastAccounts();
@@ -1684,12 +1708,9 @@ function broadcastAccounts() {
   broadcast({ t: 'accounts', accounts: addedAccounts(db) });
 }
 
-/** An account's sign-in state, as GET /api/accounts reads it. */
-const accountStatus = (agent: AccountAgent, account: string | undefined) => (isAcpAccountAgent(agent) ? acpControl(db, agent, account).account() : sessions.controlFor(agent, account).account());
-
-/** The accounts the app found signed out and asks the user to sign in to again (Settings → Agents → Accounts shows them too). */
+/** The accounts the user is asked to sign in to again: found signed out when the app needed them, or a Claude sign-in that ends soon or has ended. */
 app.get('/api/accounts/sign-in', async () => ({ needs: signInNeeds() }));
-/** Not now: the prompt stays hidden for an hour. */
+/** Not now: the prompt stays hidden for an hour, one about a sign-in that ends by itself for a day. */
 app.delete('/api/accounts/sign-in/:agent', async (req) => {
   const agent = loginAgent((req.params as { agent: string }).agent);
   const account = acctOf(req);
@@ -1731,7 +1752,9 @@ app.post('/api/accounts/:agent/login', async (req) => {
     }
     return publicFlow(await acpControl(db, agent, account).startLogin());
   }
-  const flow = agent === 'claude' ? await sessions.controlFor('claude', account).startLogin(method === 'console' ? 'console' : 'claudeai') : await sessions.controlFor('codex', account).startLogin(method === 'browser' ? 'browser' : 'device');
+  // The same account again: asked for as such (`again`), or signed out by itself. A signed-in one may be switched to another.
+  const again = (req.body as { again?: unknown } | undefined)?.again === true || isSignedOut('claude', account);
+  const flow = agent === 'claude' ? await sessions.controlFor('claude', account).startLogin(method === 'console' ? 'console' : 'claudeai', { again }) : await sessions.controlFor('codex', account).startLogin(method === 'browser' ? 'browser' : 'device');
   return publicFlow(flow);
 });
 
@@ -1763,8 +1786,10 @@ app.post('/api/accounts/:agent/logout', async (req) => {
   if (isAcpAccountAgent(agent)) {
     await acpControl(db, agent, account).logout();
     if (agent === 'grok') forgetGrokPlan();
-  } else if (agent === 'claude') await sessions.controlFor('claude', account).logout();
-  else await sessions.controlFor('codex', account).logout();
+  } else if (agent === 'claude') {
+    await sessions.controlFor('claude', account).logout();
+    signedOutHere(account);
+  } else await sessions.controlFor('codex', account).logout();
   if (isProgram(agent)) programsChanged();
   return { ok: true };
 });

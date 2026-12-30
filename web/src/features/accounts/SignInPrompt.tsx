@@ -3,18 +3,22 @@
 // stopped says so in its message box (SignInBanner), whatever Not now said; while that box is on screen the card stays away,
 // so it never covers it. Both open the same sign-in (LoginDialog). When the
 // maker asks for the account to be verified instead (Google's account check: need.verify), both link to its page, with Check
-// again. A session that did not start for its account's sign-in offers the same dialog (SignInToStart).
+// again. A session that did not start for its account's sign-in offers the same dialog (SignInToStart). A Claude sign-in that is
+// about to end by itself, or has, gets a card too, whether anything needs it or not (server/signin-ends.ts); Not now then hides it
+// for a day.
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ExternalLink, KeyRound, LogIn } from 'lucide-react';
 import type { AccountAgent, SignInNeed } from '@shared/types';
-import { ACCOUNT_AGENT_NAMES } from '@shared/account-agents';
+import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT } from '@shared/account-agents';
+import { endsText } from '@shared/signin-end';
 import { del, post } from '../../lib/api';
 import { go } from '../../lib/nav';
-import { toast, toastError, useApp, useSessions, useUsage } from '../../lib/store';
+import { toast, toastError, useApp, useAppSettings, useSessions, useUI, useUsage } from '../../lib/store';
 import { RefreshIcon } from '../../components/RefreshIcon';
 import { Button, cx } from '../../components/ui';
 import { LoginDialog } from '../settings/AccountSettings';
-import { needId, needQuery, useSignIn } from './signin';
+import { CLAUDE_ENDS, isReminder, needId, needQuery, useSignIn } from './signin';
+import { useAccounts } from './useAccounts';
 
 /** Signing in again for one need: the dialog to render, what opens it, and what follows a finished sign-in. */
 export function useSignInAction(need: SignInNeed) {
@@ -36,7 +40,7 @@ export function useSignInAction(need: SignInNeed) {
   }, [agent, q, name]);
   const onClose = useCallback(() => setOpen(false), []);
   // An added account that is gone (removed meanwhile) has nothing to sign in to: never the program's own sign-in instead.
-  const node = need.account && !account ? null : <LoginDialog agent={agent} account={account} open={open} onClose={onClose} onDone={onDone} />;
+  const node = need.account && !account ? null : <LoginDialog agent={agent} account={account} again={need.endsAt || need.ended ? need : undefined} open={open} onClose={onClose} onDone={onDone} />;
   return { start: () => setOpen(true), node };
 }
 
@@ -73,13 +77,26 @@ function VerifyActions({ need }: { need: SignInNeed }) {
   );
 }
 
-/** Why it is asked: background work no other account could do, and the sessions it stopped. */
+/** A sign-in that ended by itself: sessions carry on with another signed-in account until it is made again (Switch accounts at a limit). */
+function Meanwhile({ need }: { need: SignInNeed }) {
+  const on = useAppSettings((s) => s.autoSwitch);
+  useEffect(() => void useAppSettings.getState().load(), []);
+  const others = useAccounts(need.agent).some((a) => a.id !== (need.account ?? OWN_ACCOUNT) && a.u?.ok && !a.u.signedOut);
+  return on && others ? <span>Until you sign in again, sessions use your other accounts.</span> : null;
+}
+
+/** Why it is asked: a sign-in that ends by itself, background work no other account could do, and the sessions it stopped. */
 function Why({ need }: { need: SignInNeed }) {
   const byKey = useSessions((s) => s.byKey);
   const first = need.sessions[0] ? byKey[need.sessions[0]]?.title : undefined;
   const more = need.sessions.length - 1;
   return (
     <>
+      {(need.endsAt || need.ended) && (
+        <div className="mt-1 text-[12.5px] leading-snug text-fg-2">
+          {need.endsAt ? <span className="text-fg">{endsText(need.endsAt)}</span> : null} {(need.endsAt || need.ended === 'limit') && <span>{CLAUDE_ENDS}</span>} {need.ended && isReminder(need) && <Meanwhile need={need} />}
+        </div>
+      )}
       {need.background && (
         <div className="mt-1 text-[12.5px] leading-snug text-fg-2">
           {need.task ? `Background work needs it (${need.task}), and no other account or Custom model could do it.` : 'Background work needs it (titles, memory and the helper model’s other jobs), and no other account or Custom model could do it.'}
@@ -127,20 +144,25 @@ function Card({ need }: { need: SignInNeed }) {
         <div className="flex gap-2.5">
           {need.verify ? <AlertTriangle size={15} className="mt-[3px] shrink-0 text-warn" /> : <KeyRound size={15} className="mt-[3px] shrink-0 text-warn" />}
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] leading-snug font-medium">{need.verify ? <VerifyText need={need} /> : need.first ? `Sign in to ${program(need)}` : `Sign in to ${program(need)} again`}</div>
+            <div className="text-[13.5px] leading-snug font-medium">{need.verify ? <VerifyText need={need} /> : need.endsAt ? `Sign in to ${program(need)} again soon` : need.first ? `Sign in to ${program(need)}` : `Sign in to ${program(need)} again`}</div>
             <div className="mt-0.5 flex gap-1 text-[12.5px] leading-snug text-fg-2">
               <span translate="no" className="min-w-0 truncate font-medium text-fg">
                 {need.name}
               </span>
-              {!need.verify && <span className="shrink-0">is signed out.</span>}
+              {!need.verify && !need.endsAt && <span className="shrink-0">is signed out.</span>}
             </div>
+            {need.email && need.email !== need.name && (
+              <div translate="no" className="truncate text-[12.5px] leading-snug text-fg-2">
+                {need.email}
+              </div>
+            )}
             <Why need={need} />
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {need.verify ? (
                 <VerifyActions need={need} />
               ) : (
                 <Button size="sm" variant="primary" icon={<LogIn size={14} />} onClick={start}>
-                  Sign in
+                  {need.endsAt ? 'Sign in again' : 'Sign in'}
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={notNow}>
@@ -159,11 +181,14 @@ const MAX_CARDS = 2;
 
 /**
  * The cards, newest first, at most two (then a link to the accounts). Mounted in the stack above the toasts, so they never
- * cover one: bottom right on a computer, the width of the screen above the message box on a phone.
+ * cover one: bottom right on a computer, the width of the screen above the message box on a phone. A dialog or a sheet opens
+ * right there on a phone, the sign-in one of them asked for too, and so does the drawer: they stay away while one is open
+ * (`signin-cards` in styles.css), and are kept, as the dialog is theirs.
  */
 export function SignInPrompt() {
   const needs = useSignIn((s) => s.needs);
   const asking = useSignIn((s) => s.asking);
+  const drawer = useUI((s) => s.drawerOpen);
   // Not now hides a card until its hour is up: it comes back by itself then.
   const [now, setNow] = useState(() => Date.now());
   const next = needs.reduce((m, n) => (n.hiddenUntil && n.hiddenUntil > now ? Math.min(m, n.hiddenUntil) : m), Infinity);
@@ -176,7 +201,7 @@ export function SignInPrompt() {
   if (!shown.length) return null;
   const rest = shown.length - MAX_CARDS;
   return (
-    <>
+    <div className={cx('signin-cards contents', drawer && 'max-md:hidden')}>
       {shown.slice(0, MAX_CARDS).map((n) => (
         <Card key={needId(n)} need={n} />
       ))}
@@ -185,7 +210,7 @@ export function SignInPrompt() {
           {`+${rest} more`}
         </button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -222,6 +247,7 @@ function SignedOutBanner({ need, className }: { need: SignInNeed; className?: st
         <span className="block font-medium">
           <span translate="no">{need.name}</span> is signed out
         </span>
+        {need.ended === 'limit' && <span className="block text-[12.5px] text-fg-2">{CLAUDE_ENDS}</span>}
         <span className="block text-[12.5px] text-fg-2">{need.first ? 'This session continues once you sign in.' : 'This session continues once you sign in again.'}</span>
       </span>
       <Button size="sm" variant="primary" icon={<LogIn size={14} />} onClick={start}>

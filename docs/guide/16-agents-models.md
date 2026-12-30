@@ -269,6 +269,7 @@ The **Accounts** group lists Claude Code, Codex, Grok Build and Antigravity CLI 
 - Its (i) says each row is an agent's sign-in, which its sessions use; that signing in to one adds it to the agents you can start a session with; and that you can add another subscription, a work and a personal one say: each session starts on one with usage left, or on the one you pick.
 - The accounts are all equal; the signed-in ones are listed first.
 - Each shows its email, plan and sign-in method, or in red "Not signed in" or what went wrong.
+- A Claude account also shows the day its sign-in ends at the latest ("signs out by January 22"), or in red "Signed out" once it has ended: see [Claude signs you out about every four weeks](#claude-signs-you-out-about-every-four-weeks).
 - A Grok Build or Antigravity CLI that is not linked yet says "xAI · Grok plan or API key" or "Google · AI plan (Gemini)", with a **Sign in** button.
 - A program's own account that is signed out while another of its accounts is signed in says quietly "Not signed in, and not needed: sessions use your other accounts".
 
@@ -291,7 +292,7 @@ When it works you see "Claude Code is signed in" (or Codex, or Grok Build). If i
 
 Antigravity CLI, Google's agent for your Google AI plan, has an **Antigravity CLI** row of its own in the same group. Its sign-in works the same way, with a code to paste back, and installs Google's program first when it is not here: see [Antigravity CLI](#antigravity-cli).
 
-Once signed in, the button reads **Switch account**: it starts the same sign-in for another account (for Grok Build, a new code). **Sign out** is in the row's **⋯** menu: it signs the program out on this computer, for every terminal and editor that uses it, after you confirm.
+Once signed in, the button reads **Switch account**: it starts the same sign-in for another account (for Grok Build, a new code). **Sign out** is in the row's **⋯** menu: it signs the program out on this computer, for every terminal and editor that uses it, after you confirm. A Claude account has **Sign in again** there too, which signs the same account in anew.
 
 If you start a Grok Build session while it is signed out, the new session's page says "Grok Build is not signed in. Sign in, and the session starts." and opens the sign-in; once you finish it, the session starts.
 
@@ -474,8 +475,23 @@ An account of Claude Code, Codex or Grok Build can get signed out: its sign-in e
 
 - A signed-out account is passed over until it is signed in again, here or in a terminal (the app notices within a few minutes while it is open).
 - A revoked sign-in can still look signed in to the program: when it is refused, the account is passed over for 15 minutes, then tried again.
-- The app works around it where it can, and asks you to sign in again only when nothing else could do the job.
+- The app works around it where it can, and asks you to sign in again only when nothing else could do the job, or when a Claude sign-in ends by itself (below).
 - For a Claude Code or Codex you never signed in to here, it asks you to sign in, without "again", and Hydor does not start its sessions or its Hydor subagents: it says why instead.
+
+### Claude signs you out about every four weeks
+
+Claude ends every sign-in about four weeks after it was made. Using the account every day does not move that day; only signing in again starts another four weeks. Claude Code tells Hydor the latest day, and the sign-in can end up to three days before it.
+
+Hydor can't make a sign-in last longer, so it tells you in time:
+
+![The card on every page: Sign in to Claude Code again soon, for the account Work, whose sign-in ends in 2 to 5 days, with Sign in again and Not now](images/agents-models-sign-in-again.webp)
+
+- **The day.** Each Claude account's row in [Settings → Agents → Accounts](/settings?s=accounts) says when it signs out at the latest ("signs out by January 22").
+- **Before it ends.** From five days before that day, a card on every page says "Sign in to Claude Code again soon" and how long is left ("Its sign-in ends in 2 to 5 days."), and you get one notification. The account's row says it too, with **Sign in again**.
+- **Once it has ended.** A card and a notification say so, also while your other accounts carry the work on.
+- **Sign in again** (**Sign in** once it has ended) opens the sign-in for the same account, with its email filled in on Claude's page. If that page shows another of your accounts, switch there first. If another account ended up signed in, Hydor says so: "Claude Code (Work) is now signed in as …, not …".
+- **Not now** hides the card for a day. For an account that is signed out, the second **Not now** ends the reminders; its row keeps saying "Signed out".
+- An account you sign out yourself is not asked about.
 
 ### Grok Build and Antigravity CLI sessions
 
@@ -502,13 +518,13 @@ When one of them is turned away for its sign-in in the middle of a turn, the ses
 
 ### The prompt to sign in
 
-Only when nothing could do the work and an account was signed out, a card shows on every page, at the bottom right (above the message box on a phone).
+Apart from the reminders about [a Claude sign-in that ends](#claude-signs-you-out-about-every-four-weeks), a card shows on every page, at the bottom right (above the message box on a phone), only when an account was signed out and nothing else could do the work.
 
 - Its title is "Sign in to Claude Code again" (or Codex, Grok Build or Antigravity CLI; "Sign in to Claude Code" when you never signed in to it here).
 - Under it is "<account> is signed out." (the account's name or email, or "Claude Code's own account"), and why it asks: "Background work needs it (shortening your profile), and no other account or Custom model could do it." or, for a session it stopped, "… continues once you sign in."
 - **Sign in** opens the same sign-in dialog as [Settings → Agents → Accounts](/settings?s=accounts).
 - **Not now** hides the card for an hour; a session that stops because of it shows the card again, and the banner in that session stays. While a session it stopped is on screen, the banner above its message box asks instead, and the card keeps out of its way.
-- At most two cards show at once, then "+N more" takes you to Settings → Agents → Accounts.
+- At most two cards show at once, then "+N more" takes you to Settings → Agents → Accounts. They step aside while a dialog is open.
 - A card goes away once the account is signed in again, from the card, from Settings or in a terminal (the app notices within a few minutes while it is open).
   - An Antigravity CLI sign-in made in a terminal is not noticed that way: use **Sign in** on the card.
   - It also goes once background work gets done again another way (another account or a Custom model answers).
@@ -1063,6 +1079,7 @@ A [Hugging Face token](/settings?s=models&find=Hugging%20Face%20token) lets the 
 - "Add a second Grok account for work, and start my next session on it."
 - "Codex only reaches the network through my proxy at http://localhost:7890: set that up for my Codex account."
 - "Which environment variables does my work Claude Code account have?"
+- "When do my Claude accounts sign out?"
 - "Send my gateway endpoint's requests through the proxy at http://localhost:7890."
 - "Which of my Claude accounts has the most usage left?"
 - "Let Hydor pick the account for my new Claude Code sessions again."

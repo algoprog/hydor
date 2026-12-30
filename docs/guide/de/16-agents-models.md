@@ -269,6 +269,7 @@ Die Gruppe **Konten** listet Claude Code, Codex, Grok Build und Antigravity CLI 
 - Das (i) erklärt: Jede Zeile ist die Anmeldung eines Agenten, die seine Sitzungen verwenden; wenn du dich bei einem anmeldest, wird er zu den Agenten hinzugefügt, mit denen du eine Sitzung starten kannst; und du kannst ein weiteres Abonnement hinzufügen, zum Beispiel ein berufliches und ein privates: Jede Sitzung startet auf einem Konto mit verbleibender Nutzung oder auf dem, das du auswählst.
 - Alle Konten sind gleichberechtigt; die angemeldeten stehen zuerst.
 - Jedes zeigt seine E-Mail-Adresse, den Tarif und die Anmeldemethode, oder in Rot „Nicht angemeldet“ bzw. was schiefgelaufen ist.
+- Ein Claude-Konto zeigt außerdem, wann seine Anmeldung spätestens endet („Abmeldung spätestens am 22. Januar“), oder in Rot „Abgemeldet“, sobald sie geendet hat: siehe [Claude meldet dich etwa alle vier Wochen ab](#claude-signs-you-out-about-every-four-weeks).
 - Ein Grok Build oder Antigravity CLI, das noch nicht verknüpft ist, zeigt „xAI · Grok-Tarif oder API-Key“ bzw. „Google · KI-Tarif (Gemini)“, mit einer Schaltfläche **Anmelden**.
 - Das eigene Konto eines Programms, das abgemeldet ist, während ein anderes seiner Konten angemeldet ist, zeigt dezent: „Nicht angemeldet, und nicht nötig: Sitzungen nutzen deine anderen Konten“.
 
@@ -291,7 +292,7 @@ Wenn es klappt, siehst du „Claude Code ist angemeldet“ (oder Codex bzw. Grok
 
 Antigravity CLI, Googles Agent für deinen Google-KI-Tarif, hat in derselben Gruppe eine eigene Zeile **Antigravity CLI**. Die Anmeldung funktioniert genauso, mit einem Code, den du zurückfügst, und installiert zuerst Googles Programm, falls es nicht vorhanden ist: siehe [Antigravity CLI](#antigravity-cli).
 
-Nach der Anmeldung steht auf der Schaltfläche **Konto wechseln**: Sie startet dieselbe Anmeldung für ein anderes Konto (bei Grok Build mit einem neuen Code). **Abmelden** findest du im **⋯**-Menü der Zeile: Es meldet das Programm auf diesem Computer ab, für jedes Terminal und jeden Editor, der es nutzt, nachdem du bestätigt hast.
+Nach der Anmeldung steht auf der Schaltfläche **Konto wechseln**: Sie startet dieselbe Anmeldung für ein anderes Konto (bei Grok Build mit einem neuen Code). **Abmelden** findest du im **⋯**-Menü der Zeile: Es meldet das Programm auf diesem Computer ab, für jedes Terminal und jeden Editor, der es nutzt, nachdem du bestätigt hast. Ein Claude-Konto hat dort auch **Erneut anmelden**: Damit meldest du dasselbe Konto neu an.
 
 Wenn du eine Grok-Build-Sitzung startest, während es abgemeldet ist, sagt die Seite der neuen Sitzung: „Grok Build ist nicht angemeldet. Melde dich an, dann startet die Sitzung.“ und öffnet die Anmeldung; sobald du sie abgeschlossen hast, startet die Sitzung.
 
@@ -474,8 +475,23 @@ Ein Konto von Claude Code, Codex oder Grok Build kann abgemeldet werden: Die Anm
 
 - Ein abgemeldetes Konto wird übergangen, bis es wieder angemeldet ist, hier oder in einem Terminal (die App bemerkt das innerhalb weniger Minuten, solange sie geöffnet ist).
 - Eine widerrufene Anmeldung kann für das Programm noch angemeldet aussehen: Wird sie abgewiesen, wird das Konto 15 Minuten lang übergangen und danach erneut versucht.
-- Die App umgeht das Problem, wo es geht, und bittet dich nur dann, dich erneut anzumelden, wenn sonst nichts die Aufgabe übernehmen könnte.
+- Die App umgeht das Problem, wo es geht, und bittet dich nur dann, dich erneut anzumelden, wenn sonst nichts die Aufgabe übernehmen könnte oder wenn eine Claude-Anmeldung von selbst endet (siehe unten).
 - Bei einem Claude Code oder Codex, bei dem du dich hier nie angemeldet hast, fordert sie dich zum Anmelden auf (ohne „erneut“), und Hydor startet dessen Sitzungen oder Hydor-Subagenten nicht: Stattdessen nennt es den Grund.
+
+### Claude meldet dich etwa alle vier Wochen ab
+
+Claude beendet jede Anmeldung etwa vier Wochen, nachdem du sie vorgenommen hast. Auch wenn du das Konto täglich nutzt, verschiebt sich dieser Tag nicht; nur eine erneute Anmeldung gibt dir weitere vier Wochen. Claude Code nennt Hydor den spätesten Tag, und die Anmeldung kann bis zu drei Tage früher enden.
+
+Hydor kann eine Anmeldung nicht verlängern, deshalb sagt es dir rechtzeitig Bescheid:
+
+![Die Karte auf jeder Seite: Melde dich bald erneut bei Claude Code an, für das Konto Work, dessen Anmeldung in 2 bis 5 Tagen endet, mit Erneut anmelden und Nicht jetzt](images/agents-models-sign-in-again.webp)
+
+- **Der Tag.** In der Zeile jedes Claude-Kontos unter [Einstellungen → Agenten → Konten](/settings?s=accounts) steht, wann es spätestens abgemeldet wird („Abmeldung spätestens am 22. Januar“).
+- **Bevor sie endet.** Ab fünf Tagen vor diesem Tag sagt eine Karte auf jeder Seite „Melde dich bald erneut bei Claude Code an“ und wie lange es noch dauert („Die Anmeldung endet in 2 bis 5 Tagen.“), und du bekommst eine Benachrichtigung. Auch in der Zeile des Kontos steht es, mit **Erneut anmelden**.
+- **Sobald sie geendet hat.** Eine Karte und eine Benachrichtigung sagen es dir, auch wenn deine anderen Konten die Arbeit weiterführen.
+- **Erneut anmelden** (**Anmelden**, sobald sie geendet hat) öffnet die Anmeldung für dasselbe Konto, mit seiner E-Mail-Adresse schon eingetragen auf der Seite von Claude. Zeigt die Seite ein anderes deiner Konten, wechsle dort zuerst das Konto. Ist am Ende doch ein anderes Konto angemeldet, sagt Hydor es dir: „Claude Code (Work) ist jetzt als … angemeldet, nicht als …“.
+- **Nicht jetzt** blendet die Karte für einen Tag aus. Bei einem abgemeldeten Konto beendet das zweite **Nicht jetzt** die Erinnerungen; in seiner Zeile steht weiterhin „Abgemeldet“.
+- Nach einem Konto, das du selbst abmeldest, wird nicht gefragt.
 
 ### Sitzungen mit Grok Build und Antigravity CLI
 
@@ -502,13 +518,13 @@ Wird eine dieser Sitzungen mitten in einer Runde wegen ihrer Anmeldung abgewiese
 
 ### Die Aufforderung zur Anmeldung
 
-Nur wenn nichts die Arbeit übernehmen konnte und ein Konto abgemeldet war, erscheint auf jeder Seite unten rechts eine Karte (auf dem Smartphone über dem Nachrichtenfeld).
+Abgesehen von den Erinnerungen an [eine Claude-Anmeldung, die endet](#claude-signs-you-out-about-every-four-weeks), erscheint auf jeder Seite unten rechts eine Karte (auf dem Smartphone über dem Nachrichtenfeld) nur dann, wenn ein Konto abgemeldet war und nichts anderes die Arbeit übernehmen konnte.
 
 - Ihr Titel lautet „Melde dich erneut bei Claude Code an“ (oder bei Codex, Grok Build oder Antigravity CLI; „Melde dich bei Claude Code an“, wenn du dich hier nie angemeldet hast).
 - Darunter steht „<Konto> ist abgemeldet.“ (der Name oder die E-Mail-Adresse des Kontos oder „das eigene Konto von Claude Code“) und warum sie fragt: „Hintergrundarbeit braucht es (Kürzen deines Profils), und kein anderes Konto und kein Custom-Modell konnte sie übernehmen.“ oder, bei einer Sitzung, die sie angehalten hat, „… geht weiter, sobald du dich anmeldest.“
 - **Anmelden** öffnet denselben Anmeldedialog wie [Einstellungen → Agenten → Konten](/settings?s=accounts).
 - **Nicht jetzt** blendet die Karte für eine Stunde aus. Eine Sitzung, die deswegen anhält, zeigt die Karte wieder, und das Banner in dieser Sitzung bleibt. Solange eine von ihr angehaltene Sitzung auf dem Bildschirm ist, fragt stattdessen das Banner über ihrem Nachrichtenfeld, und die Karte bleibt aus dem Weg.
-- Es werden höchstens zwei Karten gleichzeitig angezeigt, danach führt „+N weitere“ zu Einstellungen → Agenten → Konten.
+- Es werden höchstens zwei Karten gleichzeitig angezeigt, danach führt „+N weitere“ zu Einstellungen → Agenten → Konten. Solange ein Dialog geöffnet ist, sind sie ausgeblendet.
 - Eine Karte verschwindet, sobald das Konto wieder angemeldet ist, über die Karte, in den Einstellungen oder in einem Terminal (die App bemerkt das innerhalb weniger Minuten, solange sie geöffnet ist).
   - Eine Anmeldung bei Antigravity CLI, die in einem Terminal erfolgt ist, wird auf diese Weise nicht bemerkt: Nutze **Anmelden** auf der Karte.
   - Sie verschwindet auch, sobald die Hintergrundarbeit wieder auf anderem Weg erledigt wird (ein anderes Konto oder ein Custom-Modell antwortet).
@@ -1063,6 +1079,7 @@ Mit einem [Hugging-Face-Token](/settings?s=models&find=Hugging%20Face%20token) k
 - „Füge ein zweites Grok-Konto für die Arbeit hinzu und starte meine nächste Sitzung damit.“
 - „Codex erreicht das Netzwerk nur über meinen Proxy unter http://localhost:7890: Richte das für mein Codex-Konto ein.“
 - „Welche Umgebungsvariablen hat mein Claude-Code-Konto für die Arbeit?“
+- „Wann werden meine Claude-Konten abgemeldet?“
 - „Schick die Anfragen meines Gateway-Endpunkts über den Proxy unter http://localhost:7890.“
 - „Welches meiner Claude-Konten hat noch die meiste Nutzung übrig?“
 - „Lass Hydor das Konto für meine neuen Claude-Code-Sitzungen wieder selbst auswählen.“

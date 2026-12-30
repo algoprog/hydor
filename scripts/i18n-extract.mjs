@@ -447,8 +447,10 @@ for (const f of ['server/automations/carry.ts', 'server/automations/move.ts', 's
 }
 // Why a folder is not one that another machine has too (SharedLook.why, which the dialog shows): the hub's lines that say so.
 for (const line of fs.readFileSync(path.join(ROOT, 'server/spaces/transfer/hub.ts'), 'utf8').split('\n')) if (/\bno\((folder|null), |\{ why: `/.test(line)) for (const s of literals(line)) add(s, 'server/spaces/transfer/hub.ts');
-// What the server tells people in the app's own words through appWords' tr (server/index.ts: a machine asks to open this one).
-for (const m of fs.readFileSync(path.join(ROOT, 'server/index.ts'), 'utf8').matchAll(/\btr\(\s*((['"`])(?:(?!\2)[^\\]|\\.)*\2)\s*\)/g)) for (const s of literals(m[1])) add(s, 'server/index.ts');
+// What the server tells people in the app's own words through appWords' tr (server/index.ts: a machine asks to open this one;
+// server/signin-ends.ts: a Claude account signs out soon, or has).
+for (const f of ['server/index.ts', 'server/signin-ends.ts'])
+  for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/\btr\(\s*((['"`])(?:(?!\2)[^\\]|\\.)*\2)\s*\)/g)) for (const s of literals(m[1])) add(s, f);
 // What the notice of a session stopped at its spending cap says (server/budget/index.ts).
 for (const m of fs.readFileSync(path.join(ROOT, 'server/budget/index.ts'), 'utf8').matchAll(/kind: 'failed', body: ('(?:[^'\\]|\\.)*')/g)) for (const s of literals(m[1])) add(s, 'server/budget/index.ts');
 // What background work says when there is no model at all (server/oneshot.ts), a constant the helper passes on.

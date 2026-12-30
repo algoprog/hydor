@@ -2,14 +2,17 @@
 // limit, and the agents’ programs on this machine.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, ExternalLink, KeyRound, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall } from '@shared/types';
+import type { AccountAgent, AccountStatus, AgentAccount, ClientInfo, ClientUpdateItem, ClientUpdates, LoginFlow, ProgramInstall, SignInNeed } from '@shared/types';
 import { ACCOUNT_AGENT_NAMES, OWN_ACCOUNT, takesAddedAccounts } from '@shared/account-agents';
+import { endsSoon, endsText } from '@shared/signin-end';
 import { api, del, patch, post, put } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { toast, toastError, useAppSettings, useLogins } from '../../lib/store';
 import { AgentIcon } from '../../components/AgentIcon';
 import { CopyButton } from '../../components/Markdown';
 import { Badge, Button, cx, Dialog, MenuItem, MenuSep, Throbber, inputCls, Segmented, Switch, useConfirm } from '../../components/ui';
+import { LOCALE } from '../../i18n/locale';
+import { CLAUDE_ENDS, isReminder, needId, useSignIn } from '../accounts/signin';
 import { parseEnvLines } from './env-lines';
 import { networkHint } from './network-error';
 import { Group, MoreMenu, Row, Stack } from './kit';
@@ -20,9 +23,12 @@ const agentName = (a: AccountAgent) => ACCOUNT_AGENT_NAMES[a];
 /** What a Grok Build or Antigravity CLI row says while it is not signed in (and nothing is wrong): whose plan it takes. */
 const PLAN_HINT: Partial<Record<AccountAgent, string>> = { grok: 'xAI · Grok plan or API key', antigravity: 'Google · AI plan (Gemini)' };
 
+/** A Claude sign-in made again: whose it is, and when it ends or why it ended. */
+export type Again = Pick<SignInNeed, 'email' | 'endsAt' | 'ended'>;
+
 /** `install`: its program is not here yet, and its maker's installer, which the sign-in runs first. */
-/** `note`: why the sign-in is asked here, said above it. */
-export function LoginDialog({ agent, account, install, note, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; install?: ProgramInstall; note?: string; open: boolean; onClose: () => void; onDone: () => void }) {
+/** `note`: why the sign-in is asked here, said above it. `again`: the same account signs in again, so its email is filled in. */
+export function LoginDialog({ agent, account, install, note, again, open, onClose, onDone }: { agent: AccountAgent; account?: AgentAccount; install?: ProgramInstall; note?: string; again?: Again; open: boolean; onClose: () => void; onDone: () => void }) {
   // An added account signs in into its own folder.
   const q = account ? `?account=${encodeURIComponent(account.id)}` : '';
   const who = account ? `${agentName(agent)} (${account.name})` : agentName(agent);
@@ -54,7 +60,9 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
 
   useEffect(() => {
     if (flow?.state === 'done') {
-      toast(`${who} is signed in`, 'ok');
+      // The browser was signed in to another account of theirs: said, as this account now is that one.
+      if (flow.as) toastError(new Error(`${who} is now signed in as ${flow.as}, not ${flow.email}`));
+      else toast(`${who} is signed in`, 'ok');
       onDone();
       onClose();
     }
@@ -63,7 +71,7 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
   const start = async () => {
     setBusy(true);
     try {
-      const f = await post<LoginFlow>(`/api/accounts/${agent}/login${q}`, { method });
+      const f = await post<LoginFlow>(`/api/accounts/${agent}/login${q}`, { method, ...(again ? { again: true } : {}) });
       useLogins.getState().put(f);
       setFlowId(f.id);
     } catch (e) {
@@ -92,6 +100,13 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
   return (
     <Dialog open={open} onClose={cancel} title={`Sign in to ${who}`} width={520}>
       {note && <p className="mb-4 text-[13.5px] leading-snug text-fg">{note}</p>}
+      {again && !flow && (
+        <div className="mb-4 space-y-1 text-[13.5px] leading-snug">
+          {again.endsAt ? <p>{endsText(again.endsAt)}</p> : null}
+          {(again.endsAt || again.ended === 'limit') && <p className="text-fg-2">{CLAUDE_ENDS}</p>}
+          {again.email && <p>{`Sign in as ${again.email}.`}</p>}
+        </div>
+      )}
       {!flow ? (
         <div className="space-y-4">
           {agent !== 'grok' && agent !== 'antigravity' && (
@@ -172,6 +187,7 @@ export function LoginDialog({ agent, account, install, note, open, onClose, onDo
               <a href={flow.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg bg-fg px-3 text-[13px] font-medium text-bg hover:opacity-90">
                 <ExternalLink size={13} /> Open sign-in page
               </a>
+              {flow.email && <p className="mt-2 text-[12.5px] leading-snug text-fg-2">{`Sign in there as ${flow.email}. If the page shows another account, switch to this one first.`}</p>}
             </div>
           )}
           {flow.code && (
@@ -387,8 +403,11 @@ function AccountRow({
   spare?: boolean;
 }) {
   const q = account ? `?account=${encodeURIComponent(account.id)}` : '';
-  const [login, setLogin] = useState(false);
+  const [login, setLogin] = useState<'switch' | 'again' | null>(null);
   const [confirm, node] = useConfirm();
+  // A Claude sign-in ends by itself, however much it is used: its date is on the row, and making it again is offered before it comes.
+  const near = !!a?.loggedIn && endsSoon(a.endsAt);
+  const again: Again | undefined = a?.endsAt || a?.ended ? { email: a.email, ...(near ? { endsAt: a.endsAt } : {}), ...(a.ended ? { ended: a.ended } : {}) } : undefined;
   const icon = <AgentIcon agent={agent} size={18} />;
   const label = (
     <>
@@ -446,11 +465,16 @@ function AccountRow({
               <span translate="no">{a.email ?? 'Signed in'}</span>
               {a.plan ? ` · ${a.plan}` : ''}
               {a.method ? ` · ${a.method}` : ''}
+              {a.endsAt && !near ? <span title={CLAUDE_ENDS}>{` · signs out by ${new Date(a.endsAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`}</span> : null}
             </span>
           ) : spare ? (
             <span className="text-fg-3">Not signed in, and not needed: sessions use your other accounts</span>
           ) : plain ? (
             <span>{planHint}</span>
+          ) : a.ended ? (
+            <span>
+              <span translate="no">{a.email}</span> <span className="text-err">· Signed out</span>
+            </span>
           ) : (
             <span className="text-err">{a.error ?? a.detail ?? 'Not signed in'}</span>
           )
@@ -460,13 +484,18 @@ function AccountRow({
             <Throbber className="text-fg-3" />
           ) : (
           <>
-            <Button size="sm" variant={a.loggedIn || a.notSetUp || spare ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(true)}>
-              {a.loggedIn ? 'Switch account' : 'Sign in'}
+            <Button size="sm" variant={(a.loggedIn && !near) || a.notSetUp || spare ? 'secondary' : 'primary'} icon={<LogIn size={13} />} onClick={() => setLogin(near || a.ended ? 'again' : 'switch')}>
+              {near ? 'Sign in again' : a.loggedIn ? 'Switch account' : 'Sign in'}
             </Button>
             {hasMenu && (
               <MoreMenu width={210}>
                 {(close) => (
                   <>
+                    {a.loggedIn && a.endsAt && (
+                      <MenuItem icon={<LogIn size={14} />} onClick={run(close, () => setLogin(near ? 'switch' : 'again'))}>
+                        {near ? 'Switch account' : 'Sign in again'}
+                      </MenuItem>
+                    )}
                     {rest.map((it) => (
                       <MenuItem key={it.label} icon={it.icon} onClick={run(close, it.run)}>
                         {it.label}
@@ -492,6 +521,11 @@ function AccountRow({
         }
       >
         {note && <p className="text-[12px] leading-snug text-fg-3">{note}</p>}
+        {(near || a?.ended === 'limit') && (
+          <p className="text-[12.5px] leading-snug text-fg-3">
+            {near && <span className="text-warn">{endsText(a!.endsAt!)}</span>} <span>{CLAUDE_ENDS}</span>
+          </p>
+        )}
         {net && <p className="text-[12.5px] leading-snug text-fg-2">{net === 'network' ? 'Can’t reach the network. Behind a proxy? Set it in Environment variables below.' : 'Behind a proxy? Set it in Environment variables below.'}</p>}
         <AccountEnv agent={agent} id={account ? account.id : OWN_ACCOUNT} env={env} open={!!net} onSaved={() => onChange({ agent, account: account?.id })} />
       </Row>
@@ -499,9 +533,10 @@ function AccountRow({
         agent={agent}
         account={account}
         install={a?.install}
-        open={login}
+        again={login === 'again' ? again : undefined}
+        open={!!login}
         onClose={() => {
-          setLogin(false);
+          setLogin(null);
           // Its program may be installed meanwhile: the row reads it again.
           if (a?.install) onChange();
         }}
@@ -683,6 +718,21 @@ export function AccountSettings() {
   useEffect(() => {
     load();
   }, []);
+  // Sign-ins that end or have ended: each row says so and has the button, so their cards stay away while this page is open.
+  const needs = useSignIn((s) => s.needs);
+  const onRows = needs.filter(isReminder).map(needId).sort().join(' ');
+  useEffect(() => {
+    const back = onRows.split(' ').filter(Boolean).map((id) => useSignIn.getState().ask(id));
+    return () => back.forEach((f) => f());
+  }, [onRows]);
+  // One came or went (signed in again from another page or device, say): the rows are read again.
+  const asked = needs.map((n) => `${needId(n)}:${n.ended ?? (n.endsAt ? 'soon' : '')}`).sort().join(' ');
+  const askedBefore = useRef(asked);
+  useEffect(() => {
+    if (askedBefore.current === asked) return;
+    askedBefore.current = asked;
+    load();
+  }, [asked]);
   const rename = async (a: AgentAccount) => {
     const name = window.prompt('A new name for the account', a.name)?.trim();
     if (!name || name === a.name) return;

@@ -107,7 +107,17 @@ async function token(dir?: string): Promise<string | null> {
   return String(o.accessToken);
 }
 
-/** The claude.ai account the CLI signed in with (~/.claude.json). */
+/**
+ * Why the CLI's claude.ai sign-in ended by itself, in its own word ("time_limit"), or null: it empties the sign-in it keeps
+ * and notes that in its place.
+ */
+export async function claudeLoginEnded(dir?: string): Promise<string | null> {
+  const mac = process.platform === 'darwin' ? (await keychainJson(keychainService(dir)))?.claudeAiOauth : null;
+  const o = mac ?? readJson(path.join(configDir(dir), '.credentials.json'))?.claudeAiOauth;
+  return typeof o?.loginEnded === 'string' ? o.loginEnded : null;
+}
+
+/** The claude.ai account the CLI signed in with (~/.claude.json): still there when its sign-in ended by itself, gone once it is signed out (`claude auth logout`). */
 export function claudeOauthAccount(dir?: string): Json | null {
   const d = dir ?? process.env.CLAUDE_CONFIG_DIR;
   const file = d ? path.join(d, '.claude.json') : path.join(os.homedir(), '.claude.json');

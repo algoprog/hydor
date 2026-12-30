@@ -325,6 +325,8 @@ Um [monitoramento da sua própria navegação](/guide/web#tell-me-when) diz em u
 
 A execução de uma tarefa agendada diz como foi, em uma linha escrita pelo agente. Uma execução sem novidades fica em silêncio, uma execução que falhou sempre avisa você, uma execução bloqueada aparece como “Bloqueada: …”, e uma tarefa pausada após falhas seguidas diz isso ([Tarefas agendadas](/guide/tasks)).
 
+O login de uma conta do Claude expira cerca de quatro semanas depois de feito. Um aviso diz isso alguns dias antes (“A conta do Claude ‘Work’ será desconectada em breve”) e outro depois que ele expirou; tocar nele abre suas contas ([O Claude desconecta você a cada quatro semanas, mais ou menos](/guide/agents-models#claude-signs-you-out-about-every-four-weeks)).
+
 Os avisos das suas outras máquinas chegam por esta, então um só dispositivo recebe o aviso de todas: o texto da notificação começa com o nome da máquina, e o cartão no app diz “em” essa máquina.
 
 ## Ativar as notificações neste dispositivo

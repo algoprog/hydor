@@ -325,6 +325,8 @@ A [watch of your own browsing](/guide/web#tell-me-when) says in one sentence wha
 
 A scheduled task's run says how it went, in a line the agent wrote. A run with nothing new to report stays quiet, a failed run always tells you, a blocked run reads "Blocked: …", and a task paused after failures in a row says so ([Scheduled tasks](/guide/tasks)).
 
+A Claude account's sign-in ends about four weeks after you made it. One notice says so a few days before ("Claude account “Work” signs out soon") and one once it has ended; pressing it opens your accounts ([Claude signs you out about every four weeks](/guide/agents-models#claude-signs-you-out-about-every-four-weeks)).
+
 Notices from your other machines come through this one, so one device hears from all of them: the notification's text starts with the machine's name, and the card in the app says "on" that machine.
 
 ## Turn on notifications for this device

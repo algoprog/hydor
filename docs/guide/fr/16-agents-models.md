@@ -269,6 +269,7 @@ Le groupe **Comptes** liste Claude Code, Codex, Grok Build et Antigravity CLI da
 - Son (i) explique que chaque ligne correspond à la connexion d’un agent, que ses sessions utilisent ; que se connecter à l’un l’ajoute aux agents avec lesquels vous pouvez démarrer une session ; et que vous pouvez ajouter un autre abonnement, par exemple un professionnel et un personnel : chaque session démarre sur un compte qui a encore de l’utilisation disponible, ou sur celui que vous choisissez.
 - Les comptes sont tous égaux ; ceux qui sont connectés apparaissent en premier.
 - Chacun affiche son e-mail, son forfait et sa méthode de connexion, ou, en rouge, « Non connecté » ou ce qui a posé problème.
+- Un compte Claude affiche aussi le dernier jour de sa connexion (« déconnexion au plus tard le 22 janvier »), ou, en rouge, « Déconnecté » une fois qu’elle a pris fin : voir [Claude vous déconnecte environ toutes les quatre semaines](#claude-signs-you-out-about-every-four-weeks).
 - Un Grok Build ou un Antigravity CLI qui n’est pas encore lié affiche « xAI · forfait Grok ou clé API » ou « Google · forfait IA (Gemini) », avec un bouton **Se connecter**.
 - Le compte propre d’un programme qui est déconnecté alors qu’un autre de ses comptes est connecté affiche discrètement « Non connecté, et inutile : les sessions utilisent vos autres comptes ».
 
@@ -291,7 +292,7 @@ Quand tout fonctionne, vous voyez « Claude Code est connecté » (ou Codex, ou 
 
 Antigravity CLI, l’agent de Google pour votre forfait Google AI, a sa propre ligne **Antigravity CLI** dans le même groupe. Sa connexion fonctionne de la même façon, avec un code à recoller, et installe d’abord le programme de Google s’il n’est pas présent : voir [Antigravity CLI](#antigravity-cli).
 
-Une fois connecté, le bouton devient **Changer de compte** : il lance la même connexion pour un autre compte (pour Grok Build, un nouveau code). **Se déconnecter** se trouve dans le menu **⋯** de la ligne : il déconnecte le programme sur cet ordinateur, pour tous les terminaux et éditeurs qui l’utilisent, après confirmation.
+Une fois connecté, le bouton devient **Changer de compte** : il lance la même connexion pour un autre compte (pour Grok Build, un nouveau code). **Se déconnecter** se trouve dans le menu **⋯** de la ligne : il déconnecte le programme sur cet ordinateur, pour tous les terminaux et éditeurs qui l’utilisent, après confirmation. Un compte Claude y a aussi **Se reconnecter**, qui renouvelle la connexion du même compte.
 
 Si vous démarrez une session Grok Build alors qu’il est déconnecté, la page de la nouvelle session affiche « Grok Build n’est pas connecté. Connectez-vous, et la session démarre. » et ouvre la connexion ; une fois celle-ci terminée, la session démarre.
 
@@ -474,8 +475,23 @@ Un compte Claude Code, Codex ou Grok Build peut se retrouver déconnecté : sa c
 
 - Un compte déconnecté est ignoré jusqu’à ce qu’il soit de nouveau connecté, ici ou dans un terminal (l’app s’en aperçoit en quelques minutes tant qu’elle est ouverte).
 - Une connexion révoquée peut encore sembler active au programme : lorsqu’elle est refusée, le compte est ignoré pendant 15 minutes, puis réessayé.
-- L’app contourne le problème quand elle le peut, et ne vous demande de vous reconnecter que lorsque rien d’autre ne peut faire le travail.
+- L’app contourne le problème quand elle le peut, et ne vous demande de vous reconnecter que lorsque rien d’autre ne peut faire le travail, ou lorsqu’une connexion Claude prend fin d’elle-même (ci-dessous).
 - Pour un Claude Code ou un Codex auquel vous ne vous êtes jamais connecté ici, elle vous demande de vous connecter, sans « de nouveau », et Hydor ne démarre ni ses sessions ni ses sous-agents Hydor : elle en explique la raison à la place.
+
+### Claude vous déconnecte environ toutes les quatre semaines
+
+Claude met fin à chaque connexion environ quatre semaines après son ouverture. Utiliser le compte tous les jours ne repousse pas ce jour ; seule une nouvelle connexion ouvre quatre autres semaines. Claude Code indique à Hydor le dernier jour possible, et la connexion peut prendre fin jusqu’à trois jours plus tôt.
+
+Hydor ne peut pas prolonger une connexion, alors il vous prévient à temps :
+
+![La carte sur toutes les pages : Reconnectez-vous bientôt à Claude Code, pour le compte Work, dont la connexion prend fin dans 2 à 5 jours, avec Se reconnecter et Pas maintenant](images/agents-models-sign-in-again.webp)
+
+- **Le jour.** La ligne de chaque compte Claude dans [Paramètres → Agents → Comptes](/settings?s=accounts) indique quand il sera déconnecté au plus tard (« déconnexion au plus tard le 22 janvier »).
+- **Avant la fin.** À partir de cinq jours avant ce jour, une carte sur toutes les pages dit « Reconnectez-vous bientôt à Claude Code » et le temps qu’il reste (« Sa connexion prend fin dans 2 à 5 jours. »), et vous recevez une notification. La ligne du compte le dit aussi, avec **Se reconnecter**.
+- **Une fois qu’elle a pris fin.** Une carte et une notification vous le disent, même pendant que vos autres comptes poursuivent le travail.
+- **Se reconnecter** (**Se connecter** une fois qu’elle a pris fin) ouvre la connexion du même compte, avec son e-mail déjà saisi sur la page de Claude. Si cette page affiche un autre de vos comptes, changez-y d’abord de compte. Si c’est finalement un autre compte qui s’est connecté, Hydor vous le dit : « Claude Code (Work) est maintenant connecté en tant que …, et non … ».
+- **Pas maintenant** masque la carte pendant un jour. Pour un compte déconnecté, le second **Pas maintenant** met fin aux rappels ; sa ligne indique toujours « Déconnecté ».
+- Pour un compte que vous déconnectez vous-même, rien ne vous est demandé.
 
 ### Sessions Grok Build et Antigravity CLI
 
@@ -502,13 +518,13 @@ Lorsque l’une d’elles est refusée à cause de sa connexion en plein tour, l
 
 ### L’invite de connexion
 
-Uniquement lorsque rien n’a pu faire le travail et qu’un compte était déconnecté, une carte s’affiche sur toutes les pages, en bas à droite (au-dessus de la zone de message sur un téléphone).
+En dehors des rappels concernant [une connexion Claude qui prend fin](#claude-signs-you-out-about-every-four-weeks), une carte s’affiche sur toutes les pages, en bas à droite (au-dessus de la zone de message sur un téléphone), uniquement lorsqu’un compte était déconnecté et que rien d’autre n’a pu faire le travail.
 
 - Son titre est « Reconnectez-vous à Claude Code » (ou à Codex, Grok Build ou Antigravity CLI ; « Connectez-vous à Claude Code » lorsque vous ne vous y êtes jamais connecté ici).
 - Dessous figure « <compte> est déconnecté. » (le nom ou l’e-mail du compte, ou « le compte propre de Claude Code »), et la raison de la demande : « Le travail en arrière-plan en a besoin (raccourcissement de votre profil), et aucun autre compte ni modèle Custom n’a pu le faire. » ou, pour une session qu’elle a arrêtée, « … continue dès que vous vous connectez. »
 - **Se connecter** ouvre la même boîte de dialogue de connexion que [Paramètres → Agents → Comptes](/settings?s=accounts).
 - **Pas maintenant** masque la carte pendant une heure ; une session qui s’arrête à cause de cela affiche de nouveau la carte, et la bannière de cette session reste. Tant qu’une session qu’elle a arrêtée est à l’écran, c’est la bannière au-dessus de sa zone de message qui fait la demande, et la carte s’efface.
-- Deux cartes au plus s’affichent à la fois, puis « +N de plus » vous mène à Paramètres → Agents → Comptes.
+- Deux cartes au plus s’affichent à la fois, puis « +N de plus » vous mène à Paramètres → Agents → Comptes. Elles s’effacent tant qu’une boîte de dialogue est ouverte.
 - Une carte disparaît dès que le compte est de nouveau connecté, depuis la carte, depuis les Paramètres ou dans un terminal (l’app s’en aperçoit en quelques minutes tant qu’elle est ouverte).
   - Une connexion à Antigravity CLI faite dans un terminal n’est pas détectée de cette façon : utilisez **Se connecter** sur la carte.
   - Elle disparaît aussi dès que le travail en arrière-plan est de nouveau accompli autrement (un autre compte ou un modèle Custom répond).
@@ -1063,6 +1079,7 @@ Un [jeton Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permet �
 - « Ajoute un second compte Grok pour le travail, et démarre ma prochaine session avec lui. »
 - « Codex n’accède au réseau que par mon proxy à l’adresse http://localhost:7890 : configure cela pour mon compte Codex. »
 - « Quelles variables d’environnement mon compte Claude Code professionnel a-t-il ? »
+- « Quand mes comptes Claude seront-ils déconnectés ? »
 - « Envoie les requêtes du point de terminaison de ma passerelle par le proxy à l’adresse http://localhost:7890. »
 - « Lequel de mes comptes Claude a le plus d’utilisation restante ? »
 - « Laisse de nouveau Hydor choisir le compte pour mes nouvelles sessions Claude Code. »

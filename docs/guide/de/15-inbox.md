@@ -325,6 +325,8 @@ Eine [Beobachtung aus deinem eigenen Browsen](/guide/web#tell-me-when) sagt in e
 
 Der Lauf einer Geplanten Aufgabe sagt, wie er verlaufen ist, in einer Zeile, die der Agent geschrieben hat. Ein Lauf ohne Neuigkeiten bleibt still, ein fehlgeschlagener Lauf meldet sich immer, ein blockierter Lauf lautet „Blockiert: …“, und eine Aufgabe, die nach mehreren Fehlschlägen in Folge pausiert wurde, sagt das ebenfalls ([Geplante Aufgaben](/guide/tasks)).
 
+Die Anmeldung eines Claude-Kontos endet etwa vier Wochen, nachdem du sie vorgenommen hast. Eine Benachrichtigung sagt es dir einige Tage vorher („Claude-Konto ‚Work‘ wird bald abgemeldet“) und eine, sobald sie geendet hat; ein Klick darauf öffnet deine Konten ([Claude meldet dich etwa alle vier Wochen ab](/guide/agents-models#claude-signs-you-out-about-every-four-weeks)).
+
 Benachrichtigungen von deinen anderen Computern kommen über diesen einen an, sodass ein Gerät von allen hört: Der Text der Benachrichtigung beginnt mit dem Namen des Computers, und die Karte in der App sagt „auf“ diesem Computer.
 
 ## Benachrichtigungen für dieses Gerät aktivieren

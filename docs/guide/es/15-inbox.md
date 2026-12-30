@@ -325,6 +325,8 @@ Una [vigilancia de tu propia navegación](/guide/web#tell-me-when) dice en una f
 
 La ejecución de una tarea programada dice cómo salió, en una línea que escribió el agente. Una ejecución sin nada nuevo que contar no avisa, una ejecución fallida siempre te avisa, una ejecución bloqueada dice “Bloqueada: …”, y una tarea pausada tras varios fallos seguidos lo indica ([Tareas programadas](/guide/tasks)).
 
+El inicio de sesión de una cuenta de Claude caduca unas cuatro semanas después de hacerlo. Un aviso te lo dice unos días antes (“La sesión de la cuenta de Claude ‘Work’ se cerrará pronto”) y otro cuando ha caducado; al pulsarlo se abren tus cuentas ([Claude cierra tu sesión cada cuatro semanas, más o menos](/guide/agents-models#claude-signs-you-out-about-every-four-weeks)).
+
 Los avisos de tus otras máquinas llegan a través de esta, de modo que un solo dispositivo recibe los de todas: el texto de la notificación empieza con el nombre de la máquina, y la tarjeta en la app dice “en” esa máquina.
 
 ## Activar las notificaciones en este dispositivo

@@ -8,6 +8,7 @@
 // out of.
 import type { AccountAgent, AccountStatus, AgentUsage, LoginFlow, ServerEvent } from '../../../shared/types.ts';
 import { ACCOUNT_AGENT_NAMES, ACP_ACCOUNT_IDS, isAcpAccountAgent, OWN_ACCOUNT, takesAddedAccounts } from '../../../shared/account-agents.ts';
+import { endsSoon, endsText } from '../../../shared/signin-end.ts';
 import { enc } from '../client.ts';
 import { Cancelled, fields, mark, pickOne, str, table, UsageError, type Area, type Ctx } from './kit.ts';
 
@@ -102,14 +103,20 @@ const programOf = (word: string): Program => {
   throw new UsageError(`An account is for claude, codex, grok or antigravity (it was “${word}”)`);
 };
 
-const state = (s: AccountStatus) => (s.notSetUp ? 'not linked yet' : s.loggedIn ? [s.email, s.plan, s.method].filter(Boolean).join(' · ') || 'signed in' : (s.error ?? 'not signed in'));
+/** The latest a Claude sign-in ends, as a day ("signs out by 22 January"). */
+const signsOut = (s: AccountStatus) => (s.loggedIn && s.endsAt ? `signs out by ${new Date(s.endsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : undefined);
+
+const state = (s: AccountStatus) => (s.notSetUp ? 'not linked yet' : s.loggedIn ? [s.email, s.plan, s.method, signsOut(s)].filter(Boolean).join(' · ') || 'signed in' : s.ended ? `${s.email} · signed out` : (s.error ?? 'not signed in'));
+
+/** Why a Claude account is signed out though nobody signed it out. */
+const ENDED = 'signed out: Claude ends each sign-in about four weeks after it was made, even one in daily use';
 
 /**
  * The page's sign-in: asks the server for a link (and a one-time code for a device sign-in), prints them, and follows the flow
  * (the server sends its states on the event socket) until it ends. A code or an address pasted back is asked for. Backing out,
  * or an error, cancels it there.
  */
-export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<LoginFlow> {
+export async function signIn(ctx: Ctx, e: Entry, method?: string, again = false): Promise<LoginFlow> {
   const q = e.own ? '' : `?account=${enc(e.ref)}`;
   const events = ctx.conn.events();
   const buffered: LoginFlow[] = [];
@@ -125,7 +132,7 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
   let finished = false;
   try {
     await events.ready(5000);
-    cur = await ctx.conn.api<LoginFlow>('POST', `/api/accounts/${e.agent}/login${q}`, { method: method ?? (e.agent === 'claude' ? 'claudeai' : 'device') });
+    cur = await ctx.conn.api<LoginFlow>('POST', `/api/accounts/${e.agent}/login${q}`, { method: method ?? (e.agent === 'claude' ? 'claudeai' : 'device'), ...(again ? { again: true } : {}) });
     for (const f of buffered) if (f.id === cur.id) cur = f;
     const said = new Set<string>();
     const say = (key: string, lines: string[]) => {
@@ -139,7 +146,7 @@ export async function signIn(ctx: Ctx, e: Entry, method?: string): Promise<Login
       if (f.installing && f.state === 'starting')
         say('installing', [e.agent === 'antigravity' ? 'Installing Antigravity CLI first, with Google’s installer: this takes a minute or two.' : 'Installing Grok Build first: this takes a minute or two.']);
       if (f.url) {
-        say(`url ${f.url}`, ['', `1. Open this link and sign in${e.own ? '' : ` to “${e.name}”`}:`, `   ${f.url}`]);
+        say(`url ${f.url}`, ['', `1. Open this link and sign in${f.email ? ` as ${f.email}` : e.own ? '' : ` to “${e.name}”`}:`, `   ${f.url}`]);
         if (ctx.o.browser && !said.has('browser')) {
           said.add('browser');
           (await import('../commands.ts')).openBrowser(f.url);
@@ -215,7 +222,7 @@ export const accounts: Area = {
               p.bold(e.name),
               p.dim(e.own ? 'its own sign-in' : e.ref),
               PROGRAM[e.agent],
-              e.status.loggedIn ? p.green(state(e.status)) : e.status.notSetUp ? p.dim(state(e.status)) : p.yellow(state(e.status)),
+              e.status.loggedIn ? (endsSoon(e.status.endsAt) ? p.yellow : p.green)(state(e.status)) : e.status.notSetUp ? p.dim(state(e.status)) : p.yellow(state(e.status)),
               p.dim(e.apiKey ? 'API key saved' : ''),
             ]),
             { head: ['', 'ACCOUNT', 'ID', 'PROGRAM', 'STATE', ''], grow: 1, fixed: [2], drop: [5, 2] },
@@ -255,7 +262,8 @@ export const accounts: Area = {
             ['Id', e.ref],
             ['Program', PROGRAM[e.agent]],
             ['Sign-in', e.own ? 'the program’s own' : 'an account you added'],
-            ['State', e.status.loggedIn ? p.green('signed in') : e.status.notSetUp ? p.dim('not linked yet') : p.yellow(e.status.error ?? 'not signed in')],
+            ['State', e.status.loggedIn ? p.green('signed in') : e.status.notSetUp ? p.dim('not linked yet') : p.yellow(e.status.ended === 'limit' ? ENDED : e.status.ended ? 'signed out' : (e.status.error ?? 'not signed in'))],
+            ['Signs out', endsSoon(e.status.endsAt) ? p.yellow(`${endsText(e.status.endsAt!)} Sign in again: hydor accounts sign-in ${hint}`) : signsOut(e.status)?.replace('signs out ', '')],
             ['Who', e.status.email],
             ['Plan', e.status.plan],
             ['Signed in with', e.status.method],
@@ -305,15 +313,16 @@ export const accounts: Area = {
       args: [account],
       options: { method: { type: 'string', value: '<how>', desc: 'claude: claudeai or console; codex: device or browser', values: ['claudeai', 'console', 'device', 'browser'] } },
       summary: 'Sign an account in (or in again)',
-      help: 'Prints a link to open in your browser (--browser opens it). Claude Code shows a code there to paste back here; Codex’s device sign-in and Grok Build’s show a code to enter or confirm there and are noticed here when you are done; Antigravity CLI’s shows Google’s link, then the code Google’s page shows (or the whole address of the page) to paste back here; Codex’s browser sign-in ends on a localhost address to paste back. Esc or Ctrl+C cancels it.',
+      help: 'Claude ends each sign-in about four weeks after it was made (hydor accounts shows the day it signs out by at the latest): signing in again before then starts a new one. Prints a link to open in your browser (--browser opens it). Claude Code shows a code there to paste back here; Codex’s device sign-in and Grok Build’s show a code to enter or confirm there and are noticed here when you are done; Antigravity CLI’s shows Google’s link, then the code Google’s page shows (or the whole address of the page) to paste back here; Codex’s browser sign-in ends on a localhost address to paste back. Esc or Ctrl+C cancels it.',
       examples: ['hydor accounts sign-in claude', 'hydor accounts sign-in work --browser', 'hydor accounts sign-in codex --method browser'],
       async run(ctx, [given], v) {
         const e = await findAccount(ctx, given);
         if (e.status.loggedIn && !ctx.o.yes && ctx.interactive && !(await ctx.confirm(`${e.name} is signed in as ${e.status.email ?? 'someone'} already. Sign in again?`)))
           return ctx.out('Left as it was.');
-        const f = await signIn(ctx, e, str(v, 'method'));
+        // The same account again: the page opens with its email.
+        const f = await signIn(ctx, e, str(v, 'method'), e.agent === 'claude' && !!e.status.email);
         if (ctx.o.json) return ctx.json(f);
-        ctx.out(`${e.name} is signed in.`);
+        ctx.out(f.as ? `${e.name} is now signed in as ${f.as}, not ${f.email}.` : `${e.name} is signed in.`);
       },
     },
     {

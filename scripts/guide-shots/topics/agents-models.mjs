@@ -18,8 +18,8 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
       if (o.setup) await o.setup(ctx, p);
       await ctx.go(`/settings?s=${section}${o.find ? `&find=${encodeURIComponent(o.find)}` : ''}`, { settle: 2000 });
       if (o.prepare) await o.prepare(p, ctx);
-      // A group further down the page is scrolled up to the top first.
-      if (!o.whole) await p.eval(`(${group((o.titles ?? [title])[0]).slice(3)})?.scrollIntoView({ block: 'start' })`);
+      // A group further down the page is scrolled up to the top first (not `still`: the first group is in view already).
+      if (!o.whole && !o.still) await p.eval(`(${group((o.titles ?? [title])[0]).slice(3)})?.scrollIntoView({ block: 'start' })`);
       await sleep(400);
       await p.park();
       await sleep(o.wait ?? 600);
@@ -31,7 +31,7 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
 
   /**
    * What the demo lacks for these pictures, answered to the page: Codex signed in (its stand-in has no app server), the
-   * added account's own email and plan, and the usage of both Claude Code accounts. Put first in the page's routes, so
+   * added account's own email and plan, the day each Claude sign-in ends, and the usage of both Claude Code accounts. Put first in the page's routes, so
    * it comes before run.mjs's answer for /api/usage.
    */
   const fakeAccounts = async (p, ctx) => {
@@ -46,8 +46,9 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
       if (req.method !== 'GET') return null;
       const real = await ctx.api('GET', '/api/accounts');
       const codex = { ...real.codex, loggedIn: true, email: 'alex@example.com', plan: 'plus', method: 'chatgpt.com', error: undefined };
-      const extra = (real.extra ?? []).map((a) => (a.agent === 'claude' ? { ...a, status: { ...a.status, email: 'alex@work.example', plan: 'team' } } : a));
-      return { json: { ...real, codex, extra } };
+      const DAY = 86_400_000;
+      const extra = (real.extra ?? []).map((a) => (a.agent === 'claude' ? { ...a, status: { ...a.status, email: 'alex@work.example', plan: 'team', endsAt: Date.now() + 15 * DAY } } : a));
+      return { json: { ...real, claude: { ...real.claude, endsAt: Date.now() + 23 * DAY }, codex, extra } };
     });
     first(/\/api\/usage(\?|$)/, async (req) => {
       if (req.method !== 'GET') return null;
@@ -104,7 +105,24 @@ export default ({ sleep, main, bottomOf, around, last, button, anyButton, cardWi
       },
     },
     part('agents-models-programs', 'accounts', 'Agent programs', { find: 'Agent programs', height: 1700 }),
-    part('agents-models-accounts', 'accounts', 'Accounts', { setup: addWork }),
+    part('agents-models-accounts', 'accounts', 'Accounts', { setup: addWork, still: true }),
+    {
+      // The card that asks to sign in to a Claude account again before its sign-in ends.
+      id: 'agents-models-sign-in-again',
+      height: 1000,
+      async take(p, ctx) {
+        await fakeAccounts(p, ctx);
+        await addWork(ctx);
+        const work = (await ctx.api('GET', '/api/bootstrap')).accounts.find((a) => a.name === 'Work');
+        const now = Date.now();
+        const need = { agent: 'claude', account: work.id, name: 'Work', email: 'alex@work.example', background: false, sessions: [], at: now, endsAt: now + 4.9 * 86_400_000 };
+        p.routes.unshift({ test: /\/api\/accounts\/sign-in(\?|$)/, handler: (req) => (req.method === 'GET' ? { json: { needs: [need] } } : null) });
+        await ctx.go('/', { settle: 1800 });
+        await p.park();
+        await sleep(400);
+        return p.shot(ctx.file, { clip: await around(p, ['.signin-cards [role="alert"]'], 10) });
+      },
+    },
     part('agents-models-limit', 'accounts', 'At a usage limit', { setup: addWork }),
     part('agents-models-more-agents', 'agents', 'Your agents', { titles: ['Your agents', 'Agents that speak ACP'] }),
     part('agents-models-checks', 'agentchecks', 'Check your agents', { height: 1100, titles: ['Check your agents', 'Every week'] }),

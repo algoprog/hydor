@@ -269,6 +269,7 @@ O grupo **Contas** lista o Claude Code, o Codex, o Grok Build e o Antigravity CL
 - O (i) do grupo diz que cada linha é o login de um agente, usado por suas sessões; que entrar em um deles o adiciona aos agentes com que você pode começar uma sessão; e que você pode adicionar outra assinatura, uma de trabalho e uma pessoal, por exemplo: cada sessão começa em uma que ainda tenha uso disponível, ou na que você escolher.
 - As contas são todas iguais; as que estão conectadas aparecem primeiro.
 - Cada uma mostra o e-mail, o plano e o método de login, ou, em vermelho, “Não conectado” ou o que deu errado.
+- Uma conta do Claude também mostra até quando o login vale (“o login expira até 22 de janeiro”) ou, em vermelho, “Desconectada” depois que ele expirou: veja [O Claude desconecta você a cada quatro semanas, mais ou menos](#claude-signs-you-out-about-every-four-weeks).
 - Um Grok Build ou Antigravity CLI que ainda não foi vinculado mostra “xAI · plano Grok ou chave de API” ou “Google · plano de IA (Gemini)”, com um botão **Entrar**.
 - A conta própria de um programa que está desconectada enquanto outra conta dele está conectada mostra discretamente “Não conectado, e não é necessário: as sessões usam suas outras contas”.
 
@@ -291,7 +292,7 @@ Quando dá certo, você vê “Claude Code está conectado” (ou Codex, ou Grok
 
 O Antigravity CLI, o agente do Google para o seu plano de IA do Google, tem uma linha **Antigravity CLI** própria no mesmo grupo. O login funciona do mesmo jeito, com um código para colar de volta, e instala primeiro o programa do Google quando ele não está aqui: veja [Antigravity CLI](#antigravity-cli).
 
-Depois de entrar, o botão passa a dizer **Trocar de conta**: ele inicia o mesmo login para outra conta (no Grok Build, um novo código). **Sair** fica no menu **⋯** da linha: ele desconecta o programa neste computador, para todos os terminais e editores que o usam, depois que você confirma.
+Depois de entrar, o botão passa a dizer **Trocar de conta**: ele inicia o mesmo login para outra conta (no Grok Build, um novo código). **Sair** fica no menu **⋯** da linha: ele desconecta o programa neste computador, para todos os terminais e editores que o usam, depois que você confirma. Uma conta do Claude também tem ali **Entrar de novo**, que refaz o login da mesma conta.
 
 Se você começar uma sessão do Grok Build enquanto ele está desconectado, a página da nova sessão diz “O Grok Build não está conectado. Entre e a sessão começa.” e abre o login; assim que você o conclui, a sessão começa.
 
@@ -474,8 +475,23 @@ Uma conta do Claude Code, do Codex ou do Grok Build pode ser desconectada: o log
 
 - Uma conta desconectada é ignorada até você entrar nela de novo, aqui ou em um terminal (o app percebe em alguns minutos enquanto está aberto).
 - Um login revogado ainda pode parecer ativo para o programa: quando ele é recusado, a conta é ignorada por 15 minutos e depois testada de novo.
-- O app contorna o problema sempre que possível e pede para você entrar de novo só quando nada mais pode fazer o trabalho.
+- O app contorna o problema sempre que possível e pede para você entrar de novo só quando nada mais pode fazer o trabalho, ou quando um login do Claude expira sozinho (abaixo).
 - Para um Claude Code ou Codex em que você nunca entrou aqui, ele pede para você entrar, sem o "de novo", e o Hydor não começa as sessões nem os subagentes do Hydor dele: em vez disso, explica o motivo.
+
+### O Claude desconecta você a cada quatro semanas, mais ou menos
+
+O Claude encerra cada login cerca de quatro semanas depois de feito. Usar a conta todos os dias não muda esse dia; só entrar de novo dá mais quatro semanas. O Claude Code informa ao Hydor o último dia possível, e o login pode expirar até três dias antes.
+
+O Hydor não consegue prolongar um login, então avisa você a tempo:
+
+![O cartão em todas as páginas: Entre de novo em Claude Code em breve, para a conta Work, cujo login expira em 2 a 5 dias, com Entrar de novo e Agora não](images/agents-models-sign-in-again.webp)
+
+- **O dia.** A linha de cada conta do Claude em [Configurações → Agentes → Contas](/settings?s=accounts) diz até quando o login vale (“o login expira até 22 de janeiro”).
+- **Antes de expirar.** A partir de cinco dias antes desse dia, um cartão em todas as páginas diz “Entre de novo em Claude Code em breve” e quanto tempo falta (“O login expira em 2 a 5 dias.”), e você recebe uma notificação. A linha da conta também diz isso, com **Entrar de novo**.
+- **Depois que expirou.** Um cartão e uma notificação avisam você, mesmo enquanto suas outras contas continuam o trabalho.
+- **Entrar de novo** (**Entrar** depois que expirou) abre o login da mesma conta, com o e-mail dela já preenchido na página do Claude. Se a página mostrar outra conta sua, troque de conta lá primeiro. Se no fim outra conta entrou, o Hydor avisa: “Claude Code (Work) agora está conectado como …, não como …”.
+- **Agora não** oculta o cartão por um dia. Em uma conta desconectada, o segundo **Agora não** encerra os lembretes; a linha dela continua dizendo “Desconectada”.
+- Se você mesmo desconecta uma conta, o Hydor não pede nada.
 
 ### Sessões do Grok Build e do Antigravity CLI
 
@@ -502,13 +518,13 @@ Quando uma delas é recusada por causa do login no meio de uma vez, a sessão pa
 
 ### O aviso para entrar
 
-Somente quando nada pôde fazer o trabalho e uma conta estava desconectada, um cartão aparece em todas as páginas, no canto inferior direito (acima da caixa de mensagem no celular).
+Além dos lembretes sobre [um login do Claude que expira](#claude-signs-you-out-about-every-four-weeks), um cartão aparece em todas as páginas, no canto inferior direito (acima da caixa de mensagem no celular), somente quando uma conta estava desconectada e nada mais pôde fazer o trabalho.
 
 - O título dele é "Entre no Claude Code de novo" (ou Codex, Grok Build ou Antigravity CLI; "Entre no Claude Code" quando você nunca entrou nele aqui).
 - Abaixo dele está "<conta> está desconectada." (o nome ou e-mail da conta, ou "a conta do próprio Claude Code"), e o motivo do pedido: "O trabalho em segundo plano precisa dela (resumo do seu perfil), e nenhuma outra conta nem modelo Custom pôde fazê-lo." ou, para uma sessão que ele parou, "… continua quando você entrar."
 - **Entrar** abre a mesma janela de login de [Configurações → Agentes → Contas](/settings?s=accounts).
 - **Agora não** oculta o cartão por uma hora; uma sessão que para por causa disso mostra o cartão de novo, e o aviso nessa sessão permanece. Enquanto uma sessão que ele parou está na tela, o aviso acima da caixa de mensagem pede no lugar dele, e o cartão sai do caminho.
-- No máximo dois cartões aparecem ao mesmo tempo; depois, "+N mais" leva você a Configurações → Agentes → Contas.
+- No máximo dois cartões aparecem ao mesmo tempo; depois, "+N mais" leva você a Configurações → Agentes → Contas. Eles saem do caminho enquanto um diálogo está aberto.
 - Um cartão some quando a conta é conectada de novo, pelo cartão, pelas Configurações ou em um terminal (o app percebe em alguns minutos enquanto está aberto).
   - Um login do Antigravity CLI feito em um terminal não é percebido assim: use **Entrar** no cartão.
   - Ele também some quando o trabalho em segundo plano volta a ser feito de outro jeito (outra conta ou um modelo Custom responde).
@@ -1063,6 +1079,7 @@ Um [token do Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permi
 - "Adicione uma segunda conta do Grok para o trabalho e comece minha próxima sessão com ela."
 - "O Codex só acessa a rede pelo meu proxy em http://localhost:7890: configure isso na minha conta do Codex."
 - "Quais variáveis de ambiente a minha conta de trabalho do Claude Code tem?"
+- "Quando as minhas contas do Claude serão desconectadas?"
 - "Envie as requisições do endpoint do meu gateway pelo proxy em http://localhost:7890."
 - "Qual das minhas contas do Claude tem mais uso restante?"
 - "Deixe o Hydor escolher de novo a conta das minhas novas sessões do Claude Code."

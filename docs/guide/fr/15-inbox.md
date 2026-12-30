@@ -325,6 +325,8 @@ Une [surveillance de votre propre navigation](/guide/web#tell-me-when) dit en un
 
 L’exécution d’une tâche planifiée dit comment elle s’est passée, en une ligne écrite par l’agent. Une exécution sans rien de nouveau à signaler reste silencieuse, une exécution en échec vous le dit toujours, une exécution bloquée affiche « Bloquée : … », et une tâche mise en pause après plusieurs échecs de suite le dit aussi ([Tâches planifiées](/guide/tasks)).
 
+La connexion d’un compte Claude prend fin environ quatre semaines après son ouverture. Une notification vous le dit quelques jours avant (« Le compte Claude “Work” sera bientôt déconnecté ») et une autre une fois qu’elle a pris fin ; l’ouvrir vous mène à vos comptes ([Claude vous déconnecte environ toutes les quatre semaines](/guide/agents-models#claude-signs-you-out-about-every-four-weeks)).
+
 Les notifications de vos autres machines passent par celle-ci, si bien qu’un seul appareil vous prévient pour toutes : le texte de la notification commence par le nom de la machine, et la carte dans l’app indique « sur » cette machine.
 
 ## Activer les notifications pour cet appareil

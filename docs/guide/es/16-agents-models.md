@@ -269,6 +269,7 @@ El grupo **Cuentas** muestra Claude Code, Codex, Grok Build y Antigravity CLI, e
 - Su (i) explica que cada fila es el inicio de sesión de un agente, que usan sus sesiones; que iniciar sesión en uno lo añade a los agentes con los que puedes empezar una sesión; y que puedes añadir otra suscripción, por ejemplo una de trabajo y otra personal: cada sesión empieza en una cuenta con uso disponible, o en la que elijas.
 - Todas las cuentas son iguales; las que tienen la sesión iniciada aparecen primero.
 - Cada una muestra su correo, su plan y su método de inicio de sesión, o en rojo “Sin sesión iniciada” o lo que salió mal.
+- Una cuenta de Claude muestra además el último día de su inicio de sesión (“el inicio de sesión caduca el 22 de enero como muy tarde”), o en rojo “Sesión cerrada” cuando ha caducado: consulta [Claude cierra tu sesión cada cuatro semanas, más o menos](#claude-signs-you-out-about-every-four-weeks).
 - Un Grok Build o Antigravity CLI que aún no está vinculado dice “xAI · plan Grok o clave de API” o “Google · plan de IA (Gemini)”, con un botón **Iniciar sesión**.
 - La cuenta propia de un programa que tiene la sesión cerrada mientras otra de sus cuentas tiene la sesión iniciada dice discretamente “Sin sesión iniciada, y no hace falta: las sesiones usan tus otras cuentas”.
 
@@ -291,7 +292,7 @@ Cuando funciona, ves “Claude Code tiene la sesión iniciada” (o Codex, o Gro
 
 Antigravity CLI, el agente de Google para tu plan de IA de Google, tiene su propia fila **Antigravity CLI** en el mismo grupo. Su inicio de sesión funciona igual, con un código que se pega de vuelta, e instala primero el programa de Google si no está aquí: consulta [Antigravity CLI](#antigravity-cli).
 
-Una vez iniciada la sesión, el botón dice **Cambiar de cuenta**: empieza el mismo inicio de sesión para otra cuenta (en Grok Build, con un código nuevo). **Cerrar sesión** está en el menú **⋯** de la fila: cierra la sesión del programa en esta computadora, para todas las terminales y editores que lo usan, después de que lo confirmes.
+Una vez iniciada la sesión, el botón dice **Cambiar de cuenta**: empieza el mismo inicio de sesión para otra cuenta (en Grok Build, con un código nuevo). **Cerrar sesión** está en el menú **⋯** de la fila: cierra la sesión del programa en esta computadora, para todas las terminales y editores que lo usan, después de que lo confirmes. Una cuenta de Claude tiene ahí también **Iniciar sesión de nuevo**, que renueva el inicio de sesión de la misma cuenta.
 
 Si empiezas una sesión de Grok Build mientras no has iniciado sesión, la página de la nueva sesión dice “Grok Build no tiene la sesión iniciada. Inicia sesión y la sesión empezará.” y abre el inicio de sesión; cuando lo terminas, la sesión empieza.
 
@@ -474,8 +475,23 @@ Una cuenta de Claude Code, Codex o Grok Build puede quedarse sin sesión iniciad
 
 - Una cuenta sin sesión iniciada se omite hasta que vuelvas a iniciar sesión, aquí o en una terminal (la app lo detecta en pocos minutos mientras está abierta).
 - Un inicio de sesión revocado todavía puede parecer válido para el programa: cuando se rechaza, la cuenta se omite durante 15 minutos y luego se vuelve a probar.
-- La app lo resuelve por su cuenta cuando puede, y te pide que inicies sesión de nuevo solo cuando nada más podría hacer el trabajo.
+- La app lo resuelve por su cuenta cuando puede, y te pide que inicies sesión de nuevo solo cuando nada más podría hacer el trabajo, o cuando un inicio de sesión de Claude caduca por sí solo (más abajo).
 - Si nunca iniciaste sesión aquí en un Claude Code o un Codex, te pide que inicies sesión, sin "de nuevo", y Hydor no empieza sus sesiones ni sus subagentes de Hydor: en su lugar, explica por qué.
+
+### Claude cierra tu sesión cada cuatro semanas, más o menos
+
+Claude hace caducar cada inicio de sesión unas cuatro semanas después de hacerlo. Usar la cuenta a diario no cambia ese día; solo iniciar sesión de nuevo te da otras cuatro semanas. Claude Code le dice a Hydor el último día posible, y el inicio de sesión puede caducar hasta tres días antes.
+
+Hydor no puede alargar un inicio de sesión, así que te avisa a tiempo:
+
+![La tarjeta en todas las páginas: Vuelve a iniciar sesión pronto en Claude Code, para la cuenta Work, cuyo inicio de sesión caduca dentro de 2 a 5 días, con Iniciar sesión de nuevo y Ahora no](images/agents-models-sign-in-again.webp)
+
+- **El día.** La fila de cada cuenta de Claude en [Configuración → Agentes → Cuentas](/settings?s=accounts) dice cuándo se cierra la sesión como muy tarde (“el inicio de sesión caduca el 22 de enero como muy tarde”).
+- **Antes de que caduque.** Desde cinco días antes de ese día, una tarjeta en todas las páginas dice “Vuelve a iniciar sesión pronto en Claude Code” y cuánto queda (“Su inicio de sesión caduca dentro de 2 a 5 días.”), y recibes una notificación. La fila de la cuenta también lo dice, con **Iniciar sesión de nuevo**.
+- **Cuando ha caducado.** Una tarjeta y una notificación te lo dicen, también mientras tus otras cuentas siguen con el trabajo.
+- **Iniciar sesión de nuevo** (**Iniciar sesión** cuando ha caducado) abre el inicio de sesión de la misma cuenta, con su correo ya escrito en la página de Claude. Si esa página muestra otra de tus cuentas, cambia de cuenta allí primero. Si al final se inició sesión con otra cuenta, Hydor te lo dice: “Claude Code (Work) tiene ahora la sesión iniciada como …, no como …”.
+- **Ahora no** oculta la tarjeta durante un día. En una cuenta con la sesión cerrada, el segundo **Ahora no** pone fin a los recordatorios; su fila sigue diciendo “Sesión cerrada”.
+- Si cierras tú la sesión de una cuenta, Hydor no te pide nada.
 
 ### Sesiones de Grok Build y Antigravity CLI
 
@@ -502,13 +518,13 @@ Cuando una de ellas es rechazada por su inicio de sesión en mitad de un turno, 
 
 ### El aviso para iniciar sesión
 
-Solo cuando nada pudo hacer el trabajo y una cuenta no tenía la sesión iniciada, aparece una tarjeta en todas las páginas, abajo a la derecha (sobre el cuadro de mensaje en un teléfono).
+Aparte de los recordatorios sobre [un inicio de sesión de Claude que caduca](#claude-signs-you-out-about-every-four-weeks), aparece una tarjeta en todas las páginas, abajo a la derecha (sobre el cuadro de mensaje en un teléfono), solo cuando una cuenta no tenía la sesión iniciada y nada más pudo hacer el trabajo.
 
 - Su título es "Inicia sesión de nuevo en Claude Code" (o Codex, Grok Build o Antigravity CLI; "Inicia sesión en Claude Code" cuando nunca iniciaste sesión aquí).
 - Debajo está "<cuenta> no tiene la sesión iniciada." (el nombre o el correo de la cuenta, o "la cuenta propia de Claude Code"), y el motivo por el que lo pide: "El trabajo en segundo plano lo necesita (acortar tu perfil), y ninguna otra cuenta ni modelo Custom pudo hacerlo." o, para una sesión que detuvo, "… continúa cuando inicies sesión."
 - **Iniciar sesión** abre el mismo diálogo de inicio de sesión que [Configuración → Agentes → Cuentas](/settings?s=accounts).
 - **Ahora no** oculta la tarjeta durante una hora; una sesión que se detiene por esto vuelve a mostrar la tarjeta, y el aviso de esa sesión se mantiene. Mientras hay en pantalla una sesión que detuvo, el aviso sobre su cuadro de mensaje lo pide en su lugar, y la tarjeta se aparta.
-- Se muestran como máximo dos tarjetas a la vez; después, "+N más" te lleva a Configuración → Agentes → Cuentas.
+- Se muestran como máximo dos tarjetas a la vez; después, "+N más" te lleva a Configuración → Agentes → Cuentas. Se apartan mientras hay un diálogo abierto.
 - Una tarjeta desaparece cuando la cuenta vuelve a tener la sesión iniciada, desde la tarjeta, desde Configuración o en una terminal (la app lo detecta en pocos minutos mientras está abierta).
   - Un inicio de sesión de Antigravity CLI hecho en una terminal no se detecta así: usa **Iniciar sesión** en la tarjeta.
   - También desaparece cuando el trabajo en segundo plano vuelve a hacerse de otra manera (otra cuenta o un modelo Custom responde).
@@ -1063,6 +1079,7 @@ Un [token de Hugging Face](/settings?s=models&find=Hugging%20Face%20token) permi
 - "Añade una segunda cuenta de Grok para el trabajo y empieza mi próxima sesión con ella."
 - "Codex solo llega a la red a través de mi proxy en http://localhost:7890: configúralo para mi cuenta de Codex."
 - "¿Qué variables de entorno tiene mi cuenta de Claude Code del trabajo?"
+- "¿Cuándo se cierra la sesión de mis cuentas de Claude?"
 - "Envía las solicitudes del endpoint de mi gateway a través del proxy en http://localhost:7890."
 - "¿Cuál de mis cuentas de Claude tiene más uso disponible?"
 - "Haz que Hydor vuelva a elegir la cuenta para mis nuevas sesiones de Claude Code."

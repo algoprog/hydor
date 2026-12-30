@@ -3309,6 +3309,12 @@ html:not([data-motion='off']) .zoom-news {
   border-radius: 6px;
 }
 
+/* The cards that ask to sign in again (features/accounts/SignInPrompt.tsx) are above every page. A dialog, a sheet or a panel
+   over the page opens where they are on a phone: they stay away until it is closed. */
+body:has([aria-modal='true']) .signin-cards {
+  display: none;
+}
+
 /* The chip word suggestions show over a text (features/suggest/Chip.tsx): a short fade and rise. */
 @keyframes suggest-chip-in {
   from {

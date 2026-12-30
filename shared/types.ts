@@ -1050,7 +1050,14 @@ export interface AccountStatus {
   notSetUp?: boolean;
   /** Its program is not on this computer and comes from its maker's own installer, which signing in runs (Antigravity CLI). */
   install?: ProgramInstall;
+  /** Claude: the latest its sign-in ends (shared/signin-end.ts). Using it does not move that; only signing in again does. */
+  endsAt?: number;
+  /** Not signed in, though nobody signed it out: its sign-in ended by itself. `email` then says whose it was. */
+  ended?: SignInEnd;
 }
+
+/** Why a Claude sign-in ended by itself: it reached claude.ai's time limit, or Claude Code does not say. */
+export type SignInEnd = 'limit' | 'other';
 
 /** An agent's program comes from its maker's own installer, which signing in runs when the program is not here. */
 export interface ProgramInstall {
@@ -1061,9 +1068,10 @@ export interface ProgramInstall {
 }
 
 /**
- * An account the app needed and found signed out, when nothing else could do the work (no other account of the
- * program, and for background work none of Custom's models either): the prompt to sign in to it again, on every page
- * and in a session it stopped (server/signin.ts).
+ * A prompt to sign in to an account again, on every page and in a session it stopped. The app needed the account and found
+ * it signed out, when nothing else could do the work: no other account of the program, and for background work none of
+ * Custom's models either (server/signin.ts). Or, whether it is needed or not, a Claude sign-in that is about to end by
+ * itself (`endsAt`) or has (`ended`), with no session and no background work (server/signin-ends.ts).
  */
 export interface SignInNeed {
   agent: AccountAgent;
@@ -1085,6 +1093,12 @@ export interface SignInNeed {
   first?: boolean;
   /** The maker's page: the account is signed in but must be verified there before its program works again (Google's account check). */
   verify?: string;
+  /** Whose sign-in it is, when known: the one to sign in with again. */
+  email?: string;
+  /** Still signed in, and its sign-in ends by then at the latest: asked to sign in again before it does. */
+  endsAt?: number;
+  /** Its sign-in ended by itself, and why. */
+  ended?: SignInEnd;
 }
 
 export interface LoginFlow {
@@ -1098,6 +1112,10 @@ export interface LoginFlow {
   installing?: boolean;
   /** The flow needs the user to paste a code (Claude) or the final redirect URL (Codex browser). */
   needsInput?: 'code' | 'url';
+  /** Whose sign-in is made again (Claude): the page opens with this email filled in. */
+  email?: string;
+  /** Done, but as someone else than `email`: whose sign-in the account has now. */
+  as?: string;
   message?: string;
   error?: string;
 }

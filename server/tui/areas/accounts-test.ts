@@ -162,12 +162,72 @@ test('sign-in for Claude Code: the link, then the code pasted back', async () =>
   assert.deepEqual(
     calls.filter((c) => c.method === 'POST').map((c) => [c.path, c.body]),
     [
-      ['/api/accounts/claude/login', { method: 'claudeai' }],
+      ['/api/accounts/claude/login', { method: 'claudeai', again: true }],
       ['/api/accounts/claude/login/fl1', { code: 'CODE-123' }],
     ],
   );
   assert.match(t.out, /Claude Code is signed in\./);
   assert.ok(!calls.some((c) => c.method === 'DELETE'), 'a finished sign-in is not cancelled');
+});
+
+test('Claude ends each sign-in by itself: the day in the list, the days left once it is near, and why one is signed out', async () => {
+  const DAY = 86_400_000;
+  const by = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  const [far, near] = [Date.now() + 20 * DAY, Date.now() + 4.9 * DAY];
+  const claude = (id: string, name: string, status: object) => ({ id, agent: 'claude', name, status: { agent: 'claude', ...status } });
+  const { conn } = fakeConn({
+    ...routes,
+    'GET /api/accounts': {
+      claude: { agent: 'claude', loggedIn: true, email: 'me@work.example', plan: 'max', method: 'claude.ai', endsAt: far },
+      codex: { agent: 'codex', loggedIn: false },
+      extra: [
+        claude('acc1', 'Home', { loggedIn: true, email: 'me@home.example', endsAt: near }),
+        claude('acc2', 'University', { loggedIn: false, email: 'me@uni.example', ended: 'limit' }),
+        claude('acc3', 'Lab', { loggedIn: false, email: 'me@lab.example', ended: 'other' }),
+        claude('acc4', 'Old', { loggedIn: false }),
+      ],
+      apiKeys: {},
+    },
+  });
+  const list = (await run(conn, ['accounts'])).out;
+  assert.match(list, new RegExp(`me@work\\.example · max · claude\\.ai · signs out by ${by(far)}`));
+  assert.match(list, new RegExp(`Home +acc1 +Claude Code +me@home\\.example · signs out by ${by(near)}`));
+  assert.match(list, /University +acc2 +Claude Code +me@uni\.example · signed out/);
+  assert.match(list, /Lab +acc3 +Claude Code +me@lab\.example · signed out/);
+  assert.match(list, /Old +acc4 +Claude Code +not signed in/);
+  const show = async (a: string) => (await run(conn, ['accounts', 'show', a])).out;
+  assert.match(await show('claude'), new RegExp(`^Signs out +by ${by(far)}$`, 'm'));
+  assert.match(await show('acc1'), /^Signs out +Its sign-in ends in 2 to 5 days\. Sign in again: hydor accounts sign-in Home$/m);
+  const uni = await show('acc2');
+  assert.match(uni, /^State +signed out: Claude ends each sign-in about four weeks after it was made, even one in daily use$/m);
+  assert.match(uni, /^Who +me@uni\.example$/m);
+  assert.doesNotMatch(uni, /^Signs out/m);
+  assert.match(await show('acc3'), /^State +signed out$/m);
+  assert.match(await show('acc4'), /^State +not signed in$/m);
+});
+
+test('sign-in again for the same Claude account: its email is named, and someone else signed in is said; a first sign-in is not one again', async () => {
+  const { conn, calls } = fakeConn({
+    ...routes,
+    'GET /api/accounts': { ...accountsAnswer, extra: [...accountsAnswer.extra, { id: 'acc5', agent: 'claude', name: 'New', status: { agent: 'claude', loggedIn: false } }] },
+    'POST /api/accounts/claude/login?account=acc1': { id: 'fl5', agent: 'claude', method: 'claudeai', state: 'starting', email: 'me@home.example' },
+    'POST /api/accounts/claude/login/fl5?account=acc1': { id: 'fl5', agent: 'claude', method: 'claudeai', state: 'done', email: 'me@home.example', as: 'me@work.example' },
+    'POST /api/accounts/claude/login?account=acc5': { id: 'fl6', agent: 'claude', method: 'claudeai', state: 'done' },
+  });
+  const ev = withEvents(conn);
+  const p = run(conn, ['accounts', 'sign-in', 'acc1', '-y'], { interactive: true, typed: ['CODE-5'] });
+  setTimeout(() => ev.push({ id: 'fl5', agent: 'claude', method: 'claudeai', state: 'waiting', url: 'https://claude.example/auth?login_hint=me', needsInput: 'code', email: 'me@home.example' }), 10);
+  const t = await p;
+  assert.match(t.out, /1\. Open this link and sign in as me@home\.example:/);
+  assert.match(t.out, /Personal is now signed in as me@work\.example, not me@home\.example\./);
+  assert.match((await run(conn, ['accounts', 'sign-in', 'acc5'])).out, /New is signed in\./);
+  assert.deepEqual(
+    calls.filter((c) => c.method === 'POST' && /\/login\?/.test(c.path)).map((c) => [c.path, c.body]),
+    [
+      ['/api/accounts/claude/login?account=acc1', { method: 'claudeai', again: true }],
+      ['/api/accounts/claude/login?account=acc5', { method: 'claudeai' }],
+    ],
+  );
 });
 
 test('sign-in for an added Codex account, device code: noticed on the event socket', async () => {

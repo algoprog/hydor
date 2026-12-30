@@ -10,7 +10,7 @@ import { agentBaseEnv } from '../env.ts';
 import { LineSplitter } from '../runner/frames.ts';
 import { claudeModels } from './claude.ts';
 import { ensureClaude } from '../clients.ts';
-import { claimClaudeReset, claudeOauthAccount, claudeResets, keepResets, keptResets, resetReads } from './claudeResets.ts';
+import { claimClaudeReset, claudeLoginEnded, claudeOauthAccount, claudeResets, keepResets, keptResets, resetReads } from './claudeResets.ts';
 import { codexEnv, codexModels } from './codex.ts';
 import { RpcPeer } from './rpc.ts';
 import { execProgram, launch, spawnProgram } from '../platform.ts';
@@ -19,14 +19,26 @@ type Json = Record<string, any>;
 
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
 
+/**
+ * How long a program is waited for, and when it is stopped after that. A Claude Code that is slow to say whether it is signed
+ * in may be renewing its token over a slow connection: stopped between the renewal and writing the new one down, it would
+ * lose its sign-in, as the old one no longer works. So the answer is given up on first, and the program much later. Tests
+ * shorten these.
+ */
+export const execWaits = { answer: 20_000, stop: 90_000 };
+
 /** `spawn`: why the program could not be started at all (ENOENT, EACCES…); `err`: the last it wrote to its error output. */
-function execJson(cmd: string, args: string[], env: Record<string, string>, timeoutMs = 20_000): Promise<{ out: string; code: number; timedOut: boolean; spawn?: string; err: string }> {
+export function execJson(cmd: string, args: string[], env: Record<string, string>): Promise<{ out: string; code: number; timedOut: boolean; spawn?: string; err: string }> {
   return new Promise((resolve) => {
-    execProgram(cmd, args, { env, cwd: paths.probe, timeout: timeoutMs, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+    let sofar = '';
+    const late = setTimeout(() => resolve({ out: sofar, code: 1, timedOut: true, err: '' }), execWaits.answer);
+    const child = execProgram(cmd, args, { env, cwd: paths.probe, timeout: execWaits.stop, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+      clearTimeout(late);
       const code = err?.code;
       const said = stderr.trim().split('\n').at(-1)!.trim().slice(0, 200);
       resolve({ out: stdout, code: err ? (typeof code === 'number' ? code : 1) : 0, timedOut: !!(err && (err as any).killed), spawn: typeof code === 'string' && /^spawn/.test((err as NodeJS.ErrnoException).syscall ?? '') ? code : undefined, err: said });
     });
+    child.stdout?.on('data', (d) => (sofar += d));
   });
 }
 
@@ -483,19 +495,20 @@ export class ClaudeControl extends EventEmitter {
       let usage: Json | null = null;
       let err = '';
       let settled = false;
-      const done = (why?: string) => {
+      const done = (why?: string, stopIn = 1500) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         try {
           proc.stdin.end();
         } catch {}
-        setTimeout(() => proc.kill('SIGTERM'), 1500);
+        setTimeout(() => proc.kill('SIGTERM'), stopIn);
         this.inflight = null;
         this.probeError = init ? null : (why ?? (err.trim().split('\n').slice(-2).join(' ').slice(0, 300) || 'it stopped without answering'));
         resolve({ init, usage });
       };
-      const timer = setTimeout(() => done('it did not answer within 45 seconds'), 45_000);
+      // It may be renewing its token still (execWaits): its input has ended, so it stops by itself once it is done.
+      const timer = setTimeout(() => done('it did not answer within 45 seconds', execWaits.stop), 45_000);
       // Its last words say why it stopped.
       proc.stderr.on('data', (buf: Buffer) => (err = (err + buf.toString('utf8')).slice(-16_384)));
       const lines = new LineSplitter();
@@ -742,6 +755,13 @@ export class ClaudeControl extends EventEmitter {
     try {
       const j = JSON.parse(out);
       this.emit('signin', !!j.loggedIn, j.email ?? undefined);
+      if (!j.loggedIn) {
+        // Claude Code still knows whose sign-in it had (signing out forgets that): it ended by itself.
+        const dir = this.extraEnv.CLAUDE_CONFIG_DIR;
+        const email = claudeOauthAccount(dir)?.emailAddress;
+        if (email) return { agent: 'claude', loggedIn: false, email: String(email), ended: (await claudeLoginEnded(dir)) === 'time_limit' ? 'limit' : 'other' };
+      }
+      const endsAt = j.loggedIn ? toMs(j.loginExpiresAt) : null;
       return {
         agent: 'claude',
         loggedIn: !!j.loggedIn,
@@ -749,22 +769,29 @@ export class ClaudeControl extends EventEmitter {
         plan: j.subscriptionType ?? undefined,
         method: j.authMethod ?? undefined,
         detail: j.orgName ?? undefined,
+        ...(endsAt ? { endsAt } : {}),
       };
     } catch {
       return { agent: 'claude', loggedIn: false, error: out.trim().slice(0, 300) || `Could not read Claude Code sign-in status${err ? `: ${err}` : ''}` };
     }
   }
 
-  /** `claude auth login` in a pseudo-terminal: show its URL, then type the code the user pastes. */
-  async startLogin(method: 'claudeai' | 'console'): Promise<LoginFlow> {
+  /**
+   * `claude auth login` in a pseudo-terminal: show its URL, then type the code the user pastes. `again`: for the same
+   * account as before (its sign-in ended, or will soon): the page opens with its email filled in, and the flow says so when
+   * someone else signed in, as a browser signed in to another Claude account does.
+   */
+  async startLogin(method: 'claudeai' | 'console', o: { again?: boolean } = {}): Promise<LoginFlow> {
     // Signing in needs Claude Code: installed now when it is not here.
     await ensureClaude();
     for (const f of this.flows.values()) if (f.term && (f.state === 'waiting' || f.state === 'starting')) this.cancelLogin(f.id);
     const id = crypto.randomBytes(8).toString('hex');
-    const flow: LoginFlow & { term?: pty.IPty; buf?: string } = { id, agent: 'claude', method, state: 'starting', buf: '' };
+    const dir = this.extraEnv.CLAUDE_CONFIG_DIR;
+    const email = o.again && method === 'claudeai' ? loginEmail(claudeOauthAccount(dir)?.emailAddress) : undefined;
+    const flow: LoginFlow & { term?: pty.IPty; buf?: string } = { id, agent: 'claude', method, state: 'starting', ...(email ? { email } : {}), buf: '' };
     this.flows.set(id, flow);
     const env = { ...this.env(), BROWSER: 'true' };
-    const login = launch(config.claudeBin, ['auth', 'login', method === 'console' ? '--console' : '--claudeai'], env);
+    const login = launch(config.claudeBin, ['auth', 'login', method === 'console' ? '--console' : '--claudeai', ...(email ? ['--email', email] : [])], env);
     const term = pty.spawn(login.cmd, login.args, { name: 'xterm-256color', cols: 400, rows: 40, cwd: paths.probe, env });
     flow.term = term;
     term.onData((d) => {
@@ -791,6 +818,8 @@ export class ClaudeControl extends EventEmitter {
       flow.term = undefined;
       if (flow.state === 'cancelled') return;
       flow.state = exitCode === 0 ? 'done' : 'failed';
+      const now = exitCode === 0 && email ? String(claudeOauthAccount(dir)?.emailAddress ?? '') : '';
+      if (now && now.toLowerCase() !== email!.toLowerCase()) flow.as = now;
       if (exitCode === 0) flow.message = 'Signed in to Claude';
       else flow.error = flow.error ?? ((flow.buf ?? '').replace(ANSI, '').trim().split('\n').slice(-3).join(' ').slice(0, 300) || `Claude Code stopped without saying why (exit code ${exitCode})`);
       this.initCache = null;
@@ -836,9 +865,12 @@ export class ClaudeControl extends EventEmitter {
 }
 
 export function publicFlow(f: LoginFlow): LoginFlow {
-  const { id, agent, method, state, url, code, installing, needsInput, message, error } = f;
-  return { id, agent, method, state, url, code, installing, needsInput, message, error };
+  const { id, agent, method, state, url, code, installing, needsInput, email, as, message, error } = f;
+  return { id, agent, method, state, url, code, installing, needsInput, email, as, message, error };
 }
+
+/** An account's email as an argument for Claude Code's sign-in, when it is a plain one: it goes on a command line (cmd.exe's too). */
+export const loginEmail = (v: unknown): string | undefined => (typeof v === 'string' && v.length <= 254 && /^[A-Za-z0-9][A-Za-z0-9._+-]*@[A-Za-z0-9][A-Za-z0-9.-]*$/.test(v) ? v : undefined);
 
 const LIMIT_LABELS: Record<string, string> = {
   session: 'Current session (5 h)',

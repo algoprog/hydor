@@ -1,5 +1,6 @@
 // Accounts that are signed out when the app needs them (Claude Code, Codex, Grok Build or Antigravity CLI, with nothing else able to do the
-// work). The server keeps the list (/api/accounts/sign-in) and tells every change on the event socket ({ t: 'signin' }).
+// work), and Claude sign-ins that end soon or have ended, needed or not. The server keeps the list (/api/accounts/sign-in) and tells every
+// change on the event socket ({ t: 'signin' }).
 import { create } from 'zustand';
 import type { SignInNeed } from '@shared/types';
 import { api } from '../../lib/api';
@@ -34,3 +35,9 @@ export const needQuery = (n: Pick<SignInNeed, 'account'>) => (n.account ? `?acco
 
 /** The same account, as the lists and routes tell it apart. */
 export const needId = (n: Pick<SignInNeed, 'agent' | 'account'>) => `${n.agent}:${n.account ?? ''}`;
+
+/** Why Claude signs people out, said wherever a sign-in ends or has ended. */
+export const CLAUDE_ENDS = 'Claude ends each sign-in about four weeks after it was made, even one in daily use.';
+
+/** A Claude sign-in that ends soon or has ended, with nothing waiting for it: a reminder (server/signin-ends.ts). */
+export const isReminder = (n: SignInNeed): boolean => (!!n.endsAt || !!n.ended) && !n.background && !n.sessions.length;

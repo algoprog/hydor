@@ -287,6 +287,7 @@ Several accounts per agent, which one a session uses, and what happens when one 
 
 - **Several accounts per agent.** The program's own (the one the program in a terminal is signed in to) and the Claude Code, Codex or Grok Build accounts you add in Settings → Accounts, all equal.
   - Each account has a line under its name ("49% used", "At its limit · resets in 2 days", "No plan limits", "Not signed in"). Settings → Accounts lists the signed-in accounts first.
+  - **When a Claude sign-in ends.** Claude ends each sign-in about four weeks after it was made, even one in daily use. A Claude account's row shows the latest day; from five days before it, and once it has ended, a card on every page and one notification ask you to sign in again, with the account's email filled in on Claude's page. Not now hides the card for a day.
   - A session's header shows its account once the agent has two or more, and its Account chip moves it to another from the next message.
   - The model menu offers the models of all the signed-in accounts together.
   - An added Claude account trusts the folders Claude Code's own account trusts, and its sessions get the MCP servers you added to Claude Code (one you sign in to in the browser needs that sign-in for each account).

@@ -474,8 +474,8 @@ hydor files export "Q3 report" --to pdf -o q3.pdf
 
 | Verbe | Ce qu’il fait |
 | --- | --- |
-| `list` | Les comptes. |
-| `show` | Un compte : qui est connecté et l’offre, si les nouvelles sessions démarrent avec lui, son utilisation et ses limites, si une clé d’API est enregistrée (jamais la clé elle-même), et si une session bascule à une limite. |
+| `list` | Les comptes, et le jour où un compte Claude sera déconnecté au plus tard. |
+| `show` | Un compte : qui est connecté et l’offre, quand une connexion Claude prend fin, si les nouvelles sessions démarrent avec lui, son utilisation et ses limites, si une clé d’API est enregistrée (jamais la clé elle-même), et si une session bascule à une limite. |
 | `add <program> <name>` | Un autre compte, connecté aussitôt. |
 | `sign-in`, `sign-out`, `remove` | Connectent un compte, le déconnectent, ou le retirent. |
 | `use <account>` | Choisit le compte sur lequel démarrent les nouvelles sessions. `use claude` choisit celui de Claude Code, et `use automatic [program]` laisse Hydor choisir de nouveau, celui qui a le plus d’utilisation restante. Les sessions que vous démarrez dans le terminal suivent ce choix. |

@@ -474,8 +474,8 @@ hydor files export "Q3 report" --to pdf -o q3.pdf
 
 | Verb | Was es tut |
 | --- | --- |
-| `list` | Die Konten. |
-| `show` | Ein Konto: wer angemeldet ist und der Tarif, ob neue Sitzungen damit starten, seine Nutzung und Limits, ob ein API-Key hinterlegt ist (nie der Key selbst) und ob eine Sitzung bei einem Limit wechselt. |
+| `list` | Die Konten und bei einem Claude-Konto der Tag, an dem es spätestens abgemeldet wird. |
+| `show` | Ein Konto: wer angemeldet ist und der Tarif, wann eine Claude-Anmeldung endet, ob neue Sitzungen damit starten, seine Nutzung und Limits, ob ein API-Key hinterlegt ist (nie der Key selbst) und ob eine Sitzung bei einem Limit wechselt. |
 | `add <program> <name>` | Ein weiteres Konto, sofort angemeldet. |
 | `sign-in`, `sign-out`, `remove` | Ein Konto anmelden, abmelden oder entfernen. |
 | `use <account>` | Wählt das Konto, mit dem neue Sitzungen starten. `use claude` wählt das eigene von Claude Code, und `use automatic [program]` lässt Hydor erneut wählen, nämlich das mit der meisten verbleibenden Nutzung. Sitzungen, die du im Terminal startest, folgen der Wahl. |
