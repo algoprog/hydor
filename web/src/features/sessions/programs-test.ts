@@ -3,7 +3,7 @@
 //   OUTDIR=dist/dev node scripts/build-server.mjs web/src/features/sessions/programs-test.ts && node dist/dev/programs-test.js
 import assert from 'node:assert/strict';
 import type { AcpAgentDef, SessionSummary } from '@shared/types';
-import { filterCounts, programName, programOf, type FilterPicks } from './programs';
+import { offSidebar, filterCounts, programName, programOf, type FilterPicks } from './programs';
 
 const ses = (more: Record<string, unknown> = {}): SessionSummary => ({ key: `k:${Math.random()}`, id: 'x', title: 'S', ...more }) as unknown as SessionSummary;
 const picks = (more: Partial<FilterPicks> = {}): FilterPicks => ({ agent: null, program: 'all', space: null, ...more });
@@ -52,6 +52,16 @@ test('with no picks, the totals and the matching sessions leave out archived ses
   assert.deepEqual(obj(c.program.total), { claude: 2, 'acp:antigravity': 1 });
   assert.equal(c.matching, 3);
   assert.equal(c.program.all, 3);
+});
+
+test('a session started for comments is left out until it is pinned or put in a folder', () => {
+  const made = { ...sessions[0], key: 'c', archived: false, subagentOf: undefined, pinned: false, extra: { comments: true as const } };
+  assert.equal(offSidebar(made), true);
+  assert.equal(offSidebar({ ...made, pinned: true }), false);
+  assert.equal(offSidebar({ ...made, extra: { comments: true, folder: 'f' } }), false);
+  assert.equal(offSidebar({ ...made, extra: {} }), false);
+  assert.equal(offSidebar({ ...made, extra: {}, subagentOf: 'x' }), true);
+  assert.equal(filterCounts([...sessions, made], picks()).matching, 3);
 });
 
 test('a pick of a project counts the other sections, and leaves the totals as they are', () => {

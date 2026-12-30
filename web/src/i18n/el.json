@@ -22982,6 +22982,7 @@
   "Comment, and have AI make the change and resolve it (Ctrl+Shift+Enter)": "Σχόλιο, και η τεχνητή νοημοσύνη κάνει την αλλαγή και το επιλύει (Ctrl+Shift+Enter)",
   "Resolve {0} comment{1} with AI": "Επίλυση με τεχνητή νοημοσύνη ({0})",
   "As on the start page": "Όπως στη σελίδα έναρξης",
+  "A session started for comments works without asking you first.": "Μια συνεδρία που ξεκινά για σχόλια εργάζεται χωρίς να σας ρωτά πρώτα.",
   "Pick an agent and model for this comment alone: it goes to them at once": "Επιλέξτε πράκτορα και μοντέλο μόνο για αυτό το σχόλιο: στέλνεται αμέσως",
   "Pick the agent and model": "Επιλογή πράκτορα και μοντέλου",
   "Resolve comments with": "Επίλυση σχολίων με",

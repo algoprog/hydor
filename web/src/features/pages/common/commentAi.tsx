@@ -11,19 +11,21 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { ChevronDown, Sparkles } from 'lucide-react';
+import { assistantExtra, DEFAULT_ASSISTANT } from '@shared/assistants';
 import { isConfidential } from '@shared/confidential';
 import { sameProgram, sessionPrograms } from '@shared/programs';
 import type { SessionSummary } from '@shared/types';
 import { post } from '../../../lib/api';
 import { openSession } from '../../../lib/nav';
-import { saveStart } from '../../../lib/start';
+import { saveStart, startSettings } from '../../../lib/start';
 import { toastError, useApp, useSessions, useToasts } from '../../../lib/store';
 import { AgentIcon, agentName } from '../../../components/AgentIcon';
 import { catalogNow, ModelMenu, modelLabel, namedModel, useCatalog } from '../../../components/AgentPickers';
-import { cx, MenuSep, OptionRow, Popover } from '../../../components/ui';
+import { cx, MenuSep, OptionRow, Popover, Switch } from '../../../components/ui';
+import { assistantIn, useAssistants } from '../../assistants/state';
 import { tr } from '../../../i18n/runtime';
-import { askRunNow, startAsked, useAskRun, type RunPick } from '../../guide/ask';
-import { goesOnIn, keptPick, readPick, wentTo, type KeptPick, type Went } from './comment-who';
+import { askRunNow, startAsked, useAskRun, type AskRun, type RunPick } from '../../guide/ask';
+import { accessFits, commentMode, goesOnIn, keptPick, readPick, wentTo, type KeptPick, type Went } from './comment-who';
 
 /** What an editor gets from the place it is in: how to ask an agent, and the comments an agent is at work on now. */
 export interface CommentAi {
@@ -41,10 +43,27 @@ export async function sendToSession(key: string, text: string) {
   await post(`/api/sessions/${encodeURIComponent(key)}/${atWork(useSessions.getState().byKey[key]) ? 'queue' : 'message'}`, { text });
 }
 
+/**
+ * What a session started to resolve comments starts with, wherever they are: full access (unless turned off in the
+ * menu), the General agent with its connections, and the mark that keeps it out of the sidebar (offSidebar).
+ */
+export async function commentStart(run: Pick<AskRun, 'agent' | 'acp'>): Promise<{ mode?: string; extra: Record<string, unknown> }> {
+  const known = useAssistants.getState();
+  if (!known.state) await known.load().catch(() => {});
+  const general = assistantIn(useAssistants.getState().state, DEFAULT_ASSISTANT);
+  return { mode: commentMode(run, !!startSettings().commentsAsk), extra: { comments: true, ...assistantExtra(general ?? { id: DEFAULT_ASSISTANT }) } };
+}
+
+/** Starts one, about a page or a file (`extra`); its key. */
+export async function startForComments(run: AskRun, prompt: string, o: { cwd?: string; extra: Record<string, unknown> }): Promise<string> {
+  const c = await commentStart(run);
+  return startAsked(run, prompt, { cwd: o.cwd, mode: c.mode, extra: { ...o.extra, ...c.extra } });
+}
+
 /** Starts a session about the comments with nothing here to show it (no Ask panel): a notice says so, with Open. */
 export async function askApart(prompt: string, pick: RunPick | null, o: { cwd?: string; extra: Record<string, unknown> }): Promise<string> {
   const run = askRunNow(pick);
-  const at = await startAsked(run, prompt, o);
+  const at = await startForComments(run, prompt, o);
   useToasts.getState().push('info', tr('The comments went to a session of their own.'), { label: tr('Open'), run: () => openSession(at) }, run.label);
   return at;
 }
@@ -256,7 +275,10 @@ export function useCommentAi(
           try {
             // Once the editor has drawn again: a comment just added is then among the changes the place saves first.
             await sleep(50);
-            const to = goesOnIn(by, place.current.current(), useWent.getState()[where] ?? {}, (k) => runsOn(k, by));
+            const on = goesOnIn(by, place.current.current(), useWent.getState()[where] ?? {}, (k) => runsOn(k, by));
+            // Beside a conversation with nothing picked, it is that conversation whatever its access.
+            const fits = !on || (!by && where.startsWith('chat:')) || accessFits(useSessions.getState().byKey[on], !!startSettings().commentsAsk);
+            const to = fits ? on : null;
             key = await place.current.send(prompt, by, to);
             const at = key;
             if (at) useWent.setState((x) => ({ ...x, [where]: wentTo(x[where] ?? {}, by, at, to === null) }));
@@ -281,6 +303,7 @@ export function WhoMenu({ who, onPick, onClose }: { who: CommentWho; onPick: (pi
   const acps = useApp((s) => s.boot?.acpAgents);
   const list = useMemo(() => sessionPrograms(programs, acps, { agent: at.agent, acp: at.acp ?? undefined, acpName: who.now.name }), [programs, acps, at.agent, at.acp, who.now.name]);
   const c = useCatalog(at.agent, at.acp ?? undefined);
+  const ask = useApp((s) => !!s.boot?.start?.commentsAsk);
   return (
     // A click in it is not one on the comment it was opened from (which would pick its words, and take the keys with it).
     <div data-keeps-editing onClick={(e) => e.stopPropagation()}>
@@ -297,6 +320,18 @@ export function WhoMenu({ who, onPick, onClose }: { who: CommentWho; onPick: (pi
         onSwitch={(t, model) => onPick({ agent: t.agent, acp: t.acp ?? null, model })}
         onClose={onClose}
       />
+      {commentMode(at, false) && (
+        <>
+          <MenuSep />
+          <div className="flex items-center gap-3 px-2.5 py-1.5">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] text-fg">Full access</span>
+              <span className="block text-[12px] leading-snug text-fg-3">A session started for comments works without asking you first.</span>
+            </span>
+            <Switch label="Full access" on={!ask} onChange={(v) => saveStart({ commentsAsk: v ? null : true })} />
+          </div>
+        </>
+      )}
     </div>
   );
 }

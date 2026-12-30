@@ -15486,6 +15486,7 @@
   "Resolve {0} comment{1} with AI": "{0} Kommentar{1} mit KI bearbeiten",
   "Resolve them: keep what each side meant, remove the conflict markers, and check that it still works (build and tests, if the project has them).": "Löse die Konflikte, erhalte die Bedeutung beider Seiten, entferne die Konfliktmarkierungen und prüfe die Funktion mit Build und Tests, sofern vorhanden.",
   "As on the start page": "Wie auf der Startseite",
+  "A session started for comments works without asking you first.": "Eine für Kommentare gestartete Sitzung arbeitet, ohne dich vorher zu fragen.",
   "Pick an agent and model for this comment alone: it goes to them at once": "Agent und Modell nur für diesen Kommentar auswählen: Er wird sofort abgeschickt",
   "Pick the agent and model": "Agent und Modell auswählen",
   "Resolve comments with": "Kommentare lösen mit",

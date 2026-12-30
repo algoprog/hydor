@@ -13,7 +13,7 @@ import { tr } from '../../i18n/runtime';
 import { money, untilText } from '../../lib/format';
 import { go } from '../../lib/nav';
 import { useApp, useSessions } from '../../lib/store';
-import { programName, programOf, type Program } from '../sessions/programs';
+import { offSidebar, programName, programOf, type Program } from '../sessions/programs';
 import { SpaceMark } from '../spaces/parts';
 import { nextRunOf, statusOf } from './agentsState';
 import { AssistantIcon } from './icons';
@@ -40,7 +40,7 @@ export function useRoster(agents: Assistant[], activity: Record<string, AgentAct
     const grouped = new Map<string, SessionSummary[]>();
     for (const session of Object.values(byKey)) {
       const id = session.extra?.assistant;
-      if (typeof id !== 'string' || session.archived || session.subagentOf) continue;
+      if (typeof id !== 'string' || session.archived || offSidebar(session)) continue;
       if (!grouped.has(id)) grouped.set(id, []);
       grouped.get(id)!.push(session);
     }

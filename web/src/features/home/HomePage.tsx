@@ -14,6 +14,7 @@ import { placeKey } from '@shared/start';
 import { accountAgentOf } from '@shared/account-agents';
 import { AUTO_MODEL } from '@shared/tiers';
 import { PROGRAM_LABEL, isProgram, programUsable } from '@shared/programs';
+import { offSidebar } from '../sessions/programs';
 import { api } from '../../lib/api';
 import { activityOf } from '../../lib/activity';
 import { attachmentPayload, canCaptureScreen, captureScreen, readAttachments, releaseAttachments, type Attachment } from '../../lib/attachments';
@@ -893,7 +894,7 @@ function RecentSessions({ children: starters }: { children: ReactNode }) {
   const { byKey, order } = useSessions();
   const list = useMemo(() => {
     // The sidebar pins some sessions first. Here the last activity decides.
-    const visible = order.map((k) => byKey[k]).filter((s) => s && !s.archived && !s.subagentOf);
+    const visible = order.map((k) => byKey[k]).filter((s) => s && !s.archived && !offSidebar(s));
     const active = sortActive(visible.filter((s) => activityOf(s)));
     const recent = visible.filter((s) => !activityOf(s)).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
     return [...active, ...recent].slice(0, 3);

@@ -87,6 +87,7 @@ test('briefOf reads a summary: its live status first, then an outside client\'s'
   assert.equal(briefOf({ ...base, live: { status: 'error' } }).failed, true);
   assert.equal(briefOf({ ...base, archived: true }).hidden, true);
   assert.equal(briefOf({ ...base, subagentOf: 'x' }).hidden, true);
+  assert.equal(briefOf({ ...base, extra: { comments: true } }).child, true);
   assert.equal(briefOf({ ...base, helpers: 2 }).busy, true);
 });
 

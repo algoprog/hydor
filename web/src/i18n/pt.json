@@ -13261,6 +13261,7 @@
   "Resolve": "Resolver",
   "Resolve them: keep what each side meant, remove the conflict markers, and check that it still works (build and tests, if the project has them).": "Resolva-os: mantenha o que cada lado queria, remova os marcadores de conflito e confira se ainda funciona (build e testes, se o projeto tiver).",
   "As on the start page": "Como na página inicial",
+  "A session started for comments works without asking you first.": "Uma sessão iniciada para comentários trabalha sem perguntar a você antes.",
   "Pick an agent and model for this comment alone: it goes to them at once": "Escolha um agente e um modelo só para este comentário: ele é enviado na hora",
   "Pick the agent and model": "Escolher o agente e o modelo",
   "Resolve comments with": "Resolver os comentários com",

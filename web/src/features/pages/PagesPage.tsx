@@ -321,7 +321,7 @@ function PageView({ id }: { id: string }) {
     data && !old ? `page:${id}` : null,
     who,
     () => usePageAsk.getState().byPage[id]?.key ?? null,
-    (prompt, pick, to) => new Promise((sent) => askNow(prompt, { page: id, to, pick, fold: true, sent })),
+    (prompt, pick, to) => new Promise((sent) => askNow(prompt, { page: id, to, pick, comments: true, fold: true, sent })),
   );
   const load = () =>
     api<Loaded>(`/api/pages/${enc(id)}`)

@@ -21,7 +21,7 @@ export interface Brief {
   hidden?: boolean;
   /** Its child sessions still run: it is not done. */
   busy?: boolean;
-  /** A Hydor subagent: its lead hears how it ended, so that is no news here (what it asks you is). */
+  /** A Hydor subagent (its lead hears how it ended), or a session resolving comments (their replies say it): its end is no news here (what it asks you is). */
   child?: boolean;
   /** Its notifications are on Only when it needs me or None (shared/notify-level.ts): None counts nothing, the other only what waits and what failed. */
   notify?: 'needs' | 'none';
@@ -39,7 +39,7 @@ export function briefOf(s: SessionSummary): Brief {
     failed: status === 'error' || undefined,
     hidden: !!s.archived || !!s.subagentOf || undefined,
     busy: !!s.helpers || undefined,
-    child: !!s.extra?.parent || undefined,
+    child: !!s.extra?.parent || s.extra?.comments === true || undefined,
     notify: s.notify?.level,
   };
 }

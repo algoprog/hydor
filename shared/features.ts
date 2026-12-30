@@ -60,6 +60,8 @@ export interface SessionExtra {
   goal?: Partial<GoalSettings> & { start?: boolean };
   /** Web apps: the kind of app chosen on the Apps page's "What do you want to make?" (and the name and words typed there), told to the App builder as it starts. */
   webKind?: WebKindPick;
+  /** Started to resolve comments with AI (web/src/features/pages/common/commentAi.tsx): the sidebar leaves it out until it is pinned or put in a folder. */
+  comments?: true;
   /** Started from Quick ask (the desktop's floating window): nobody watches it start, so its Finished notice goes out however short the turn is. */
   quick?: true;
   /** Notifications for this session: Only when it needs me or None, for a time or until changed (shared/notify-level.ts). A scheduled task's runs start with the task's. Absent: its project's, else All. */

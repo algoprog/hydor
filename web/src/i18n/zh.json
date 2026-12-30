@@ -22998,6 +22998,7 @@
   "Comment, and have AI make the change and resolve it (Ctrl+Shift+Enter)": "发表评论，并让 AI 按要求修改后将其标记为已解决（Ctrl+Shift+Enter）",
   "Resolve {0} comment{1} with AI": "用 AI 解决 {0} 条评论",
   "As on the start page": "与开始页面相同",
+  "A session started for comments works without asking you first.": "为评论启动的会话无需先征求你的同意即可工作。",
   "Pick an agent and model for this comment alone: it goes to them at once": "只为这条评论选择智能体和模型：选好后立即发送",
   "Pick the agent and model": "选择智能体和模型",
   "Resolve comments with": "解决评论的智能体",

@@ -2,8 +2,9 @@
 // conversation a page is beside, the one open in the Ask panel, else the agent picked last on the start page). An agent
 // and model picked (WhoPicker in commentAi.tsx): a conversation that runs on them, the one their last request went to
 // first, else a new one. So comments sent to two models each go on in their own conversation.
+import { agentMode, NEVER_ASKS } from '@shared/assistants';
 import { parseAgentKey } from '@shared/programs';
-import type { StartSettings } from '@shared/types';
+import type { SessionSummary, StartSettings } from '@shared/types';
 import type { RunPick } from '../../guide/ask';
 
 export type KeptPick = NonNullable<StartSettings['comments']>;
@@ -46,4 +47,17 @@ export function goesOnIn(pick: RunPick | null, current: string | null, went: Wen
   }
   // One a pick started is that pick's: with nothing picked, the place's own from before it.
   return current && !ofPick(went, current) ? current : (went[''] ?? null);
+}
+
+/** The mode a session started for comments runs in: full access; undefined, as the agent usually does (`ask`, or an agent without one). */
+export const commentMode = (p: Pick<RunPick, 'agent' | 'acp'>, ask: boolean): string | undefined => (ask ? undefined : agentMode('full', p.agent, p.acp ?? undefined));
+
+/**
+ * Whether a conversation has the access comments are to be resolved with now. Only one started for comments is asked:
+ * one of the person's own keeps the access they gave it. A switch turned since means a new one.
+ */
+export function accessFits(s: Pick<SessionSummary, 'agent' | 'acpAgent' | 'extra' | 'live' | 'prefs'> | undefined, ask: boolean): boolean {
+  if (!s || s.extra?.comments !== true) return true;
+  const mode = s.live?.mode ?? s.prefs?.mode;
+  return !mode || NEVER_ASKS.has(mode) === !!commentMode({ agent: s.agent, acp: s.acpAgent ?? null }, ask);
 }

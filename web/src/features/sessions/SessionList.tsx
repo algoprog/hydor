@@ -44,7 +44,7 @@ import { deleteSessionFolder, moveToFolder, renameSessionFolder, startInFolder, 
 import { moveToProject } from './projects';
 import { FIND_PAST } from '../spaces/SpacePick';
 import { openNewFolder } from './FolderDialog';
-import { programOf } from './programs';
+import { offSidebar, programOf } from './programs';
 import { deleteSession, setFlags, settle, subagentSessionCount } from '../../lib/flags';
 import { SnoozeItems } from './SnoozeMenu';
 import { levelName, NotifyItems, projectNotify, setProjectNotify, setSessionNotify, untilText } from './NotifyMenu';
@@ -1444,7 +1444,7 @@ export function SessionList({ query }: { query: string }) {
   const places = useToolOrder((s) => s.places);
 
   const groups = useMemo(() => {
-    const listed = [...standIns, ...order.map((k) => byKey[k])].filter((s): s is SessionSummary => !!s && !s.archived && !s.subagentOf && shown(s) && !nest.under.has(s.key));
+    const listed = [...standIns, ...order.map((k) => byKey[k])].filter((s): s is SessionSummary => !!s && !s.archived && !offSidebar(s) && shown(s) && !nest.under.has(s.key));
     // The list showing one space: its sessions go by day.
     // Every project shows, with no session too, unless the list is down to one agent's or one program's sessions.
     const everySpace = filter === 'all' && !agentFilter;

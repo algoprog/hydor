@@ -1,7 +1,7 @@
 // Who resolves comments with AI: a pick kept and read back, and the conversation each request goes to.
 import assert from 'node:assert/strict';
 import type { RunPick } from '../../guide/ask';
-import { goesOnIn, keptPick, pickId, readPick, wentTo, type Went } from './comment-who';
+import { accessFits, commentMode, goesOnIn, keptPick, pickId, readPick, wentTo, type Went } from './comment-who';
 
 const opus: RunPick = { agent: 'claude', acp: null, model: 'opus' };
 const usual: RunPick = { agent: 'claude', acp: null, model: null };
@@ -43,5 +43,15 @@ assert.equal(goesOnIn(opus, 'side', w, (k) => k === 'here'), 'here');
 // One started for a pick never becomes the place's own by going on in it.
 w = wentTo(wentTo({}, codex, 'side', true), codex, 'side', false);
 assert.equal(goesOnIn(null, 'side', w, yes), null);
+
+// Full access, by each program's own name for it, unless turned off; an added agent has none.
+assert.deepEqual([opus, codex, custom].map((p) => commentMode(p, false)), ['bypassPermissions', 'full', 'full']);
+assert.equal(commentMode({ agent: 'acp', acp: 'mine' }, false), undefined);
+assert.equal(commentMode(opus, true), undefined);
+// The switch turned since: a conversation started for comments is left for a new one, one of the person's own is not.
+const of = (mode: string | null, comments?: true) => ({ agent: 'claude' as const, extra: comments && { comments }, prefs: { mode } }) as Parameters<typeof accessFits>[0];
+assert.ok(accessFits(of('bypassPermissions', true), false) && accessFits(of('default', true), true) && accessFits(of(null, true), false) && accessFits(undefined, false));
+assert.ok(!accessFits(of('bypassPermissions', true), true) && !accessFits(of('default', true), false));
+assert.ok(accessFits(of('default'), false) && accessFits(of('bypassPermissions'), true));
 
 console.log('OK comment-who-test: picks kept and read back, each request to its own conversation');

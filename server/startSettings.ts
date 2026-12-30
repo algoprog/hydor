@@ -86,6 +86,7 @@ function tidy(x: unknown): StartSettings {
     const by = text(c.agent);
     if (by && AGENT.test(by)) s.comments = { agent: by, model: text(c.model) ?? null };
   }
+  if (o.commentsAsk === true) s.commentsAsk = true;
   const capUsd = cap(o.capUsd);
   if (capUsd !== undefined) s.capUsd = capUsd;
   if (o.places && typeof o.places === 'object' && !Array.isArray(o.places)) {

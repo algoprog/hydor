@@ -23,6 +23,12 @@ export function programName(key: Program, defs: AcpAgentDef[] | undefined, seen?
   return defs?.find((d) => d.id === id)?.name ?? seen ?? id;
 }
 
+/**
+ * Whether the sidebar leaves a session out: a program's subagent (it shows under its lead), and one started to resolve
+ * comments, whose work shows where the comments are, until you pin it or put it in a folder. Search finds both.
+ */
+export const offSidebar = (s: Pick<SessionSummary, 'subagentOf' | 'extra' | 'pinned'>): boolean => !!s.subagentOf || (s.extra?.comments === true && !s.pinned && typeof s.extra.folder !== 'string');
+
 /** The three picks of the sessions filter: an assistant (null for any), a program ('all' for any) and a project (null for any). */
 export interface FilterPicks {
   agent: string | null;
@@ -61,12 +67,12 @@ function tally(base: SessionSummary[], of: (s: SessionSummary) => string | null,
 
 /**
  * Counts what the sessions filter's menu shows, from all the sessions of the list. The sessions the list could show are
- * those not archived and not a subagent's: the options come from them alone, so they do not come and go while a pick is
+ * those not archived and not left out of it (offSidebar): the options come from them alone, so they do not come and go while a pick is
  * made. Each section counts its options with the other two sections' picks, so a chip shows what it would leave; the
  * totals ignore the picks, so an option that nothing matches now can still be told apart from one that has no sessions.
  */
 export function filterCounts(sessions: SessionSummary[], picks: FilterPicks): FilterCounts {
-  const base = sessions.filter((s) => !s.archived && !s.subagentOf);
+  const base = sessions.filter((s) => !s.archived && !offSidebar(s));
   const agentOf = (s: SessionSummary) => (typeof s.extra?.assistant === 'string' ? s.extra.assistant : null);
   const spaceOf = (s: SessionSummary) => (typeof s.extra?.space === 'string' ? s.extra.space : null);
   const okAgent = (s: SessionSummary) => !picks.agent || agentOf(s) === picks.agent;

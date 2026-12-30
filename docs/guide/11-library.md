@@ -2432,6 +2432,8 @@ When a conversation is open in the panel, the request goes on in it (after its t
 
 Beside a conversation, the request goes into that conversation (**This conversation** in the menu). Pick another agent or model there, and the comments go to a session of their own, with **Open** to see it; the page in front of you shows its changes as well, and the pick is kept for that conversation. A confidential session has nothing to pick: its comments stay in it. For a LaTeX file opened from [Files](/guide/files-git#edit-word-excel-csv-and-latex-files), the request goes into the **Ask** panel there. A LaTeX file open beside a conversation, or in the file window over it, sends its comments into that conversation as a page does.
 
+A session started for comments gets on with them by itself. The **General** agent works on them with full access, so it does not stop to ask you first. The session stays out of the sidebar: you find it in the search box (Ctrl+K), a notice tells you when it has finished or needs you, and pinning it or moving it to a folder puts it in the sidebar. To be asked first, as in your other sessions, turn off **Full access** in the menu where you pick the agent. It counts everywhere you resolve comments, on every device. Comments that go into a conversation of yours use that conversation's own agent and access.
+
 To check each change before it goes in, have a document suggest changes first ([Suggest changes](#suggest-changes)): the agent's changes then come as suggestions to accept or reject. In a LaTeX document, turn on **Track changes**. Every save is a version, so you can always go back ([Go back to an earlier version](#go-back-to-an-earlier-version)).
 
 ## Rename a page

@@ -187,6 +187,11 @@ assert.equal(startSettings(fresh()).places, undefined);
   assert.equal(updateStartSettings(db, { comments: { agent: 'nobody', model: 'm' } }).comments, undefined);
   updateStartSettings(db, { comments: { agent: 'codex', model: null } });
   assert.equal(updateStartSettings(db, { comments: null }).comments, undefined);
+  // Full access for them is on until turned off, and on again with null or false.
+  assert.equal(startSettings(db).commentsAsk, undefined);
+  assert.equal(updateStartSettings(db, { commentsAsk: true }).commentsAsk, true);
+  assert.equal(updateStartSettings(db, { agent: 'claude' }).commentsAsk, true);
+  assert.equal(updateStartSettings(db, { commentsAsk: null }).commentsAsk, undefined);
 }
 
 console.log('OK startSettings-test: places kept, tidied, merged, pruned and seeded from older data');

@@ -9,7 +9,7 @@ import { AssistantIcon } from '../assistants/icons';
 import { assistantTranslate } from '../assistants/language';
 import { Chip } from '../spaces/memory/ui';
 import { openNewFolder } from '../sessions/FolderDialog';
-import { filterCounts, programName, programOf, type Program } from '../sessions/programs';
+import { filterCounts, offSidebar, programName, programOf, type Program } from '../sessions/programs';
 import { ProgramIcon } from '../sessions/ProgramIcon';
 import { tr } from '../../i18n/runtime';
 
@@ -87,8 +87,8 @@ export function FilterMenu({ onClose, onNewProject }: { onClose: () => void; onN
   const set = useUI.getState().set;
   const filtered = program !== 'all' || !!agent || !!space;
 
-  // The sessions the list could show: not archived, and not a subagent's. The names of the options come from them.
-  const base = useMemo(() => Object.values(byKey).filter((s) => !s.archived && !s.subagentOf), [byKey]);
+  // The sessions the list could show: not archived, and not left out of it. The names of the options come from them.
+  const base = useMemo(() => Object.values(byKey).filter((s) => !s.archived && !offSidebar(s)), [byKey]);
   // How many sessions each option has, and each section's counts with the other two sections' picks.
   const counts = useMemo(() => filterCounts(Object.values(byKey), { agent, program, space }), [byKey, agent, program, space]);
 

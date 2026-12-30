@@ -16,7 +16,7 @@ import type { PageInfo } from '@shared/pages';
 import { composeInsert } from '../../lib/featureEvents';
 import { openSession } from '../../lib/nav';
 import { toastError, useSessions } from '../../lib/store';
-import { forgetWent, sendToSession } from './common/commentAi';
+import { commentStart, forgetWent, sendToSession } from './common/commentAi';
 import { AgentIcon } from '../../components/AgentIcon';
 import { cx, IconButton, Throbber, useIsMobile } from '../../components/ui';
 import { tr } from '../../i18n/runtime';
@@ -57,6 +57,8 @@ interface NowAsk {
   to?: string | null;
   /** Else a new one, run by this agent and model (left out: as picked last on the start page). */
   pick?: RunPick | null;
+  /** It resolves comments: a new conversation starts as those do (commentStart). */
+  comments?: boolean;
   /** The panel folds away once the request went, where it would cover the page (a phone, a narrow window). */
   fold?: boolean;
   /** Hears which conversation it went to; null when it did not go. */
@@ -89,11 +91,13 @@ function useStartAsk(page: PageInfo, beforeSend: () => Promise<boolean>) {
   const mobile = useIsMobile();
   const run = useAskRun();
   const cwd = useSessions((x) => (page.sessionKey ? x.byKey[page.sessionKey]?.cwd : undefined));
-  return async (prompt: string, back: string, o: Pick<NowAsk, 'make' | 'fold' | 'pick'> = {}): Promise<string | null> => {
+  return async (prompt: string, back: string, o: Pick<NowAsk, 'make' | 'fold' | 'pick' | 'comments'> = {}): Promise<string | null> => {
     try {
       if (!(await beforeSend())) return null;
       usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key: null, pending: prompt } }, draft: '' }));
-      const key = await startAsked(o.pick ? askRunNow(o.pick) : run, prompt, { cwd, extra: { page: page.id, ...(o.make ? { make: o.make } : {}) } });
+      const by = o.pick ? askRunNow(o.pick) : run;
+      const c = o.comments ? await commentStart(by) : null;
+      const key = await startAsked(by, prompt, { cwd, mode: c?.mode, extra: { page: page.id, ...(o.make ? { make: o.make } : {}), ...c?.extra } });
       usePageAsk.setState((s) => ({ byPage: { ...s.byPage, [page.id]: { key } }, folded: mobile || !!o.fold }));
       return key;
     } catch (e) {

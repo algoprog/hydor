@@ -876,6 +876,8 @@ export interface StartSettings {
    * model (null: the agent's default). None: as the start page's last picks.
    */
   comments?: { agent: string; model?: string | null };
+  /** true: a session started to resolve comments asks as the agent usually does, rather than run with full access. */
+  commentsAsk?: boolean;
   /**
    * What was picked in each place, by its name (placeKey in shared/start.ts: a project, a new task folder or a
    * folder), so the start page opens that way there again; a place without one opens with the defaults.

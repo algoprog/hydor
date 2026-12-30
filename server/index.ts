@@ -610,7 +610,7 @@ app.post('/api/sessions', async (req) => {
     account: typeof b.account === 'string' && b.account ? b.account : undefined,
     extra: others ? { ...extra, arena: undefined } : extra,
     // A question asked on Help (or from a page in Pages, or a file in Files) leaves the agent's remembered model, effort and permissions as they were.
-    remember: extra?.help || extra?.page || extra?.file ? false : undefined,
+    remember: extra?.help || extra?.page || extra?.file || extra?.comments ? false : undefined,
     // The start page says a person started it (nothing else does): in a project with no wiki memory it may ask to build it first.
     askMemory: b.askMemory === true && !others,
     // A person's start (the page, the terminal app): not an agent's, which comes from inside the server (its app_api).
@@ -623,8 +623,13 @@ app.post('/api/sessions', async (req) => {
     opts.account = undefined;
     // Only what the account may read goes in by path, and the only setting it brings is the project it works in (one it may edit).
     opts.paths = (opts.paths ?? []).filter((p) => typeof p === 'string' && hasPathLevel(db, user, p, 'view'));
+    // And that it resolves comments, which only keeps it out of the sidebar.
     const space = (extra as { space?: unknown } | undefined)?.space;
-    opts.extra = typeof space === 'string' && space && hasLevel(projectPermission(db, user, space), 'edit') ? ({ space } as SessionExtra) : undefined;
+    const own: SessionExtra = {
+      ...(typeof space === 'string' && space && hasLevel(projectPermission(db, user, space), 'edit') ? { space } : {}),
+      ...(extra?.comments === true ? { comments: true } : {}),
+    };
+    opts.extra = Object.keys(own).length ? own : undefined;
     opts.remember = false;
   }
   // `hydor run` in an agent's session, which it names by its run's signed token: that session's Hydor subagent, an agent's start.

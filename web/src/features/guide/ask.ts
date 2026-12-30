@@ -76,7 +76,7 @@ export function askRunNow(pick?: RunPick | null): AskRun {
 }
 
 /** Starts a session with a request, run by `run`, in a folder, about a page or a file open here (`extra`); its key. */
-export async function startAsked(run: AskRun, prompt: string, o: { cwd?: string; extra: Record<string, unknown> }): Promise<string> {
+export async function startAsked(run: AskRun, prompt: string, o: { cwd?: string; mode?: string; extra: Record<string, unknown> }): Promise<string> {
   const r = await post<{ key: string }>('/api/sessions', {
     agent: run.agent,
     acpAgent: run.agent === 'acp' ? run.acp : undefined,

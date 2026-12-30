@@ -4588,6 +4588,7 @@
 "A session is confidential from its start: start a new one with Options → Confidential.":"web/src/features/confidential/feature.tsx",
 "A session on a model on this computer, with nothing sent out: Options → Confidential":"shared/find-catalog.ts",
 "A session on a plan (Claude, ChatGPT, Grok or Google) can also ask at a share of the plan’s usage window.":"web/src/features/budget/CapDialog.tsx",
+"A session started for comments works without asking you first.":"web/src/features/pages/common/commentAi.tsx",
 "A session started without a folder gets a new one here, named by the day and the task. Coder works in the folder you pick instead.":"web/src/features/assistants/AssistantsSettings.tsx",
 "a session that is gone":"web/src/features/memory/common.tsx",
 "A session that is gone":"web/src/features/memory/MemoryNotes.tsx",
