@@ -3,6 +3,13 @@
 What changed in each version of Hydor (called Naget Agent until 0.20), newest first. The app shows these in Settings → General →
 Release notes, and says what is new after it updates.
 
+## 0.168.1 · 30 December 2026
+
+Resolve with AI is there for the comments of a LaTeX file wherever you open it.
+
+- A .tex file opened beside a conversation, full screen from there, or in the file window showed its comments without **Resolve with AI**: only the Files page had it. Now it is in all of them, for one comment or for all, with the agent and model to pick.
+- Beside a conversation, and in the file window over it, the comments go into that conversation, which is told which file they are in. Pick another agent or model and they go to a session of their own.
+
 ## 0.168.0 · 30 December 2026
 
 Pick which agent and model resolves your comments, in documents, LaTeX, slides, spreadsheets and pages.
